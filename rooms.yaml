@@ -1493,8 +1493,11 @@ rooms:
         - [296, 28, 324, 73]     # through the doorway, the cafe beyond
       # 12 Nov 06:15 night check: the mugs on the counter top at 0.34.
       # Somebody standing at the counter is a bigger box and still counts.
+      # 29 Nov 00:47 (GHOST also 28 Nov 01:03 and 22:47): the counter's
+      # things a little left and up of that box, [428, 227, 527, 297] at
+      # 0.27 -- the box widened over the same counter top only.
       17:
-        - [450, 238, 535, 336]   # mugs on the counter
+        - [420, 220, 540, 336]   # mugs and a cloth on the counter
     ac: none
     empty_after_minutes: null
     note: >
