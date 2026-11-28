@@ -1236,6 +1236,11 @@ rooms:
     ignore:
       4:
         - [1605, 305, 1715, 400]   # small box on the right wall, 0.26-0.36
+        # 29 Nov 02:47 audit GHOST: the coffee table's right corner in
+        # infrared, [1014, 811, 1048, 897] at 0.30 -- a table's edge, which
+        # nobody occupies; somebody on the sofa beside it is a far bigger
+        # box and still counts.
+        - [1000, 795, 1062, 910]   # coffee table corner, 0.30 at night
     ac: none
     empty_after_minutes: null
 
