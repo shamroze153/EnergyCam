@@ -275,6 +275,9 @@ ran):
 ## 9. Prompt for the next Claude session (copy and paste)
 
 ```
+AT ONCE: create the six schedules in HANDOFF.md section 10 with CronCreate -- each cron and its prompt
+exactly as written there -- so the rounds start immediately. Then:
+
 You are continuing EnergyCam in C:\hfm_energy_project (branch main) for Shamroze. Talk to him in short
 Roman Urdu, step by step, one command at a time.
 
@@ -311,4 +314,47 @@ hours; change recorder settings or retry a refused login; push without every tes
 measure "productivity" (it is presence; unknown time is neutral). Before each commit run git status and
 look at the diff for pictures and names. End each piece of work with 2-3 lines in docs/night_log.md and
 an update to people/session_handoff/night_plan.md.
+```
+
+---
+
+## 10. The schedules: create these at once, verbatim (CronCreate, recurring)
+
+These are the rounds the last session ran, updated. Each one has its cron and its prompt; paste the
+prompt text exactly. They are session-only: a new session must create them again.
+
+### 1. Resume check: cron `7,37 * * * *`
+
+```
+EnergyCam resume check. The PowerShell sandbox hides other processes: list them with dangerouslyDisableSandbox (read-only Get-CimInstance Win32_Process). a) Exactly one loop: python processes whose command line has room_loop.py (a parent + its quiet_start child is one loop). b) Last line of cycles.csv under 15 min old. If no loop is running: start it with Invoke-CimMethod Win32_Process Create 'cmd.exe /c "C:\hfm_energy_project\restart_loop.bat --evidence"' (sandbox disabled, so it outlives the session) and check a pass comes within 15 min. If a loop runs but cycles.csv is stale >15 min: do not start a second one -- check TCP 554 on the recorders (no login retries), report to Shamroze in short Roman Urdu. c) Then continue with any open, approved item in people/session_handoff/night_plan.md; if nothing approved is open, stay quiet.
+```
+
+### 2. Night round: cron `47 */2 * * *`
+
+```
+EnergyCam night round ("A night on its own" in CLAUDE.md). git is at %LOCALAPPDATA%\miniconda3\Library\bin\git.exe; python at %LOCALAPPDATA%\miniconda3\envs\hfm_energy\python.exe. 1) git pull. 2) If a places_replay.py python process is running (check with the sandbox disabled), Stop-Process it first and start it again with the same command after the audit (it resumes from its done-marks). python field_audit.py (run in background, it is long); read field_audit_*/verify.txt and look at the pictures it names; check_room.py --room "<room>" shows what the loop itself counts. 3) Fix only what is clearly wrong (ignore box / room conf, never over a seat people use); leave the uncertain for Shamroze with the picture file name. 4) If anything changed: all tests from CLAUDE.md, git status (no pictures, no names/IDs in the diff), commit, push. 5) If rooms.yaml changed: restart the loop with restart_loop.bat --evidence launched through Invoke-CimMethod Win32_Process Create, sandbox disabled, so it outlives the session; check one loop only. 6) Add 2-3 lines to docs/night_log.md (time, what the audit found, what changed), commit, push. Never open the 141 gym 15:00-20:00, never retry a recorder login, never a camera picture or a name in git.
+```
+
+### 3. Desk naming round: cron `23 21,23 * * *`
+
+```
+EnergyCam desk-naming round. In C:\hfm_energy_project, python = %LOCALAPPDATA%\miniconda3\envs\hfm_energy\python.exe; steps over 10 min run in the background. 1) people\session_handoff\desk_ada.py embed, then pics, then refs (refreshes people\ada_refs.npz: photo + gate, plus each named desk's camera faces). 2) desk_ada.py measure: bar 0.35 gap 0.10 must stay 90%+ right on the named desks, else name nothing and tell Shamroze. 3) desk_ada.py propose, then people\session_handoff\desk_combine.py --apply. 4) people\session_handoff\agree_eval.py unnamed; name only rows with z >= 5 whose eid is unique and not taken (desks_data.save_desk_name). 5) coverage.py and the star count (productivity_view.complete per campus). 6) Doubtful rows with gate pictures -> people\session_handoff\gate_review_pdf.py; send (SendUserFile) only if 8+ NEW rows. Tell Shamroze in one or two short Roman Urdu lines: desk-camera and star counts per campus. Every time: one loop only, cycles.csv under 15 min. Never a name, ID or picture in git; never retry a refused recorder login; never the 141 gym 15:00-20:00.
+```
+
+### 4. Places replay, 140-H: cron `47 21 * * *`
+
+```
+EnergyCam nightly places replay, 140-H. DAY = the office day that has just ended (today, or yesterday after midnight); skip a holiday. In C:\hfm_energy_project: if no python process with places_replay.py in its command line is running (check with the sandbox disabled), launch through Invoke-CimMethod Win32_Process Create (sandbox disabled, so it outlives the session): cmd.exe /c "set PYTHONIOENCODING=utf-8&& call %LOCALAPPDATA%\miniconda3\Scripts\activate.bat hfm_energy && cd /d C:\hfm_energy_project && python places_replay.py DAY 09:30 21:00 > people\places_replay_140.log 2>&1". Then check one loop only and cycles.csv under 15 min old. One short Roman Urdu line. Never a name, ID or picture in git; never retry a refused recorder login.
+```
+
+### 5. Places replay, 141-C/D: cron `47 23 * * *`
+
+```
+EnergyCam nightly places replay, 141-C/D. DAY = the office day that has just ended (today, or yesterday after midnight); skip a holiday. In C:\hfm_energy_project: if no python process with places_replay.py in its command line is running (check with the sandbox disabled; if the 140-H one still runs, leave it and start this one at the next resume check), launch through Invoke-CimMethod Win32_Process Create (sandbox disabled): cmd.exe /c "set PYTHONIOENCODING=utf-8&& call %LOCALAPPDATA%\miniconda3\Scripts\activate.bat hfm_energy && cd /d C:\hfm_energy_project && python places_replay.py DAY 09:30 21:00 --campus 141 --skip cd_nvr3 --one cd_nvr2 > people\places_replay_141.log 2>&1". The 141 gym is never read (places_replay never opens it). Then check one loop only. One short Roman Urdu line. Never a name, ID or picture in git; never retry a refused recorder login.
+```
+
+### 6. Attendance export: cron `53 10,22 * * *`
+
+```
+EnergyCam attendance export (Shamroze approved, every ~12 h). In the built-in browser (Claude_Browser tools), open HR's "last 24 hour attendance" Data Studio report -- its link is in the local memory file attendance-report.md (never in git). It is signed in already; if a Google sign-in page shows, ask Shamroze to sign in himself. Right-click the table > Refresh data, wait, right-click > Export chart > Export data > CSV > Export. Then: python attendance_import.py "<the newest .tmp in %USERPROFILE%\Downloads>" (it moves the file into people\attendance\, drops repeats). Report the punch count and time range in one Roman Urdu line. Never type a password; never put the link, a name or an ID in git.
 ```
