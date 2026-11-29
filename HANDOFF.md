@@ -1,4 +1,13 @@
-# EnergyCam: handoff, 28 Nov 2026
+# EnergyCam: handoff, 28 Nov 2026 (updated 29 Nov, 08:20)
+
+> **29 Nov, 08:20: the last session ended here.**
+>
+> * Everything is pushed, and Streamlit Cloud redeploys from `main` by itself.
+> * The camera loop (`room_loop.py`) is **still running** on the laptop, one loop, so the dashboard stays
+>   live.
+> * The previous session's scheduled checks were **cancelled** so that two Claude sessions never run
+>   rounds side by side. Recreate them in the new session (section 3).
+> * Read section 5 for what changed since 28 Nov, morning.
 
 This file is the place to start: where the project stands, what runs where, what is open, and a prompt
 for the next Claude session. `CLAUDE.md` has the full running notes. The old `README.md` and `HANDOVER.md`
@@ -87,13 +96,30 @@ These are in full in `CLAUDE.md`.
 | **Places replay** (night) | `python places_replay.py <day> 09:30 21:00`, and `--campus 141 --skip cd_nvr3 --one cd_nvr2`. |
 | **Tests** | The 25 files listed in `CLAUDE.md` (`test_room_loop.py` … `test_management.py`). All passed on 28 Nov. |
 
-**Schedules die with a Claude session. Recreate them:**
+**Schedules die with a Claude session. Recreate them** (CronCreate; these are the ones the last session
+ran):
 
-* the night round every 2 h;
-* a resume check at :07 and :37 (one loop, `cycles.csv` under 15 min old, then the approved items in the
-  local `people/session_handoff/night_plan.md`);
-* the naming round about every 3 h;
-* the attendance export about every 12 h.
+* **night round**, every 2 h at :47 ("A night on its own" in `CLAUDE.md`).
+  * While a places replay holds recorder streams, pause the replay (Stop-Process its python PID), run
+    `field_audit.py`, then start the replay again with the same command. It resumes from its done-marks.
+* **resume check** at :07 and :37 (cron `7,37 * * * *`):
+  * exactly one loop, and `cycles.csv` under 15 min old;
+  * a restart only through WMI;
+  * then the approved open items in the local `people/session_handoff/night_plan.md`.
+* **desk naming round** at 21:23 and 23:23:
+  * `people\session_handoff\desk_ada.py embed`, then `pics`, `refs`, `measure`. The measure must stay
+    90%+ right at bar 0.35, gap 0.10.
+  * Then `desk_ada.py propose`, `desk_combine.py --apply` and `agree_eval.py unnamed`. Name only rows
+    with z of 5 or more.
+  * Then `coverage.py`.
+* **places replay**, nightly, for the office day that has just ended. Launch it through WMI:
+  * 140-H at 21:47: `python places_replay.py DAY 09:30 21:00`;
+  * 141 at 23:47:
+    `python places_replay.py DAY 09:30 21:00 --campus 141 --skip cd_nvr3 --one cd_nvr2`.
+
+  Only one replay at a time. Skip holidays.
+* **attendance export**, about every 12 h. Section 3 above has the steps; also run it before Shamroze
+  looks at the front door's department line.
 
 ## 4. Where the numbers stand (28 Nov 2026)
 
@@ -134,6 +160,37 @@ These are in full in `CLAUDE.md`.
   (days before places were tracked) or `no_record`.
 * **UPS Room ignore box.** A stored orange chair was being read as a person.
 * **`twin_scans/` is git-ignored,** together with `*.ply`, `*.spz`, `*.glb` and `*.splat`.
+
+**Later on 28 Nov, and the night to 29 Nov:**
+
+* **Reasons for "not seen"** on the cards (fdae002). At 140-H, nearly nine tenths of the unseen time is
+  the desk seen empty with no face read anywhere else.
+* **Face funnel** (083f56c): each camera's counts of where faces are lost, in
+  `progress/face_funnel/<day>.csv` (local). The full-size replays write
+  `people/sightings/replay/face_funnel/`.
+* **face_sweep reads the cameras that give faces more often** (e2ed614). The round is ordered by the
+  replays' sightings per look. On 26 Nov, 34 of 97 cameras never named anybody.
+* **Stronger references** (854e325). A person may have several AdaFace references, and the best counts.
+  `people/ada_refs.npz` now adds each named desk's camera faces; rewrite it with
+  `desk_ada.py refs`. On single desk looks, 37% were named instead of 10%, at the same ~92% precision.
+* **Front door department line** (45921ba, 839aef8). Each campus card shows the staff in by the
+  attendance machines: workforce apart, then by department, with the time of the last punch.
+* **Hosted One room page** (8b92de4): no ValueError on a room whose people-per-unit is missing.
+* **27 Nov recordings fully replayed.** 771 sightings (140-H 491 of 110 people, 141-C/D 280 of 89),
+  against the live loop's 74 that day.
+* **Ignore boxes from the night audits:**
+  * Solar Array ch32: a tarp.
+  * 141-D MR01: the next office through the glass.
+  * Pantry ch17: the counter.
+  * 140-H Lobby Area: a coffee-table corner.
+* **For Shamroze:** in 141 Room 6 (ch06), two empty office chairs read as a person at night. They are
+  seats, so there is no box; give the room its own `conf_after_hours` if it repeats.
+* **Last counts:**
+
+  | Campus | Desk camera | Stars |
+  |---|---|---|
+  | 140-H | 79 of 125 | 39 |
+  | 141-C/D | 36 of 175 | 11 |
 
 ## 6. Known limits
 
@@ -239,7 +296,11 @@ Data Studio report; steps in HANDOFF.md section 3 and in local memory).
 
 Then continue HANDOFF.md section 7, in order, one small tested milestone at a time:
 (1) cut "not seen" by reading faces where people go once they leave the desk -- measure first and after
-    with productivity_view.not_seen per campus; never lower thresholds just to cut "not seen";
+    with productivity_view.not_seen per campus; never lower thresholds just to cut "not seen". On the
+    first weekday (Mon 30 Nov), compare the live sightings a day (people/sightings/<day>.csv) with
+    26-27 Nov's 63-74 now that the sweep is ordered by yield and the references include desk faces;
+    read progress/face_funnel/<day>.csv per camera and move the "too small" sub-stream cameras into
+    the main-stream sweep;
 (2) the real 3D twin of the 140-H ground floor, once Shamroze's Scaniverse scans and fire-exit plan
     photos are in twin_scans/ (local only);
 (3) toward six destinations and one Operator Console, gradually.
