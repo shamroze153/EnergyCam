@@ -87,6 +87,19 @@ ROOMS = (
     {"name": "Wellows", "id": "140H-GF-23", "x": 23.8, "z": 12.2, "w": 10.0,
      "d": 5.6, "cams": ["dvr2 ch15", "dvr2 ch16"], "kind": "openoffice",
      "style": {"layout": "perimeter", "acs": 2, "accent": ["#3c9a52"]}},
+    {"name": "IT Head Room", "id": "140H-GF-26", "x": 29.4, "z": 18.2,
+     "w": 4.4, "d": 6.0, "cams": ["dvr2 ch11"], "kind": "openoffice",
+     "style": {"layout": "meeting", "acs": 1}},
+    {"name": "HR Room", "id": "140H-GF-18", "x": 0.4, "z": 2.5, "w": 6.0,
+     "d": 4.6, "cams": ["dvr2 ch2"], "kind": "openoffice",
+     "style": {"layout": "perimeter", "acs": 1, "accent": ["#c9b48a"]}},
+    {"name": "Cyber Security Room", "id": "140H-GF-21", "x": 0.4, "z": 7.5,
+     "w": 6.0, "d": 4.3, "cams": ["xvr3 ch2"], "kind": "openoffice",
+     "style": {"layout": "perimeter", "acs": 1, "floor": "green",
+               "accent": ["#d9a95b"]}},
+    {"name": "Old Finance Room", "id": "140H-GF-24", "x": 0.4, "z": 12.2,
+     "w": 6.4, "d": 6.0, "cams": ["xvr3 ch7"], "kind": "openoffice",
+     "style": {"layout": "perimeter", "acs": 1}},
 )
 
 # What each room holds that draws power: (key, name, count, watts each,
@@ -126,6 +139,28 @@ ASSETS = {
         ("AC-02", "Split AC", 1, None, "ac"),
         ("PC-01", "Desk screens and PCs", 12, 60, "people"),
         ("LT-01", "Ceiling panel lights", 10, 18, "day"),
+    ],
+    "IT Head Room": [
+        ("AC-01", "Split AC", 1, None, "ac"),
+        ("TV-01", "TV on its stand", 1, 120, "people"),
+        ("PC-01", "Table monitor", 1, 40, "people"),
+        ("LT-01", "Ceiling panel lights", 4, 18, "day"),
+    ],
+    "HR Room": [
+        ("AC-01", "Split AC", 1, None, "ac"),
+        ("PC-01", "Desk screens and PCs", 5, 60, "people"),
+        ("PR-01", "Printer", 1, 30, "day"),
+        ("LT-01", "Ceiling panel lights", 6, 18, "day"),
+    ],
+    "Cyber Security Room": [
+        ("AC-01", "Split AC", 1, None, "ac"),
+        ("PC-01", "Desk screens and PCs", 5, 60, "people"),
+        ("LT-01", "Ceiling panel lights", 6, 18, "day"),
+    ],
+    "Old Finance Room": [
+        ("AC-01", "Split AC", 1, None, "ac"),
+        ("PC-01", "Desk screens and PCs", 6, 60, "people"),
+        ("LT-01", "Ceiling panel lights", 6, 18, "day"),
     ],
     MARKETING: [
         ("AC-01", "Split AC, back wall left (2 ton)", 1, None, "ac"),

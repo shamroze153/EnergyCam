@@ -510,7 +510,23 @@ function buildOpenOffice(r, g) {
       seats.push([cx_, cz_, true]);
     }
   }
-  if (st.layout === 'island') {                 // AutoOS: one long double table in the middle
+  if (st.floor === 'green') {                   // Cyber Security's artificial-grass carpet
+    const gm = M.lawn.clone(); gm.map = gm.map.clone(); gm.map.repeat.set(r.w / 1.5, r.d / 1.5); gm.map.needsUpdate = true;
+    const gf = plane(r.w - 0.1, r.d - 0.1, gm, r.w / 2, 0.004, r.d / 2, 0, g); gf.rotation.x = -Math.PI / 2;
+  }
+  if (st.layout === 'meeting') {                // IT Head: a white table with chairs round it, the TV on its stand
+    const T_ = r.w - 1.8, z0 = r.d / 2;
+    box(1.2, 0.05, r.d - 2.4, M.white, r.w / 2, 0.75, z0, g);
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const zz = 1.6 + i * (r.d - 3.2) / 2;
+      const ch = officeChair(r.w / 2 + s * 0.95, zz, s > 0 ? -Math.PI / 2 : Math.PI / 2, g, M.black, M.black); ch.traverse(o => { o.castShadow = false; });
+      seats.push([r.w / 2 + s * 0.95, zz, true]); }
+    const tv = new THREE.Group(); g.add(tv);
+    box(1.25, 0.72, 0.06, M.black, r.w / 2, 1.3, 0.55, tv); plane(1.2, 0.66, M.screen, r.w / 2, 1.3, 0.59, 0, tv);
+    cyl(0.03, 0.03, 1.0, M.dark, r.w / 2, 0.5, 0.5, tv); box(0.7, 0.04, 0.5, M.dark, r.w / 2, 0.03, 0.5, tv);
+    asset(tv, r, 'TV-01'); halo(r.w / 2, 1.3, 0.8, 0xfff6e0, 0.6, g);
+    box(0.5, 0.3, 0.03, M.black, r.w / 2, 0.95, z0 + 0.3, screens);
+    box(1.3, 0.85, 0.02, new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.6}), 0.06, 1.6, r.d / 2, g).rotation.y = Math.PI / 2;
+  } else if (st.layout === 'island') {          // AutoOS: one long double table in the middle
     const L = r.w - 3.4; run(1.7, r.d / 2 - 0.37, L, 'x', -1); run(1.7, r.d / 2 + 0.37, L, 'x', 1);
     box(1.3, 0.85, 0.02, new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.7}), 4.2, 1.6, r.d - 0.08, g);
     box(0.5, 0.7, 0.6, M.white, r.w - 1.2, 0.35, r.d - 0.5, g);   // the pedestals
@@ -626,7 +642,7 @@ function acHalo(r, key, x, y, z, g) {
 
 // ---------------------------------------------------------- the panel
 const fmt = n => n == null ? '&ndash;' : 'Rs ' + Math.round(n).toLocaleString('en');
-const icon = k => ({AC: '&#10052;', TV: '&#128250;', LT: '&#128161;', DR: '&#128682;', PC: '&#128187;', CF: '&#9749;', TS: '&#128679;', AT: '&#128100;', GB: '&#128110;', IC: '&#128222;', MN: '&#128421;'})[k.slice(0, 2)] || '&#9632;';
+const icon = k => ({AC: '&#10052;', TV: '&#128250;', LT: '&#128161;', DR: '&#128682;', PC: '&#128187;', CF: '&#9749;', TS: '&#128679;', AT: '&#128100;', GB: '&#128110;', IC: '&#128222;', MN: '&#128421;', PR: '&#128424;'})[k.slice(0, 2)] || '&#9632;';
 let view = 'both', selected = null;
 function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 function why(a) {
@@ -689,8 +705,9 @@ function drawBar() {
       drawBar(); panel(); frame(); R.shadowMap.needsUpdate = true; };
     bar.appendChild(b); });
 }
+// with many places the chip is one line: everybody counted, in how many places
 document.getElementById('live').innerHTML = '<b>&#9679; Live</b> · ' +
-  D.rooms.map(r => r.name.replace('140-H ', '') + ' ' + (r.people == null ? '?' : r.people)).join(' · ');
+  D.rooms.reduce((s, r) => s + (r.people || 0), 0) + ' people counted in ' + D.rooms.filter(r => r.people).length + ' of ' + D.rooms.length + ' places';
 
 // ------------------------------------------------------------- picking
 const ray = new THREE.Raycaster(), m2 = new THREE.Vector2();
