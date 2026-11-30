@@ -339,10 +339,58 @@ ASSETS = {
 DAY = (9.0, 21.0)
 
 
+LEVELS = {"Basement": -1, "Ground floor": 0, "First floor": 1, "Cafe floor": 2}
+# lights for a place drawn from the plan alone, by its kind (outdoors after
+# dark, indoors in office hours)
+GENERIC_LIGHTS = {"parking": ("night", 4, 20), "outside": ("night", 3, 20),
+                  "plant": ("night", 2, 20), "stairs": ("day", 3, 12)}
+
+
+def plan_rest(plan=None):
+    """1 Dec night (Shamroze: "pora 3D bana dena A-Z"): every place of
+    twin_plan.yaml not yet drawn in detail -- the parkings, streets, plant
+    yards, stairs, the cafe floor's small rooms -- as a plain place of its
+    kind (kind "generic", its plan kind kept), until its camera or his
+    videos give it its real things. Never a place an area already holds."""
+    import twin_plan
+    plan = twin_plan.load() if plan is None else plan
+    have = {r["id"] for r in ROOMS} | {r["name"] for r in ROOMS}
+    have |= {m for r in ROOMS for m in r.get("members") or []}
+    out = []
+    for p in (plan or {}).get("rooms") or []:
+        if p.get("id") in have or p.get("name") in have or not p.get("rect"):
+            continue
+        x, z, w, d = p["rect"]
+        out.append({"name": p["name"], "id": p["id"], "x": x, "z": z, "w": w,
+                    "d": d, "level": LEVELS.get(p.get("floor"), 0),
+                    "cams": [], "kind": "generic",
+                    "plan_kind": p.get("kind") or ""})
+    return out
+
+
+def assets_of(room):
+    """A room's asset list: its own, or a plain place's lights."""
+    if room["name"] in ASSETS:
+        return ASSETS[room["name"]]
+    basis, n, watts = GENERIC_LIGHTS.get(room.get("plan_kind"),
+                                         ("day", 2, 12))
+    return [("LT-01", "Lights", n, watts, basis)]
+
+
 def asset_id(room, key):
     """The asset's ID: its room's plan ID and its own key."""
-    rid = next(r["id"] for r in ROOMS if r["name"] == room)
+    rid = room["id"] if isinstance(room, dict) else \
+        next(r["id"] for r in ROOMS if r["name"] == room)
     return "%s-%s" % (rid, key)
+
+
+def all_rooms():
+    """The detailed places, then every other place of the plan."""
+    try:
+        rest = plan_rest()
+    except Exception:                                       # noqa: BLE001
+        rest = []
+    return list(ROOMS) + rest
 
 
 def day_hours(now_h):
@@ -389,10 +437,12 @@ def costs(room, ac_today, occ_h, now_h, tariff):
     """[asset dicts] for one room with today's kWh and rupees.
     ac_today: energy_rooms.room_day's dict for the room, or None."""
     out = []
-    items = ASSETS.get(room, [])
+    spec = room if isinstance(room, dict) else next(
+        (r for r in ROOMS if r["name"] == room), {"name": room, "id": room})
+    items = assets_of(spec)
     n_ac = sum(1 for it in items if it[4] == "ac")
     for key, name, count, watts, basis in items:
-        a = {"id": asset_id(room, key), "key": key, "name": name,
+        a = {"id": asset_id(spec, key), "key": key, "name": name,
              "count": count, "watts": watts, "basis": basis,
              "kwh": None, "rs": None}
         if basis == "ac":
@@ -416,10 +466,10 @@ def scene(live=None, ac_today=None, occ=None, now_h=12.0, tariff=74.0):
     "ac"}}; ac_today: {room: room_day dict}; occ: {room: hours occupied}."""
     live, ac_today, occ = live or {}, ac_today or {}, occ or {}
     rooms = []
-    for r in ROOMS:
+    for r in all_rooms():
         name = r["name"]
         lv = live.get(name) or {}
-        assets = costs(name, ac_today.get(name), float(occ.get(name) or 0.0),
+        assets = costs(r, ac_today.get(name), float(occ.get(name) or 0.0),
                        now_h, tariff)
         rooms.append(dict(r, people=lv.get("people"), status=lv.get("status"),
                           ac=lv.get("ac") or "unknown",

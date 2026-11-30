@@ -5827,7 +5827,7 @@ def twin_rooms_data(df, now):
         status, people = row.get("status"), row.get("people")
         return (int(people) if status == "occupied" and pd.notna(people)
                 else 0 if status == "empty" else None)
-    for spec in trm.ROOMS:
+    for spec in trm.all_rooms():
         name = spec["name"]
         if spec.get("members"):
             # an area of several of the loop's rooms (the entrance): their

@@ -254,7 +254,8 @@ for (const r of D.rooms) {
   const f = plane(r.w, r.d, floorMat, r.w / 2, 0, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2;
   f.userData.room = r.name; picks.push(f);
   ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
-    datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS}[r.kind] || buildBoard)(r, g);
+    datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS,
+    generic: buildGeneric}[r.kind] || buildGeneric)(r, g);
 }
 
 function buildReception(r, g) {
@@ -748,6 +749,41 @@ function buildUPS(r, g) {
   const ball = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), new THREE.MeshStandardMaterial({color: 0xf0511f, roughness: 0.5})); ball.position.set(0.6, 2.55, 1.0); g.add(ball);
   box(0.55, 2.1, 1.8, M.locker, r.w - 0.3, 1.05, r.d / 2, g, 0.02);
   downlights(r, g, 1, 1, 'LT-01'); people(r, g, [[2.0, 1.2, false]]);
+}
+
+function buildGeneric(r, g) {
+  // a place drawn from the plan alone, by its kind, until its camera or the
+  // videos give it its real things: parking (bays and cars), streets and
+  // yards (asphalt or paving), plant (a pad and its machines), stairs (steps),
+  // small rooms (walls and a door)
+  const k = r.plan_kind || '', flat = (mat, rep) => { const m = mat.clone(); m.map = m.map.clone(); m.map.repeat.set(r.w / rep, r.d / rep); m.map.needsUpdate = true;
+    const p = plane(r.w, r.d, m, r.w / 2, 0.004, r.d / 2, 0, g); p.rotation.x = -Math.PI / 2; p.castShadow = false; };
+  const lt = new THREE.Group(); g.add(lt);
+  if (k === 'parking') {
+    flat(M.asphalt, 2.5);
+    for (let i = 0; i <= Math.floor(r.w / 2.6); i++) box(0.08, 0.005, Math.min(4.8, r.d - 0.4), M.white, 0.2 + i * 2.6, 0.01, r.d / 2, g).castShadow = false;
+    for (let i = 0; i < Math.min(2, Math.floor(r.w / 2.6)); i++) { const c = new THREE.Group(); g.add(c); c.position.set(1.5 + i * 2.6, 0, r.d / 2);
+      box(1.7, 0.55, 3.9, M.car, 0, 0.5, 0, c, 0.15); box(1.55, 0.45, 2.2, M.car, 0, 1.0, -0.1, c, 0.12); }
+  } else if (k === 'outside' || k === 'entrance') {
+    flat(r.d > 4.5 && r.w > 8 ? M.asphalt : M.pavers, r.d > 4.5 && r.w > 8 ? 2.5 : 0.8);
+    if (r.w > 3 && r.d > 3) tree(r.w * 0.7, r.d * 0.5, 2.6, g, r.w > 6);
+  } else if (k === 'plant' && !/solar/i.test(r.name)) {
+    flat(M.concrete, 2);
+    for (let i = 0; i < Math.min(3, Math.floor(r.w / 1.8)); i++) box(1.4, 1.5, 1.0, new THREE.MeshStandardMaterial({color: i ? 0x9aa1a8 : 0xd9b23a, roughness: 0.6, metalness: 0.3}), 1.0 + i * 1.8, 0.75, r.d / 2, g, 0.04);
+  } else if (k === 'stairs') {
+    const n = Math.max(6, Math.floor(r.d / 0.3));
+    for (let i = 0; i < n; i++) box(r.w - 0.4, 0.17 * (i + 1), 0.3, M.wall, r.w / 2, 0.085 * (i + 1), 0.2 + i * 0.3, g);
+  } else if (/solar/i.test(r.name)) {
+    flat(M.concrete, 2);
+    for (let i = 0; i < Math.floor(r.w / 1.2); i++) { const p = box(1.0, 0.04, 1.7, new THREE.MeshStandardMaterial({color: 0x1d2b4a, roughness: 0.3, metalness: 0.4}), 0.7 + i * 1.2, 0.8, r.d / 2, g); p.rotation.x = -0.35; }
+  } else {
+    wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, 0, r.d, Math.PI / 2, M.wall, g);
+    if (/wash|ablution/i.test(r.name)) for (let i = 0; i < Math.min(4, Math.floor(r.w / 0.9)); i++) { box(0.5, 0.15, 0.4, M.white, 0.5 + i * 0.9, 0.85, r.d - 0.3, g); cyl(0.02, 0.02, 0.25, M.chrome, 0.5 + i * 0.9, 1.05, r.d - 0.12, g); }
+    if (/shoe/i.test(r.name)) box(r.w - 0.4, 0.9, 0.35, M.oak, r.w / 2, 0.45, r.d - 0.25, g);
+  }
+  for (let i = 0; i < Math.min(3, Math.max(1, Math.floor(r.w / 3))); i++) halo(0.8 + i * 3, k === 'parking' || k === 'outside' || k === 'plant' ? 2.6 : 2.7, r.d / 2, 0xfff2d0, 0.5, lt);
+  asset(lt, r, 'LT-01');
+  people(r, g, [[r.w / 2, r.d / 2, false], [r.w / 3, r.d / 3, false]]);
 }
 
 function buildBoard(r, g) {

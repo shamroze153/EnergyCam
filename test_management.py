@@ -377,7 +377,15 @@ def check_plan():
           "guess; IDs never change", (r_["AC-01"]["rs"], r_["AC-03"]["id"],
                                       len(set(a["id"] for r in sc["rooms"]
                                               for a in r["assets"]))),
-          (None, "140H-GF-13-AC-03", 104))
+          (None, "140H-GF-13-AC-03", sum(len(r["assets"])
+                                           for r in sc["rooms"])))
+    gen = [r for r in sc["rooms"] if r["kind"] == "generic"]
+    check("1 Dec: every other place of the plan comes in plain, once, never "
+          "one an area already holds (the entrance's four rooms)",
+          (len(gen) > 0, len({r["id"] for r in sc["rooms"]})
+           == len(sc["rooms"]), "Entry H" in [r["name"] for r in gen],
+           all(r["assets"][0]["key"] == "LT-01" for r in gen)),
+          (True, True, False, True))
     e_ = {a["key"]: a for a in by_[trm.ENTRANCE]["assets"]}
     check("the entrance: its four cameras' rooms; the turnstile round the "
           "clock (19 h by 19:00), the bollards after dark (6 h + 1 h)",
