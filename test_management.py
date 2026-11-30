@@ -377,7 +377,7 @@ def check_plan():
           "guess; IDs never change", (r_["AC-01"]["rs"], r_["AC-03"]["id"],
                                       len(set(a["id"] for r in sc["rooms"]
                                               for a in r["assets"]))),
-          (None, "140H-GF-13-AC-03", 18))
+          (None, "140H-GF-13-AC-03", 27))
     e_ = {a["key"]: a for a in by_[trm.ENTRANCE]["assets"]}
     check("the entrance: its four cameras' rooms; the turnstile round the "
           "clock (19 h by 19:00), the bollards after dark (6 h + 1 h)",

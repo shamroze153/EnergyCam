@@ -247,7 +247,7 @@ for (const r of D.rooms) {
   floorMat.map.repeat.set(r.w / (r.kind === 'boardroom' ? 1.0 : 0.8), r.d / (r.kind === 'boardroom' ? 1.0 : 0.8));
   const f = plane(r.w, r.d, floorMat, r.w / 2, 0, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2;
   f.userData.room = r.name; picks.push(f);
-  if (r.kind === 'reception') buildReception(r, g); else buildBoard(r, g);
+  ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice}[r.kind] || buildBoard)(r, g);
 }
 
 function buildReception(r, g) {
@@ -400,6 +400,115 @@ function buildEntrance(r, g) {
   people(r, g, [[5.0, 0.6, true], [5.9, 0.95, true], [6.8, 0.6, true], [7.7, 6.2, false], [7.4, 3.6, false], [3.4, 0.4, false], [9.6, 1.2, true], [2.4, 6.0, false], [6.0, 7.5, false]]);
 }
 
+function cushionTex() {
+  return tex(128, 128, (g, w) => { g.fillStyle = '#1e2a4a'; g.fillRect(0, 0, w, w); g.strokeStyle = '#e9ecf2'; g.lineWidth = 5;
+    for (let y = 0; y < w; y += 32) for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x + 16, y + 3); g.lineTo(x + 29, y + 16); g.lineTo(x + 16, y + 29); g.lineTo(x + 3, y + 16); g.closePath(); g.stroke(); } });
+}
+function armchair(x, z, ry, g) {
+  const c = new THREE.Group(); c.position.set(x, 0, z); c.rotation.y = ry; g.add(c);
+  const navy = new THREE.MeshStandardMaterial({color: 0x2b3f70, roughness: 0.95});
+  box(0.85, 0.4, 0.8, navy, 0, 0.25, 0, c, 0.06); box(0.85, 0.42, 0.18, navy, 0, 0.62, -0.32, c, 0.07);
+  box(0.16, 0.55, 0.8, navy, -0.4, 0.35, 0, c, 0.06); box(0.16, 0.55, 0.8, navy, 0.4, 0.35, 0, c, 0.06);
+  const k = box(0.42, 0.42, 0.12, new THREE.MeshStandardMaterial({map: cushionTex(), roughness: 0.9}), 0, 0.66, -0.18, c, 0.05); k.rotation.x = -0.3;
+  return c;
+}
+function buildLobbyArea(r, g) {
+  // xvr3 ch4: glossy white floor and walls, two blue armchairs with their
+  // patterned cushions beside the glass-topped planter table, the double
+  // hexagon pendant, the intercom, and the wide opening onto the inner
+  // courtyard (trees, timber benches) at the back
+  wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
+  box(1.3, H, 0.12, M.wall, 0.65, H / 2, r.d, g); box(0.9, H, 0.12, M.wall, r.w - 0.45, H / 2, r.d, g);
+  box(0.4, H, 0.4, M.wall, 1.4, H / 2, r.d - 0.2, g);                      // the column in the opening
+  const cy = new THREE.Group(); g.add(cy);                                  // the inner courtyard beyond
+  const lawn = M.lawn.clone(); lawn.map = lawn.map.clone(); lawn.map.repeat.set(2, 1); lawn.map.needsUpdate = true;
+  const gp = plane(r.w, 2.6, lawn, r.w / 2, 0, r.d + 1.3, 0, cy); gp.rotation.x = -Math.PI / 2;
+  tree(1.0, r.d + 1.4, 3.0, cy, false); tree(3.4, r.d + 1.9, 2.8, cy, false);
+  for (const bx of [1.9, 3.6]) box(1.3, 0.42, 0.4, M.oak, bx, 0.21, r.d + 0.9, cy, 0.03);
+  armchair(0.75, 1.0, Math.PI / 2 + 0.25, g); armchair(0.75, 2.0, Math.PI / 2 - 0.05, g);
+  const tbl = new THREE.Group(); g.add(tbl);
+  box(1.5, 0.3, 0.75, M.oak, 1.95, 0.25, 2.2, tbl, 0.02);
+  const moss = box(1.42, 0.05, 0.67, M.lawn, 1.95, 0.41, 2.2, tbl); moss.castShadow = false;
+  box(1.55, 0.02, 0.8, M.glass, 1.95, 0.45, 2.2, tbl);
+  for (const [lx, lz] of [[1.25, 1.85], [2.65, 1.85], [1.25, 2.55], [2.65, 2.55]]) cyl(0.025, 0.025, 0.4, M.chrome, lx, 0.2, lz, tbl);
+  const pend = new THREE.Group(); g.add(pend);
+  for (const [rad, y] of [[0.7, 2.45], [0.5, 2.25]]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.035, 6, 6), M.black); ring.rotation.x = Math.PI / 2; ring.position.set(2.6, y, 2.6); pend.add(ring);
+    const glow = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.012, 4, 6), M.shelfLight); glow.rotation.x = Math.PI / 2; glow.position.set(2.6, y - 0.03, 2.6); pend.add(glow); }
+  for (const dx of [-0.6, 0.6]) cyl(0.004, 0.004, 0.45, M.black, 2.6 + dx, 2.7, 2.6, pend);
+  asset(pend, r, 'LT-01'); halo(2.6, 2.3, 2.6, 0xfff6e0, 1.0, g);
+  const ic = box(0.03, 0.22, 0.15, M.black, r.w - 0.08, 1.4, 2.4, g); asset(ic, r, 'IC-01'); halo(r.w - 0.25, 1.4, 2.4, 0xfff6e0, 0.4, g);
+  downlights(r, g, 6, 3, 'LT-02');
+  people(r, g, [[0.75, 1.0, true], [0.75, 2.0, true], [3.0, 3.6, false], [3.8, 1.2, false]]);
+}
+function buildLobby(r, g) {
+  // dvr2 ch12: dark grey floor tiles, white walls, a wooden door standing
+  // open onto a dark room at the back, a glass side, and through the
+  // opening on the left the white-tiled hall with a planter on a stand
+  const dark = tex(256, 256, (c, w, h) => { c.fillStyle = '#2f3236'; c.fillRect(0, 0, w, h); c.strokeStyle = '#4a4e53'; c.lineWidth = 3;
+    for (let k = 0; k <= w; k += 128) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k, h); c.stroke(); c.beginPath(); c.moveTo(0, k); c.lineTo(w, k); c.stroke(); } }, [r.w / 1.2, r.d / 1.2]);
+  const fl = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: dark, roughness: 0.3, metalness: 0.05}), r.w / 2, 0.003, r.d / 2, 0, g);
+  fl.rotation.x = -Math.PI / 2;
+  wall(r.w, 0, r.d, 0, M.wall, g);
+  box(0.12, H, 1.6, M.wall, 0, H / 2, r.d - 0.8, g); box(0.12, H, 1.4, M.wall, 0, H / 2, 0.7, g);
+  const door = box(0.9, 2.1, 0.05, M.oak, 2.2, 1.05, r.d - 0.45, g); door.rotation.y = 1.2;
+  plane(1.0, 2.1, new THREE.MeshBasicMaterial({color: 0x151719}), 2.6, 1.05, r.d - 0.07, Math.PI, g);
+  glassWall(r.d, r.w, 0, -Math.PI / 2, g);
+  const st = new THREE.Group(); g.add(st); st.position.set(-1.2, 0, 2.3);        // the planter, seen through the opening
+  for (const [lx, lz] of [[-0.4, -0.2], [0.4, -0.2], [-0.4, 0.2], [0.4, 0.2]]) cyl(0.02, 0.02, 0.75, M.chrome, lx, 0.375, lz, st);
+  box(1.0, 0.22, 0.5, new THREE.MeshStandardMaterial({color: 0xb5673a, roughness: 0.8}), 0, 0.85, 0, st);
+  box(0.92, 0.12, 0.42, M.leaf, 0, 1.0, 0, st);
+  downlights(r, g, 4, 2, 'LT-01');
+  people(r, g, [[1.6, 2.0, false], [2.6, 1.0, false]]);
+}
+
+function buildOpenOffice(r, g) {
+  // An open office as Marketing's cameras show it (dvr2 ch3, ch13), drawn
+  // from its size so the other open offices can share it: rows of white
+  // bench desks (two facing sides each), a black high-back chair and two
+  // screens a seat, grey roller blinds over the windows on the left, the
+  // frosted glass on the right, split ACs high on the walls, a glass board.
+  wall(r.w, 0, r.d, 0, M.wall, g);
+  wall(r.d, 0, r.d, Math.PI / 2, M.wall, g);
+  const blind = new THREE.MeshStandardMaterial({color: 0x8d9296, roughness: 0.95});
+  for (let i = 0; i < 3; i++) { const z = 1.2 + i * (r.d - 2.4) / 2;
+    box(0.04, 1.9, 1.6, blind, 0.09, 1.55, z, g); box(0.1, 0.12, 1.7, M.white, 0.1, 2.55, z, g); }
+  const frost = new THREE.MeshPhysicalMaterial({color: 0xe8f0f4, roughness: 0.6, transparent: true, opacity: 0.55});
+  plane(r.d, H, frost, r.w - 0.05, H / 2, r.d / 2, -Math.PI / 2, g);
+  glassWall(r.w, 0, 0, 0, g);
+  // the glass board and the poster on the back wall
+  box(1.3, 0.9, 0.02, new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.7}), 2.0, 1.6, r.d - 0.08, g);
+  const poster = tex(256, 192, (c, w, h) => { c.fillStyle = '#2a3f9c'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd34d'; c.font = 'bold 34px Arial';
+    c.fillText('WINNERS', 40, 80); c.fillStyle = '#fff'; c.font = 'bold 30px Arial'; c.fillText('Rs 20,000', 40, 130); });
+  plane(0.9, 0.65, new THREE.MeshBasicMaterial({map: poster}), 3.4, 1.25, r.d - 0.07, Math.PI, g);
+  // split ACs: two on the back wall, one over the blinds
+  const acs = [[r.w * 0.35, r.d - 0.15, 0, 'AC-01'], [r.w * 0.72, r.d - 0.15, 0, 'AC-02'], [0.15, r.d * 0.25, Math.PI / 2, 'AC-03']];
+  for (const [x, z, ry, k] of acs) { const u = box(1.0, 0.3, 0.22, M.white, x, 2.6, z, g, 0.04); u.rotation.y = ry; asset(u, r, k);
+    acHalo(r, k, x + (ry ? 0.3 : 0), 2.6, z - (ry ? 0 : 0.3), g); }
+  // the desk rows
+  const screens = new THREE.Group(); g.add(screens);
+  const rows = Math.max(1, Math.floor((r.w - 1.6) / 3.1)), L = r.d - 2.2, per = Math.max(1, Math.floor(L / 1.2));
+  const seats = [];
+  for (let k = 0; k < rows; k++) {
+    const x = rows > 1 ? 1.9 + k * (r.w - 3.8) / (rows - 1) : r.w / 2;
+    for (const s of [-1, 1]) {
+      box(0.75, 0.04, L, M.white, x + s * 0.4, 0.75, 1.1 + L / 2, g);
+      box(0.03, 0.72, L, M.white, x + s * 0.76, 0.37, 1.1 + L / 2, g);
+      for (let i = 0; i < per; i++) {
+        const z = 1.1 + (i + 0.5) * L / per;
+        for (const dz of [-0.17, 0.17]) { const m = box(0.03, 0.3, 0.32, M.black, x + s * 0.08, 1.0, z + dz, screens); m.rotation.y = s * 0.12; }
+        box(0.05, 0.2, 0.05, M.black, x + s * 0.1, 0.85, z, screens);
+        const ch = officeChair(x + s * 1.05, z, s < 0 ? -Math.PI / 2 : Math.PI / 2, g, M.black, M.black);
+        ch.traverse(o => { o.castShadow = false; });
+        seats.push([x + s * 1.05, z, true]);
+      }
+    }
+    box(0.04, 0.35, L, M.white, x, 0.95, 1.1 + L / 2, g);               // the screen between the two sides
+  }
+  asset(screens, r, 'PC-01'); halo(r.w / 2, 1.2, r.d / 2, 0xfff6e0, 0.7, g);
+  downlights(r, g, 12, 4, 'LT-01');
+  people(r, g, seats);
+}
+
 function buildBoard(r, g) {
   // walls: beige panels; the TV wall on the left
   wall(r.d, 0, r.d, Math.PI / 2, M.beige, g);
@@ -457,7 +566,7 @@ function acHalo(r, key, x, y, z, g) {
 
 // ---------------------------------------------------------- the panel
 const fmt = n => n == null ? '&ndash;' : 'Rs ' + Math.round(n).toLocaleString('en');
-const icon = k => ({AC: '&#10052;', TV: '&#128250;', LT: '&#128161;', DR: '&#128682;', PC: '&#128187;', CF: '&#9749;', TS: '&#128679;', AT: '&#128100;', GB: '&#128110;'})[k.slice(0, 2)] || '&#9632;';
+const icon = k => ({AC: '&#10052;', TV: '&#128250;', LT: '&#128161;', DR: '&#128682;', PC: '&#128187;', CF: '&#9749;', TS: '&#128679;', AT: '&#128100;', GB: '&#128110;', IC: '&#128222;'})[k.slice(0, 2)] || '&#9632;';
 let view = 'both', selected = null;
 function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 function why(a) {

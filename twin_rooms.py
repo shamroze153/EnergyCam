@@ -37,6 +37,9 @@ JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "twin_rooms.js")
 RECEPTION = "140-H Reception"
 BOARD = "140-H Board Room"
 ENTRANCE = "140-H Entrance"
+LOBBY_AREA = "140-H Lobby Area"
+LOBBY = "Lobby"
+MARKETING = "Marketing"
 ROOMS = (
     # name, plan ID, x, z (m, twin_plan.yaml), width, depth, cameras;
     # `members`: the loop's rooms an area is made of (their people summed)
@@ -56,6 +59,19 @@ ROOMS = (
      "d": 5.4, "cams": ["nvr1 ch11", "nvr1 ch16"], "kind": "reception"},
     {"name": BOARD, "id": "140H-GF-14", "x": 6.8, "z": 2.0, "w": 6.4,
      "d": 5.6, "cams": ["nvr1 ch24"], "kind": "boardroom"},
+    # 30 Nov night: past the Reception's stair end -- the Lobby Area (xvr3
+    # ch4: glossy white tiles, two blue armchairs, the glass planter table,
+    # the double-hexagon pendant, the opening onto the inner courtyard) and
+    # the Lobby (dvr2 ch12: dark grey tiles, the wooden door, a glass side)
+    {"name": LOBBY_AREA, "id": "140H-GF-16", "x": 20.4, "z": 3.1, "w": 4.8,
+     "d": 5.4, "cams": ["xvr3 ch4"], "kind": "lobbyarea"},
+    {"name": LOBBY, "id": "140H-GF-17", "x": 25.6, "z": 3.9, "w": 4.0,
+     "d": 4.6, "cams": ["dvr2 ch12"], "kind": "lobby"},
+    # dvr2 ch3 + ch13: the open office -- white bench desks in rows, black
+    # high-back chairs, two screens a desk, grey roller blinds on the
+    # windows, three split ACs, the glass whiteboard, the frosted far wall
+    {"name": MARKETING, "id": "140H-GF-27", "x": 7.2, "z": 12.2, "w": 11.8,
+     "d": 7.8, "cams": ["dvr2 ch3", "dvr2 ch13"], "kind": "openoffice"},
 )
 
 # What each room holds that draws power: (key, name, count, watts each,
@@ -64,6 +80,21 @@ ROOMS = (
 # 18:00-06:00), "all" (round the clock). Watts are typical ratings until
 # the FM register's are sent.
 ASSETS = {
+    LOBBY_AREA: [
+        ("LT-01", "Double-hexagon LED pendant", 1, 48, "day"),
+        ("LT-02", "Downlights", 6, 12, "day"),
+        ("IC-01", "Intercom panel", 1, 5, "all"),
+    ],
+    LOBBY: [
+        ("LT-01", "Downlights", 4, 12, "day"),
+    ],
+    MARKETING: [
+        ("AC-01", "Split AC, back wall left (2 ton)", 1, None, "ac"),
+        ("AC-02", "Split AC, back wall right (2 ton)", 1, None, "ac"),
+        ("AC-03", "Kenwood split AC by the blinds (2 ton)", 1, None, "ac"),
+        ("PC-01", "Desk screens and PCs", 20, 60, "people"),
+        ("LT-01", "Ceiling panel lights", 12, 18, "day"),
+    ],
     ENTRANCE: [
         ("TS-01", "Tripod turnstile at the gate", 1, 60, "all"),
         ("AT-01", "Attendance machine (face + card)", 1, 15, "all"),
