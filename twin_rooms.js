@@ -711,7 +711,9 @@ function acHalo(r, key, x, y, z, g) {
 // ---------------------------------------------------------- the panel
 const fmt = n => n == null ? '&ndash;' : 'Rs ' + Math.round(n).toLocaleString('en');
 const icon = k => ({AC: '&#10052;', TV: '&#128250;', LT: '&#128161;', DR: '&#128682;', PC: '&#128187;', CF: '&#9749;', TS: '&#128679;', AT: '&#128100;', GB: '&#128110;', IC: '&#128222;', MN: '&#128421;', PR: '&#128424;', WD: '&#128167;', FR: '&#129482;'})[k.slice(0, 2)] || '&#9632;';
-let view = 'both', selected = null;
+// opens on the first place (the entrance), not on all of them at once: with
+// twenty places drawn together a phone would labour on the first frame
+let view = D.rooms.length > 3 ? D.rooms[0].name : 'both', selected = null;
 function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 function why(a) {
   if (a.basis === 'ac') return a.rs == null ? 'no AC figures yet today' : 'the cameras: on ' + (a.on_h || 0).toFixed(1) + ' h today, shared over the room’s units';
@@ -804,6 +806,7 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
 if (window.IntersectionObserver) new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) invalidate(900); }).observe(wrap);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) invalidate(900); });
 
+Object.entries(groups).forEach(([n, g]) => { g.visible = view === 'both' || n === view; });
 drawBar(); panel(); frame();
 R.shadowMap.needsUpdate = true;
 document.getElementById('load').style.display = 'none';
