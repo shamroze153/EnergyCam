@@ -100,6 +100,40 @@ ROOMS = (
     {"name": "Old Finance Room", "id": "140H-GF-24", "x": 0.4, "z": 12.2,
      "w": 6.4, "d": 6.0, "cams": ["xvr3 ch7"], "kind": "openoffice",
      "style": {"layout": "perimeter", "acs": 1}},
+    # 1 Dec night: the other floors, each stacked at its own level (-1 the
+    # basement, 1 the first floor, 2 the cafe floor) -- the basement's grey
+    # concrete, bench desks with planters on their dividers, black bar
+    # pendants, the brick wall and red poufs (nvr4 ch21, ch24); the
+    # first floor's big white tables (xvr3 ch3, ch11); the Prompt Cafe's
+    # oak tables, orange and blue shell chairs, track spots and stone wall
+    # (nvr4 ch14); the Mosque's prayer lines, green jali and red niche (ch6)
+    {"name": "Basement", "id": "140H-B-02", "x": 10.3, "z": 9.9, "w": 12.6,
+     "d": 8.6, "level": -1, "cams": ["nvr4 ch21", "nvr4 ch23", "nvr4 ch24",
+                                     "nvr4 ch25"], "kind": "openoffice",
+     "style": {"layout": "rows", "acs": 3, "walls": "concrete",
+               "pendants": True, "plants": True, "brick": True}},
+    {"name": "DL Department", "id": "140H-B-03", "x": 3.4, "z": 19.1,
+     "w": 9.8, "d": 6.7, "level": -1, "cams": ["dvr2 ch1"],
+     "kind": "openoffice", "style": {"layout": "rows", "acs": 2,
+                                     "accent": ["#2f7d4a", "#b08a5a"]}},
+    {"name": "Basement Meeting Room", "id": "140H-B-04", "x": 20.8,
+     "z": 19.1, "w": 6.5, "d": 5.3, "level": -1, "cams": ["nvr4 ch22"],
+     "kind": "openoffice", "style": {"layout": "meeting", "acs": 1,
+                                     "walls": "concrete"}},
+    {"name": "Room 17", "id": "140H-1F-06", "x": 0.0, "z": 14.8, "w": 16.1,
+     "d": 11.0, "level": 1, "cams": ["xvr3 ch3", "xvr3 ch5", "xvr3 ch8"],
+     "kind": "openoffice", "style": {"layout": "island", "acs": 3,
+                                     "accent": ["#2e9b3e"]}},
+    {"name": "Room 18", "id": "140H-1F-08", "x": 16.5, "z": 15.4,
+     "w": 15.3, "d": 10.6, "level": 1, "cams": ["xvr3 ch11", "xvr3 ch13"],
+     "kind": "openoffice", "style": {"layout": "rows", "acs": 3,
+                                     "accent": ["#e0b020"]}},
+    {"name": "Prompt Cafe", "id": "140H-CF-06", "x": 11.5, "z": 7.4,
+     "w": 13.4, "d": 9.6, "level": 2, "cams": ["nvr4 ch13", "nvr4 ch14",
+                                              "nvr4 ch15", "nvr4 ch20"],
+     "kind": "cafe"},
+    {"name": "Mosque", "id": "140H-CF-12", "x": 22.0, "z": 18.4, "w": 9.1,
+     "d": 7.6, "level": 2, "cams": ["nvr4 ch6"], "kind": "mosque"},
 )
 
 # What each room holds that draws power: (key, name, count, watts each,
@@ -161,6 +195,52 @@ ASSETS = {
         ("AC-01", "Split AC", 1, None, "ac"),
         ("PC-01", "Desk screens and PCs", 6, 60, "people"),
         ("LT-01", "Ceiling panel lights", 6, 18, "day"),
+    ],
+    "Basement": [
+        ("AC-01", "Split AC (2 ton)", 1, None, "ac"),
+        ("AC-02", "Split AC (1 ton)", 1, None, "ac"),
+        ("AC-03", "Split AC (1 ton)", 1, None, "ac"),
+        ("PC-01", "Desk screens and PCs", 24, 60, "people"),
+        ("LT-01", "Black bar pendants", 8, 36, "day"),
+        ("WD-01", "Water dispenser", 1, 80, "all"),
+    ],
+    "DL Department": [
+        ("AC-01", "Split AC", 1, None, "ac"),
+        ("AC-02", "Split AC", 1, None, "ac"),
+        ("PC-01", "Desk screens and PCs", 16, 60, "people"),
+        ("LT-01", "Ceiling panel lights", 10, 18, "day"),
+    ],
+    "Basement Meeting Room": [
+        ("AC-01", "Split AC", 1, None, "ac"),
+        ("TV-01", "Wall TV", 1, 120, "people"),
+        ("LT-01", "Ceiling panel lights", 4, 18, "people"),
+    ],
+    "Room 17": [
+        ("AC-01", "Split AC", 1, None, "ac"),
+        ("AC-02", "Split AC", 1, None, "ac"),
+        ("AC-03", "Split AC", 1, None, "ac"),
+        ("PC-01", "Desk screens and PCs", 20, 60, "people"),
+        ("LT-01", "Ceiling panel lights", 16, 18, "day"),
+    ],
+    "Room 18": [
+        ("AC-01", "Split AC", 1, None, "ac"),
+        ("AC-02", "Split AC", 1, None, "ac"),
+        ("AC-03", "Split AC", 1, None, "ac"),
+        ("PC-01", "Desk screens and PCs", 24, 60, "people"),
+        ("LT-01", "Ceiling panel lights", 16, 18, "day"),
+    ],
+    "Prompt Cafe": [
+        ("AC-01", "General tower AC (2.5 ton)", 1, None, "ac"),
+        ("AC-02", "General tower AC (2.5 ton)", 1, None, "ac"),
+        ("AC-03", "Kenwood split AC", 1, None, "ac"),
+        ("LT-01", "Track spotlights", 10, 15, "day"),
+        ("TV-01", "Wall screen", 1, 150, "day"),
+        ("FR-01", "Fridge and counter", 1, 150, "all"),
+    ],
+    "Mosque": [
+        ("AC-01", "Kenwood split AC", 1, None, "ac"),
+        ("AC-02", "Kenwood split AC", 1, None, "ac"),
+        ("LT-01", "Ceiling lights", 8, 12, "day"),
     ],
     MARKETING: [
         ("AC-01", "Split AC, back wall left (2 ton)", 1, None, "ac"),
