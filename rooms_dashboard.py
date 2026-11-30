@@ -5822,17 +5822,34 @@ def twin_rooms_data(df, now):
     except psycopg2.Error:
         events = beats = alive = None
     live, ac_today, occ = {}, {}, {}
-    for name in (trm.RECEPTION, trm.BOARD):
+
+    def people_of(row):
+        status, people = row.get("status"), row.get("people")
+        return (int(people) if status == "occupied" and pd.notna(people)
+                else 0 if status == "empty" else None)
+    for spec in trm.ROOMS:
+        name = spec["name"]
+        if spec.get("members"):
+            # an area of several of the loop's rooms (the entrance): their
+            # people summed, in use while any of them was
+            rows = df[df["room"].isin(spec["members"])] \
+                if df is not None and len(df) else []
+            got = [people_of(r) for _, r in rows.iterrows()] if len(rows) \
+                else []
+            known = [p for p in got if p is not None]
+            live[name] = {"people": sum(known) if known else None,
+                          "status": "occupied" if any(known) else
+                          ("empty" if known else "unknown"), "ac": "none"}
+            if events is not None:
+                occ[name] = max([trm.occupied_hours(events, m, midnight, now)
+                                 for m in spec["members"]] or [0.0])
+            continue
         rows = df[df["room"] == name] if df is not None and len(df) else []
         if not len(rows):
             continue
         row = rows.iloc[0]
-        status = row.get("status")
-        people = row.get("people")
         live[name] = {
-            "status": status,
-            "people": (int(people) if status == "occupied" and pd.notna(people)
-                       else 0 if status == "empty" else None),
+            "status": row.get("status"), "people": people_of(row),
             "ac": row.get("ac_state") if row.get("ac_state") in ("on", "off")
             else "unknown"}
         if events is None:

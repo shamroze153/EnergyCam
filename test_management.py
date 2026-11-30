@@ -377,7 +377,15 @@ def check_plan():
           "guess; IDs never change", (r_["AC-01"]["rs"], r_["AC-03"]["id"],
                                       len(set(a["id"] for r in sc["rooms"]
                                               for a in r["assets"]))),
-          (None, "140H-GF-13-AC-03", 13))
+          (None, "140H-GF-13-AC-03", 18))
+    e_ = {a["key"]: a for a in by_[trm.ENTRANCE]["assets"]}
+    check("the entrance: its four cameras' rooms; the turnstile round the "
+          "clock (19 h by 19:00), the bollards after dark (6 h + 1 h)",
+          (len([r for r in trm.ROOMS if r["name"] == trm.ENTRANCE][0]
+               ["members"]), round(e_["TS-01"]["kwh"], 2),
+           e_["LT-01"]["hours"], trm.night_hours(3.0),
+           trm.basis_hours("all", 19.0, 2.0)),
+          (4, 1.14, 7.0, 3.0, 19.0))
     pg = trm.page(sc, 640, 400, js="const D = __DATA__;")
     check("the page carries the data, the sizes, and no placeholder left",
           ("__" not in pg.replace("__rooms", ""), '"Board Room"' in pg

@@ -36,8 +36,22 @@ JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "twin_rooms.js")
 
 RECEPTION = "140-H Reception"
 BOARD = "140-H Board Room"
+ENTRANCE = "140-H Entrance"
 ROOMS = (
-    # name, plan ID, x, z (m, twin_plan.yaml), width, depth, cameras
+    # name, plan ID, x, z (m, twin_plan.yaml), width, depth, cameras;
+    # `members`: the loop's rooms an area is made of (their people summed)
+    # 30 Nov night (Shamroze: "pora campus ka banana shuru kardo"): the way
+    # in, as its four cameras show it -- the street and the guard booth
+    # (Entry Area, ch1), the gate in the boundary wall with its tripod
+    # turnstile (Entry H, ch5), the passage along the white lockers with the
+    # attendance machine (Attendance Machine H, ch17), the courtyard -- lawn,
+    # the diamond stone path, the planters -- to the Reception's glass
+    # (140-H After Entrance, ch14).
+    {"name": ENTRANCE, "id": "140H-GF-EN", "x": 9.0, "z": -6.0, "w": 11.0,
+     "d": 9.1, "cams": ["nvr1 ch1", "nvr1 ch5", "nvr1 ch17", "nvr1 ch14"],
+     "kind": "entrance", "members": ["140-H Entry Area", "Entry H",
+                                     "Attendance Machine H",
+                                     "140-H After Entrance"]},
     {"name": RECEPTION, "id": "140H-GF-13", "x": 13.6, "z": 3.1, "w": 6.4,
      "d": 5.4, "cams": ["nvr1 ch11", "nvr1 ch16"], "kind": "reception"},
     {"name": BOARD, "id": "140H-GF-14", "x": 6.8, "z": 2.0, "w": 6.4,
@@ -46,9 +60,17 @@ ROOMS = (
 
 # What each room holds that draws power: (key, name, count, watts each,
 # basis). basis: "ac" (the loop's AC reckoning), "people" (while people
-# were in), "day" (office hours, 09:00-21:00). Watts are typical ratings
-# until the FM register's are sent.
+# were in), "day" (office hours, 09:00-21:00), "night" (after dark,
+# 18:00-06:00), "all" (round the clock). Watts are typical ratings until
+# the FM register's are sent.
 ASSETS = {
+    ENTRANCE: [
+        ("TS-01", "Tripod turnstile at the gate", 1, 60, "all"),
+        ("AT-01", "Attendance machine (face + card)", 1, 15, "all"),
+        ("GB-01", "Guard booth light and fan", 1, 90, "all"),
+        ("LT-01", "Garden bollard lights", 6, 10, "night"),
+        ("LT-02", "Passage and gate lights", 4, 20, "night"),
+    ],
     RECEPTION: [
         ("AC-01", "Split AC above the bookshelf (2 ton)", 1, None, "ac"),
         ("AC-02", "Floor-standing tower AC (2 ton)", 1, None, "ac"),
@@ -79,6 +101,17 @@ def asset_id(room, key):
 def day_hours(now_h):
     """Office hours so far today (09:00-21:00), for things left on all day."""
     return max(0.0, min(now_h, DAY[1]) - DAY[0])
+
+
+def night_hours(now_h):
+    """Hours of dark so far today: midnight to 06:00, and from 18:00."""
+    return min(now_h, 6.0) + max(0.0, now_h - 18.0)
+
+
+def basis_hours(basis, now_h, occ_h):
+    """The hours a non-AC asset counts as on today, by its basis."""
+    return {"people": occ_h, "day": day_hours(now_h),
+            "night": night_hours(now_h), "all": max(0.0, now_h)}[basis]
 
 
 def occupied_hours(events, room, start, end):
@@ -122,7 +155,7 @@ def costs(room, ac_today, occ_h, now_h, tariff):
                 a["on_h"] = float(ac_today.get("on_h") or 0.0)
                 a["kw"] = float(ac_today.get("kw") or 0.0) / max(1, n_ac)
         else:
-            hours = occ_h if basis == "people" else day_hours(now_h)
+            hours = basis_hours(basis, now_h, occ_h)
             a["hours"] = hours
             a["kwh"] = count * watts * hours / 1000.0
             a["rs"] = a["kwh"] * tariff
