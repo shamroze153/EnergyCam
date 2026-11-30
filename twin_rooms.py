@@ -71,7 +71,22 @@ ROOMS = (
     # high-back chairs, two screens a desk, grey roller blinds on the
     # windows, three split ACs, the glass whiteboard, the frosted far wall
     {"name": MARKETING, "id": "140H-GF-27", "x": 7.2, "z": 12.2, "w": 11.8,
-     "d": 7.8, "cams": ["dvr2 ch3", "dvr2 ch13"], "kind": "openoffice"},
+     "d": 7.8, "cams": ["dvr2 ch3", "dvr2 ch13"], "kind": "openoffice",
+     "style": {"layout": "rows", "acs": 3}},
+    # 1 Dec night: the other offices of the ground floor, each from its own
+    # camera's picture (field audit 30 Nov 19:17)
+    {"name": "Admin Room", "id": "140H-GF-30", "x": 19.4, "z": 12.2,
+     "w": 4.0, "d": 5.6, "cams": ["dvr2 ch9"], "kind": "admin"},
+    {"name": "AutoOS", "id": "140H-GF-28", "x": 19.4, "z": 18.2, "w": 9.6,
+     "d": 7.6, "cams": ["dvr2 ch10", "dvr2 ch14"], "kind": "openoffice",
+     "style": {"layout": "island", "acs": 2, "accent": ["#e6c229",
+                                                        "#2f9e4f"]}},
+    {"name": "Creative Room", "id": "140H-GF-29", "x": 7.2, "z": 20.4,
+     "w": 11.8, "d": 5.4, "cams": ["dvr2 ch4"], "kind": "openoffice",
+     "style": {"layout": "window", "acs": 2, "accent": ["#1f6b3a"]}},
+    {"name": "Wellows", "id": "140H-GF-23", "x": 23.8, "z": 12.2, "w": 10.0,
+     "d": 5.6, "cams": ["dvr2 ch15", "dvr2 ch16"], "kind": "openoffice",
+     "style": {"layout": "perimeter", "acs": 2, "accent": ["#3c9a52"]}},
 )
 
 # What each room holds that draws power: (key, name, count, watts each,
@@ -87,6 +102,30 @@ ASSETS = {
     ],
     LOBBY: [
         ("LT-01", "Downlights", 4, 12, "day"),
+    ],
+    "Admin Room": [
+        ("AC-01", "Split AC (1 ton)", 1, None, "ac"),
+        ("MN-01", "CCTV wall monitors", 2, 40, "all"),
+        ("PC-01", "Desk laptop", 1, 65, "people"),
+        ("LT-01", "Downlights", 4, 12, "day"),
+    ],
+    "AutoOS": [
+        ("AC-01", "Split AC (1 ton)", 1, None, "ac"),
+        ("AC-02", "Split AC (1 ton)", 1, None, "ac"),
+        ("PC-01", "Desk screens and PCs", 10, 60, "people"),
+        ("LT-01", "Ceiling panel lights", 10, 18, "day"),
+    ],
+    "Creative Room": [
+        ("AC-01", "Split AC", 1, None, "ac"),
+        ("AC-02", "Split AC", 1, None, "ac"),
+        ("PC-01", "Desk screens and PCs", 12, 60, "people"),
+        ("LT-01", "Ceiling panel lights", 10, 18, "day"),
+    ],
+    "Wellows": [
+        ("AC-01", "Split AC", 1, None, "ac"),
+        ("AC-02", "Split AC", 1, None, "ac"),
+        ("PC-01", "Desk screens and PCs", 12, 60, "people"),
+        ("LT-01", "Ceiling panel lights", 10, 18, "day"),
     ],
     MARKETING: [
         ("AC-01", "Split AC, back wall left (2 ton)", 1, None, "ac"),
