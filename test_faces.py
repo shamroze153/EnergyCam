@@ -612,6 +612,24 @@ def check_face_sweep():
           (cams.count(("nvr4", 30)), cams.count(("cd_nvr1", 14)),
            cams.count(("cd_nvr1", 4)), cams.count(("cd_nvr1", 9)), cams[0],
            ("cd_nvr2", 7) in cams), (3, 1, 2, 2, ("nvr4", 30), False))
+    # 30 Nov: an outside camera the replays never look at is read in one
+    # round of THIN, a third of them at a time, in turn, and last
+    outs = [NS(name="Outside H", cameras=[("nvr1", c)], stream=None)
+            for c in (27, 29, 30, 31, 9, 7)]
+    parts = [[k for _, k in fs.cameras(rooms + outs, seen=seen, part=p)]
+             for p in range(fs.THIN)]
+    got_out = [[k for k in c if k[0] == "nvr1"] for c in parts]
+    check("outside cameras with no yield: two of six a round, each once "
+          "over THIN rounds; the rest of the round as before",
+          ([len(o) for o in got_out],
+           sorted(k for o in got_out for k in o),
+           [len([k for k in c if k[0] != "nvr1"]) for c in parts]),
+          ([2, 2, 2], sorted(("nvr1", c) for c in (27, 29, 30, 31, 9, 7)),
+           [8, 8, 8]))
+    yard = {("nvr1", 27): (10, 70)}       # an outside camera that names
+    check("an outside camera whose replays name people is read by its "
+          "yield", [k for _, k in fs.cameras(outs, seen=yard, part=1)
+                    ].count(("nvr1", 27)), 2)
     import shutil as _sh
     import tempfile as _tf
     rp = _tf.mkdtemp()

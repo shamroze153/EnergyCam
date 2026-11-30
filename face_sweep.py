@@ -70,6 +70,15 @@ YIELD_MIN_LOOKS = 30
 YIELD_HIGH = 0.25
 YIELD_SOME = 0.10
 _yield = {"at": -1e18, "got": {}}
+# 30 Nov (Monday, the first weekday after the yield order): the round was
+# 109 reads, 36 minutes, and 53 of them -- 48% -- went on the streets, the
+# parking, the genset, the solar array and the other "outside" cameras the
+# replays never look at. Up to 13:00 they named 5 of the day's 114. Such a
+# camera (outside, no replay yield) is now read in one round of THIN: a
+# third of them each ROTATE seconds, in turn. The rest of the round comes
+# round about half as fast again. No bar is changed.
+THIN = 3
+ROTATE = 30 * 60.0
 
 
 def yields(folder=REPLAY, now_s=None, every=3600.0):
@@ -104,19 +113,23 @@ def yields(folder=REPLAY, now_s=None, every=3600.0):
 
 def weight(key, kind, seen):
     """How many times a round reads the camera: by its replays' sightings
-    a look where they have looked enough, else by its kind."""
+    a look where they have looked enough, else by its kind -- 0 for an
+    outside camera, read only in one round of THIN (cameras())."""
     h, n = (seen or {}).get(key, (0, 0))
     if n >= YIELD_MIN_LOOKS:
         y = h / float(n)
         return 3 if y >= YIELD_HIGH else 2 if y >= YIELD_SOME else 1
+    if kind == "outside":
+        return 0
     return 2 if kind in FIRST else 1
 
 
-def cameras(rooms, is_main=None, seen=None):
+def cameras(rooms, is_main=None, seen=None, part=0):
     """[(room, key)] to read at full size: the rooms the pass reads at sub
     stream that are places people go, the cafe, meeting rooms, smoking and
     prayer twice in the round -- or, with `seen` (yields()), each camera
-    as often as weight() says, the most giving first. is_main(room,
+    as often as weight() says, the most giving first, and of the weight-0
+    (outside) cameras only every THIN-th from `part`. is_main(room,
     recorder name): room_loop.wants_main, the one place that decides a
     stream."""
     import progress_data as pdx
@@ -138,7 +151,10 @@ def cameras(rooms, is_main=None, seen=None):
     if not seen:
         return first + rest + first
     w = {key: weight(key, kinds[key], seen) for _, key in first + rest}
-    order = sorted(first + rest, key=lambda rk: -w[rk[1]])
+    thin = [rk for rk in first + rest if w[rk[1]] == 0]
+    keep = set(rk[1] for rk in thin[int(part) % THIN::THIN])
+    order = sorted((rk for rk in first + rest
+                    if w[rk[1]] > 0 or rk[1] in keep), key=lambda rk: -w[rk[1]])
     return (order + [rk for rk in order if w[rk[1]] >= 2]
             + [rk for rk in order if w[rk[1]] >= 3])
 
@@ -187,7 +203,7 @@ def _step(rooms, is_main, grab_main, look, now, clock, muffle):
     if t - _state["at"] < EVERY * _state["slow"]:
         return 0
     _state["at"] = t
-    cams = cameras(rooms, is_main, seen=yields())
+    cams = cameras(rooms, is_main, seen=yields(), part=int(t // ROTATE))
     if not cams:
         return 0
     batch, _state["i"] = pick(cams, _state["i"] % len(cams), t)
