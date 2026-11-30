@@ -497,6 +497,95 @@ def check_depth():
            "import twin_depth" in dash), (True, False))
 
 
+def check_seats():
+    """30 Nov ("Haan, karo": each camera joined to the plan, the people at
+    their real seats): twin_look.fit/homography, twin_seats."""
+    print("-- the cameras on the plan: people and desks where they are")
+    import os
+    import shutil
+    import tempfile
+    from datetime import datetime
+    import numpy as np
+    import twin_look as tl
+    import twin_seats as ts
+    src = [(0, 0), (1, 0), (1, 1), (0, 1), (0.5, 0.3)]
+    H = np.array([[4.0, 0.5, 1.0], [0.2, 3.0, 2.0], [0.01, 0.2, 1.0]])
+    dst = tl.apply(H, src)
+    back = tl.apply(tl.homography(src, dst), src)
+    check("a homography found from points gives them back",
+          float(np.abs(back - dst).max()) < 1e-6, True)
+    check("a point behind the camera is no point",
+          bool(np.isnan(tl.apply([[1, 0, 0], [0, 1, 0], [0, 0, -1]],
+                                 [(0.2, 0.2)])).all()), True)
+    # the fit: a 4 x 2 m cloud into a 4 x 8 m room turns a quarter
+    A, f = tl.fit([0, 0, 400, 200], [10, 20, 4, 8])
+    corners = tl.apply(A, [(0, 0), (4, 0), (0, 2), (4, 2)])
+    check("a cloud laid into its room: turned, inside the walls, as the "
+          "page lays it", (f["turn"], bool((corners[:, 0] >= 10 - 1e-9).all()
+                                            and (corners[:, 0] <= 14 + 1e-9)
+                                            .all() and (corners[:, 1] >= 20 -
+                                                        1e-9).all() and
+                                            (corners[:, 1] <= 28 + 1e-9)
+                                            .all())), (True, True))
+    js = open("twin_real.js", encoding="utf-8").read()
+    check("the page lays clouds by the same rule (0.3x-1.8x, a quarter turn "
+          "past 1.15x)", ("s1 > s0 * 1.15" in js and
+                          "Math.max(0.3, Math.min(1.8, turn ? s1 : s0))"
+                          in js), True)
+    plan = {"rooms": [{"name": "Office", "rect": [0, 0, 10, 8]},
+                      {"name": "Hall", "rect": [12, 0, 6, 6]}]}
+    # a camera whose picture is the room's floor, stretched: x/w -> 10x,
+    # y/h -> 8y
+    maps = {"dvr9.1": {"room": "Office", "ok": True,
+                       "h": [[10, 0, 0], [0, 8, 0], [0, 0, 1]]},
+            "dvr9.2": {"room": "Hall", "ok": False,
+                       "h": [[6, 0, 12], [0, 6, 0], [0, 0, 1]]}}
+    folder = tempfile.mkdtemp()
+    try:
+        path = os.path.join(folder, "2026-11-30.csv")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("time,room,recorder,channel,cx,cy,w,h,score,frame_w,"
+                     "frame_h\n"
+                     "10:00:00,Office,dvr9,1,100,100,20,40,0.9,200,100\n"
+                     "10:05:00,Office,dvr9,1,50,30,20,40,0.9,200,100\n"
+                     "10:05:00,Office,dvr9,1,180,60,20,40,0.9,200,100\n"
+                     "10:05:00,Hall,dvr9,2,100,20,20,40,0.9,200,100\n"
+                     "08:00:00,Gone,dvr9,3,100,50,20,40,0.9,200,100\n")
+        now = datetime(2026, 11, 30, 10, 20, tzinfo=ts.PKT)
+        passes = ts.last_pass(path, now, 30)
+        check("each camera's latest pass, and only if fresh",
+              {k: len(v) for k, v in passes.items()},
+              {"dvr9.1": 2, "dvr9.2": 1})
+        got = ts.positions(passes, maps, plan)
+        check("the people at their feet, held inside the walls",
+              (got["Office"], got["Hall"]),
+              ([[2.5, 4.0], [9.0, 6.4]], [[15.0, 2.4]]))
+        check("a point landing far outside its room is dropped",
+              ts.place([(3.0, 3.0)], "dvr9.1", maps,
+                       {"Office": [0, 0, 10, 8]}), [])
+        check("nothing fresh, nobody placed",
+              ts.last_pass(path, datetime(2026, 11, 30, 12, 0,
+                                          tzinfo=ts.PKT), 30), {})
+        text = ts.dump(maps)
+        open(os.path.join(folder, "c.yaml"), "w").write(text)
+        back = ts.load(os.path.join(folder, "c.yaml"))
+        check("twin_cameras.yaml: numbers only, read back as written",
+              (back["dvr9.1"]["h"], back["dvr9.2"]["ok"],
+               back["dvr9.1"]["source"], "jpg" in text), (
+                  maps["dvr9.1"]["h"], False, "depth", False))
+    finally:
+        shutil.rmtree(folder)
+    real = ts.load()
+    check("twin_cameras.yaml: every camera on a room of the plan",
+          sorted({m["room"] for m in real.values()} - {
+              r["name"] for r in __import__("twin_plan").load()["rooms"]}),
+          [])
+    dash = open("rooms_dashboard.py", encoding="utf-8").read()
+    check("the people's places are read on this laptop only",
+          "if not os.path.exists(progress_data.CONFIG):\n        return {}"
+          in dash, True)
+
+
 def main():
     check_twin()
     check_rules()
@@ -506,6 +595,7 @@ def main():
     check_plan()
     check_depth()
     check_real()
+    check_seats()
     print()
     if FAILURES:
         print("%d failed: %s" % (len(FAILURES), ", ".join(FAILURES)))

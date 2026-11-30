@@ -420,14 +420,18 @@ def page(data, mode="dark", height=680):
 
 
 def scene_data(plan, latest=None, ac_of=None, links=None, start=None,
-               clouds=None, desks=None):
+               clouds=None, desks=None, people_at=None, desks_at=None):
     """twin_plan.scene plus each room's link, the floor to open on (by
     name; None = all floors) and -- on this laptop only, never the hosted
-    page -- the rooms' clouds from their cameras (twin_depth.clouds)."""
+    page -- the rooms' clouds from their cameras (twin_look.clouds), where
+    the cameras see people and desks (twin_seats: plan metres)."""
     data = twin_plan.scene(plan, latest, ac_of, desks)
     links = links or {}
+    people_at, desks_at = people_at or {}, desks_at or {}
     for r in data["rooms"]:
         r["q"] = links.get(r["n"], "")
+        r["pos"] = people_at.get(r["n"], [])
+        r["dpos"] = desks_at.get(r["n"], [])
     names = [f["name"] for f in data["floors"]]
     data["start"] = start if start in names else None
     on_plan = {r["n"] for r in data["rooms"]}

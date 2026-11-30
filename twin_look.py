@@ -18,6 +18,62 @@ OUT = os.path.join("frames", "twin")
 MOUNT = 2.7           # a ceiling camera's height over the floor (m)
 
 
+def homography(src, dst):
+    """The 3x3 H with dst ~ H @ [src, 1] (least squares, 4+ pairs)."""
+    src, dst = np.asarray(src, np.float64), np.asarray(dst, np.float64)
+    rows = []
+    for (x, y), (u, v) in zip(src, dst):
+        rows.append([-x, -y, -1, 0, 0, 0, u * x, u * y, u])
+        rows.append([0, 0, 0, -x, -y, -1, v * x, v * y, v])
+    _, _, vt = np.linalg.svd(np.asarray(rows))
+    return upright(vt[-1].reshape(3, 3), src.mean(0))
+
+
+def upright(H, at):
+    """H scaled so its third row is positive at `at` (where it was found:
+    in front of the camera) and |H[2, 2]| = 1 -- apply() reads a point
+    with a negative third coordinate as behind the camera."""
+    H = np.asarray(H, np.float64)
+    if H[2] @ [at[0], at[1], 1.0] < 0:
+        H = -H
+    n = abs(H[2, 2]) if abs(H[2, 2]) > 1e-12 else np.linalg.norm(H)
+    return H / n
+
+
+def apply(H, pts):
+    """Points (n x 2) through H; NaN where they fall behind."""
+    p = np.c_[np.asarray(pts, np.float64), np.ones(len(pts))] @ \
+        np.asarray(H, np.float64).T
+    with np.errstate(divide="ignore", invalid="ignore"):
+        out = p[:, :2] / p[:, 2:3]
+    out[p[:, 2] <= 1e-9] = np.nan
+    return out
+
+
+def fit(box_cm, rect):
+    """How a cloud (its box: x0, y0, x1, y1 in cm, the camera's own axes:
+    across, deep) is laid into its room's rect [x, y, w, d] on the plan --
+    the same rule the 3D page draws by: as big as fits (0.3x-1.8x), turned
+    a quarter if that fits better, centred. Returns the 3x3 A taking the
+    cloud's metres to the plan's, and the numbers the page needs."""
+    b0, b1 = box_cm[0] / 100.0, box_cm[1] / 100.0
+    bw = max(0.5, (box_cm[2] - box_cm[0]) / 100.0)
+    bd = max(0.5, (box_cm[3] - box_cm[1]) / 100.0)
+    x, y, w, d = (float(v) for v in rect)
+    s0, s1 = min(w / bw, d / bd), min(w / bd, d / bw)
+    turn = s1 > s0 * 1.15
+    s = max(0.3, min(1.8, s1 if turn else s0))
+    fw, fd = (bd if turn else bw) * s, (bw if turn else bd) * s
+    ox, oy = x + (w - fw) / 2.0, y + (d - fd) / 2.0
+    if turn:      # plan x from the cloud's deep, plan y from its across
+        A = [[0.0, s, ox - s * b1], [-s, 0.0, oy + fd + s * b0],
+             [0.0, 0.0, 1.0]]
+    else:
+        A = [[s, 0.0, ox - s * b0], [0.0, s, oy - s * b1], [0.0, 0.0, 1.0]]
+    return np.asarray(A), {"s": s, "turn": turn, "ox": ox, "oy": oy,
+                           "fw": fw, "fd": fd}
+
+
 def _cm(a):
     return np.clip(np.round(np.asarray(a, np.float64) * 100), -32000,
                    32000).astype("<i2")

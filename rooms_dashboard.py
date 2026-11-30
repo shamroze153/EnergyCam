@@ -5612,6 +5612,34 @@ def twin_clouds(stamp):
     return twin_look.clouds()
 
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def twin_desks_at(day, stamp=None):
+    """{room: [[x, y]]}: the desks the cameras find, on the plan
+    (twin_seats; this laptop's progress/desks.csv and seat notes).
+    `stamp` (twin_cameras.yaml's time) only keys the cache."""
+    import twin_plan
+    import twin_seats
+    return twin_seats.desk_positions(
+        twin_seats.load(), twin_plan.load(),
+        seats_csv=os.path.join("seats", "%s.csv" % day))
+
+
+def twin_people_at(now, most_min=30):
+    """{room: [[x, y]]}: the people of each camera's latest pass (at most
+    `most_min` old) where their feet are, on the plan (twin_seats; this
+    laptop's seat notes -- {} elsewhere)."""
+    import progress_data
+    import twin_plan
+    import twin_seats
+    if not os.path.exists(progress_data.CONFIG):
+        return {}
+    day = now.tz_convert(PKT).strftime("%Y-%m-%d")
+    passes = twin_seats.last_pass(os.path.join("seats", "%s.csv" % day),
+                                  now.tz_convert(PKT).to_pydatetime(),
+                                  most_min)
+    return twin_seats.positions(passes, twin_seats.load(), twin_plan.load())
+
+
 def twin_cloud_stamp():
     """frames/twin/'s newest file time on this laptop; None elsewhere."""
     import progress_data
@@ -5653,9 +5681,26 @@ def show_twin():
     links = {r.get("name"): overview.link(LINK_BASE, room=r.get("name"))
              for r in plan.get("rooms") or []}
     stamp = twin_cloud_stamp()
+    now = pd.Timestamp.now(tz="UTC")
+    # where the people and desks are, from the cameras (laptop only);
+    # ?twin_age=<minutes> looks further back than the last half hour
+    try:
+        age = max(5, min(1440, int(st.query_params.get("twin_age") or 30)))
+    except (TypeError, ValueError):
+        age = 30
+    try:
+        people_at = twin_people_at(now, age)
+        desks_at = twin_desks_at(
+            now.tz_convert(PKT).strftime("%Y-%m-%d"),
+            os.path.getmtime("twin_cameras.yaml")
+            if os.path.exists("twin_cameras.yaml") else None) \
+            if stamp else {}
+    except Exception:                                       # noqa: BLE001
+        people_at, desks_at = {}, {}
     data = twin_plan_view.scene_data(plan, latest, twin_ac_kinds(), links,
                                      clouds=twin_clouds(stamp) if stamp
-                                     else None, desks=twin_desks())
+                                     else None, desks=twin_desks(),
+                                     people_at=people_at, desks_at=desks_at)
     n = twin_plan.counts(data)
     st.markdown(overview.css(mode) + '<div class="ec"><div class="ec-h">'
                 '<span class="t">140-H in 3D, live</span><span class="c">'

@@ -397,12 +397,26 @@ function furnish(F, inside) {
     const cx = X(r.x + r.w / 2), cz = Z(r.y + r.d / 2), busy = (r.p || 0) > 0;
     if (r.k === 'office' || (r.k === 'server' && r.desks)) {
       r._seats = [];
-      seats(r).forEach(s => {
-        const x = X(s.x), z = Z(s.y);
-        P.desk.push([x, 0.74, z]); P.leg.push([x - 0.6, 0.36, z]); P.leg.push([x + 0.6, 0.36, z]);
-        (busy ? P.monOn : P.mon).push([x, 0.97, z + 0.22 * -s.face, s.face > 0 ? Math.PI : 0]);
-        const cz2 = z + 0.62 * s.face; r._seats.push([x, cz2, s.face]);
-        P.seat.push([x, 0.46, cz2]); P.back.push([x, 0.75, cz2 + 0.22 * s.face]); P.post.push([x, 0.21, cz2]);
+      // where the cameras see the desks (twin_seats), else a tidy layout:
+      // the chair at the seat, the desk toward the room's middle
+      // (a desk: x, y its middle on the plan; the chair `face` (+1/-1) of it
+      // along plan y, or along plan x when `along`)
+      const real = (r.dpos || []).length >= 2 ? r.dpos.map(p => {
+        const along = r.w <= r.d, mid = along ? r.x + r.w / 2 : r.y + r.d / 2, v = along ? p[0] : p[1];
+        const t = v < mid ? 1 : -1;            // the desk is toward the middle
+        return along ? {x: p[0] + 0.6 * t, y: p[1], face: -t, along} : {x: p[0], y: p[1] + 0.6 * t, face: -t};
+      }) : null;
+      (real || seats(r)).forEach(s => {
+        const x = X(s.x), z = Z(s.y), al = !!s.along, rot = al ? Math.PI / 2 : 0;
+        // a step of +1 along plan x is -1 along the scene's x (X runs back)
+        const ux = al ? -1 : 0, uz = al ? 0 : 1;
+        P.desk.push([x, 0.74, z, rot]);
+        P.leg.push(al ? [x, 0.36, z - 0.6, rot] : [x - 0.6, 0.36, z]); P.leg.push(al ? [x, 0.36, z + 0.6, rot] : [x + 0.6, 0.36, z]);
+        (busy ? P.monOn : P.mon).push([x - ux * 0.22 * s.face, 0.97, z - uz * 0.22 * s.face,
+          al ? (s.face > 0 ? -Math.PI / 2 : Math.PI / 2) : (s.face > 0 ? Math.PI : 0)]);
+        const cx2 = x + ux * 0.62 * s.face, cz2 = z + uz * 0.62 * s.face; r._seats.push([cx2, cz2, s.face, al]);
+        P.seat.push([cx2, 0.46, cz2, rot]); P.back.push([cx2 + ux * 0.22 * s.face, 0.75, cz2 + uz * 0.22 * s.face, rot]);
+        P.post.push([cx2, 0.21, cz2]);
       });
     } else if (r.k === 'meeting') {
       const tl = Math.max(1.6, r.w * 0.55), tw = Math.min(1.3, r.d * 0.35);
@@ -473,12 +487,21 @@ function people(F, rs) {
     const n = Math.min(60, r.p || 0); if (!n) return;
     let s = 0; for (const ch of r.n) s = (s * 31 + ch.charCodeAt(0)) % 100003;
     const rr = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    // where a camera saw them (twin_seats) first: on the chair nearest
+    // (within 1.2 m) if there is one, else standing there; the rest of the
+    // count at free chairs, then about the room
+    const pos = r.pos || [], seatsL = r._seats || [], used = new Set();
+    const seatRot = (s) => s[3] ? (s[2] > 0 ? -Math.PI / 2 : Math.PI / 2) : (s[2] > 0 ? Math.PI : 0);
+    const nearest = (x, z) => { let best = -1, bd = 1.44;
+      seatsL.forEach((s, i) => { if (used.has(i)) return; const d = (s[0] - x) ** 2 + (s[1] - z) ** 2; if (d < bd) { bd = d; best = i; } });
+      return best; };
     for (let k = 0; k < n; k++) {
-      const seat = r._seats && r._seats[k];
-      let x, z, sit = !!seat;
-      if (seat) { x = seat[0]; z = seat[1]; }
-      else { x = X(r.x + 0.4 + rr() * Math.max(0.2, r.w - 0.8)); z = Z(r.y + 0.4 + rr() * Math.max(0.2, r.d - 0.8)); }
-      const y = sit ? 0.5 : 0.0, rot = seat ? (seat[2] > 0 ? Math.PI : 0) : rr() * Math.PI * 2;
+      let x, z, sit = false, rot = rr() * Math.PI * 2, i = -1;
+      if (k < pos.length) { x = X(pos[k][0]); z = Z(pos[k][1]); i = nearest(x, z); }
+      else i = seatsL.findIndex((s, j) => !used.has(j));
+      if (i >= 0) { used.add(i); x = seatsL[i][0]; z = seatsL[i][1]; sit = true; rot = seatRot(seatsL[i]); }
+      else if (k >= pos.length) { x = X(r.x + 0.4 + rr() * Math.max(0.2, r.w - 0.8)); z = Z(r.y + 0.4 + rr() * Math.max(0.2, r.d - 0.8)); }
+      const y = sit ? 0.5 : 0.0;
       torso.push([x, y + (sit ? 0.42 : 1.12), z, rot]); head.push([x, y + (sit ? 0.95 : 1.62), z, rot]);
       if (!sit) legs.push([x, 0.45, z, rot]);
       cols.push(SHIRTS[(k + r.n.length) % SHIRTS.length]);

@@ -163,6 +163,27 @@ def floor_level(heights, bin_m=0.05):
     return float(np.median(inside))
 
 
+def floor_homography(w, h, f, up, across, deep, floor, scale):
+    """Where a point of the picture lies on the floor: the 3x3 H taking
+    (x / width, y / height) to the cloud's own metres (across, deep) --
+    each pixel's ray met with the floor plane found, at the scale used.
+    None when too little of the picture looks down at the floor."""
+    from twin_look import homography
+    src, dst = [], []
+    for v in np.linspace(0.30, 0.98, 8):
+        for u in np.linspace(0.04, 0.96, 8):
+            d = np.array([(u * w - w / 2.0) / f, (v * h - h / 2.0) / f, 1.0])
+            down = d.dot(up)
+            if down > -0.05:            # at or above the horizon
+                continue
+            p = d * (floor / down)
+            src.append((u, v))
+            dst.append((p.dot(across) * scale, p.dot(deep) * scale))
+    if len(src) < 8:
+        return None
+    return [[round(float(x), 6) for x in row] for row in homography(src, dst)]
+
+
 def sane(camera_height, tilt):
     """Was the floor found? The camera over it and looking down as a
     ceiling camera does."""
@@ -226,8 +247,9 @@ def cloud(bgr, depth, hfov=HFOV, step=2, top_rows=0.07, seed=0):
     grid = np.stack([Q.dot(across) * scale, Q.dot(deep) * scale,
                      (Q.dot(up) - floor) * scale], -1).astype(np.float32)
     camera = np.array([0.0, 0.0, (0.0 - floor) * scale], np.float32)
+    floor_h = floor_homography(w, h, f, up, across, deep, floor, scale)
     return pts.astype(np.float32), rgb.astype(np.uint8), {
-        "grid": grid, "camera": camera,
+        "grid": grid, "camera": camera, "floor_h": floor_h,
         "camera_height_raw": round(float(cam_h), 2), "scale": round(scale, 3),
         "tilt_deg": round(tilt, 1), "ok": found,
         "across_m": round(float(np.percentile(pts[:, 0], 98) -
@@ -300,6 +322,7 @@ def main(argv):
         hhmm, path, img = got
         pts, rgb, meta = cloud(img, infer(model, img))
         grid, eye = meta.pop("grid"), meta.pop("camera")
+        meta["shape"] = [int(img.shape[1]), int(img.shape[0])]
         meta.update(room=room, camera=cam, day=day, at=hhmm)
         h, w = img.shape[:2]
         small = cv2.resize(img, (PHOTO_W, int(round(h * PHOTO_W / w))),
