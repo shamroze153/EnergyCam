@@ -326,8 +326,29 @@ def check_plan():
           (["140H-GF-01", "140H-GF-02", "140H-GF-03"], [], ["H Street"]))
     dash = open("rooms_dashboard.py", encoding="utf-8").read()
     check("the 3D tab draws the plan, made real (the sketch only without "
-          "it)", ("twin_real.page(data, 680)" in dash,
-                  "twin(mode, height=680)" in dash), (True, True))
+          "it), its height by the browser", (
+              "twin_real.page(data, h)" in dash,
+              "twin_real.height_for(ua)" in dash,
+              "twin(mode, height=680)" in dash), (True, True, True))
+    import twin_real as tr
+    iphone = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
+              "AppleWebKit/605.1.15 Mobile/15E148")
+    android = ("Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 "
+               "Chrome/120.0 Mobile Safari/537.36")
+    laptop = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+              "Chrome/120.0 Safari/537.36")
+    check("30 Nov: a phone gets the shorter 3D frame, a laptop the tall one, "
+          "no header the tall one",
+          [tr.height_for(u) for u in (iphone, android, laptop, "", None)],
+          [tr.PHONE_HEIGHT, tr.PHONE_HEIGHT, tr.DESK_HEIGHT, tr.DESK_HEIGHT,
+           tr.DESK_HEIGHT])
+    js = open("twin_real.js", encoding="utf-8").read()
+    check("30 Nov: a new pixel ratio draws again (a wiped canvas left blank on "
+          "phones); the frame resizes with its box and redraws in sight",
+          (js.count("R.setPixelRatio(basePR() * DR.scale); DR.lastAdj = now; "
+                    "invalidate(300);"),
+           "new ResizeObserver(resize).observe(wrap)" in js,
+           "new IntersectionObserver(" in js), (2, True, True))
 
 
 def check_real():

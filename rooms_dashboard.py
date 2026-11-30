@@ -2567,6 +2567,143 @@ reading_form = (st.fragment(_reading_form) if hasattr(st, "fragment")
                 else _reading_form)
 
 
+def _readings_by_date(now, meters, readings, solar):
+    """Readings by date, at the end of the meters page (Shamroze, 30 Nov:
+    "reading enter krne ka hisaab ... dates k hisaab se roz ka aje ham time
+    selection kr k dalden ya lena bhool jae to skip ka option ho or ham
+    latest dalden baqi wo assume krle"): the last fortnight a day a line --
+    read (when, the number), skipped (its share of the next reading,
+    marked assumed) or not read yet -- and under it any day filled in or
+    fixed, its time picked, each number checked against the readings
+    either side of it (energy_view.reading_fits). A skip stores nothing."""
+    import energy_view as ev
+    local = pd.Timestamp.now(tz=PKT)
+    ledger = ev.reading_ledger(readings, meters, solar, local, days=14)
+    codes = list(meters["code"])
+    names = {c: METER_NAMES.get(c, (c,))[0] for c in codes}
+    tone = {"assumed": MUTED, "open": MUTED, "due": READING_TONES["odd"]}
+
+    def clock(t):
+        return pd.Timestamp(t).tz_convert(PKT).strftime("%I:%M %p") \
+            .lstrip("0").replace("AM", "am").replace("PM", "pm")
+
+    def cell(m):
+        if m["state"] in ("read", "part"):
+            nums = "<br>".join("<b>%s</b> &middot; %s" % (
+                format(int(v), ","), clock(t)) for t, v in m["read"])
+            more = ("+%s units%s" % (format(int(round(m["units"])), ","),
+                                     " (daytime)" if m["state"] == "part"
+                                     else "")) if m["units"] is not None \
+                else ""
+            return nums + ('<div style="font-size:12px;color:%s">%s</div>'
+                           % (MUTED, more) if more else "")
+        if m["state"] == "assumed":
+            return ('<span style="color:%s">skipped &middot; &asymp; %s units '
+                    '<i>assumed</i></span>' % (tone["assumed"], format(
+                        int(round(m["units"])), ",")))
+        if m["state"] == "due":
+            return '<span style="color:%s">not read yet</span>' % tone["due"]
+        return ('<span style="color:%s">skipped &middot; shared out when the '
+                'next reading comes</span>' % tone["open"])
+
+    rows = []
+    for it in ledger:
+        rows.append('<tr><td style="white-space:nowrap;padding:6px 8px 6px 0;'
+                    'vertical-align:top"><b>%s</b></td>%s<td style="padding:'
+                    '6px 0;vertical-align:top;text-align:right;color:%s">%s'
+                    '</td></tr>' % (
+                        it["day"].strftime("%a %d %b"),
+                        "".join('<td style="padding:6px 8px;vertical-align:'
+                                'top">%s</td>' % cell(it["meters"][c])
+                                for c in codes),
+                        MUTED, "%s units" % format(int(round(it["solar"])), ",")
+                        if it["solar"] is not None else "&ndash;"))
+    with st.container(border=True):
+        st.markdown(
+            '<div style="font-size:1.05rem;font-weight:750;margin:2px 0 2px">'
+            'Readings by date</div><div style="font-size:.82rem;color:%s;'
+            'margin-bottom:6px">Forgot a day? Skip it: the next reading is '
+            'shared over the days between and marked <i>assumed</i>. Or fill '
+            'it in below, with the time it was read.</div>'
+            '<div style="overflow-x:auto"><table style="width:100%%;font-size:'
+            '13px;border-collapse:collapse"><tr style="color:%s;font-size:'
+            '12px;text-align:left"><th style="padding:0 8px 4px 0">Day</th>%s'
+            '<th style="padding:0 0 4px;text-align:right">Solar</th></tr>%s'
+            '</table></div>' % (MUTED, MUTED, "".join(
+                '<th style="padding:0 8px 4px">%s</th>' % html.escape(names[c])
+                for c in codes), "".join(rows)), unsafe_allow_html=True)
+        saved = st.session_state.pop("rb_saved", None)
+        if saved:
+            st.success(saved)
+        st.markdown('<div style="font-size:.95rem;font-weight:700;margin-top:'
+                    '8px">Add or fix a day</div>', unsafe_allow_html=True)
+        when = st.columns(2)
+        days = [it["day"] for it in ledger]
+        state = {it["day"]: it for it in ledger}
+
+        def label(d):
+            st_ = {m["state"] for m in state[d]["meters"].values()}
+            mark = ("read" if st_ <= {"read", "part"} else "not read yet"
+                    if "due" in st_ else "skipped")
+            return "%s  ·  %s" % (d.strftime("%a %d %b"), mark)
+        day = when[0].selectbox("Day", days, format_func=label, key="rb_day")
+        at_time = when[1].time_input("Read at", value=datetime(2000, 1, 1,
+                                                               18).time(),
+                                     key="rb_time", step=300)
+        at = pd.Timestamp(datetime.combine(pd.Timestamp(day).date(),
+                                           at_time)).tz_localize(PKT)
+        cols = st.columns(len(codes))
+        typed, levels = {}, {}
+        for col, code in zip(cols, codes):
+            with col:
+                v = st.number_input("%s meter" % names[code], min_value=0.0,
+                                    value=None, step=1.0, format="%.0f",
+                                    key="rb_" + code)
+                level, text = ev.reading_fits(v, at, readings, code)
+                if text:
+                    st.markdown('<div style="font-size:12.5px;font-weight:650;'
+                                'color:%s">%s</div>' % (
+                                    READING_TONES["ok" if level == "ok"
+                                                  else "low"],
+                                    html.escape(text)),
+                                unsafe_allow_html=True)
+            typed[code], levels[code] = v, level
+        bad = [c for c, k in levels.items() if k in ("low", "high")]
+        any_typed = any(v is not None for v in typed.values())
+        sent = stretch(st.button, "Save this day", key="rb_save",
+                       disabled=not any_typed or bool(bad))
+    if not sent or at > local:
+        if sent:
+            st.error("That time has not come yet.")
+        return
+    wrote = []
+    try:
+        for code, v in typed.items():
+            if v is None:
+                continue
+            write_reading(code, at.to_pydatetime(), v, None, None,
+                          "filled in by date")
+            wrote.append("%s %s" % (names[code], format(int(v), ",")))
+    except psycopg2.Error as e:
+        if getattr(e, "pgcode", None) == "42501":
+            st.error("This page is connected read-only. An administrator runs"
+                     " `sql/08_readings_from_the_page.sql` once to let it"
+                     " write meter readings — and nothing else.")
+        else:
+            st.error("Could not save (%s)." % type(e).__name__)
+        return
+    load_meters.clear()
+    for k in ["rb_" + c for c in codes]:
+        st.session_state.pop(k, None)
+    st.session_state["rb_saved"] = "Saved: %s, read %s." % (
+        "; ".join(wrote), at.strftime("%a %d %b %H:%M"))
+    st.rerun()
+
+
+readings_by_date = (st.fragment(_readings_by_date) if hasattr(st, "fragment")
+                    else _readings_by_date)
+
+
 def solar_month_form(now, solar, since=None):
     """A month's solar in one number (Shamroze, 26 Nov: "mahine ka pora
     system bana do ... mahina select kar ke total MWh daal dun"): pick the
@@ -2577,6 +2714,11 @@ def solar_month_form(now, solar, since=None):
     import energy_view as ev
     local = pd.Timestamp.now(tz=PKT)
     first = pd.Timestamp(str(since or "2026-10-01")[:7] + "-01")
+    have = ev.solar_months(solar)
+    # a month typed before the array's start (30 Nov: September's test
+    # month) can be corrected too
+    if have:
+        first = min(first, pd.Timestamp(min(have) + "-01"))
     months = []
     m = pd.Timestamp(local.strftime("%Y-%m-01"))
     while m >= first and len(months) < 36:
@@ -2584,7 +2726,6 @@ def solar_month_form(now, solar, since=None):
         m = (m - pd.Timedelta(days=1)).replace(day=1)
     if not months:
         return
-    have = ev.solar_months(solar)
     with st.container(border=True):
         st.markdown('<div style="font-size:1.05rem;font-weight:750;margin:2px '
                     '0 2px">Solar, month by month</div><div style="font-size:'
@@ -2595,11 +2736,14 @@ def solar_month_form(now, solar, since=None):
         month = cols[0].selectbox(
             "Month", months, key="solar_month",
             format_func=lambda k: pd.Timestamp(k + "-01").strftime("%B %Y")
-            + ("  ·  %.2f MWh saved" % (have[k] / 1000.0)
+            + ("  ·  %s saved" % ev.units_label(have[k])
                if k in have else ""))
         mwh = cols[1].number_input("Solar made, MWh", min_value=0.0,
                                    max_value=500.0, value=None, step=0.1,
-                                   format="%.2f", key="solar_mwh")
+                                   format="%.2f", key="solar_mwh",
+                                   help="1 MWh = 1,000 units (kWh)")
+        if mwh is not None:
+            cols[1].caption("= %s units" % format(int(round(mwh * 1000)), ","))
         cols[2].markdown('<div style="height:28px"></div>',
                          unsafe_allow_html=True)
         sent = cols[2].button("Save month", key="solar_month_save",
@@ -2613,11 +2757,13 @@ def solar_month_form(now, solar, since=None):
                             pd.Timedelta(days=1)) - start).days \
                     if k == local.strftime("%Y-%m") else (end - start).days
                 rows.append('<tr><td>%s</td><td style="text-align:right"><b>'
-                            '%.2f MWh</b></td><td style="text-align:right;'
-                            'color:%s">%s kWh a day</td></tr>'
+                            '%.2f MWh</b> <span style="color:%s">(%s units)'
+                            '</span></td><td style="text-align:right;color:'
+                            '%s">%s units a day</td></tr>'
                             % (start.strftime("%B %Y"), have[k] / 1000.0,
-                               MUTED, format(int(round(have[k] / max(1, days))),
-                                             ",")))
+                               MUTED, format(int(round(have[k])), ","), MUTED,
+                               format(int(round(have[k] / max(1, days))),
+                                      ",")))
             st.markdown('<table style="width:100%%;font-size:13px;border-'
                         'collapse:collapse;margin-top:4px">%s</table>'
                         % "".join(rows), unsafe_allow_html=True)
@@ -2813,6 +2959,9 @@ def show_meters(df, recent, now):
         mode, my_bills, mine, view or "a",
         ev.month_expected(est, mine, my_bills), heading=False) + "</div>",
         unsafe_allow_html=True)
+    # 30 Nov (Shamroze): the readings by date, at the end of the page --
+    # a day filled in or fixed, a forgotten one skipped and assumed
+    readings_by_date(now, mine, readings, solar)
     with st.expander("Every reading, as entered"):
         if len(readings):
             shown = readings.copy()
@@ -5715,7 +5864,12 @@ def show_twin():
     # 30 Nov (Shamroze, his 141-C viewer as the bar: "is se b zada real
     # ... lag b na kre"): the building drawn to look real (twin_real) from
     # the same data as the plain plan view (twin_plan_view)
-    components.html(twin_real.page(data, 680), height=688)
+    try:
+        ua = st.context.headers.get("User-Agent", "")
+    except Exception:                                       # noqa: BLE001
+        ua = ""
+    h = twin_real.height_for(ua)
+    components.html(twin_real.page(data, h), height=h + 8)
 
 
 @st.cache_data(ttl=300, show_spinner=False)

@@ -19,6 +19,7 @@ laptop (twin_depth). three.js r160 from jsDelivr, pinned.
 """
 import json
 import os
+import re
 
 import twin_view
 
@@ -99,6 +100,24 @@ setTimeout(function () { if (!window.__twin) { var l = document.getElementById('
 # Light colours for the live states (the dashboard's palette, light mode):
 # the scene is a sunlit building, so its overlays are drawn light.
 COLS = dict(twin_view.PALETTE["light"])
+
+
+# 30 Nov (Shamroze on his phone: the 3D "nazar nahi aa raha"): a 680-px frame
+# below the tabs showed a phone only sky and grass on its first screen. A
+# phone gets a shorter frame, so the building is in sight at once.
+PHONE_HEIGHT = 460
+DESK_HEIGHT = 680
+_PHONE = re.compile(r"Android|iPhone|iPod|Mobile", re.I)
+
+
+def is_phone(user_agent):
+    """True for a phone's browser, by its User-Agent header."""
+    return bool(_PHONE.search(str(user_agent or "")))
+
+
+def height_for(user_agent):
+    """The 3D frame's height in px for this browser."""
+    return PHONE_HEIGHT if is_phone(user_agent) else DESK_HEIGHT
 
 
 def page(data, height=680, js=None):

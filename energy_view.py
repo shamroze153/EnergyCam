@@ -2265,3 +2265,107 @@ def analysis_page(theme, rooms_rows, off_h, peak_h, rupees, unit_kw, known,
                  ' not running to see it.</div>' % (ov.TICK, days))
     h.append("</div>")
     return "".join(h)
+
+
+# ------------------------------------------------ readings by date (30 Nov)
+#
+# Shamroze, 30 Nov: "reading enter krne ka hisaab ... dates k hisaab se roz
+# ka ... time selection kr k dalden ya lena bhool jae to skip ka option ho
+# or ham latest dalden baqi wo assume krle". A day nobody read is simply
+# skipped: the next reading's units are shared over the days between
+# (day_series, counted_as) and shown as assumed. Nothing is stored for a
+# skip -- a reading row must hold a number (sql/06's one_or_the_other).
+
+def readings_on(readings, code, day):
+    """[(taken, reading)] a meter was read on a local day, one per burst
+    of the form's presses (meters_view.last_of_each_burst), oldest first."""
+    if readings is None or not len(readings):
+        return []
+    r = meters_view.last_of_each_burst(readings)
+    r = r[(r["meter"] == code) & r["reading"].notna()]
+    if not len(r):
+        return []
+    local = pd.to_datetime(r["taken"], utc=True).dt.tz_convert(LOCAL)
+    d = pd.Timestamp(day).normalize()
+    d = d.tz_localize(None) if d.tzinfo else d
+    mine = r[local.dt.tz_localize(None).dt.normalize() == d]
+    return [(pd.Timestamp(t), float(v)) for t, v in
+            sorted(zip(mine["taken"], mine["reading"]), key=lambda x: x[0])]
+
+
+def reading_ledger(readings, meters, solar, today, days=14):
+    """The last `days` days, newest first: [{"day", "solar", "meters":
+    {code: {"state", "read", "units"}}}]. state: "read" (read that day:
+    `read` is [(taken, reading)]), "assumed" (not read; `units` its share
+    of the stretch the next reading closed), "part" (read, but its units
+    are part of a day), "due" (today, not read yet) or "open" (not read,
+    and no later reading yet to share out)."""
+    codes = list(meters["code"]) if meters is not None and len(meters) else []
+    today = pd.Timestamp(today)
+    today = (today.tz_convert(LOCAL).tz_localize(None) if today.tzinfo
+             else today).normalize()
+    ds = day_series(readings, meters, solar)
+    by_day = {pd.Timestamp(r["day"]).normalize(): r
+              for _, r in ds.iterrows()} if len(ds) else {}
+    out = []
+    for k in range(days):
+        day = today - pd.Timedelta(days=k)
+        row = by_day.get(day)
+        sun = None if row is None or pd.isna(row.get("solar")) \
+            else float(row.get("solar"))
+        item = {"day": day, "solar": sun, "meters": {}}
+        for code in codes:
+            read = readings_on(readings, code, day)
+            units = None if row is None or pd.isna(row.get(code)) \
+                else float(row.get(code))
+            if read:
+                state = "part" if row is not None and \
+                    bool(row.get(code + "_part")) else "read"
+            elif units is not None:
+                state = "assumed"
+            else:
+                state = "due" if k == 0 else "open"
+            item["meters"][code] = {"state": state, "read": read,
+                                    "units": units}
+        out.append(item)
+    return out
+
+
+def reading_fits(value, at, readings, code):
+    """Whether a reading typed for a past moment fits between the meter's
+    readings either side of it -- a meter only goes up, so it can be no
+    lower than the one before and no higher than the one after. The
+    readings form checks a number only against the LATEST reading, which
+    refuses every filled-in past day. Returns (level, text): "ok", "low"
+    or "high" (neither saved), or "none" with nothing typed."""
+    if value is None:
+        return "none", ""
+    at = pd.Timestamp(at)
+    r = readings[(readings["meter"] == code) & readings["reading"].notna()] \
+        if readings is not None and len(readings) else readings
+    if r is None or not len(r):
+        return "ok", "The first reading of this meter."
+    t = pd.to_datetime(r["taken"], utc=True)
+    before = r[t < at]
+    after = r[t > at]
+    if len(before):
+        b = before.loc[pd.to_datetime(before["taken"], utc=True).idxmax()]
+        if float(value) < float(b["reading"]):
+            return "low", ("Lower than %s, read %s. A meter only goes up."
+                           % (_n(b["reading"]), pd.Timestamp(b["taken"])
+                              .tz_convert(LOCAL).strftime("%a %d %b %H:%M")))
+    if len(after):
+        a = after.loc[pd.to_datetime(after["taken"], utc=True).idxmin()]
+        if float(value) > float(a["reading"]):
+            return "high", ("Higher than %s, read later on %s. Check the "
+                            "digits or the day." % (
+                                _n(a["reading"]), pd.Timestamp(a["taken"])
+                                .tz_convert(LOCAL).strftime("%a %d %b %H:%M")))
+    return "ok", ""
+
+
+def units_label(kwh):
+    """kWh as both: '6.38 MWh (6,380 units)' -- a unit is a kWh (Shamroze,
+    30 Nov: "inko units me b likhna")."""
+    kwh = float(kwh)
+    return "%.2f MWh (%s units)" % (kwh / 1000.0, format(int(round(kwh)), ","))

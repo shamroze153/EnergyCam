@@ -783,8 +783,24 @@ function shadowsDirty() { shadowSig = ''; }
 wrap.addEventListener('pointermove', () => invalidate(400), {passive: true, capture: true});
 ctl.addEventListener('change', () => invalidate(300));
 document.addEventListener('visibilitychange', () => { if (!document.hidden) invalidate(1500); });
-function resize() { R.setSize(wrap.clientWidth, wrap.clientHeight); cam.aspect = wrap.clientWidth / wrap.clientHeight; cam.updateProjectionMatrix(); invalidate(1200); }
+// 30 Nov (Shamroze on his phone: the 3D "nazar nahi aa raha"): the frame is
+// sized again whenever its box changes (a phone's page settles after the
+// scene was framed), framed again while nobody has turned it yet, and drawn
+// again when it scrolls back into sight
+let moved = false;
+['pointerdown', 'wheel', 'touchstart'].forEach(e => cv.addEventListener(e, () => { moved = true; }, {passive: true}));
+let lastW = 0, lastH = 0;
+function resize() {
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  if (!w || !h || (w === lastW && h === lastH)) { invalidate(600); return; }
+  lastW = w; lastH = h;
+  R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
+  if (!moved && !eyeOn) frame();
+  invalidate(1200);
+}
 window.addEventListener('resize', resize);
+if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
+if (window.IntersectionObserver) new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) invalidate(1200); }).observe(wrap);
 
 floors.forEach(buildFloor);
 buildSite();
@@ -808,8 +824,10 @@ let last = performance.now(), lastPulse = 0;
   if (now - DR.lastEval > 1000 && DR.frames.length > 8) {
     DR.lastEval = now;
     const span = (DR.frames[DR.frames.length - 1][0] - DR.frames[0][0]) / 1000, fps = (DR.frames.length - 1) / Math.max(span, 1e-3);
-    if (fps < target * 0.8 && DR.scale > 0.55) { DR.scale = Math.max(0.55, DR.scale * 0.87); R.setPixelRatio(basePR() * DR.scale); DR.lastAdj = now; }
-    else if (fps > target * 1.15 && DR.scale < 1 && now - DR.lastAdj > 2500) { DR.scale = Math.min(1, DR.scale * 1.07); R.setPixelRatio(basePR() * DR.scale); DR.lastAdj = now; }
+    // 30 Nov: a new pixel ratio resizes the canvas, which wipes it -- draw
+    // again, or a phone (slow, so often adjusted) is left with a blank canvas
+    if (fps < target * 0.8 && DR.scale > 0.55) { DR.scale = Math.max(0.55, DR.scale * 0.87); R.setPixelRatio(basePR() * DR.scale); DR.lastAdj = now; invalidate(300); }
+    else if (fps > target * 1.15 && DR.scale < 1 && now - DR.lastAdj > 2500) { DR.scale = Math.min(1, DR.scale * 1.07); R.setPixelRatio(basePR() * DR.scale); DR.lastAdj = now; invalidate(300); }
   }
 })(performance.now());
 window.__twin = {floors: floors.length, rooms: rooms.length, level: () => level, view: () => view,

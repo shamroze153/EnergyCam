@@ -75,8 +75,50 @@ def check_reading_form():
           ev.last_reading(r, "b") is None, ev.last_reading(r, "b"))
 
 
+def check_by_date():
+    """30 Nov (Shamroze: "dates k hisaab se roz ka ... bhool jae to skip
+    ... latest dalden baqi wo assume krle"): the readings by date."""
+    def row(meter, t, v):
+        return {"meter": meter, "taken": pd.Timestamp(t, tz="Asia/Karachi")
+                .tz_convert("UTC").as_unit("us"), "reading": v,
+                "units": None, "max_temp": None, "note": None}
+    r = pd.DataFrame([row("first_cafe", "2026-11-26 17:50", 35630.0),
+                      row("first_cafe", "2026-11-27 18:19", 35808.0),
+                      row("first_cafe", "2026-11-30 08:00", 35896.0),
+                      row("first_cafe", "2026-11-30 17:45", 35984.0)])
+    m = METERS[METERS["code"] == "first_cafe"]
+    led = ev.reading_ledger(r, m, None,
+                            pd.Timestamp("2026-11-30 19:00", tz="Asia/Karachi"),
+                            days=5)
+    got = [(it["day"].strftime("%a %d"), it["meters"]["first_cafe"]["state"],
+            None if it["meters"]["first_cafe"]["units"] is None else
+            round(it["meters"]["first_cafe"]["units"]),
+            len(it["meters"]["first_cafe"]["read"])) for it in led]
+    check("by date: Monday read twice (its daytime), the weekend skipped and "
+          "assumed, Friday and Thursday read",
+          got == [("Mon 30", "part", 88, 2), ("Sun 29", "assumed", 44, 0),
+                  ("Sat 28", "assumed", 44, 0), ("Fri 27", "read", 178, 1),
+                  ("Thu 26", "read", None, 1)], got)
+    led2 = ev.reading_ledger(r[r["taken"] < pd.Timestamp("2026-11-30",
+                                                          tz="UTC")],
+                             m, None, pd.Timestamp("2026-11-30 19:00",
+                                                   tz="Asia/Karachi"), days=3)
+    got2 = [led2[i]["meters"]["first_cafe"]["state"] for i in range(3)]
+    check("today not read yet is due; days with no later reading are open",
+          got2 == ["due", "open", "open"], got2)
+    sun = pd.Timestamp("2026-11-29 18:00", tz="Asia/Karachi")
+    fits = [ev.reading_fits(v, sun, r, "first_cafe")[0]
+            for v in (35850, 35700, 35900, None)]
+    check("a past day's number must sit between the readings either side",
+          fits == ["ok", "low", "high", "none"], fits)
+    check("solar in MWh and in units",
+          ev.units_label(6380) == "6.38 MWh (6,380 units)",
+          ev.units_label(6380))
+
+
 def main():
     check_reading_form()
+    check_by_date()
     # ---- the panels -----------------------------------------------------
     daily = pd.DataFrame({"taken": [at(3), at(2), at(1)],
                           "kwh": [92.0, 31.0, 118.0]})
