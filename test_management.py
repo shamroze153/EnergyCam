@@ -342,6 +342,50 @@ def check_plan():
           [tr.height_for(u) for u in (iphone, android, laptop, "", None)],
           [tr.PHONE_HEIGHT, tr.PHONE_HEIGHT, tr.DESK_HEIGHT, tr.DESK_HEIGHT,
            tr.DESK_HEIGHT])
+    # 30 Nov (Shamroze's FM-Twin of 141-C: "asli cheezen"): the Reception
+    # and Board Room drawn as their cameras show them, assets with costs
+    import pandas as pd
+    import twin_rooms as trm
+    t0 = pd.Timestamp("2026-11-30 00:00", tz="Asia/Karachi").tz_convert("UTC")
+    ev_ = pd.DataFrame({"room": [trm.BOARD, trm.BOARD, trm.BOARD, "Other"],
+                        "timestamp": [t0 - pd.Timedelta(hours=2),
+                                      t0 + pd.Timedelta(hours=10),
+                                      t0 + pd.Timedelta(hours=13),
+                                      t0 + pd.Timedelta(hours=9)],
+                        "status": ["empty", "occupied", "empty", "occupied"]})
+    check("in use today: a status holds until the room's next change, from "
+          "midnight (the row before it is the opening state)",
+          (round(trm.occupied_hours(ev_, trm.BOARD, t0,
+                                    t0 + pd.Timedelta(hours=20)), 2),
+           round(trm.occupied_hours(ev_, trm.BOARD, t0,
+                                    t0 + pd.Timedelta(hours=11)), 2),
+           trm.occupied_hours(None, trm.BOARD, t0, t0)), (3.0, 1.0, 0.0))
+    sc = trm.scene({trm.BOARD: {"people": 4, "status": "occupied",
+                                "ac": "on"}},
+                   {trm.BOARD: {"kwh": 10.0, "rs": 740.0, "on_h": 4.0,
+                                "kw": 2.4}},
+                   {trm.BOARD: 3.0}, now_h=19.0, tariff=74.0)
+    by_ = {r["name"]: r for r in sc["rooms"]}
+    b_ = {a["key"]: a for a in by_[trm.BOARD]["assets"]}
+    check("the Board Room's AC takes the loop's reckoning; its TV 150 W for "
+          "the 3 h in use; the coffee machine office hours (10 h by 19:00)",
+          (b_["AC-01"]["rs"], round(b_["TV-01"]["kwh"], 2),
+           round(b_["CF-01"]["kwh"], 2), b_["AC-01"]["id"]),
+          (740.0, 0.45, 1.2, "140H-GF-14-AC-01"))
+    r_ = {a["key"]: a for a in by_[trm.RECEPTION]["assets"]}
+    check("no AC figures for a room: its AC assets have no rupees, never a "
+          "guess; IDs never change", (r_["AC-01"]["rs"], r_["AC-03"]["id"],
+                                      len(set(a["id"] for r in sc["rooms"]
+                                              for a in r["assets"]))),
+          (None, "140H-GF-13-AC-03", 13))
+    pg = trm.page(sc, 640, 400, js="const D = __DATA__;")
+    check("the page carries the data, the sizes, and no placeholder left",
+          ("__" not in pg.replace("__rooms", ""), '"Board Room"' in pg
+           or "Board Room" in pg, "640px" in pg, "400px" in pg),
+          (True, True, True, True))
+    check("the 3D tab opens on the rooms, the whole building a click away",
+          ("trm.page(data, h, 400)" in dash, '"The whole building"' in dash,
+           "show_twin(df, now)" in dash), (True, True, True))
     js = open("twin_real.js", encoding="utf-8").read()
     check("30 Nov: a new pixel ratio draws again (a wiped canvas left blank on "
           "phones); the frame resizes with its box and redraws in sight",

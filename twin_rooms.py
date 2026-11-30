@@ -1,0 +1,236 @@
+"""The 3D tab's rooms drawn as they are: 140-H's Reception and Board Room.
+
+Shamroze, 30 Nov 2026, with his own FM-Twin of 141-C (its courtyard, its
+reception and two meeting rooms, every asset with a code and what it cost
+today): "ye hai asal 3D ... jo tumne 140H ka banaya hai mujhe exact
+bilkul isi tarah ka chahiye ... nakli cheezen nahi, asli cheezen".
+
+So each room is what its cameras show, not a box with a count in it:
+* the Reception (nvr1 ch11, ch16): the big disrupt.com wall, the blue
+  mosaic panel between two rust-red strips, the pale oak L-counter, the
+  white sofas with their blue cushions, the rug and the low oak table, the
+  orange wall with the TV and the white tower AC, the lit bookshelf, the
+  white jali panel, the glass doors with their sliding operator;
+* the Board Room (nvr1 ch24): the long dark table, ten orange-and-white
+  chairs, the TV on the wall, two black bar pendants, the glass wall onto
+  the garden, the coffee cabinet with its machine and blue tiles.
+
+Each asset has an ID that never changes (room ID + kind + number; the FM
+asset register's codes go beside them once it is sent), its watts, and
+what it cost today:
+* the AC from the loop's own reckoning of the room (energy_rooms.room_day,
+  the cameras where they read a unit), shared over its units;
+* everything else from the hours people were in the room today, as an
+  estimate, and said so.
+
+Sizes are the plan's (twin_plan.yaml: drawn from the cameras, not yet
+measured) and the furniture is placed by eye from the camera pictures. No
+picture leaves this laptop: what is drawn is numbers and shapes only.
+"""
+import json
+import os
+
+import twin_real
+
+JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "twin_rooms.js")
+
+RECEPTION = "140-H Reception"
+BOARD = "140-H Board Room"
+ROOMS = (
+    # name, plan ID, x, z (m, twin_plan.yaml), width, depth, cameras
+    {"name": RECEPTION, "id": "140H-GF-13", "x": 13.6, "z": 3.1, "w": 6.4,
+     "d": 5.4, "cams": ["nvr1 ch11", "nvr1 ch16"], "kind": "reception"},
+    {"name": BOARD, "id": "140H-GF-14", "x": 6.8, "z": 2.0, "w": 6.4,
+     "d": 5.6, "cams": ["nvr1 ch24"], "kind": "boardroom"},
+)
+
+# What each room holds that draws power: (key, name, count, watts each,
+# basis). basis: "ac" (the loop's AC reckoning), "people" (while people
+# were in), "day" (office hours, 09:00-21:00). Watts are typical ratings
+# until the FM register's are sent.
+ASSETS = {
+    RECEPTION: [
+        ("AC-01", "Split AC above the bookshelf (2 ton)", 1, None, "ac"),
+        ("AC-02", "Floor-standing tower AC (2 ton)", 1, None, "ac"),
+        ("AC-03", "Third AC unit (2 ton, in no camera)", 1, None, "ac"),
+        ("TV-01", "Wall TV on the orange wall", 1, 120, "people"),
+        ("LT-01", "Downlights", 12, 12, "day"),
+        ("LT-02", "Bookshelf backlight", 1, 40, "day"),
+        ("DR-01", "Automatic sliding door", 1, 40, "day"),
+        ("PC-01", "Reception laptop", 1, 65, "people"),
+    ],
+    BOARD: [
+        ("AC-01", "AC unit (2 ton, in no camera)", 1, None, "ac"),
+        ("TV-01", "Wall TV (large)", 1, 150, "people"),
+        ("LT-01", "Bar pendants over the table", 2, 36, "people"),
+        ("LT-02", "Downlights", 6, 12, "people"),
+        ("CF-01", "Coffee machine", 1, 120, "day"),
+    ],
+}
+DAY = (9.0, 21.0)
+
+
+def asset_id(room, key):
+    """The asset's ID: its room's plan ID and its own key."""
+    rid = next(r["id"] for r in ROOMS if r["name"] == room)
+    return "%s-%s" % (rid, key)
+
+
+def day_hours(now_h):
+    """Office hours so far today (09:00-21:00), for things left on all day."""
+    return max(0.0, min(now_h, DAY[1]) - DAY[0])
+
+
+def occupied_hours(events, room, start, end):
+    """Hours the room was counted occupied in [start, end). The loop
+    writes a room only when it changes (ledger_data.events_between, with
+    the row before the window as its opening state), so each status holds
+    until the room's next row."""
+    if events is None or not len(events):
+        return 0.0
+    import pandas as pd
+    e = events[events["room"] == room].copy()
+    if not len(e):
+        return 0.0
+    start, end = pd.Timestamp(start), pd.Timestamp(end)
+    e["timestamp"] = pd.to_datetime(e["timestamp"], utc=True)
+    e = e[e["timestamp"] < end].sort_values("timestamp")
+    t = list(e["timestamp"]) + [end]
+    busy = list(e["status"] == "occupied")
+    total = 0.0
+    for i, on in enumerate(busy):
+        a, b = max(t[i], start), min(t[i + 1], end)
+        if on and b > a:
+            total += (b - a).total_seconds()
+    return total / 3600.0
+
+
+def costs(room, ac_today, occ_h, now_h, tariff):
+    """[asset dicts] for one room with today's kWh and rupees.
+    ac_today: energy_rooms.room_day's dict for the room, or None."""
+    out = []
+    items = ASSETS.get(room, [])
+    n_ac = sum(1 for it in items if it[4] == "ac")
+    for key, name, count, watts, basis in items:
+        a = {"id": asset_id(room, key), "key": key, "name": name,
+             "count": count, "watts": watts, "basis": basis,
+             "kwh": None, "rs": None}
+        if basis == "ac":
+            if ac_today:
+                a["kwh"] = float(ac_today.get("kwh") or 0.0) / max(1, n_ac)
+                a["rs"] = float(ac_today.get("rs") or 0.0) / max(1, n_ac)
+                a["on_h"] = float(ac_today.get("on_h") or 0.0)
+                a["kw"] = float(ac_today.get("kw") or 0.0) / max(1, n_ac)
+        else:
+            hours = occ_h if basis == "people" else day_hours(now_h)
+            a["hours"] = hours
+            a["kwh"] = count * watts * hours / 1000.0
+            a["rs"] = a["kwh"] * tariff
+        out.append(a)
+    return out
+
+
+def scene(live=None, ac_today=None, occ=None, now_h=12.0, tariff=74.0):
+    """Everything the page draws: the rooms (live people and AC state)
+    and their assets with today's cost. live: {room: {"people", "status",
+    "ac"}}; ac_today: {room: room_day dict}; occ: {room: hours occupied}."""
+    live, ac_today, occ = live or {}, ac_today or {}, occ or {}
+    rooms = []
+    for r in ROOMS:
+        name = r["name"]
+        lv = live.get(name) or {}
+        assets = costs(name, ac_today.get(name), float(occ.get(name) or 0.0),
+                       now_h, tariff)
+        rooms.append(dict(r, people=lv.get("people"), status=lv.get("status"),
+                          ac=lv.get("ac") or "unknown",
+                          occ_h=float(occ.get(name) or 0.0),
+                          rs=sum(a["rs"] or 0.0 for a in assets),
+                          kwh=sum(a["kwh"] or 0.0 for a in assets),
+                          assets=assets))
+    return {"rooms": rooms, "tariff": tariff, "now_h": now_h,
+            "rs": sum(r["rs"] for r in rooms),
+            "kwh": sum(r["kwh"] for r in rooms)}
+
+
+_PAGE = r"""<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;background:transparent;font-family:Inter,
+-apple-system,"Segoe UI",Roboto,sans-serif;color:#e8edf2}
+#shell{display:flex;height:__H__px;border-radius:16px;overflow:hidden;
+background:#0d1117}
+#wrap{position:relative;flex:1 1 auto;min-width:0}
+canvas{display:block}
+#side{width:330px;flex:0 0 330px;overflow-y:auto;background:#121821;
+border-left:1px solid #222c38;padding:14px 14px 20px;box-sizing:border-box}
+@media (max-width:760px){#shell{flex-direction:column}
+#wrap{height:__HP__px;flex:0 0 auto}#side{width:auto;flex:1 1 auto;min-height:0;
+border-left:0;border-top:1px solid #222c38}}
+.bar{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:6px;
+z-index:3;overflow-x:auto;scrollbar-width:none}
+.bar::-webkit-scrollbar{display:none}
+.bar button{font:600 12.5px/1 inherit;padding:9px 13px;border-radius:9px;
+border:1px solid #2a3442;background:rgba(18,24,33,.88);color:#cfd8e3;
+cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.bar button.on{background:#3b82f6;color:#fff;border-color:transparent}
+.live{position:absolute;left:10px;top:54px;z-index:3;font-size:12px;
+padding:7px 11px;border-radius:99px;background:rgba(18,24,33,.88);
+border:1px solid #2a3442;color:#9fb0c3}
+.live b{color:#34d399}
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
+z-index:3;font-size:12px;padding:8px 14px;border-radius:12px;
+background:rgba(18,24,33,.88);border:1px solid #2a3442;color:#9fb0c3;
+white-space:nowrap}
+.hint b{color:#60a5fa}
+.tot{border-radius:14px;padding:14px;background:#f2b631;color:#1b1405;
+margin:4px 0 14px}
+.tot .k{font-size:11px;font-weight:800;letter-spacing:.06em}
+.tot .v{font-size:30px;font-weight:850;margin:4px 0}
+.tot .s{font-size:12px;font-weight:650;display:flex;justify-content:space-between}
+h3{font-size:12px;letter-spacing:.06em;color:#60a5fa;margin:14px 0 6px}
+.a{display:flex;gap:10px;align-items:center;padding:9px 8px;border-radius:10px;
+cursor:pointer}
+.a:hover,.a.sel{background:#1b2431}
+.a .ic{width:30px;height:30px;border-radius:8px;background:#1f2a38;display:flex;
+align-items:center;justify-content:center;font-size:15px;flex:0 0 30px}
+.a .n{flex:1;font-size:13.5px}
+.a .n small{display:block;font:11px/1.4 ui-monospace,Consolas,monospace;
+color:#7d8b9b}
+.a .r{font-size:13px;font-weight:750;color:#f2b631;white-space:nowrap}
+.a .r.m{color:#7d8b9b;font-weight:500}
+.mut{color:#7d8b9b;font-size:11.5px;line-height:1.5}
+.st{font-size:12.5px;margin:2px 0 8px;color:#cfd8e3}
+.err,.load{position:absolute;inset:0;display:none;align-items:center;
+justify-content:center;color:#9fb0c3;font-size:13px;padding:20px;
+text-align:center;z-index:6}
+.load{display:flex;background:#0d1117}
+</style>
+<script type="importmap">__IMPORTS__</script>
+</head><body>
+<div id="shell">
+ <div id="wrap">
+  <div class="bar" id="bar"></div>
+  <div class="live" id="live"></div>
+  <div class="hint">Drag to turn &middot; scroll to zoom &middot; <b>click any glowing asset</b></div>
+  <div class="load" id="load">Drawing the rooms&hellip;</div>
+  <div class="err" id="err">The 3D view needs a browser with WebGL.</div>
+ </div>
+ <div id="side"></div>
+</div>
+<script type="module">
+__JS__
+</script>
+</body></html>"""
+
+
+def page(data, height=640, phone_height=420, js=None):
+    """The rooms as one HTML page (for st.components.v1.html)."""
+    if js is None:
+        with open(JS, encoding="utf-8") as fh:
+            js = fh.read()
+    out = _PAGE
+    for k, v in (("__H__", str(int(height))), ("__HP__", str(int(phone_height))),
+                 ("__IMPORTS__", json.dumps({"imports": twin_real.IMPORTS}))):
+        out = out.replace(k, v)
+    js = js.replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
+    return out.replace("__JS__", js)

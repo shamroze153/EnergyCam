@@ -5801,7 +5801,90 @@ def twin_cloud_stamp():
     return max(times) if times else None
 
 
-def show_twin():
+def twin_rooms_data(df, now):
+    """The detailed rooms' data (twin_rooms.scene): each room's people and
+    AC now, the hours it was in use today and its AC's own reckoning for
+    today (energy_rooms.room_day, as One room has it)."""
+    import analysis_view as av
+    import campus_view
+    import empty_view as evw
+    import energy_rooms as er
+    import twin_rooms as trm
+    a = load_assumptions()
+    tariff = float(a.get("tariff_rs_per_kwh", 67) or 67)
+    rates = (tariff, float(a.get("peak_rs_per_kwh", 81) or 81))
+    midnight = now.tz_convert(PKT).normalize().tz_convert("UTC")
+    end = _to_5min(now)
+    try:
+        events = load_events_between(midnight, end)
+        beats = load_beats(midnight - evw.VOUCH, end + evw.VOUCH)
+        alive = evw.watched(beats, midnight, now)
+    except psycopg2.Error:
+        events = beats = alive = None
+    live, ac_today, occ = {}, {}, {}
+    for name in (trm.RECEPTION, trm.BOARD):
+        rows = df[df["room"] == name] if df is not None and len(df) else []
+        if not len(rows):
+            continue
+        row = rows.iloc[0]
+        status = row.get("status")
+        people = row.get("people")
+        live[name] = {
+            "status": status,
+            "people": (int(people) if status == "occupied" and pd.notna(people)
+                       else 0 if status == "empty" else None),
+            "ac": row.get("ac_state") if row.get("ac_state") in ("on", "off")
+            else "unknown"}
+        if events is None:
+            continue
+        occ[name] = trm.occupied_hours(events, name, midnight, now)
+        if row.get("has_unit"):
+            try:
+                read = campus_view.calibrated_counts().get(name, 0)
+                ac_today[name] = er.room_day(
+                    events[events["room"] == name], row, midnight, now, alive,
+                    read, rates, av.peak_window(a), beats,
+                    float(a.get("ac_duty", 1.0) or 1.0))
+            except Exception:                               # noqa: BLE001
+                pass
+    local = now.tz_convert(PKT)
+    now_h = (local - local.normalize()).total_seconds() / 3600.0
+    return trm.scene(live, ac_today, occ, now_h, tariff)
+
+
+def show_twin(df=None, now=None):
+    """The "3D" tab: 140-H floor by floor, live -- or, since 30 Nov
+    (Shamroze's FM-Twin of 141-C: "ye hai asal 3D ... nakli nahi, asli
+    cheezen"), its Reception and Board Room drawn as their cameras show
+    them, every asset with its ID and what it cost today (twin_rooms)."""
+    import streamlit.components.v1 as components
+    now = now if now is not None else pd.Timestamp.now(tz="UTC")
+    pick = None
+    if hasattr(st, "segmented_control"):
+        pick = st.segmented_control(
+            "3D view", ["Reception & Board Room", "The whole building"],
+            default="Reception & Board Room", key="twin_pick",
+            label_visibility="collapsed")
+    else:
+        pick = st.radio("3D view", ["Reception & Board Room",
+                                    "The whole building"], horizontal=True,
+                        key="twin_pick", label_visibility="collapsed")
+    if pick != "The whole building":
+        import twin_real
+        import twin_rooms as trm
+        try:
+            ua = st.context.headers.get("User-Agent", "")
+        except Exception:                                   # noqa: BLE001
+            ua = ""
+        phone = twin_real.is_phone(ua)
+        data = twin_rooms_data(df, now)
+        h = 980 if phone else 640
+        components.html(trm.page(data, h, 400), height=h + 8)
+        return
+    show_twin_building()
+
+
+def show_twin_building():
     """The "3D" tab: 140-H floor by floor, live.
 
     30 Nov (Shamroze: "140-H ka pora naksha bnado shru se end tk ... 3d tab
@@ -7882,7 +7965,7 @@ elif view == "Progress":
     show_progress(now)
 
 elif view == "3D":
-    show_twin()
+    show_twin(df, now)
 
 else:
     show_numbers(df, cooled, recent, now)
