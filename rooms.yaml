@@ -2604,6 +2604,11 @@ rooms:
         # 160 px). This room's nearest chair starts below y 165, against
         # the glass, so nobody in this room is ever up there.
         - [535, 0, 640, 160]
+        # 30 Nov 19:17 GHOST (ghost_141_D_MR01__2nd_floor__ch15_cd_nvr2_1917
+        # .jpg; check_room 19:27 [604,261,640,344] 0.39): somebody beyond
+        # the glass at the bottom-right edge, past the table's end. This
+        # room's right-hand chair sits at x 480-580, y 150-270, clear of it.
+        - [600, 255, 640, 350]
 
   - name: 141-D MR02 (2nd floor)
     dept: Meeting rooms
