@@ -197,12 +197,146 @@ def check_page():
               p, pills=False)), (True, False))
 
 
+def tiny_plan():
+    return {"campus": "140-H", "floors": [
+        {"name": "Ground floor", "outline": [0, 0, 20, 10]},
+        {"name": "Cafe floor", "outline": [0, 0, 20, 10]}],
+        "rooms": [
+            {"id": "140H-GF-01", "name": "Office", "floor": "Ground floor",
+             "kind": "office", "rect": [0, 0, 8, 6]},
+            {"id": "140H-GF-02", "name": "Lobby", "floor": "Ground floor",
+             "kind": "lobby", "rect": [8.5, 0, 5, 4]},
+            {"id": "140H-GF-03", "name": "Street", "floor": "Ground floor",
+             "kind": "outside", "rect": [0, -6, 20, 4], "out": True},
+            {"id": "140H-CF-01", "name": "Cafe", "floor": "Cafe floor",
+             "kind": "cafe", "rect": [2, 2, 10, 6], "source": "tape"}]}
+
+
+def check_plan():
+    """30 Nov (Shamroze: "140-H ka pora naksha bnado ... 3d tab me"): the
+    plan twin -- every room a rect in metres with an ID that never
+    changes, its live numbers, the 3D page."""
+    print("-- the plan twin: rooms with fixed IDs, live, drawn from numbers")
+    from datetime import datetime, timezone
+    import building
+    import twin_plan as tp
+    import twin_plan_view as tpv
+    names = ["Office", "Lobby", "Street", "Cafe"]
+    check("a sound plan has no problems", tp.problems(tiny_plan(), names), [])
+    bad = tiny_plan()
+    bad["rooms"][1]["rect"] = [7, 0, 5, 4]           # into the office
+    bad["rooms"][2]["id"] = "140H-GF-01"             # an ID twice
+    bad["rooms"][3]["id"] = "140H-GF-09"             # not its floor's code
+    bad["rooms"].append({"id": "140H-GF-04", "name": "Shed", "floor":
+                         "Ground floor", "kind": "office",
+                         "rect": [18, 8, 4, 4]})     # past the outline
+    check("overlap, a repeated ID, a wrong floor code, a room outside the "
+          "outline, a stranger and one left off are all said",
+          sorted(tp.problems(bad, names + ["Gym"])), sorted([
+              "id '140H-GF-01' is used twice",
+              "room 'Cafe': id '140H-GF-09' is not of its floor 'Cafe floor'",
+              "room 'Shed' is not a room in rooms.yaml",
+              "room 'Shed' is outside its floor's outline",
+              "room 'Gym' is not on the plan",
+              "rooms 'Office' and 'Lobby' overlap"]))
+    # the real plan: every 140-H room once, the IDs it was born with
+    plan = tp.load()
+    rooms = [r for r in building.campus_rooms(
+        recorders={"nvr1", "nvr4", "dvr2", "xvr3"})
+        if r != "XVR 3 unused channels"]
+    check("twin_plan.yaml has every 140-H room once, and nothing wrong",
+          tp.problems(plan, rooms), [])
+    check("its floors, bottom to top", tp.floor_names(plan),
+          ["Basement", "Ground floor", "First floor", "Cafe floor"])
+    ids = {r["id"]: r["name"] for r in plan["rooms"]}
+    check("an ID is never renumbered (a few, each floor)",
+          [ids.get(k) for k in ("140H-B-02", "140H-GF-13", "140H-GF-27",
+                                "140H-GF-15", "140H-1F-06", "140H-1F-08",
+                                "140H-CF-06", "140H-CF-12")],
+          ["Basement", "140-H Reception", "Marketing", "H Stairs", "Room 17",
+           "Room 18", "Prompt Cafe", "Mosque"])
+    stairs = {r["name"]: r["rect"] for r in plan["rooms"]
+              if r["kind"] == "stairs"}
+    check("the cafe's stairs stand over the ground floor's",
+          stairs.get("Cafe Stairs"), stairs.get("H Stairs"))
+    check("kinds: a lobby in 'Cafe & common' is a lobby; the mosque prays",
+          (tp.kind_of("Lobby", "Cafe & common"), tp.kind_of("Mosque"),
+           tp.kind_of("Entry H", "H entrance", {"outside": True}),
+           tp.kind_of("Cafe Stairs", "", {"stairs": True})),
+          ("lobby", "prayer", "outside", "stairs"))
+    # live numbers
+    at = datetime(2026, 11, 30, 8, 33, tzinfo=timezone.utc)
+    latest = [{"room": "Office", "status": "occupied", "people": 4,
+               "ac_state": "on", "ac_units_on": 2, "timestamp": at},
+              {"room": "Lobby", "status": "empty", "people": float("nan"),
+               "ac_state": "on", "ac_units_on": float("nan")},
+              {"room": "Nowhere", "status": "occupied", "people": 9}]
+    d = tp.scene(tiny_plan(), latest, {"Office": "visible", "Cafe": "hidden"})
+    by = {r["n"]: r for r in d["rooms"]}
+    check("people in, a time in Karachi, units on",
+          (by["Office"]["st"], by["Office"]["p"], by["Office"]["u"],
+           by["Office"]["since"], by["Office"]["seen"]),
+          ("occupied", 4, 2, "13:33", "visible"))
+    check("empty with its AC on is waste; a missing count is unknown",
+          (by["Lobby"]["p"], by["Lobby"]["waste"], by["Lobby"]["u"]),
+          (0, True, None))
+    check("a room no row speaks of is not known; an AC no camera sees is "
+          "not called off", (by["Cafe"]["st"], by["Cafe"]["p"],
+                             by["Cafe"]["ac"], by["Cafe"]["seen"]),
+          ("unknown", None, None, "hidden"))
+    check("a room not on the plan is not drawn", "Nowhere" in by, False)
+    check("outside is drawn open, floors by height, the source said",
+          (by["Street"]["open"], by["Street"]["out"], by["Cafe"]["f"],
+           by["Cafe"]["src"]), (True, True, 1, "tape"))
+    check("the totals: indoor rooms, people, AC on, waste",
+          tp.counts(d), {"rooms": 3, "occupied": 1, "people": 4, "ac_on": 2,
+                         "waste": 1})
+    # the page
+    data = tpv.scene_data(tiny_plan(), latest, links={"Office": "?room=O"},
+                          start="Cafe floor")
+    html = tpv.page(data, "dark", 500)
+    check("the page is whole: no placeholder left, three.js pinned, the "
+          "room's link and the floor to open on",
+          ("__" not in html.replace("__proto__", ""),
+           "three@0.128.0" in html, '"?room=O"' in html,
+           data["start"]), (True, True, True, "Cafe floor"))
+    sneaky = tiny_plan()
+    sneaky["rooms"][0]["name"] = "</script><b>"
+    check("a room's name cannot end the script",
+          "</script><b>" in tpv.page(tpv.scene_data(sneaky), "light"), False)
+    check("no picture in it: drawn from numbers alone",
+          any(w in html for w in (".jpg", ".png", "data:image", "<img")),
+          False)
+    # the draft: rooms pushed apart, never on top of each other
+    rects = [[0, 0, 6, 4], [1, 1, 6, 4], [2, 2, 3, 3], [10, 0, 2, 2]]
+    tp.home(tp.settle(rects, {3}, (0, 0, 20, 10)),
+            [(0, 0), (1, 1), (2, 2), (10, 0)], {3}, (0, 0, 20, 10))
+    check("settled: no two rects share floor, the fixed one never moved",
+          (max(tp.overlap(a, b) for i, a in enumerate(rects)
+               for b in rects[i + 1:]), rects[3]), (0.0, [10, 0, 2, 2]))
+    b = {"campus": "140-H", "floors": ["Ground floor"], "places": {
+        "Desk Room": {"floor": "Ground floor", "at": [4, 4]},
+        "Meeting Room": {"floor": "Ground floor", "at": [4.2, 4.1]},
+        "H Street": {"floor": "Ground floor", "at": [3, 0.5],
+                     "outside": True}}}
+    p = tp.draft(b, {}, {"Desk Room": 20})
+    check("a draft: IDs front to back, no problems, the street outside",
+          ([r["id"] for r in p["rooms"]], tp.problems(p, list(b["places"])),
+           [r["name"] for r in p["rooms"] if r.get("out")]),
+          (["140H-GF-01", "140H-GF-02", "140H-GF-03"], [], ["H Street"]))
+    dash = open("rooms_dashboard.py", encoding="utf-8").read()
+    check("the 3D tab draws the plan (the sketch only without it)",
+          ("twin_plan_view.page(data, mode, 680)" in dash,
+           "twin(mode, height=680)" in dash), (True, True))
+
+
 def main():
     check_twin()
     check_rules()
     check_lab()
     check_work()
     check_page()
+    check_plan()
     print()
     if FAILURES:
         print("%d failed: %s" % (len(FAILURES), ", ".join(FAILURES)))

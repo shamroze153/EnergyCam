@@ -5587,17 +5587,53 @@ def twin(mode, employees=None, height=640):
     components.html(twin_view.page(data, mode, height), height=height + 8)
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def twin_ac_kinds():
+    """rooms.yaml's `ac:` per room, for the plan twin."""
+    import twin_plan
+    return twin_plan.ac_kinds()
+
+
 def show_twin():
-    """The "3D" tab: 140-H floor by floor, live."""
+    """The "3D" tab: 140-H floor by floor, live.
+
+    30 Nov (Shamroze: "140-H ka pora naksha bnado shru se end tk ... 3d tab
+    me"): the plan, twin_plan.yaml -- every room at a size, with an ID that
+    never changes -- drawn from the cameras until his videos and the
+    fire-exit plans measure it (twin_plan_view). Without the plan, the old
+    sketch (building.yaml, twin_view), which the Progress tab still uses."""
+    import streamlit.components.v1 as components
+    import twin_plan
+    import twin_plan_view
     mode = LINK_BASE.get("theme") or "dark"
+    plan = twin_plan.load()
+    if not plan:
+        st.markdown(overview.css(mode) + '<div class="ec"><div class="ec-h">'
+                    '<span class="t">140-H in 3D, live</span><span class="c">'
+                    'a sketch of the building from the cameras (building.yaml)'
+                    ', not yet the floor plan</span></div></div>',
+                    unsafe_allow_html=True)
+        twin(mode, height=680)
+        return
+    try:
+        latest = load_state()[0].to_dict("records")
+    except Exception:                                       # noqa: BLE001
+        latest = []
+    links = {r.get("name"): overview.link(LINK_BASE, room=r.get("name"))
+             for r in plan.get("rooms") or []}
+    data = twin_plan_view.scene_data(plan, latest, twin_ac_kinds(), links)
+    n = twin_plan.counts(data)
     st.markdown(overview.css(mode) + '<div class="ec"><div class="ec-h">'
                 '<span class="t">140-H in 3D, live</span><span class="c">'
-                'every floor and room, the people the cameras count in it and '
-                'its AC as read now &middot; a sketch of the building from the '
-                'cameras (building.yaml), not yet the floor plan &middot; '
-                'lift one floor out with the buttons, point at a room for its '
-                'numbers</span></div></div>', unsafe_allow_html=True)
-    twin(mode, height=680)
+                '%d rooms on %d floors &middot; people in %d, %d counted '
+                '&middot; AC on in %d%s &middot; drawn from the cameras, not '
+                'yet measured: each room keeps its ID while its size is '
+                'corrected from the videos and the fire-exit plans</span></div>'
+                '</div>' % (n["rooms"], len(data["floors"]), n["occupied"],
+                            n["people"], n["ac_on"],
+                            ", %d with nobody in" % n["waste"] if n["waste"]
+                            else ""), unsafe_allow_html=True)
+    components.html(twin_plan_view.page(data, mode, 680), height=688)
 
 
 @st.cache_data(ttl=300, show_spinner=False)
