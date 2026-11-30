@@ -253,7 +253,8 @@ for (const r of D.rooms) {
   floorMat.map.repeat.set(r.w / (r.kind === 'boardroom' ? 1.0 : 0.8), r.d / (r.kind === 'boardroom' ? 1.0 : 0.8));
   const f = plane(r.w, r.d, floorMat, r.w / 2, 0, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2;
   f.userData.room = r.name; picks.push(f);
-  ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque}[r.kind] || buildBoard)(r, g);
+  ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
+    datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS}[r.kind] || buildBoard)(r, g);
 }
 
 function buildReception(r, g) {
@@ -653,6 +654,102 @@ function buildMosque(r, g) {
   people(r, g, [[1.5, 1.5, false], [3.5, 1.5, false], [5.5, 1.5, false], [2.5, 3.0, false]]);
 }
 
+function buildPantry(r, g) {
+  wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, 0, r.d, Math.PI / 2, M.wall, g); glassWall(r.w, 0, 0, 0, g, 0.4, 1.4);
+  const grey = new THREE.MeshStandardMaterial({color: 0x9aa3ab, roughness: 0.5});
+  box(r.w - 1.2, 0.88, 0.62, grey, r.w / 2 + 0.3, 0.44, r.d - 0.35, g, 0.01); box(r.w - 1.2, 0.04, 0.66, M.black, r.w / 2 + 0.3, 0.9, r.d - 0.35, g);
+  box(r.w - 1.2, 0.8, 0.36, grey, r.w / 2 + 0.3, 2.2, r.d - 0.2, g, 0.01);
+  const kt = new THREE.Group(); g.add(kt); cyl(0.12, 0.12, 0.35, M.chrome, r.w / 2, 1.1, r.d - 0.35, kt); box(0.5, 0.3, 0.38, M.black, r.w / 2 + 1.0, 1.07, r.d - 0.35, kt);
+  asset(kt, r, 'KT-01'); halo(r.w / 2 + 0.5, 1.2, r.d - 0.6, 0xfff6e0, 0.5, g);
+  const fr = box(0.7, 1.8, 0.65, M.black, 0.45, 0.9, r.d - 0.45, g); asset(fr, r, 'FR-01'); halo(0.8, 1.2, r.d - 0.45, 0xfff6e0, 0.5, g);
+  box(0.9, 2.1, 0.05, M.oak, 1.6, 1.05, 0.1, g);
+  downlights(r, g, 4, 2, 'LT-01'); people(r, g, [[r.w / 2, r.d - 1.2, false], [2.0, 1.6, false]]);
+}
+function buildGaming(r, g) {
+  const lt = new THREE.Group(); g.add(lt);
+  const pool = new THREE.Group(); g.add(pool); pool.position.set(r.w * 0.38, 0, r.d * 0.55);
+  box(2.6, 0.12, 1.45, new THREE.MeshStandardMaterial({color: 0x3a2418, roughness: 0.6}), 0, 0.78, 0, pool, 0.03);
+  box(2.4, 0.02, 1.25, new THREE.MeshStandardMaterial({color: 0x1f5c3a, roughness: 0.95}), 0, 0.85, 0, pool);
+  for (const [lx, lz] of [[-1.1, -0.55], [1.1, -0.55], [-1.1, 0.55], [1.1, 0.55]]) cyl(0.08, 0.06, 0.72, new THREE.MeshStandardMaterial({color: 0x2a1a12}), lx, 0.36, lz, pool);
+  const fz = new THREE.Group(); g.add(fz); fz.position.set(r.w * 0.78, 0, r.d * 0.4);
+  box(1.4, 0.25, 0.8, new THREE.MeshStandardMaterial({color: 0x2f55a8, roughness: 0.6}), 0, 0.85, 0, fz, 0.03);
+  for (const lx of [-0.6, 0.6]) box(0.08, 0.75, 0.6, new THREE.MeshStandardMaterial({color: 0x2f55a8}), lx, 0.37, 0, fz);
+  for (let i = 0; i < 4; i++) box(0.7, 0.14, 0.7, new THREE.MeshStandardMaterial({color: i % 2 ? 0xd9822b : 0x2c4fa3, roughness: 0.95}), 1.0 + i * 0.85, 0.07, r.d - 0.7, g, 0.05);
+  cyl(0.12, 0.12, H, M.black, r.w * 0.62, H / 2, r.d * 0.25, g);
+  for (const [px, pz] of [[0.4, 0.6], [0.4, r.d - 1.0], [r.w - 0.5, r.d - 0.6]]) { bushes(px - 0.3, pz - 0.3, 0.7, 0.7, g, 3); halo(px, 0.6, pz, 0xfff2d0, 0.45, lt); }
+  plane(1.6, 2.0, M.jali, r.w - 0.06, 1.3, r.d * 0.55, -Math.PI / 2, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g, 0.3);
+  asset(lt, r, 'LT-01'); people(r, g, [[r.w * 0.38 - 1.6, r.d * 0.55, false], [r.w * 0.78, r.d * 0.4 - 0.7, false], [1.8, r.d - 0.7, true]]);
+}
+function buildCommons(r, g) {
+  // the first floor's open commons: timber tables and benches by the glass rail, plants
+  glassWall(r.w, 0, 0, 0, g); const rail = g.children[g.children.length - 1]; rail.scale.y = 0.38;
+  wall(r.w, 0, r.d, 0, M.wall, g);
+  for (let i = 0; i < 3; i++) { const z = 1.2 + i * 1.6;
+    box(1.6, 0.05, 0.8, M.oak, r.w * 0.55, 0.74, z, g, 0.02); box(1.5, 0.42, 0.35, M.dark, r.w * 0.55, 0.21, z - 0.6, g, 0.03); box(1.5, 0.42, 0.35, M.dark, r.w * 0.55, 0.21, z + 0.6, g, 0.03); }
+  const lt = new THREE.Group(); g.add(lt);
+  for (const [px, pz] of [[0.6, 0.8], [0.6, 3.2], [r.w - 0.6, 2.0]]) { bushes(px - 0.4, pz - 0.4, 0.8, 0.8, g, 4); halo(px, 0.7, pz, 0xfff2d0, 0.45, lt); }
+  tree(0.8, r.d - 0.8, 2.0, g, false); asset(lt, r, 'LT-01');
+  people(r, g, [[r.w * 0.55, 0.6, true], [r.w * 0.55, 1.8, true], [r.w * 0.55, 3.4, true]]);
+}
+function buildDataCentre(r, g) {
+  wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, 0, r.d, Math.PI / 2, M.wall, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
+  glassWall(r.d - 0.4, r.w * 0.55, r.d - 0.2, Math.PI / 2 + Math.PI, g);
+  const racks = new THREE.Group(); g.add(racks);
+  for (let i = 0; i < 4; i++) { box(0.6, 2.0, 1.0, M.black, 0.5 + i * 0.7, 1.0, r.d - 0.7, racks); for (let k = 0; k < 6; k++) box(0.5, 0.02, 0.01, new THREE.MeshBasicMaterial({color: k % 2 ? 0x22c55e : 0x3b82f6}), 0.5 + i * 0.7, 0.4 + k * 0.28, r.d - 1.21, racks); }
+  asset(racks, r, 'SR-01'); halo(1.5, 1.4, r.d - 1.4, 0xbfe3ff, 0.9, g);
+  const ac = box(0.7, 1.8, 0.6, M.white, 0.4, 0.9, 0.6, g, 0.04); asset(ac, r, 'AC-01'); acHalo(r, 'AC-01', 0.8, 1.3, 0.6, g);
+  const desk = new THREE.Group(); g.add(desk);
+  box(0.7, 0.04, 2.4, M.white, r.w - 0.5, 0.75, 1.6, desk); for (let i = 0; i < 3; i++) box(0.03, 0.3, 0.5, M.black, r.w - 0.75, 1.0, 0.8 + i * 0.75, desk);
+  asset(desk, r, 'PC-01');
+  for (let i = 0; i < 2; i++) officeChair(r.w - 1.2, 1.0 + i * 1.2, Math.PI / 2, g, M.black, M.black);
+  people(r, g, [[r.w - 1.2, 1.0, true], [r.w - 1.2, 2.2, true]]);
+}
+function buildLounge(r, g) {
+  // the first floor lobby: timber-look floor, brown armchairs with green bolsters, a glass table, the slatted wall
+  const wood = tex(256, 256, (c, w, h) => { const q = rnd(101); for (let y = 0; y < h; y += 32) { const v = 120 + q() * 40; c.fillStyle = 'rgb(' + v + ',' + (v - 18) + ',' + (v - 38) + ')'; c.fillRect(0, y, w, 31); } });
+  const fl = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: wood, roughness: 0.6}), r.w / 2, 0.004, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2;
+  wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
+  const slats = tex(128, 256, (c, w, h) => { c.fillStyle = '#c8b79a'; c.fillRect(0, 0, w, h); c.fillStyle = '#8c7a5e'; for (let y = 0; y < h; y += 16) c.fillRect(0, y, w, 4); });
+  plane(1.0, H, new THREE.MeshStandardMaterial({map: slats}), 1.2, H / 2, r.d - 0.07, Math.PI, g);
+  const brown = new THREE.MeshStandardMaterial({color: 0x4a3326, roughness: 0.9}), lime = new THREE.MeshStandardMaterial({color: 0x8db33a, roughness: 0.8});
+  for (const [ax, az, ry] of [[3.2, 1.6, 0.4], [4.2, 1.4, -0.2], [3.4, 3.0, Math.PI - 0.3], [4.8, 2.8, Math.PI + 0.4]]) { const c = new THREE.Group(); c.position.set(ax, 0, az); c.rotation.y = ry; g.add(c);
+    box(0.8, 0.4, 0.75, brown, 0, 0.25, 0, c, 0.06); box(0.8, 0.4, 0.18, brown, 0, 0.6, -0.3, c, 0.06); const b = cyl(0.09, 0.09, 0.8, lime, 0, 0.72, -0.2, c); b.rotation.z = Math.PI / 2; }
+  box(0.9, 0.03, 0.6, M.glass, 3.9, 0.42, 2.2, g); box(0.85, 0.38, 0.55, M.chrome, 3.9, 0.2, 2.2, g);
+  const u = box(1.0, 0.3, 0.22, M.white, r.w - 2.0, 2.6, r.d - 0.15, g, 0.04); asset(u, r, 'AC-01'); acHalo(r, 'AC-01', r.w - 2.0, 2.6, r.d - 0.45, g);
+  downlights(r, g, 6, 3, 'LT-01'); people(r, g, [[3.2, 1.6, true], [4.2, 1.4, true], [1.6, 1.2, false]]);
+}
+function buildCorridor(r, g) {
+  // the ground floor corridor: white walls with glass doors into the rooms, a water dispenser
+  wall(r.w, 0, r.d, 0, M.wall, g);
+  for (let i = 0; i < 6; i++) { const x = 1.5 + i * (r.w - 3) / 5; plane(1.0, 2.1, M.glass, x, 1.05, r.d - 0.075, Math.PI, g); box(1.05, 0.05, 0.08, M.frame, x, 2.12, r.d - 0.08, g); }
+  for (let i = 0; i < 4; i++) box(0.35, H, 0.35, M.wall, 4 + i * 5, H / 2, 0.2, g);
+  const wd = new THREE.Group(); g.add(wd); box(0.32, 1.0, 0.32, M.black, 0.4, 0.5, r.d - 0.4, wd); cyl(0.14, 0.14, 0.45, new THREE.MeshPhysicalMaterial({color: 0x9cc9ff, transparent: true, opacity: 0.6}), 0.4, 1.23, r.d - 0.4, wd);
+  asset(wd, r, 'WD-01'); halo(0.7, 1.1, r.d - 0.4, 0xfff6e0, 0.5, g);
+  downlights(r, g, 10, 10, 'LT-01'); people(r, g, [[5.0, 1.4, false], [12.0, 1.6, false], [18.0, 1.3, false]]);
+}
+function buildSmoking(r, g) {
+  // the smoking garden: paving, potted plants along the wall, a steel stair, a tree
+  const p = M.pavers.clone(); p.map = p.map.clone(); p.map.repeat.set(r.w / 0.8, r.d / 0.8); p.map.needsUpdate = true;
+  const fl = plane(r.w, r.d, p, r.w / 2, 0.004, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2;
+  wall(r.d, 0, r.d, Math.PI / 2, M.wall, g);
+  for (let i = 0; i < 6; i++) { cyl(0.18, 0.14, 0.35, M.white, 0.4, 0.17, 0.6 + i * 0.85, g); const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 0), M.leaf); b.position.set(0.4, 0.6, 0.6 + i * 0.85); g.add(b); }
+  for (let i = 0; i < 8; i++) box(0.9, 0.04, 0.28, M.dark, r.w - 0.8, 0.2 + i * 0.3, 1.0 + i * 0.28, g);
+  tree(r.w * 0.5, r.d * 0.6, 3.0, g, false);
+  const lt = new THREE.Group(); g.add(lt); for (const z of [1, 3, 5]) halo(0.9, 0.8, z, 0xfff2d0, 0.4, lt); asset(lt, r, 'LT-01');
+  people(r, g, [[2.0, 2.0, false], [2.6, 3.4, false]]);
+}
+function buildUPS(r, g) {
+  // the UPS room: battery racks, the yellow-and-black UPS cabinet, the orange suppression ball, white cabinets
+  wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, 0, r.d, Math.PI / 2, M.wall, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
+  const ups = new THREE.Group(); g.add(ups);
+  box(0.6, 1.8, 0.7, new THREE.MeshStandardMaterial({color: 0xe8c22c, roughness: 0.6}), 0.4, 0.9, 0.6, ups); box(0.62, 0.6, 0.72, M.black, 0.4, 1.5, 0.6, ups);
+  for (let k = 0; k < 5; k++) for (let j = 0; j < 4; j++) box(0.22, 0.2, 0.3, new THREE.MeshStandardMaterial({color: 0xf08a24}), 0.35, 0.2 + k * 0.32, 1.25 + j * 0.3, ups);
+  asset(ups, r, 'UP-01'); halo(0.8, 1.2, 1.2, 0xffd08a, 0.7, g);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), new THREE.MeshStandardMaterial({color: 0xf0511f, roughness: 0.5})); ball.position.set(0.6, 2.55, 1.0); g.add(ball);
+  box(0.55, 2.1, 1.8, M.locker, r.w - 0.3, 1.05, r.d / 2, g, 0.02);
+  downlights(r, g, 1, 1, 'LT-01'); people(r, g, [[2.0, 1.2, false]]);
+}
+
 function buildBoard(r, g) {
   // walls: beige panels; the TV wall on the left
   wall(r.d, 0, r.d, Math.PI / 2, M.beige, g);
@@ -710,7 +807,7 @@ function acHalo(r, key, x, y, z, g) {
 
 // ---------------------------------------------------------- the panel
 const fmt = n => n == null ? '&ndash;' : 'Rs ' + Math.round(n).toLocaleString('en');
-const icon = k => ({AC: '&#10052;', TV: '&#128250;', LT: '&#128161;', DR: '&#128682;', PC: '&#128187;', CF: '&#9749;', TS: '&#128679;', AT: '&#128100;', GB: '&#128110;', IC: '&#128222;', MN: '&#128421;', PR: '&#128424;', WD: '&#128167;', FR: '&#129482;'})[k.slice(0, 2)] || '&#9632;';
+const icon = k => ({AC: '&#10052;', TV: '&#128250;', LT: '&#128161;', DR: '&#128682;', PC: '&#128187;', CF: '&#9749;', TS: '&#128679;', AT: '&#128100;', GB: '&#128110;', IC: '&#128222;', MN: '&#128421;', PR: '&#128424;', WD: '&#128167;', FR: '&#129482;', KT: '&#9749;', SR: '&#128452;', UP: '&#128267;'})[k.slice(0, 2)] || '&#9632;';
 // opens on the first place (the entrance), not on all of them at once: with
 // twenty places drawn together a phone would labour on the first frame
 let view = D.rooms.length > 3 ? D.rooms[0].name : 'both', selected = null;

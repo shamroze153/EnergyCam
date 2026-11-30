@@ -134,6 +134,37 @@ ROOMS = (
      "kind": "cafe"},
     {"name": "Mosque", "id": "140H-CF-12", "x": 22.0, "z": 18.4, "w": 9.1,
      "d": 7.6, "level": 2, "cams": ["nvr4 ch6"], "kind": "mosque"},
+    # 1 Dec 02:30: the rest, from that night's frames -- the Pantry's grey
+    # cabinets and black counter (nvr4 ch16-18), the Gaming Area's pool and
+    # foosball tables and floor cushions (nvr4 ch2/8/12), the Commons' timber
+    # tables and benches by the glass rail (nvr1 ch18/21), the Data Centre's
+    # racks behind glass (dvr2 ch6), the ground floor's corridor with its
+    # glass doors and water dispenser (xvr3 ch10/14), the first floor
+    # lobby's brown armchairs with green bolsters on a timber floor (nvr1
+    # ch22), the smoking garden and its steel stair (nvr1 ch12), the UPS
+    # room's battery racks and its orange suppression ball (dvr2 ch5)
+    {"name": "Pantry", "id": "140H-CF-05", "x": 4.8, "z": 7.6, "w": 6.1,
+     "d": 4.3, "level": 2, "cams": ["nvr4 ch16", "nvr4 ch17", "nvr4 ch18"],
+     "kind": "pantry"},
+    {"name": "Gaming Area", "id": "140H-CF-09", "x": 10.8, "z": 17.5,
+     "w": 8.3, "d": 5.8, "level": 2, "cams": ["nvr4 ch2", "nvr4 ch8",
+                                             "nvr4 ch12"], "kind": "gaming"},
+    {"name": "140-H Commons", "id": "140H-1F-01", "x": 9.0, "z": 0.0,
+     "w": 6.9, "d": 5.7, "level": 1, "cams": ["nvr1 ch18", "nvr1 ch21"],
+     "kind": "commons"},
+    {"name": "Data Centre Operations", "id": "140H-1F-07", "x": 26.0,
+     "z": 10.0, "w": 6.1, "d": 5.0, "level": 1, "cams": ["dvr2 ch6"],
+     "kind": "datacentre"},
+    {"name": "H First Floor Lobby", "id": "140H-1F-04", "x": 18.5, "z": 10.2,
+     "w": 6.1, "d": 4.7, "level": 1, "cams": ["nvr1 ch22", "xvr3 ch16"],
+     "kind": "lounge"},
+    {"name": "H Ground Floor Lobby", "id": "140H-GF-20", "x": 6.8, "z": 8.9,
+     "w": 23.2, "d": 2.9, "cams": ["xvr3 ch10", "xvr3 ch14"],
+     "kind": "corridor"},
+    {"name": "H Smoking Area", "id": "140H-GF-12", "x": 34.6, "z": 2.0,
+     "w": 5.0, "d": 6.0, "cams": ["nvr1 ch12"], "kind": "smoking"},
+    {"name": "UPS Room", "id": "140H-GF-31", "x": 0.4, "z": 18.6, "w": 3.6,
+     "d": 3.0, "cams": ["dvr2 ch5"], "kind": "ups"},
 )
 
 # What each room holds that draws power: (key, name, count, watts each,
@@ -241,6 +272,37 @@ ASSETS = {
         ("AC-01", "Kenwood split AC", 1, None, "ac"),
         ("AC-02", "Kenwood split AC", 1, None, "ac"),
         ("LT-01", "Ceiling lights", 8, 12, "day"),
+    ],
+    "Pantry": [
+        ("FR-01", "Fridge", 1, 150, "all"),
+        ("KT-01", "Kettle and microwave", 1, 300, "day"),
+        ("LT-01", "Downlights", 4, 12, "day"),
+    ],
+    "Gaming Area": [
+        ("LT-01", "Garden and table lights", 8, 15, "day"),
+    ],
+    "140-H Commons": [
+        ("LT-01", "Pendant and garden lights", 8, 15, "day"),
+    ],
+    "Data Centre Operations": [
+        ("AC-01", "Precision AC for the racks", 1, None, "ac"),
+        ("SR-01", "Server racks", 4, 800, "all"),
+        ("PC-01", "Operator screens and PCs", 3, 60, "people"),
+    ],
+    "H First Floor Lobby": [
+        ("AC-01", "Split AC", 1, None, "ac"),
+        ("LT-01", "Downlights", 6, 12, "day"),
+    ],
+    "H Ground Floor Lobby": [
+        ("WD-01", "Water dispenser", 1, 80, "all"),
+        ("LT-01", "Corridor lights", 10, 12, "day"),
+    ],
+    "H Smoking Area": [
+        ("LT-01", "Garden lights", 4, 10, "night"),
+    ],
+    "UPS Room": [
+        ("UP-01", "UPS and battery racks (losses)", 1, 400, "all"),
+        ("LT-01", "Tube light", 1, 20, "day"),
     ],
     MARKETING: [
         ("AC-01", "Split AC, back wall left (2 ton)", 1, None, "ac"),
