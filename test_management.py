@@ -325,9 +325,176 @@ def check_plan():
            [r["name"] for r in p["rooms"] if r.get("out")]),
           (["140H-GF-01", "140H-GF-02", "140H-GF-03"], [], ["H Street"]))
     dash = open("rooms_dashboard.py", encoding="utf-8").read()
-    check("the 3D tab draws the plan (the sketch only without it)",
-          ("twin_plan_view.page(data, mode, 680)" in dash,
-           "twin(mode, height=680)" in dash), (True, True))
+    check("the 3D tab draws the plan, made real (the sketch only without "
+          "it)", ("twin_real.page(data, 680)" in dash,
+                  "twin(mode, height=680)" in dash), (True, True))
+
+
+def check_real():
+    """30 Nov (Shamroze, his 141-C viewer as the bar: "is se b zada real
+    ... lag b na kre na hang"): doors, desks, the page."""
+    print("-- the real-looking building: doors, desks, the page")
+    import twin_plan as tp
+    import twin_plan_view as tpv
+    import twin_real as tr
+    plan = tiny_plan()
+    check("an office's door faces the lobby next to it",
+          tp.door_side(plan["rooms"][0], plan["rooms"]), "right")
+    alone = {"rooms": [{"id": "140H-CF-01", "name": "Cafe", "floor":
+                        "Cafe floor", "kind": "cafe", "rect": [2, 2, 10, 6]},
+                       {"id": "140H-CF-02", "name": "Wash", "floor":
+                        "Cafe floor", "kind": "wash", "rect": [2, 9, 3, 1]}]}
+    check("no lobby on the floor: the door faces the floor's middle",
+          tp.door_side(alone["rooms"][0], alone["rooms"]), "back")
+    d = tpv.scene_data(plan, desks={"Office": 12})
+    by = {r["n"]: r for r in d["rooms"]}
+    check("desks ride along; lobbies and the outside have no door",
+          (by["Office"]["desks"], by["Office"]["door"], by["Lobby"]["door"],
+           by["Street"]["door"], by["Cafe"]["desks"]),
+          (12, "right", "", "", 0))
+    real = tp.load()
+    sc = tp.scene(real)
+    doors = {r["n"]: r["door"] for r in sc["rooms"]}
+    check("on 140-H's plan Marketing's door is on the corridor (its front)",
+          doors.get("Marketing"), "front")
+    html = tr.page(tpv.scene_data(plan, desks={"Office": 4}), 500)
+    check("the page is whole: no placeholder, three.js r160 pinned by an "
+          "import map, the data in",
+          ("__" not in html.replace("__proto__", "").replace(
+              "window.__twin", ""),
+           '"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/'
+           'three.module.js"' in html, '"Office"' in html), (True, True, True))
+    sneaky = tiny_plan()
+    sneaky["rooms"][0]["name"] = "</script><img src=x>"
+    check("a room's name cannot end the script",
+          "</script><img" in tr.page(tpv.scene_data(sneaky)), False)
+    check("no picture without the laptop's clouds: no photo, no JPEG "
+          "inside, no image file",
+          ('"photo"' in html, "/9j/" in html,
+           any(w in html for w in (".jpg", ".png", "<img"))),
+          (False, False, False))
+    js = open(tr.JS, encoding="utf-8").read()
+    check("light by design: quality levels, drawing on demand, shadows "
+          "redrawn only on change, a lower resolution when slow",
+          ("const QP = {" in js, "invalidate(" in js,
+           "R.shadowMap.autoUpdate = false" in js, "DR.scale" in js),
+          (True, True, True, True))
+    check("the people are figures, never a face or a name",
+          ("CapsuleGeometry" in js, "r.n.length" in js, "employee" in js),
+          (True, True, False))
+
+
+def check_depth():
+    """30 Nov (Shamroze: "camera me depth arahe wese hi aik dam shape ...
+    color b ... gta se zaada real"): each room's look from its own camera
+    (twin_depth) -- never a picture with a person, never off this laptop."""
+    print("-- the real look: clouds from the cameras, this laptop only")
+    import os
+    import shutil
+    import tempfile
+    import numpy as np
+    import twin_depth as td
+    import twin_plan_view as tpv
+    check("a kept frame's name, as the loop writes it",
+          (td.frame_name("Marketing", "dvr2", 3),
+           td.frame_name("141 Room 27 (2nd floor)", "cd_xvr1", 7)),
+          ("Marketing__dvr2_ch03.jpg",
+           "141_Room_27__2nd_floor___cd_xvr1_ch07.jpg"))
+    grey = np.full((90, 160, 3), 120, np.uint8)
+    colour = grey.copy()
+    colour[..., 2] = 200
+    check("infrared grey is not used; a daylight picture is",
+          (td.is_colour(grey), td.is_colour(colour)), (False, True))
+    frames = [("0213", "a"), ("1430", "b"), ("0747", "c"), ("0602", "d")]
+    check("morning frames first, earliest first",
+          [p for _, p in td.candidates(frames)], ["d", "c", "a", "b"])
+    pics = {"d": colour, "c": colour.copy(), "a": grey, "b": colour.copy()}
+    got = td.pick(frames, pics.get,
+                  lambda img: 2 if img is pics["d"] else 0)
+    check("a frame with a person is never used: the next empty one",
+          got[:2] if got else None, ("0747", "c"))
+    check("nobody-free frames none: no cloud",
+          td.pick(frames, pics.get, lambda img: 1), None)
+    # a floor seen from 2 m, looking 30 degrees down: found again
+    h, w, hfov, H, th = 180, 320, 100.0, 2.0, np.radians(30)
+    f = (w / 2.0) / np.tan(np.radians(hfov / 2.0))
+    ys, xs = np.mgrid[0:h, 0:w]
+    d = np.stack([(xs - w / 2.0) / f, (ys - h / 2.0) / f, np.ones((h, w))],
+                 -1)
+    up = np.array([0, -np.cos(th), -np.sin(th)])
+    t = d.dot(up)
+    depth = np.where(t < -1e-3, -H / np.minimum(t, -1e-3), 8.0)
+    depth = np.minimum(depth, 8.0)
+    pts, rgb, meta = td.cloud(np.zeros((h, w, 3), np.uint8), depth, hfov,
+                              step=2)
+    check("the camera's height (2 m) and tilt (30 deg) over a known floor "
+          "found again, and so drawn",
+          (abs(meta["camera_height_raw"] - 2.0) <= 0.05,
+           abs(meta["tilt_deg"] - 30) <= 1.0, meta["ok"]), (True, True, True))
+    check("the floor at 0 m once scaled to a ceiling camera's height",
+          abs(float(np.median(pts[:, 2]))) <= 0.05, True)
+    check("a floor not found is not drawn",
+          (td.sane(0.1, 30), td.sane(2.5, 85), td.sane(2.5, 35)),
+          (False, False, True))
+    p = td.pack(pts, rgb, "Room", "dvr9.1", 12.0)
+    back, cols = td.unpack(p)
+    check("packed to the centimetre", (p["n"], len(back),
+                                       float(np.abs(back - pts).max()) <
+                                       0.006), (len(pts), len(pts), True))
+    grid = meta["grid"]
+    check("the 3D photo's grid: the camera's shape, the camera at 2.7 m",
+          (grid.shape, round(float(meta["camera"][2]), 1)),
+          ((td.GRID[1], td.GRID[0], 3), td.MOUNT))
+    ph = td.pack(pts, rgb, "Room", "dvr9.1", 12.0, grid, meta["camera"],
+                 np.frombuffer(b"\xff\xd8 not really a jpeg", np.uint8))
+    check("a 3D photo only with its grid and picture",
+          (("photo" in p, "g" in p), ("photo" in ph, ph["gw"], ph["gh"],
+                                      ph["eye"][2])),
+          ((False, False), (True, td.GRID[0], td.GRID[1], 270)))
+    flat = np.full((h, w), 3.0)
+    _, _, guess = td.cloud(np.zeros((h, w, 3), np.uint8), flat, hfov)
+    check("no floor found (a flat wall): not placed as found, a guessed "
+          "pose kept for the photo", (guess["ok"], guess["grid"].shape[2]),
+          (False, 3))
+    # frames/twin/: the widest camera of a room, a failed one left out
+    folder = tempfile.mkdtemp()
+    try:
+        for name, room, across, ok in (("a", "Room", 4.0, True),
+                                       ("b", "Room", 6.0, True),
+                                       ("c", "Room", 9.0, False),
+                                       ("d", "Hall", 3.0, True)):
+            np.savez_compressed(os.path.join(folder, name + ".npz"),
+                                pts=pts[:10], rgb=rgb[:10],
+                                meta=json.dumps({"room": room, "camera": name,
+                                                 "across_m": across,
+                                                 "deep_m": 2.0, "ok": ok}))
+        got = td.clouds(folder)
+        check("each room's widest sane camera",
+              {k: v["cam"] for k, v in got.items()},
+              {"Room": "b", "Hall": "d"})
+        check("rooms asked for only", sorted(td.clouds(folder, {"Hall"})),
+              ["Hall"])
+    finally:
+        shutil.rmtree(folder)
+    data = tpv.scene_data(tiny_plan(), clouds={"Office": dict(p, room=
+                                                              "Office"),
+                                               "Gone": dict(p, room="Gone")})
+    check("a cloud rides along only for a room on the plan",
+          [c["room"] for c in data["clouds"]], ["Office"])
+    check("without clouds (the hosted page), none",
+          tpv.scene_data(tiny_plan())["clouds"], [])
+    check("the clouds stay under frames/ (git-ignored), the model under "
+          "models/", (td.OUT.replace("\\", "/").startswith("frames/"),
+                      td.MODEL_DIR.replace("\\", "/").startswith("models/"),
+                      "frames/" in open(".gitignore").read(),
+                      "models/" in open(".gitignore").read()),
+          (True, True, True, True))
+    dash = open("rooms_dashboard.py", encoding="utf-8").read()
+    check("the dashboard reads clouds only where progress.yaml is, through "
+          "twin_look (numpy only), never twin_depth (the model)",
+          ("if not os.path.exists(progress_data.CONFIG) or \\\n"
+           "            not os.path.isdir(twin_look.OUT)" in dash,
+           "import twin_depth" in dash), (True, False))
 
 
 def main():
@@ -337,6 +504,8 @@ def main():
     check_work()
     check_page()
     check_plan()
+    check_depth()
+    check_real()
     print()
     if FAILURES:
         print("%d failed: %s" % (len(FAILURES), ", ".join(FAILURES)))

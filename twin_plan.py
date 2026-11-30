@@ -176,15 +176,18 @@ def _hm(t):
         return ""
 
 
-def scene(plan, latest=None, ac_of=None):
+def scene(plan, latest=None, ac_of=None, desks=None):
     """Everything the viewer draws, as plain JSON-able numbers and names.
 
     latest: the dashboard's rows {room, status, people, ac_state,
     ac_units_on, timestamp} (the latest change of each room); ac_of:
     rooms.yaml's `ac:` per room (visible / hidden / none), so an AC no
-    camera sees is "not seen", never "off"."""
+    camera sees is "not seen", never "off"; desks: {room: desks} (counts,
+    desk_counts) for the furniture drawn."""
     live = {r.get("room"): r for r in latest or []}
     ac_of = ac_of or {}
+    desks = desks or {}
+    all_rooms = [r for r in plan.get("rooms") or [] if _rect_ok(r)]
     floors = []
     for i, f in enumerate(plan.get("floors") or []):
         floors.append({"name": f.get("name"),
@@ -215,9 +218,47 @@ def scene(plan, latest=None, ac_of=None):
             "ac": ac, "u": _int(row.get("ac_units_on")),
             "seen": ac_of.get(r.get("name"), "none"),
             "waste": status == "empty" and ac == "on",
-            "since": _hm(row.get("timestamp"))})
+            "since": _hm(row.get("timestamp")),
+            "desks": int(desks.get(r.get("name")) or 0),
+            "door": "" if is_open(r) or r.get("kind") in WAYS
+            else door_side(r, all_rooms)})
     return {"campus": plan.get("campus", "140-H"), "floors": floors,
             "rooms": rooms, "source": plan.get("source", "cameras")}
+
+
+WAYS = ("lobby", "entrance", "stairs")
+
+
+def door_side(room, rooms):
+    """The wall a room's door is in -- "front" (its y), "back" (y + d),
+    "left" (x) or "right" (x + w): the one whose middle is nearest a
+    lobby, entrance or the stairs on its floor (the way in), else the
+    floor's middle. A guess until the plans say; the drawing needs one."""
+    x, y, w, d = (float(v) for v in room["rect"])
+    sides = {"front": (x + w / 2, y), "back": (x + w / 2, y + d),
+             "left": (x, y + d / 2), "right": (x + w, y + d / 2)}
+    ways = [r for r in rooms if r is not room and r.get("kind") in WAYS
+            and r.get("floor") == room.get("floor") and _rect_ok(r)
+            and not r.get("out")]
+
+    def gap(p, r):
+        rx, ry, rw, rd = (float(v) for v in r["rect"])
+        dx = max(rx - p[0], 0.0, p[0] - (rx + rw))
+        dy = max(ry - p[1], 0.0, p[1] - (ry + rd))
+        return math.hypot(dx, dy)
+    if ways:
+        def score(side):
+            return min(gap(sides[side], r) for r in ways)
+    else:
+        inside = [r for r in rooms if r.get("floor") == room.get("floor")
+                  and _rect_ok(r) and not r.get("out")]
+        cx = sum(_box(r)[0] + _box(r)[2] for r in inside) / (2.0 * len(inside))
+        cy = sum(_box(r)[1] + _box(r)[3] for r in inside) / (2.0 * len(inside))
+
+        def score(side):
+            return math.hypot(sides[side][0] - cx, sides[side][1] - cy)
+    return min(("front", "back", "left", "right"),
+               key=lambda s: (round(score(s), 3), s))
 
 
 def ac_kinds(rooms_path="rooms.yaml"):

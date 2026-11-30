@@ -5594,6 +5594,36 @@ def twin_ac_kinds():
     return twin_plan.ac_kinds()
 
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def twin_desks():
+    """Desks per room for the furniture drawn: HR's counts, and on this
+    laptop the desks the cameras find (twin_plan.desk_counts)."""
+    import twin_plan
+    return twin_plan.desk_counts()
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def twin_clouds(stamp):
+    """The rooms' clouds and 3D photos from their own cameras (made by
+    twin_depth.py, read by twin_look.py) -- made of camera pictures, so read
+    on this laptop only: frames/twin/ is never in git, and only where
+    progress.yaml is. `stamp` keys the cache."""
+    import twin_look
+    return twin_look.clouds()
+
+
+def twin_cloud_stamp():
+    """frames/twin/'s newest file time on this laptop; None elsewhere."""
+    import progress_data
+    import twin_look
+    if not os.path.exists(progress_data.CONFIG) or \
+            not os.path.isdir(twin_look.OUT):
+        return None
+    times = [os.path.getmtime(os.path.join(twin_look.OUT, f))
+             for f in os.listdir(twin_look.OUT) if f.endswith(".npz")]
+    return max(times) if times else None
+
+
 def show_twin():
     """The "3D" tab: 140-H floor by floor, live.
 
@@ -5605,6 +5635,7 @@ def show_twin():
     import streamlit.components.v1 as components
     import twin_plan
     import twin_plan_view
+    import twin_real
     mode = LINK_BASE.get("theme") or "dark"
     plan = twin_plan.load()
     if not plan:
@@ -5621,7 +5652,10 @@ def show_twin():
         latest = []
     links = {r.get("name"): overview.link(LINK_BASE, room=r.get("name"))
              for r in plan.get("rooms") or []}
-    data = twin_plan_view.scene_data(plan, latest, twin_ac_kinds(), links)
+    stamp = twin_cloud_stamp()
+    data = twin_plan_view.scene_data(plan, latest, twin_ac_kinds(), links,
+                                     clouds=twin_clouds(stamp) if stamp
+                                     else None, desks=twin_desks())
     n = twin_plan.counts(data)
     st.markdown(overview.css(mode) + '<div class="ec"><div class="ec-h">'
                 '<span class="t">140-H in 3D, live</span><span class="c">'
@@ -5633,7 +5667,10 @@ def show_twin():
                             n["people"], n["ac_on"],
                             ", %d with nobody in" % n["waste"] if n["waste"]
                             else ""), unsafe_allow_html=True)
-    components.html(twin_plan_view.page(data, mode, 680), height=688)
+    # 30 Nov (Shamroze, his 141-C viewer as the bar: "is se b zada real
+    # ... lag b na kre"): the building drawn to look real (twin_real) from
+    # the same data as the plain plan view (twin_plan_view)
+    components.html(twin_real.page(data, 680), height=688)
 
 
 @st.cache_data(ttl=300, show_spinner=False)

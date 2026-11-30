@@ -76,6 +76,7 @@ text-align:center}
 const D = __DATA__;
 const C = __COLS__;
 const S = 12, WH = 1.5, WT = 0.12;     // storey gap, wall height, wall
+let dirty = 3;                          // frames still to draw
 const wrap = document.getElementById('wrap');
 if (!window.THREE || !THREE.OrbitControls) {
   document.getElementById('err').style.display = 'flex'; return; }
@@ -213,6 +214,47 @@ D.rooms.forEach(r => {
   tags[r.f].push(t);
 });
 
+// "Real look" (this laptop only): each room's cloud from its own camera's
+// picture of it empty (twin_depth.py), fitted into the room's box
+const real = [], under = [];
+function b64(s, T) { const b = atob(s), u = new Uint8Array(b.length);
+  for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+  return new T(u.buffer); }
+(D.clouds || []).forEach(c => {
+  const r = D.rooms.find(q => q.n === c.room); if (!r || !c.n) return;
+  const p = b64(c.p, Int16Array), k = b64(c.c, Uint8Array);
+  const bw = Math.max(0.5, (c.box[2] - c.box[0]) / 100),
+    bd = Math.max(0.5, (c.box[3] - c.box[1]) / 100);
+  const s0 = Math.min(r.w / bw, r.d / bd), s1 = Math.min(r.w / bd, r.d / bw);
+  const turn = s1 > s0 * 1.15, s = Math.max(0.3, Math.min(1.8, turn ? s1 : s0));
+  const fw = (turn ? bd : bw) * s, fd = (turn ? bw : bd) * s;
+  const ox = r.x + (r.w - fw) / 2 - CX, oz = r.y + (r.d - fd) / 2 - CZ;
+  const pos = new Float32Array(c.n * 3), cols = new Float32Array(c.n * 3);
+  for (let i = 0; i < c.n; i++) {
+    const a = (p[3 * i] - c.box[0]) / 100 * s, b = (p[3 * i + 1] - c.box[1]) / 100 * s;
+    pos[3 * i] = ox + (turn ? b : a); pos[3 * i + 2] = oz + (turn ? fd - a : b);
+    pos[3 * i + 1] = 0.08 + p[3 * i + 2] / 100 * s;
+    cols[3 * i] = k[3 * i] / 255; cols[3 * i + 1] = k[3 * i + 1] / 255;
+    cols[3 * i + 2] = k[3 * i + 2] / 255;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({size: 0.17,
+    vertexColors: true, sizeAttenuation: true}));
+  groups[r.f].add(pts); real.push(pts);
+  const tile = pick.find(m => m.userData === r);
+  if (tile) { tile.material.transparent = true; under.push(tile); }
+});
+// the room's state colour stays, faint, under its real look
+let realOn = real.length > 0;
+function showReal() {
+  real.forEach(o => { o.visible = realOn; });
+  under.forEach(t => { t.material.opacity = realOn ? 0.28 : 1; });
+  dirty = 3;
+}
+showReal();
+
 // floors: all, stacked apart, or one
 let current = D.start;
 const bar = document.getElementById('bar');
@@ -261,6 +303,12 @@ function buttons() {
     b.onclick = () => show(i - 1); bar.appendChild(b); });
   const s = document.createElement('span'); s.className = 'sp';
   bar.appendChild(s);
+  if (real.length) {
+    const q = document.createElement('button'); q.textContent = 'Real look';
+    q.className = realOn ? 'on' : '';
+    q.onclick = () => { realOn = !realOn; showReal(); buttons(); };
+    bar.appendChild(q);
+  }
   const t = document.createElement('button'); t.textContent = 'Plan view';
   t.onclick = top; bar.appendChild(t);
   const x = document.createElement('button');
@@ -336,7 +384,6 @@ function resize() {
   cam.updateProjectionMatrix(); if (!ctl.enabled) frame();
 }
 window.addEventListener('resize', resize);
-let dirty = 3;
 ['pointerdown', 'pointermove', 'wheel', 'touchstart'].forEach(e =>
   cv.addEventListener(e, () => { dirty = Math.max(dirty, 2); },
     {passive: true}));
@@ -372,13 +419,18 @@ def page(data, mode="dark", height=680):
     return out.replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
 
 
-def scene_data(plan, latest=None, ac_of=None, links=None, start=None):
-    """twin_plan.scene plus each room's link and the floor to open on (by
-    name; None = all floors)."""
-    data = twin_plan.scene(plan, latest, ac_of)
+def scene_data(plan, latest=None, ac_of=None, links=None, start=None,
+               clouds=None, desks=None):
+    """twin_plan.scene plus each room's link, the floor to open on (by
+    name; None = all floors) and -- on this laptop only, never the hosted
+    page -- the rooms' clouds from their cameras (twin_depth.clouds)."""
+    data = twin_plan.scene(plan, latest, ac_of, desks)
     links = links or {}
     for r in data["rooms"]:
         r["q"] = links.get(r["n"], "")
     names = [f["name"] for f in data["floors"]]
     data["start"] = start if start in names else None
+    on_plan = {r["n"] for r in data["rooms"]}
+    data["clouds"] = [c for c in (clouds or {}).values()
+                      if c.get("room") in on_plan]
     return data
