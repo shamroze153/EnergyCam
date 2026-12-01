@@ -1746,3 +1746,14 @@ glass wall, top left; ignore [40, 20, 135, 200] (62 boxes of 8 days there; the t
 **1 Dec, 21:20** -- app audit (docs/app_audit_2026-12-01.md): every tab timed, desktop and phone, no errors;
 Today's 30 s was attendance.summary run again every 5 min -- now cached per export. Today: waste only for units a
 camera sees (seen_waste_rs); an electricity table (meters' units, bill so far / expected, last bill, Nov 2025 / 2024).
+
+**1 Dec, 21:40** -- night round. Audit 21:18: 11 GHOST, 0 MISSED (the leaving hour). Re-checked 21:35: 9 MATCH,
+140-H Reception a DRIFT; only 141 Outside (NVR 4) stayed GHOST -- passers-by all evening at different spots, and
+twice a small 0.45 box by the parked car at the far gate (x 341-369, y 37-75 on ch 7). Not certain it is an object:
+left for Shamroze (frames/verify/ghost_141_Outside__NVR_4__ch07_cd_nvr4_2134.jpg). Nothing changed.
+
+**1 Dec, 22:30** -- ultracode refinement (two workflows). Kept: 3D whole-building framing (maxDistance by the
+campus's size, depth fitted from far off), tap highlight that clears without copying every material, phone hint +
+AC legend, sitters on the Entrance chairs; Presence: export-cut days never absence, desk score over minutes
+watched, a shorter "Measured by"; Today v2 (headline, design tokens, teams 5+ in the hours table). The second
+workflow was stopped at the owner's credit limit mid-build (3D realism / Presence display); all 25 tests green.

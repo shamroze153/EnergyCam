@@ -15,8 +15,15 @@ today's meter readings are in, how old the attendance export is. Rupees an
 hour only for units a camera sees running (their rated kW, this hour's
 tariff), and the page says it is an estimate. Pure: no database, no
 Streamlit -- the dashboard passes the rows.
+
+Today v2 (1 Dec, "the CEO's 30-second read"): a one-sentence headline with
+a status word, four KPI cards that say their change in words, "Do now" by
+severity (an icon and a word, never colour alone), and the electricity
+card's "are we on track this bill?". The Overview's surfaces with Today's
+own status colours, every text colour 4.5:1 or better (WCAG AA) on the
+card, the page and its own wash -- test_overview measures them.
 """
-from overview import esc
+from overview import esc, TOKENS as HOUSE
 
 LEVEL_ORDER = {"Red": 0, "Amber": 1, "Cool": 2, "Fault": 3}
 
@@ -29,8 +36,157 @@ def _num(x, default=0.0):
     return default if v != v else v
 
 
+# 1 Dec (Today v2): Today's own status colours over the Overview's tokens,
+# each a pair (text and mark colour, solid wash). The old amber, green and
+# grey text was 2.99-3.35:1 on a light card -- unreadable in sunlight on a
+# phone -- and red against green is the classic colour-blind pair, so a
+# status is also always a shape and a word (_icon, _badge).
+TODAY = {
+    "light": {"muted": "#64635d", "accent": "#1f63b8",
+              "crit": ("#b42a2a", "#ecdcd9"), "warn": ("#8a5a00", "#e7e2d4"),
+              "good": ("#136c42", "#d9e4dc"), "info": ("#3d5a80", "#dee2e3")},
+    "dark": {"muted": "#a3a298", "accent": "#6da7ec",
+             "crit": ("#ff7b72", "#2a1a19"), "warn": ("#f0b43c", "#282113"),
+             "good": ("#4cc38a", "#15231c"), "info": ("#9db4d6", "#1e2125")},
+}
+FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"
+
+
+def _t(mode):
+    """The colours for a theme: the Overview's (page, s1, line, line2, t1,
+    t2, wash, shadow) with Today's status pairs, muted and accent on top --
+    one set instead of three drifting copies (1 Dec)."""
+    m = "dark" if mode == "dark" else "light"
+    t = dict(HOUSE[m])
+    t.update(TODAY[m])
+    return t
+
+
+def _n(v):
+    """17225.4 -> '17,225'; a dash for nothing (1 Dec: one way to say a
+    number on the whole page). HTML: never escape it again."""
+    if v is None or v != v:
+        return "&ndash;"
+    return format(int(round(v)), ",")
+
+
+def _rs(v):
+    if v is None or v != v:
+        return "&ndash;"
+    return "Rs " + _n(v)
+
+
+def _delta(t, a, b, what, more_is_bad=True, fmt=None, floor=50.0):
+    """A change said in words, with an arrow and a colour only as extras
+    (1 Dec): 'about the same as ...', '... none', or '&#9650; 29% more than
+    yesterday by now Rs 700'. Red when the change is the worse way, green
+    when better -- the words carry it for a colour-blind reader."""
+    fmt = fmt or _rs
+    if a is None or b is None:
+        return ""
+    a, b = float(a), float(b)
+    what = esc(what)
+    span = '<span style="color:%s">%s</span>'
+    if abs(a - b) < max(floor, 0.05 * b):
+        return span % (t["muted"], "about the same as %s %s" % (what, fmt(b)))
+    if b <= 0:
+        return span % (t["muted"], "%s: none" % what)
+    up = a > b
+    worse = up == bool(more_is_bad)
+    return span % (t["crit"][0] if worse else t["good"][0],
+                   "%s %d%% %s than %s %s" % (
+                       "&#9650;" if up else "&#9660;",
+                       int(round(100.0 * abs(a - b) / b)),
+                       "more" if up else "less", what, fmt(b)))
+
+
+# 1 Dec: a status is a shape too -- a triangle, a diamond, a circle with a
+# check or an "i" -- its glyph in the card's own colour, never #fff
+_GLYPH = {
+    "crit": ('<path d="M8 1.5 15 14H1z" fill="%(fg)s"/><rect x="7.2" y="5.6" '
+             'width="1.6" height="4.6" rx=".8" fill="%(bg)s"/><circle cx="8" '
+             'cy="12" r=".95" fill="%(bg)s"/>'),
+    "warn": ('<path d="M8 1 15 8 8 15 1 8z" fill="%(fg)s"/><rect x="7.2" '
+             'y="4.2" width="1.6" height="4.6" rx=".8" fill="%(bg)s"/><circle '
+             'cx="8" cy="11" r=".95" fill="%(bg)s"/>'),
+    "good": ('<circle cx="8" cy="8" r="7" fill="%(fg)s"/><path d="M4.6 8.2 7 '
+             '10.5l4.4-4.8" fill="none" stroke="%(bg)s" stroke-width="1.8" '
+             'stroke-linecap="round" stroke-linejoin="round"/>'),
+    "info": ('<circle cx="8" cy="8" r="7" fill="%(fg)s"/><rect x="7.2" y="7" '
+             'width="1.6" height="4.8" rx=".8" fill="%(bg)s"/><circle cx="8" '
+             'cy="4.7" r=".95" fill="%(bg)s"/>'),
+}
+
+
+def _icon(kind, t):
+    """A 16px status mark, hidden from screen readers (the word beside it
+    says the same)."""
+    return ('<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" '
+            'style="width:16px;height:16px;flex:0 0 16px;vertical-align:-3px">'
+            '%s</svg>' % (_GLYPH[kind] % {"fg": t[kind][0], "bg": t["s1"]}))
+
+
+def _badge(t, kind, text):
+    """A status pill: the mark and the word on the status's own wash."""
+    fg, wash = t[kind]
+    return ('<span style="display:inline-flex;align-items:center;gap:6px;'
+            'padding:3px 10px 3px 6px;border-radius:999px;background:%s;'
+            'color:%s;font-size:12px;font-weight:600;line-height:1.4;'
+            'white-space:normal;max-width:100%%;min-width:0">%s%s</span>'
+            % (wash, fg, _icon(kind, t), esc(text)))
+
+
+def _card(t, inner, pad="14px 16px", extra=""):
+    """One card look for the whole page (1 Dec): the Overview's surface."""
+    return ('<div style="background:%s;border:1px solid %s;border-radius:14px;'
+            'box-shadow:%s;font-size:14px;line-height:1.5;color:%s;font-family:'
+            '%s;padding:%s;min-width:0;overflow-wrap:break-word%s">%s</div>'
+            % (t["s1"], t["line"], t["shadow"], t["t1"], FONT, pad, extra,
+               inner))
+
+
+def _meter(t, part, whole, label):
+    """A thin bar of part in whole, said in words for a screen reader."""
+    w = 100.0 * min(max(part, 0), whole) / whole if whole else 0.0
+    return ('<svg viewBox="0 0 100 6" preserveAspectRatio="none" width="100%%" '
+            'height="6" role="img" aria-label="%s" style="display:block;'
+            'margin-top:6px"><rect width="100" height="6" rx="3" fill="%s"/>'
+            '<rect width="%.1f" height="6" rx="3" fill="%s"/></svg>'
+            % (esc(label), t["line2"], w, t["accent"]))
+
+
+def _spark(t, curve):
+    """Today's head count by the quarter hour as a 24px line; a gap where
+    nobody looked (None) breaks the line rather than drawing a zero."""
+    if not curve:
+        return ""
+    vals = [v for v in curve if v is not None and v == v]
+    top = max(vals) if vals else 0.0
+    if top <= 0:
+        return ""
+    runs, cur = [], []
+    for i, v in enumerate(list(curve) + [None]):
+        if v is None or v != v:
+            if len(cur) >= 2:
+                runs.append(cur)
+            cur = []
+        else:
+            cur.append((i + 0.5, 23 - 21.0 * max(v, 0) / top))
+    if not runs:
+        return ""
+    return ('<svg viewBox="0 0 %d 24" preserveAspectRatio="none" width="100%%" '
+            'height="24" aria-hidden="true" style="display:block;margin-top:'
+            '6px">%s</svg>' % (len(curve), "".join(
+                '<polyline points="%s" fill="none" stroke="%s" stroke-width='
+                '"1.5" stroke-linejoin="round" stroke-linecap="round" '
+                'vector-effect="non-scaling-stroke"/>'
+                % (" ".join("%.1f,%.1f" % p for p in run), t["accent"])
+                for run in runs)))
+
+
 def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
-            meters_today=None, attendance_h=None, night=None, changed=None):
+            meters_today=None, attendance_h=None, night=None, changed=None,
+            curve=None, peak=None, peak_at=None):
     """What the page says, from the campus's graded room rows (dicts):
     {"people", "in_use", "rooms", "waste" [rows], "rs_hour", "hot" [rows],
     "down" [rows], "todo" [(tone, where, what, how)], "health" [(ok, text)]}.
@@ -39,7 +195,9 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
     the only rooms given rupees. A room whose unit no camera reads is "check
     it", never an assumed cost (Shamroze, 12 Nov: unseen is unknown).
     people_now: the campus's head count when the caller has a better one
-    (two cameras on one room counted once); else the rooms' sum."""
+    (two cameras on one room counted once); else the rooms' sum.
+    curve, peak, peak_at (1 Dec): overview.campus_summary's head count by
+    the quarter hour and the day's busiest moment, for the people card."""
     kw_on = kw_on or {}
     # A room in its private hours (the 141 gym, ladies-only 15:00-20:00) is
     # not opened on purpose: neither a fault nor a room to count.
@@ -73,8 +231,8 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
             ("empty since %s" % _since(r.get("empty_since")))
             if _since(r.get("empty_since")) else "",
             "sure: a camera sees the unit running",
-            ("about Rs %s an hour" % format(int(round(kw(r) * rate)), ","))
-            if kw(r) else "", "Facilities") if x]
+            ("about %s an hour" % _rs(kw(r) * rate)) if kw(r) else "",
+            "Facilities") if x]
         todo.append(("high", r["room"],
                      "%s, its AC seen running — switch it off"
                      % (r.get("headline") or "Empty"), " · ".join(how)))
@@ -108,7 +266,7 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
                                               else ""), "Camera health tab"))
     health = []
     if last_pass_min is not None:
-        health.append((last_pass_min <= 15, "cameras read %s"
+        health.append((last_pass_min <= STALE_MIN, "cameras read %s"
                        % ("just now" if last_pass_min < 2
                           else "%d min ago" % round(last_pass_min))))
     health.append((not down, "%d of %d rooms answering%s"
@@ -135,10 +293,14 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
                 todo.append(("low", "Last night", "not done: %s"
                              % ", ".join(bad), "people/night_jobs.log on the "
                              "laptop; it runs again tonight"))
+    # 1 Dec (Today v2): how fresh the figures are, as a number the headline
+    # can trust (not the text of a health chip), and the private rooms
     return {"people": people, "in_use": len(occupied), "rooms": len(rows),
             "waste": waste, "unseen": unseen, "rs_hour": rs_hour, "hot": hot,
             "down": down, "todo": todo, "health": health,
-            "changed": changed or []}
+            "changed": changed or [], "fresh_min": last_pass_min,
+            "private": len(private), "curve": curve, "peak": peak,
+            "peak_at": peak_at}
 
 
 def _since(t):
@@ -151,22 +313,43 @@ def _since(t):
         return ""
 
 
-def since_yesterday(today, yday):
+def since_yesterday(today, yday, week=None):
     """'What changed since yesterday' (the brief, D1.3), from the AC ledger's
-    totals today so far and yesterday to the same clock ({"rs", "waste_rs"}
-    each): [(label, today, yesterday, more is bad)] -- only lines that have
-    both days."""
+    totals today so far and yesterday to the same clock ({"rs",
+    "seen_waste_rs"} each) -- and, when given, last week to the same clock:
+    [{"key", "label", "today", "yday", "week"}], only lines that have both
+    days. 1 Dec (Today v2): dicts, not tuples; page() takes either."""
     out = []
-    for key, label in (("rs", "AC so far today"),
+    # "rs" is every unit's estimate, the unseen ones' guessed run time too:
+    # said so, and never drawn beside a meter (the energy rule)
+    for key, label in (("rs", "AC so far today, all units (an estimate)"),
                        ("seen_waste_rs", "AC seen running in empty rooms")):
         a, b = (today or {}).get(key), (yday or {}).get(key)
         if a is not None and b is not None:
-            out.append((label, float(a), float(b)))
+            w = (week or {}).get(key)
+            out.append({"key": key, "label": label, "today": float(a),
+                        "yday": float(b),
+                        "week": float(w) if w is not None else None})
+    return out
+
+
+def _changes(changed):
+    """since_yesterday's lines as dicts; an old (label, today, yday) tuple
+    -- a hosted page that kept the old module -- as a line with no key."""
+    out = []
+    for c in changed or []:
+        if isinstance(c, dict):
+            out.append(c)
+        else:
+            out.append({"key": None, "label": c[0], "today": float(c[1]),
+                        "yday": float(c[2]), "week": None})
     return out
 
 
 DH_DAYS = 10             # the last working days the hours are taken over
-DH_MIN_PEOPLE = 3        # a department is shown with this many people
+# 1 Dec (Today v2): teams are compared only with 5+ people -- a team of
+# three or four is nearly a person's own hours (was 3)
+DH_MIN_PEOPLE = 5
 
 
 def _hour(x):
@@ -268,15 +451,15 @@ def _clock(h, step=None, up=False):
 
 def hours_html(mode, dh, campus):
     """The maintenance-planning table: the campus first, then each
-    department -- arrive, most in, start leaving, most gone, and the quiet
-    window round them (before the first tenth, after 90% are gone)."""
+    department -- the quiet window round them (before the first tenth,
+    after 90% are gone), then arrive, most in, start leaving, most gone."""
     if not dh:
         return ""
-    dark = mode == "dark"
-    card, line, text, muted, band = (
-        ("#171716", "#2b2b29", "#f0efec", "#9a998f", "rgba(57,135,229,.16)")
-        if dark else
-        ("#ffffff", "#e6e5df", "#0b0b0b", "#6b6a64", "rgba(57,135,229,.12)"))
+    t = _t(mode)
+    muted, line, line2 = t["muted"], t["line"], t["line2"]
+    # 1 Dec (Today v2): arriving, at work and leaving in the house's
+    # colours, said in words in the legend (was "Blue ... amber ...")
+    arrive, work, leave = t["accent"], t["wash"], t["warn"][0]
     lo, hi = 6.0, 24.0
 
     def x(h):
@@ -287,12 +470,12 @@ def hours_html(mode, dh, campus):
         # to most_gone (solid)
         segs = []
         if d["leave_from"] is not None and d["leave_from"] > d["most_in"]:
-            segs.append((d["most_in"], d["leave_from"], band))
-        segs.append((d["first"], d["most_in"], "#3987e5"))
+            segs.append((d["most_in"], d["leave_from"], work))
+        segs.append((d["first"], d["most_in"], arrive))
         if d["leave_from"] is not None and d["most_gone"] is not None:
-            segs.append((d["leave_from"], d["most_gone"], "#c98500"))
+            segs.append((d["leave_from"], d["most_gone"], leave))
         return ('<div style="position:relative;height:10px;border-radius:5px;'
-                'background:%s">%s</div>' % (line, "".join(
+                'background:%s">%s</div>' % (line2, "".join(
                     '<i style="position:absolute;left:%.1f%%;width:%.1f%%;'
                     'top:0;bottom:0;border-radius:5px;background:%s"></i>'
                     % (x(a), max(0.8, x(b) - x(a)), c) for a, b, c in segs)))
@@ -302,41 +485,57 @@ def hours_html(mode, dh, campus):
             _clock(d["first"], 15),
             (", after %s" % _clock(d["most_gone"], 15, up=True))
             if d["most_gone"] is not None else "")
+        # 1 Dec: the quiet window second, so a phone shows it without the
+        # table's own sideways scroll
         return (
-            '<tr style="border-top:1px solid %s%s"><td style="padding:7px 8px '
-            '7px 0">%s<div style="font-size:11.5px;color:%s">%d people</div>'
-            '</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td style="'
-            'min-width:120px;padding:0 10px">%s</td><td style="color:%s">%s'
-            '</td></tr>' % (
+            '<tr style="border-top:1px solid %s%s"><td style="padding:8px 8px '
+            '8px 0;white-space:normal;min-width:88px">%s<div style="font-size:'
+            '12px;font-weight:400;color:%s">%d people</div></td><td style="'
+            'padding:8px 10px 8px 0;white-space:normal;min-width:96px;font-'
+            'weight:600;color:%s">%s</td><td>%s</td><td>%s</td><td>%s</td><td>'
+            '%s</td><td style="min-width:120px;padding:0 10px">%s</td></tr>' % (
                 line, ";font-weight:700" if strong else "", label, muted,
-                d["people"], _clock(d["typical"], 5),
-                _clock(d["most_in"], 5),
-                _clock(d["leave_from"], 5), _clock(d["most_gone"], 5),
-                bar(d), text, quiet))
+                d["people"], t["t1"], quiet, _clock(d["typical"], 5),
+                _clock(d["most_in"], 5), _clock(d["leave_from"], 5),
+                _clock(d["most_gone"], 5), bar(d)))
     ticks = "".join('<span style="position:absolute;left:%.1f%%;transform:'
                     'translateX(-50%%)">%d</span>' % (x(h), h)
                     for h in range(8, 24, 4))
-    head = ('<tr style="color:%s;font-size:11.5px;text-align:left"><th style="'
-            'font-weight:600;padding:0 8px 4px 0">Department</th><th>Half in by'
-            '</th><th>80%% in by</th><th>Leaving from</th><th>90%% gone by</th>'
-            '<th style="padding:0 10px"><div style="position:relative;height:'
-            '14px">%s</div></th><th>Quiet for maintenance</th></tr>'
-            % (muted, ticks))
+    head = ('<tr style="color:%s;font-size:12px;text-align:left"><th style="'
+            'font-weight:600;padding:0 8px 4px 0">Department</th><th style="'
+            'font-weight:600;padding:0 10px 4px 0;white-space:normal">Quiet for '
+            'maintenance</th><th style="font-weight:600">Half in by</th><th '
+            'style="font-weight:600">80%% in by</th><th style="font-weight:600">'
+            'Leaving from</th><th style="font-weight:600">90%% gone by</th><th '
+            'style="padding:0 10px"><div style="position:relative;height:14px">'
+            '%s</div></th></tr>' % (muted, ticks))
     body = row(dh["campus"], "Whole campus", True) + "".join(
         row(d, esc(d["name"])) for d in dh["depts"])
-    return (
-        '<div style="background:%s;border:1px solid %s;border-radius:14px;'
-        'padding:12px 16px;margin-top:12px;color:%s;font-family:system-ui,'
-        '-apple-system,\'Segoe UI\',Roboto,sans-serif"><div style="font-'
-        'weight:700">When each team is in &middot; for planning maintenance at '
-        '%s</div><div style="font-size:12px;color:%s;margin:2px 0 8px">Office '
-        'staff by the attendance machines over the last %d working days '
-        '(workforce staff left out). Blue: arriving; amber: leaving. Quiet: '
-        'before the first tenth arrive, after nine in ten have gone &mdash; '
-        'a usual day, not a promise.</div><div style="overflow-x:auto"><table '
-        'style="width:100%%;border-collapse:collapse;font-size:13px;white-'
-        'space:nowrap">%s%s</table></div></div>' % (
-            card, line, text, esc(campus), muted, dh["days"], head, body))
+
+    def swatch(colour, word, under=None):
+        # "at work" is a wash over the bar's track: drawn the same here
+        fill = ("linear-gradient(%s,%s),%s" % (colour, colour, under)
+                if under else colour)
+        return ('<span style="display:inline-flex;align-items:center;gap:5px;'
+                'margin-right:12px;min-width:0"><i style="display:inline-block;'
+                'flex:0 0 10px;width:10px;height:10px;border-radius:2px;'
+                'background:%s"></i>%s</span>' % (fill, word))
+    legend = ('<div style="display:flex;flex-wrap:wrap;gap:4px 0;font-size:'
+              '12px;color:%s;margin:0 0 8px">%s%s%s</div>'
+              % (muted, swatch(arrive, "arriving"),
+                 swatch(work, "at work", line2), swatch(leave, "leaving")))
+    return _card(t, (
+        '<div style="font-size:16px;font-weight:700">When each team is in '
+        '&middot; for planning maintenance at %s</div><div style="font-size:'
+        '12px;color:%s;margin:2px 0 8px">Office staff, by the attendance '
+        'machines over the last %d working days. Workforce staff are not in '
+        'it, and teams under %d people are left out. Quiet: before the first '
+        'tenth arrive, after nine in ten have gone &mdash; a usual day, not a '
+        'promise.</div>%s<div style="overflow-x:auto"><table style="width:'
+        '100%%;border-collapse:collapse;font-size:13px;white-space:nowrap">'
+        '%s%s</table></div>' % (esc(campus), muted, dh["days"], DH_MIN_PEOPLE,
+                                legend, head, body)),
+        pad="12px 16px", extra=";margin-top:12px")
 
 
 def power(meters, day=None, cycle=None, months=None, ac=None, solar=None):
@@ -353,7 +552,10 @@ def power(meters, day=None, cycle=None, months=None, ac=None, solar=None):
       solar   the panels' kWh that day, or None
 
     {"cols": [heading], "rows": [(label, [cells]), ...], "total": ...} --
-    cells are numbers or None; None without meters."""
+    cells are numbers or None; None without meters. 1 Dec (Today v2), for
+    "are we on track this bill?": "bars" [(label, total, "expected" |
+    "bill")], "left_out" (months a meter's bill is missing from) and
+    "pace" ({"units", "rs", "span", "vs"} or None)."""
     if not meters:
         return None
     cols, getters = [], []
@@ -363,6 +565,7 @@ def power(meters, day=None, cycle=None, months=None, ac=None, solar=None):
     if ac:
         cols.append("of it AC a camera reads")
         getters.append(lambda c: (ac.get(c) or (None,))[0])
+    expected = None
     if cycle:
         cols.append("This bill so far")
         getters.append(lambda c: ((cycle["meters"].get(c) or {}).get("so_far",
@@ -370,8 +573,10 @@ def power(meters, day=None, cycle=None, months=None, ac=None, solar=None):
                                   + (cycle["meters"].get(c) or {}).get(
                                       "before", 0.0))
                        if c in cycle["meters"] else None)
+        expected = len(cols)
         cols.append("This bill, expected")
         getters.append(lambda c: (cycle["meters"].get(c) or {}).get("units"))
+    first_month = len(cols)
     for label, got in months or []:
         cols.append(label)
         getters.append(lambda c, got=got: (got or {}).get(c))
@@ -380,32 +585,81 @@ def power(meters, day=None, cycle=None, months=None, ac=None, solar=None):
     for i in range(len(cols)):
         vals = [r[1][i] for r in rows]
         total.append(sum(vals) if all(v is not None for v in vals) else None)
+    rs = cycle.get("rs") if cycle and cycle.get("rated") else None
+    span = ("%s to %s" % (cycle["start"].strftime("%d %b"),
+                          cycle["end"].strftime("%d %b"))) if cycle else ""
+    # bars and the pace only from whole totals: a month with a meter's bill
+    # missing is named, never drawn short
+    bars, left_out = [], []
+    if expected is not None and total[expected] is not None:
+        bars.append((cols[expected], total[expected], "expected"))
+    for i in range(first_month, len(cols)):
+        if total[i] is None:
+            left_out.append(cols[i])
+        else:
+            bars.append((cols[i], total[i], "bill"))
+    pace = None
+    if expected is not None and total[expected] is not None:
+        pace = {"units": total[expected], "rs": rs, "span": span,
+                "vs": [(lab, v) for lab, v, kind in bars if kind == "bill"]}
     return {"cols": cols, "rows": rows, "total": total, "solar": solar,
-            "rs": cycle.get("rs") if cycle and cycle.get("rated") else None,
-            "span": ("%s to %s" % (cycle["start"].strftime("%d %b"),
-                                   cycle["end"].strftime("%d %b")))
-            if cycle else "",
-            "ac_units": sum(v[1] for v in (ac or {}).values()) if ac else None}
+            "rs": rs, "span": span,
+            "ac_units": sum(v[1] for v in (ac or {}).values()) if ac else None,
+            "bars": bars, "left_out": left_out, "pace": pace}
 
 
 SHORT = {"First floor + cafe": "1st floor + cafe",
          "Ground floor + basement": "Ground + basement"}
 
 
+def _hbars(t, bars, left_out, meters):
+    """This bill's expected units against past bills, as horizontal bars
+    from the same totals as the table (1 Dec). Never an AC bar: the AC is
+    measured kWh of the units a camera reads, not a share of a meter."""
+    if len(bars) < 2:
+        return ""
+    top = max(v for _, v, _ in bars) or 1.0
+    muted = t["muted"]
+    out = ""
+    for lab, v, kind in bars:
+        w = 100.0 * max(v, 0.0) / top
+        if kind == "expected":
+            # not a bill yet: an outline, dashed
+            rect = ('<rect x=".5" y=".5" width="%.1f" height="9" rx="2" '
+                    'fill="%s" stroke="%s" stroke-width="1" stroke-dasharray='
+                    '"3 2" vector-effect="non-scaling-stroke"/>'
+                    % (max(w - 1.0, 0.0), t["wash"], t["accent"]))
+        else:
+            rect = ('<rect width="%.1f" height="10" rx="2" fill="%s"/>'
+                    % (w, muted))
+        out += ('<div style="display:flex;align-items:center;gap:8px;margin-top:'
+                '6px;min-width:0"><span style="flex:0 0 38%%;font-size:12px;'
+                'line-height:1.3;white-space:normal;min-width:0">%s</span><svg '
+                'viewBox="0 0 100 10" preserveAspectRatio="none" height="10" '
+                'role="img" aria-label="%s" style="flex:1 1 auto;min-width:0;'
+                'height:10px;display:block">%s</svg><span style="flex:0 0 auto;'
+                'font-size:12px;text-align:right;font-variant-numeric:tabular-'
+                'nums;min-width:0">%s</span></div>'
+                % (esc(lab), esc("%s: %s units" % (lab, _n(v))), rect, _n(v)))
+    head = {1: "The meter, units", 2: "Both meters, units"}.get(
+        meters, "All %d meters, units" % meters)
+    gone = ('<div style="font-size:12px;color:%s;margin-top:6px">%s not drawn: '
+            'a meter&#39;s bill is missing</div>'
+            % (muted, esc(", ".join(left_out)))) if left_out else ""
+    return ('<div style="font-size:12px;color:%s;margin-top:12px">%s</div>%s%s'
+            % (muted, head, out, gone))
+
+
 def power_html(mode, p, campus):
-    """The electricity card: a small table, meters down, figures across."""
+    """The electricity card: is this bill on pace (in words and as bars),
+    then a small table, meters across, figures down."""
     if not p or not p["cols"]:
         return ""
-    dark = mode == "dark"
-    card, line, text, muted, head = (
-        ("#171716", "#2b2b29", "#f0efec", "#9a998f", "#1f1f1d") if dark else
-        ("#ffffff", "#e6e5df", "#0b0b0b", "#6b6a64", "#f7f7f4"))
-
-    def n(v):
-        return "&ndash;" if v is None else format(int(round(v)), ",")
+    t = _t(mode)
+    muted, line = t["muted"], t["line"]
     # what down, the meters across: three narrow columns fit a phone (1 Dec
     # audit: meters down and seven figures across hid five on a phone)
-    short = [SHORT.get(lab, lab) for lab, _ in p["rows"]] + ["Both"]
+    short = [SHORT.get(lab, lab) for lab, _ in p["rows"]] + ["Total"]
     th = "".join('<th style="padding:6px 8px;text-align:right;font-weight:'
                  '600;color:%s;white-space:normal;line-height:1.25">%s</th>'
                  % (muted, esc(c)) for c in short)
@@ -415,118 +669,260 @@ def power_html(mode, p, campus):
         body += ('<tr style="border-top:1px solid %s"><td style="padding:7px '
                  '8px 7px 0;white-space:normal">%s</td>%s</tr>' % (
                      line, esc(what), "".join(
-                         '<td style="padding:7px 8px;text-align:right;%s">%s'
-                         '</td>' % ("font-weight:700" if j == len(vals) - 1
-                                    else "", n(v))
-                         for j, v in enumerate(vals))))
+                         '<td style="padding:7px 8px;text-align:right;font-'
+                         'variant-numeric:tabular-nums;%s">%s</td>'
+                         % ("font-weight:700" if j == len(vals) - 1 else "",
+                            _n(v)) for j, v in enumerate(vals))))
+    pace = p.get("pace")
+    block = ""
+    if pace:
+        # 1 Dec (Today v2): the bill's pace above the numbers, against the
+        # last bill and the same month a year ago -- the bill said once
+        block = (
+            '<div style="margin:12px 0 2px"><div style="font-size:clamp(26px,'
+            '6.5vw,32px);font-weight:700;line-height:1.15;font-variant-numeric:'
+            'tabular-nums">%s units</div><div style="font-size:13px;color:%s">'
+            'this bill on pace (%s)%s</div>%s%s</div>' % (
+                _n(pace["units"]), muted, esc(pace.get("span") or ""),
+                (" &middot; about %s" % _rs(pace["rs"])) if pace.get("rs")
+                else "", "".join(
+                    '<div style="font-size:13px;margin-top:2px">%s</div>'
+                    % _delta(t, pace["units"], v, lab, fmt=_n, floor=1.0)
+                    for lab, v in pace.get("vs") or []),
+                ('<div style="font-size:12px;color:%s;margin-top:2px">meter '
+                 'units, after the solar panels</div>' % muted)
+                if p.get("solar") is not None else ""))
     notes = []
     if p.get("solar") is not None:
         notes.append("Solar made that day: <b>%s kWh</b> (behind the ground "
                      "floor meter, so its units are after the panels)"
-                     % n(p["solar"]))
-    if p.get("rs"):
-        notes.append("This bill (%s) expected about <b>Rs %s</b>, each meter "
+                     % _n(p["solar"]))
+    if p.get("rs") and not pace:
+        notes.append("This bill (%s) expected about <b>%s</b>, each meter "
                      "at its own last bills' rate" % (esc(p["span"]),
-                                                       n(p["rs"])))
+                                                       _rs(p["rs"])))
     if p.get("ac_units"):
         notes.append("AC: the %d unit%s a camera reads, between the same two "
                      "readings, minute by minute at their rated kW. Units no "
                      "camera reads are not in this column."
                      % (p["ac_units"], "" if p["ac_units"] == 1 else "s"))
-    return (
-        '<div style="background:%s;border:1px solid %s;border-radius:14px;'
-        'padding:12px 16px;margin-top:12px;color:%s;font-family:system-ui,'
-        '-apple-system,\'Segoe UI\',Roboto,sans-serif"><div style="font-'
-        'weight:700">Electricity at %s &middot; units, from your meter '
-        'readings and the bills</div><div style="overflow-x:auto;margin-top:'
-        '6px"><table style="width:100%%;border-collapse:collapse;font-size:'
-        '13px;white-space:nowrap"><tr style="background:%s"><th style="'
-        'padding:6px 8px 6px 0;text-align:left;font-weight:600;color:%s">'
-        'Units</th>%s</tr>%s</table></div><div style="font-size:12px;color:%s;'
-        'margin-top:8px;line-height:1.55">%s</div></div>' % (
-            card, line, text, esc(campus), head, muted, th, body, muted,
-            "<br>".join(notes)))
+    return _card(t, (
+        '<div style="font-size:16px;font-weight:700">Electricity &middot; %s'
+        '</div><div style="font-size:12px;color:%s">units (kWh), from your '
+        'meter readings and the bills</div>%s%s<div style="overflow-x:auto;'
+        'margin-top:12px"><table style="width:100%%;border-collapse:collapse;'
+        'font-size:13px;white-space:nowrap"><tr style="background:%s"><th '
+        'style="padding:6px 8px 6px 0;text-align:left;font-weight:600;color:'
+        '%s">Units</th>%s</tr>%s</table></div><div style="font-size:12px;'
+        'color:%s;margin-top:8px;line-height:1.55">%s</div>' % (
+            esc(campus), muted, block,
+            _hbars(t, p.get("bars") or [], p.get("left_out") or [],
+                   len(p["rows"])),
+            t["s2"], muted, th, body, muted, "<br>".join(notes))),
+        pad="12px 16px", extra=";margin-top:12px")
 
 
-TONE = {"high": "#d6453d", "mid": "#c98500", "low": "#7d8ca3"}
+# 1 Dec (Today v2): a todo's tone as a status, and as a word and a shape
+TONE = {"high": "crit", "mid": "warn", "low": "info"}
+SEV = {"high": ("crit", "Act now"), "mid": ("warn", "Today"),
+       "low": ("info", "To know")}
+WORD = {"crit": "Act now", "warn": "Keep an eye", "good": "All clear"}
+STALE_MIN = 15           # cameras older than this: the figures may be behind
+
+
+def _pl(n, one, many=None):
+    return "%d %s" % (n, one if n == 1 else (many or one + "s"))
+
+
+def headline(s):
+    """The CEO's read in one sentence (1 Dec, Today v2): (kind, word,
+    sentence) -- kind 'crit' when a camera sees an AC cooling an empty
+    room, 'warn' for people with the AC read off, a camera not answering,
+    old figures or nothing read, else 'good'. Built only from summary()'s
+    own lists, so it never disagrees with the cards or Do now; an unseen
+    AC never changes it (unknown is neutral). HTML: room names escaped."""
+    waste = s.get("waste") or []
+    hot = s.get("hot") or []
+    down = s.get("down") or []
+    rooms = int(s.get("rooms") or 0)
+    fresh = s.get("fresh_min")
+    stale = fresh is not None and fresh > STALE_MIN
+    kind = ("crit" if waste else
+            "warn" if hot or down or stale or not rooms else "good")
+    word = WORD[kind]
+    if not rooms:
+        return kind, word, "No room has been read yet."
+    issues = []
+    if waste:
+        more = len(waste) - 1
+        issues.append("%s cooling nobody right now &mdash; %s%s%s" % (
+            _pl(len(waste), "room"), esc(waste[0]["room"]),
+            (" and %d more" % more) if more else "",
+            (", about %s an hour" % _rs(s["rs_hour"]))
+            if s.get("rs_hour") else ""))
+    if hot:
+        issues.append("%s with people in and the AC read off"
+                      % _pl(len(hot), "room"))
+    if down:
+        issues.append("%s not answering" % _pl(len(down), "camera"))
+    people = int(s.get("people") or 0)
+    who = ("%s in %d of %s" % (_pl(people, "person", "people"),
+                               int(s.get("in_use") or 0), _pl(rooms, "room"))
+           if people else "nobody in the %s read" % _pl(rooms, "room"))
+    lead = ("Cameras last read %d min ago: figures may be behind. "
+            % round(fresh)) if stale else ""
+    if issues:
+        rest = "; ".join(issues[:2]) + ". " + who[0].upper() + who[1:] + "."
+    else:
+        # the badge above already says "All clear": the sentence says why
+        rest = who[0].upper() + who[1:] + "; no AC seen cooling an empty room."
+    return kind, word, lead + rest
+
+
+def _kpi(t, label, value, parts):
+    """One KPI card: the label, the figure, then its lines."""
+    return _card(t, (
+        '<div style="display:flex;flex-direction:column;gap:4px;min-width:0">'
+        '<div style="font-size:12px;color:%s;min-width:0">%s</div><div style="'
+        'font-size:clamp(28px,7vw,34px);font-weight:700;line-height:1.1;'
+        'font-variant-numeric:tabular-nums;color:%s;min-width:0">%s</div>%s'
+        '</div>' % (t["muted"], esc(label), t["t1"], esc(value),
+                    "".join(x for x in parts if x))))
+
+
+def _sub(t, html, muted=True):
+    return ('<div style="font-size:12px;color:%s;min-width:0">%s</div>'
+            % (t["muted"] if muted else t["t1"], html)) if html else ""
+
+
+def _pill(t, kind, text):
+    return '<div style="min-width:0;margin-top:2px">%s</div>' % _badge(
+        t, kind, text)
 
 
 def page(mode, s, campus, when):
-    """The page: a line of data health, four figures, what to do now."""
-    dark = mode == "dark"
-    bg, card, line, text, muted = (
-        ("#0d0d0d", "#171716", "#2b2b29", "#f0efec", "#9a998f") if dark else
-        ("#f4f4f1", "#ffffff", "#e6e5df", "#0b0b0b", "#6b6a64"))
-    chips = "".join(
-        '<span style="display:inline-block;margin:0 6px 6px 0;padding:3px 10px;'
-        'border-radius:99px;font-size:12px;font-weight:600;background:%s;'
-        'color:%s">%s %s</span>' % (
-            "rgba(42,157,99,.14)" if ok else "rgba(201,133,0,.16)",
-            "#2a9d63" if ok else "#c98500", "&#10003;" if ok else "!",
-            esc(t)) for ok, t in s["health"])
-    cards = [("People in now", "%d" % s["people"],
-              "in %d of %d rooms" % (s["in_use"], s["rooms"])),
-             ("AC running, nobody in", "%d" % len(s["waste"]),
-              ("about Rs %s an hour, units a camera sees"
-               % format(int(round(s["rs_hour"])), ","))
-              if s["rs_hour"] else "rooms, units a camera sees"),
-             ("People with the AC off", "%d" % len(s["hot"]),
-              "a complaint coming"),
-             ("Cameras not answering", "%d" % len(s["down"]),
-              "of %d rooms" % s["rooms"])]
-    tiles = "".join(
-        '<div style="flex:1 1 150px;background:%s;border:1px solid %s;'
-        'border-radius:14px;padding:12px 14px"><div style="font-size:12px;'
-        'color:%s">%s</div><div style="font-size:1.9rem;font-weight:750;'
-        'color:%s;line-height:1.2">%s</div><div style="font-size:12px;'
-        'color:%s">%s</div></div>' % (card, line, muted, esc(k), text, esc(v),
-                                      muted, esc(n)) for k, v, n in cards)
+    """The page: the headline, the data's health, four figures, since
+    yesterday, what to do now."""
+    t = _t(mode)
+    muted, line = t["muted"], t["line"]
+    kind, word, sentence = headline(s)
+    top = ('<div style="font-size:12px;color:%s;margin:2px 0 6px">Today at %s '
+           '&middot; %s</div>%s<div style="font-size:clamp(20px,5.4vw,26px);'
+           'font-weight:700;line-height:1.25;letter-spacing:-.01em;overflow-'
+           'wrap:anywhere;margin:8px 0 10px;color:%s">%s</div>' % (
+               muted, esc(campus), esc(when), _badge(t, kind, word), t["t1"],
+               sentence))
+    chips = ('<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px">'
+             '%s</div>' % "".join(_badge(t, "good" if ok else "warn", txt)
+                                  for ok, txt in s["health"]))
+    lines = _changes(s.get("changed"))
+    seen = [c for c in lines if c.get("key") == "seen_waste_rs"]
+    other = [c for c in lines if c.get("key") != "seen_waste_rs"]
+    waste, hot, down = s["waste"], s["hot"], s["down"]
+    rooms = int(s["rooms"])
+    # 1 Dec (Today v2): four cards, each with its direction said in words;
+    # rupees only for units a camera sees running
+    c1 = [_sub(t, ("about %s an hour now" % _rs(s["rs_hour"]))
+               if s["rs_hour"] else "units a camera sees running"),
+          _pill(t, "crit", "Switch off") if waste
+          else _pill(t, "good", "None seen")]
+    for c in seen[:1]:
+        c1 += [_sub(t, "%s so far today" % _rs(c["today"]), muted=False),
+               _sub(t, _delta(t, c["today"], c["yday"], "yesterday by now")),
+               _sub(t, _delta(t, c["today"], c["week"], "last week by now"))
+               if c.get("week") is not None else ""]
+    # people are neither good nor bad: no badge, no status colour
+    c2 = [_sub(t, "in %d of %s" % (s["in_use"], _pl(rooms, "room"))),
+          _meter(t, s["in_use"], rooms, "%d of %d rooms in use"
+                 % (s["in_use"], rooms))]
+    if s.get("peak"):
+        at = _since(s.get("peak_at"))
+        c2.append(_sub(t, "busiest %d%s" % (int(s["peak"]),
+                                            (" at " + at) if at else "")))
+    c2.append(_spark(t, s.get("curve")))
+    c3 = [_sub(t, "a camera reads the unit off"),
+          _pill(t, "warn", "Check") if hot else _pill(t, "good", "None")]
+    answering = rooms - len(down)
+    c4 = [_pill(t, "warn", "%d not answering" % len(down)) if down
+          else _pill(t, "good", "All answering"),
+          _meter(t, answering, rooms, "%d of %d rooms answering"
+                 % (answering, rooms)),
+          _sub(t, "%d private now, not opened" % s["private"])
+          if s.get("private") else ""]
+    tiles = ('<div style="display:grid;grid-template-columns:repeat(auto-fit,'
+             'minmax(min(100%%,140px),1fr));gap:12px;margin:0 0 12px">%s</div>'
+             % "".join((
+                 _kpi(t, "AC cooling empty rooms", "%d" % len(waste), c1),
+                 _kpi(t, "People in now", "%d" % s["people"], c2),
+                 _kpi(t, "People in, AC read off", "%d" % len(hot), c3),
+                 _kpi(t, "Cameras answering", "%d/%d" % (answering, rooms),
+                      c4))))
     changed = ""
-    if s.get("changed"):
-        def one(label, a, b):
-            d = a - b
-            tone = muted if abs(d) < max(50.0, 0.05 * b) else (
-                "#d6453d" if d > 0 else "#2a9d63")
-            return ('<span style="margin-right:18px">%s <b>Rs %s</b> <span '
-                    'style="color:%s">(yesterday by now Rs %s)</span></span>'
-                    % (esc(label), format(int(round(a)), ","), tone,
-                       format(int(round(b)), ",")))
-        changed = ('<div style="font-size:13px;margin:-4px 0 12px"><b>Since '
-                   'yesterday:</b> %s</div>' % "".join(
-                       one(*c) for c in s["changed"]))
-    if s["todo"]:
-        items = "".join(
-            '<div style="display:flex;gap:10px;align-items:flex-start;padding:'
-            '9px 0;border-top:1px solid %s"><span style="flex:0 0 8px;height:'
-            '8px;margin-top:6px;border-radius:50%%;background:%s"></span><div '
-            'style="flex:1"><b style="color:%s">%s</b> <span style="color:%s">'
-            '%s</span>%s</div></div>' % (
-                line, TONE[tone], text, esc(where), text, esc(what),
-                ('<div style="font-size:12px;color:%s">%s</div>'
-                 % (muted, esc(how))) if how else "")
-            for tone, where, what, how in s["todo"][:12])
-        more = len(s["todo"]) - 12
-        if more > 0:
-            items += ('<div style="font-size:12px;color:%s;padding-top:6px">'
-                      'and %d more</div>' % (muted, more))
-    else:
-        items = ('<div style="padding:10px 0;color:%s">Nothing needs you right '
-                 'now.</div>' % muted)
+    if other:
+        changed = _card(t, (
+            '<div style="font-size:12px;font-weight:600;color:%s;margin-bottom:'
+            '4px">Since yesterday</div>%s' % (muted, "".join(
+                '<div style="padding:8px 0 4px;border-top:1px solid %s;'
+                'min-width:0">%s <b style="font-variant-numeric:tabular-nums">'
+                '%s</b><div style="font-size:12px;min-width:0">%s%s</div></div>'
+                % (line, esc(c["label"]), _rs(c["today"]),
+                   _delta(t, c["today"], c["yday"], "yesterday by now"),
+                   (" &middot; " + _delta(t, c["today"], c["week"],
+                                          "last week by now"))
+                   if c.get("week") is not None else "")
+                for c in other))), extra=";margin:0 0 12px")
+    # 1 Dec (Today v2): Do now by severity -- an icon and a word, the act-now
+    # and today lines open, the to-know lines one tap away
+    todo = s["todo"]
+
+    def row(tone, where, what, how):
+        k, w = SEV.get(tone, SEV["low"])
+        fg = t[k][0]
+        return (
+            '<div style="display:flex;flex-direction:column;gap:2px;padding:'
+            '12px 0 12px 10px;border-top:1px solid %s;border-left:3px solid %s;'
+            'min-width:0;overflow-wrap:anywhere"><div style="display:flex;'
+            'align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0">%s'
+            '<span style="font-size:12px;font-weight:600;text-transform:'
+            'uppercase;letter-spacing:.04em;color:%s;min-width:0">%s</span><b '
+            'style="font-size:15px;min-width:0">%s</b></div><div style="font-'
+            'size:14px;color:%s;min-width:0">%s</div>%s</div>' % (
+                line, fg, _icon(k, t), fg, esc(w), esc(where), t["t1"],
+                esc(what), _sub(t, esc(how)) if how else ""))
+    shown = todo[:12]
+    loud = [x for x in shown if x[0] in ("high", "mid")]
+    quiet = [x for x in shown if x[0] not in ("high", "mid")]
+    counts = " &middot; ".join(
+        "%d %s" % (n, SEV[k][1].lower()) for k, n in (
+            (k, sum(1 for x in todo if x[0] == k))
+            for k in ("high", "mid", "low")) if n)
+    items = "".join(row(*x) for x in loud) or (
+        '<div style="padding:10px 0;color:%s">Nothing needs you right now.'
+        '</div>' % muted)
+    if quiet:
+        items += ('<details style="margin-top:4px"><summary style="cursor:'
+                  'pointer;padding:10px 0;font-size:13px;color:%s">%s %d to know'
+                  '</summary>%s</details>' % (muted, _icon("info", t),
+                                              len(quiet),
+                                              "".join(row(*x) for x in quiet)))
+    if len(todo) > 12:
+        items += ('<div style="font-size:12px;color:%s;padding-top:6px">and %d '
+                  'more</div>' % (muted, len(todo) - 12))
+    do_now = _card(t, (
+        '<div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px '
+        '10px;margin-bottom:6px"><div style="font-size:16px;font-weight:700;'
+        'min-width:0">Do now</div>%s</div>%s' % (
+            ('<div style="font-size:12px;color:%s;min-width:0">%s</div>'
+             % (muted, counts)) if counts else "", items)))
     return (
-        '<div style="background:%s;color:%s;font-family:system-ui,-apple-system,'
-        '\'Segoe UI\',Roboto,sans-serif;padding:4px 0 10px"><div style="font-'
-        'size:1.35rem;font-weight:750;margin:2px 0 6px">Today at %s <span '
-        'style="font-size:.9rem;font-weight:500;color:%s">%s</span></div>'
-        '<div>%s</div><div style="display:flex;flex-wrap:wrap;gap:10px;'
-        'margin:6px 0 14px">%s</div>%s<div style="background:%s;border:1px solid '
-        '%s;border-radius:14px;padding:12px 16px"><div style="font-weight:700;'
-        'margin-bottom:4px">Do now</div>%s</div><div style="font-size:11.5px;'
-        'color:%s;margin-top:8px">From the cameras\' latest pass and the rooms\' '
-        'grades, the same as the Overview. <b>AC running, nobody in</b> means: '
-        'a camera sees the unit on (its display or louvre) and the room has '
-        'been empty past its wait &mdash; money spent on cooling nobody. '
-        'Rupees: the unit\'s rated kW at this hour\'s tariff, an estimate. A '
-        'unit no camera reads is never counted as waste, and unknown is never '
-        'counted as empty.</div></div>' % (
-            bg, text, esc(campus), muted, esc(when), chips, tiles, changed,
-            card, line, items, muted))
+        '<div style="background:%s;color:%s;font-family:%s;font-size:14px;'
+        'line-height:1.5;padding:4px 0 10px;min-width:0">%s%s%s%s%s<div style="'
+        'font-size:12px;color:%s;margin-top:8px">From the cameras\' latest '
+        'pass and the rooms\' grades, the same as the Overview. <b>AC cooling '
+        'empty rooms</b> means: a camera sees the unit on (its display or '
+        'louvre) and the room has been empty past its wait &mdash; money spent '
+        'on cooling nobody. Rupees: the unit\'s rated kW at this hour\'s '
+        'tariff, an estimate. A unit no camera reads is never counted as '
+        'waste, and unknown is never counted as empty.</div></div>' % (
+            t["page"], t["t1"], FONT, top, chips, tiles, changed, do_now,
+            muted))

@@ -447,6 +447,34 @@ def check_plan():
            "2.8 + s * 0.95, s < 0 ? Math.PI : 0" in rj,
            "c.userData.seatRy = ry + Math.PI" in rj),
           (True, True, True, True, True))
+    # 1 Dec: "Whole building" frames 140-H at 0.95 x its diagonal (about 75 m),
+    # beyond the old fixed 40 m zoom-out limit -- so the limit follows the
+    # framing, and the near plane moves out from far off (no floor shimmer)
+    import math
+    rs_ = trm.campus_rooms("140-H")
+    ext_ = 0.95 * math.hypot(
+        max(r["x"] + r["w"] for r in rs_) - min(r["x"] for r in rs_),
+        max(r["z"] + r["d"] for r in rs_) - min(r["z"] for r in rs_))
+    check("1 Dec: the whole campus fits its framing; depth fitted from far off",
+          ("ctl.maxDistance = Math.max(40" in rj, "cam.near = n" in rj,
+           ext_ > 40), (True, True, True))
+    # 1 Dec: a tapped asset's glow clears again, and a tap copies only the
+    # old and the new selection's materials, once each
+    check("1 Dec: the tap highlight clears; no material copied on every tap",
+          ("o.userData.own" in rj, "if (!o.userData.base)" not in rj),
+          (True, True))
+    # 1 Dec: the hint fits a phone and says pinch / tap; the legend's colours
+    # are acHalo's own
+    check("1 Dec: phone words in the hint; the glow legend matches acHalo",
+          ("pinch to zoom" in rj,
+           all(c in pg for c in ("#2dd4bf", "#9aa4b1", "#f2b631")),
+           all(c in rj for c in ("0x2dd4bf", "0x9aa4b1", "0xf2b631"))),
+          (True, True, True))
+    # 1 Dec: the entrance's plastic chairs are seats (no sitter through a
+    # backrest on the opening view), and nobody sits on thin air
+    check("1 Dec: sitters on their chairs, none floating",
+          ("c.userData.seatRy = i + Math.PI" in rj, "[9.6, 1.2, true]" in rj,
+           "[1.8, r.d - 0.7, true]" in rj), (True, False, False))
     # 1 Dec (Shamroze: "3d hang ... sab kuch bahut hang hota ... jab kuch
     # khule to show ho ke khul raha hai ... eye dalo"): a place built when
     # first shown; only the live views refresh, once a minute; a tab click

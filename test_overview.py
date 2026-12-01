@@ -521,11 +521,11 @@ def main():
                 "closed": closed}
     ds = ["2026-11-%02d" % d for d in range(17, 29)]
     rows_h = []
-    for i in range(4):                     # Creative comes early
+    for i in range(5):                     # Creative comes early (5: teams 5+)
         rows_h.append({"eid": "C%d" % i, "department": "Creative",
                        "designation": "Designer",
                        "days": {d: punch(d, 9 + i * 0.25, 18) for d in ds}})
-    for i in range(4):                     # Tech late
+    for i in range(5):                     # Tech late
         rows_h.append({"eid": "T%d" % i, "department": "Tech",
                        "designation": "Engineer",
                        "days": {d: punch(d, 11 + i * 0.25, 21) for d in ds}})
@@ -539,7 +539,7 @@ def main():
           "of the list",
           [d["name"] for d in dh["depts"]], ["Creative", "Tech"])
     same("hours: the last ten working days, the whole campus first",
-          (dh["days"], dh["campus"]["people"]), (10, 9))
+          (dh["days"], dh["campus"]["people"]), (10, 11))
     cr = dh["depts"][0]
     same("hours: Creative half in by about 9:15-9:30, all gone by 18:00",
           (9.2 <= cr["typical"] <= 9.5, cr["most_gone"]), (True, 18.0))

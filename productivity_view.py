@@ -91,14 +91,15 @@ def productivity(att, desk, act):
     return int(round(sum(v * w for v, w in got) / sum(w for _, w in got)))
 
 
-def camera_attendance(rows, people, now=None):
+def camera_attendance(rows, people, now=None, gaps=()):
     """The machines' rows carried on by the cameras (27 Nov, Shamroze:
     "attendance to face se khud pehchane na -- ye to bas data train karne
     ke liye"): HR's export ends on a day (25 Nov, 12:21); after it, an
     employee whose desk is named is still seen -- the desk camera's first
     and last sight of them each day (the board's history) stands in for
     the first IN and last OUT. Days the export has are never touched; a
-    camera day says so (`source: "camera"`). Returns new rows."""
+    camera day says so (`source: "camera"`). `gaps` (export_gaps, 1 Dec):
+    days left out of their usual and hours. Returns new rows."""
     import pandas as pd
     end = max((d for r in rows or [] for d in (r.get("days") or {})),
               default=None)
@@ -131,7 +132,7 @@ def camera_attendance(rows, people, now=None):
         # a day out (counted in `of`, not in days_in)
         days = dict(r.get("days") or {}, **extra)
         work = [s for d, s in days.items() if pd.Timestamp(d).dayofweek < 5
-                and s.get("first_in") is not None]
+                and s.get("first_in") is not None and d not in gaps]
         ins = sorted(s["first_in"].hour + s["first_in"].minute / 60.0
                      for s in work)
         outs = sorted(s["last_out"].hour + s["last_out"].minute / 60.0
@@ -158,7 +159,11 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
     (camera_attendance). `nodesk`: progress_data.nodesk_places -- the camera
     day of those with no desk on the board (1 Dec), as e["nodesk"]."""
     nodesk = {_key(k): v for k, v in (nodesk or {}).items()}
-    rows = camera_attendance(rows, people, now)
+    # 1 Dec: days HR's export covers only in part (25 Nov ends at 12:17, 26
+    # Nov starts at 10:29), found once over the whole campus's export rows
+    # -- never counted as absence or a late arrival; still shown (e["days"])
+    gaps = export_gaps(rows)
+    rows = camera_attendance(drop_gaps(rows, gaps), people, now, gaps)
     board = {}
     for p in people or []:
         eid = p.get("employee_id")
@@ -177,10 +182,13 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
             e.update(staff="office", home_dept=e["dept"])
         e["campus"] = campus
         e["nodesk"] = nodesk.get(eid) if p is None else None
+        e["_gaps"] = gaps
         return e
 
     def _one(eid, ro, r, p):
-        att = av.score(r) if r else None
+        att = av.score(dict(r, days={d: s for d, s in (r.get("days") or {})
+                                     .items() if d not in gaps})) \
+            if r else None
         d = pv.period_score(p, hours[0], hours[1], now) if p else None
         a = activity(p) if p and d else None
         ds = int(round(d["score"])) if d else None
@@ -554,7 +562,7 @@ def _day_minutes(e, days=ACT_DAYS):
             s = (e.get("days") or {}).get(day) or {}
             inside = float(s.get("inside_min") or 0.0)
             if day == e.get("_cut") or not s.get("closed", True) \
-                    or inside < DAY_MIN:
+                    or inside < DAY_MIN or day in (e.get("_gaps") or ()):
                 continue
             pl = nd["places_days"][day] or {}
             # at whatever desk their face was seen in (progress_data.
@@ -575,8 +583,10 @@ def _day_minutes(e, days=ACT_DAYS):
         day = h.get("day")
         s = (e.get("days") or {}).get(day) or {}
         inside = float(s.get("inside_min") or 0.0)
+        # 1 Dec: a day the export covers only in part (_gaps) has no whole
+        # time in the building to be a share of
         if day == e.get("_cut") or not s.get("closed", True) \
-                or inside < DAY_MIN:
+                or inside < DAY_MIN or day in (e.get("_gaps") or ()):
             continue
         pl = placed.get(day) or {}
         desk = max(float(h["desk_min"]), float(pl.get("desk") or 0.0))
@@ -714,6 +724,90 @@ def _when(x):
         except ValueError:
             return None
     return x if isinstance(x, datetime) else None
+
+
+GAP_START_H = 9.0         # a whole weekday has a punch before 09:00 ...
+CUT_BEFORE = 17.0         # ... and one after 17:00 (attendance.CUT_BEFORE)
+
+
+def _hr(x):
+    t = _when(x)
+    return None if t is None else t.hour + t.minute / 60.0
+
+
+def _punch_span(rows):
+    """{day: (earliest, latest) punch hour} over every row's days."""
+    out = {}
+    for r in rows or []:
+        for d, s in (r.get("days") or {}).items():
+            s = s or {}
+            for x in [s.get("first_in"), s.get("last_out")] + [
+                    t for o in s.get("outings") or [] for t in o]:
+                h = _hr(x)
+                if h is not None:
+                    lo, hi = out.get(d, (h, h))
+                    out[d] = (min(lo, h), max(hi, h))
+    return out
+
+
+def export_gaps(rows):
+    """The weekdays HR's export covers only in part (1 Dec: 25 Nov ends at
+    12:17, 26 Nov starts at 10:29 -- 77 in against 89-102 on whole days):
+    no punch before GAP_START_H, or none after CUT_BEFORE, where the
+    campus's usual weekday has both (so a campus nobody enters before 09:00
+    loses no day) -- and the export's last day when it is cut. Over the
+    whole campus's rows, never a filtered pool. A set of days."""
+    import pandas as pd
+    span = _punch_span(rows)
+    if not span:
+        return set()
+    week = {d: v for d, v in span.items() if pd.Timestamp(d).dayofweek < 5}
+    los = sorted(lo for lo, _ in week.values()) or [0.0]
+    his = sorted(hi for _, hi in week.values()) or [24.0]
+    early = los[len(los) // 2] < GAP_START_H
+    late = his[len(his) // 2] >= CUT_BEFORE
+    out = {d for d, (lo, hi) in week.items()
+           if (early and lo >= GAP_START_H) or (late and hi < CUT_BEFORE)}
+    last = max(span)
+    if span[last][1] < CUT_BEFORE:
+        out.add(last)
+    return out
+
+
+def drop_gaps(rows, gaps):
+    """HR's rows with the export's gap days (export_gaps) no longer counted
+    (1 Dec: everybody "absent" or "late" on 25-26 Nov): `of` and `days_in`
+    less them, the usual in / out and the hours again without them, as
+    attendance.summary works them out. summary already left a cut last day
+    out of both. The days stay on the row, to be shown. New rows."""
+    import pandas as pd
+    if not gaps:
+        return rows
+    span = _punch_span(rows)
+    last = max(span) if span else None
+    counted = {d for d in gaps if pd.Timestamp(d).dayofweek < 5
+               and not (d == last and span[d][1] < CUT_BEFORE)}
+    out = []
+    for r in rows or []:
+        days = r.get("days") or {}
+        new = dict(r, of=max(0, (r.get("of") or 0) - len(counted)),
+                   days_in=max(0, (r.get("days_in") or 0)
+                               - sum(1 for d in counted if d in days)))
+        if any(d in gaps for d in days):
+            work = [s for d, s in days.items() if d not in gaps
+                    and pd.Timestamp(d).dayofweek < 5
+                    and _hr(s.get("first_in")) is not None]
+            ins = sorted(_hr(s["first_in"]) for s in work)
+            outs = sorted(h for h in (_hr(s.get("last_out")) for s in work)
+                          if h is not None)
+            closed = [s for s in work if s.get("closed", True)]
+            new.update(usual_in=ins[len(ins) // 2] if ins else None,
+                       usual_out=outs[len(outs) // 2] if outs else None,
+                       inside_h=(sum(float(s.get("inside_min") or 0.0)
+                                     for s in closed) / 60.0 / len(closed))
+                       if closed else None, hours_days=len(closed))
+        out.append(new)
+    return out
 
 
 STILL_IN_H = 2.0          # hours past their usual day an open IN still counts

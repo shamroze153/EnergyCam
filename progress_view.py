@@ -536,6 +536,9 @@ STATE_WORDS = {"desk": "At the desk", "away": "Away", "out": "Not in",
 LATE_AFTER = 60          # minutes past the office's start that count as late
 # (27 Nov, Shamroze: "24/7 ka kaam hai ... timing flexible, bas 11 baje ke
 # baad subah aane wala late") -- 10:00 + 60 min: in after 11:00 is late
+MIN_WATCHED = 120.0      # office minutes watched under which a day is no day
+# (1 Dec: period_score divides by the minutes the loop watched, so a camera
+# or loop outage is neutral, never time away)
 BREAK_MIN = 10           # minutes away that make a break
 
 
@@ -1028,9 +1031,13 @@ def period_score(p, start=10.0, end=20.0, now=None):
     """The desk score over the days the board keeps for them (the last
     five working days; Shamroze, 25 Nov: a score for everybody, to hand
     in): each whole day they came scored as day_score does -- at the desk
-    of the office day (50%), desk time in stretches of an hour or more
-    (30%), on time (20%) -- and averaged. Today counts only after the
-    office day ends. {score, days, parts: [(name, 0-100)]} or None."""
+    of the office minutes watched (50%), desk time in stretches of an hour
+    or more (30%), on time (20%) -- and averaged. Today counts only after
+    the office day ends. {score, days, parts: [(name, 0-100)]} or None.
+    1 Dec: "at the desk" is of the day's `watched_min` where the board
+    sends it (a day watched under MIN_WATCHED is skipped), else of the
+    whole office day. No day is watched the full 600 min (about 570 at
+    most), so every desk score rose a little with it."""
     office = (end - start) * 60.0
     today = now.strftime("%Y-%m-%d") if now is not None else None
     late_today = now is not None and now.hour + now.minute / 60.0 >= end
@@ -1039,8 +1046,13 @@ def period_score(p, start=10.0, end=20.0, now=None):
         first = d.get("first")
         if first is None or (d.get("day") == today and not late_today):
             continue
+        w = d.get("watched_min")
+        w = float(w) if w is not None and float(w) == float(w) else None
+        if w is not None and w < MIN_WATCHED:
+            continue                       # hardly watched: no day at all
+        base = w if w else office
         desk = float(d.get("desk_min") or 0.0)
-        at = min(1.0, desk / office) if office > 0 else 0.0
+        at = min(1.0, desk / base) if base > 0 else 0.0
         long_ = d.get("long_min")
         late = max(0.0, (first.hour + first.minute / 60.0 - start) * 60.0
                    - LATE_AFTER)

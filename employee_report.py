@@ -141,10 +141,11 @@ def _days(e):
 
 def _work(e):
     """Their working days in (Monday to Friday), less a day the export
-    cut short -- what the usual and the signs are made of."""
-    cut = e.get("_cut")
+    cut short -- what the usual and the signs are made of. 1 Dec: less the
+    days it covers only in part too (productivity_view.export_gaps)."""
+    cut, gaps = e.get("_cut"), e.get("_gaps") or ()
     return [(d, s) for d, s in _days(e)
-            if d != cut and pd.Timestamp(d).dayofweek < 5]
+            if d != cut and d not in gaps and pd.Timestamp(d).dayofweek < 5]
 
 
 def _out_min(s):
@@ -731,21 +732,31 @@ def ceo_brief(emps, days):
      "last_week": share | None, "late": share | None, "late_last": ...,
      "arrive": hour | None, "long": n, "low": n, "long_depts": [(d, n)],
      "depts": [(dept, this week share, last week share, size)] falling most,
-     "stars": n, "desk": n}"""
+     "stars": n, "desk": n, "machines": n with a punch here}"""
     n = len(emps)
-    if not n or not days:
+    # 1 Dec: attendance is of those with a punch at these machines -- a
+    # board person who punches only at the other campus (41 of 45 at
+    # 140-H) can never "come" here, and pulled 74% down to 52%
+    rec = [e for e in emps if e.get("days")]
+    if not rec or not days:
         return None
-    came = {d: [e for e in emps if _in_hour((e.get("days") or {}).get(d))
+    came = {d: [e for e in rec if _in_hour((e.get("days") or {}).get(d))
                 is not None] for d in days}
     peak = max(len(v) for v in came.values()) or 1
     # a working day: at least a third of the busiest day's people came; a
     # day HR's export cut short (prepare's _cut, often today) is no whole
-    # day -- said apart as "so far", never counted as people missing
+    # day -- said apart as "so far", never counted as people missing. 1
+    # Dec: nor a day it covers only in part (25 Nov ended at 12:17 and named
+    # three teams "falling"), worked out once over the whole campus
+    # (productivity_view.employees' e["_gaps"]), never this pool
     cut = next((e.get("_cut") for e in emps if e.get("_cut")), None)
-    work = [d for d in days if len(came[d]) >= peak / 3.0 and d != cut]
+    gaps = next((e.get("_gaps") for e in emps
+                 if e.get("_gaps") is not None), set())
+    work = [d for d in days if len(came[d]) >= peak / 3.0 and d != cut
+            and d not in gaps]
     this, last = work[-5:], work[-10:-5]
 
-    def share(ds, who=emps):
+    def share(ds, who=rec):
         if not ds or not who:
             return None
         ids = {e["eid"] for e in who}
@@ -758,7 +769,7 @@ def ceo_brief(emps, days):
                 if hrs else None)
     hrs = sorted(_in_hour(e["days"][d]) for d in this for e in came[d])
     depts = {}
-    for e in emps:
+    for e in rec:
         depts.setdefault(e.get("home_dept") or e["dept"], []).append(e)
     falling = []
     for name, es in depts.items():
@@ -779,8 +790,8 @@ def ceo_brief(emps, days):
         ins = [_in_hour(e["days"][last_day]) for e in came[last_day]]
         so_far = max(ins)
     return {
-        "n": n,
-        "today": (last_day, len(came[last_day]), n, so_far)
+        "n": n, "machines": len(rec),
+        "today": (last_day, len(came[last_day]), len(rec), so_far)
         if last_day in work or so_far is not None else None,
         "week": share(this), "last_week": share(last),
         "late": late(this), "late_last": late(last),
@@ -850,12 +861,15 @@ def ceo_brief_html(mode, b, campus="140-H"):
         'font-weight:750;font-size:1.05rem;margin-bottom:6px">This week at %s, '
         'in short</div><ul style="margin:0 0 0 1.1em;padding:0;line-height:'
         '1.65">%s</ul><div class="pr-note" style="margin-top:8px">By the '
-        'attendance machines, the last 5 working days against the 5 before. '
+        'attendance machines, the last 5 working days against the 5 before; '
+        'attendance over the %d with a punch at these machines; days the '
+        'export covers only in part are left out. '
         'Teams of %d or more only; nobody is ranked. %d of %d have their desk '
         'in a camera, %d fully observed (%s). Departments and report cards are '
         'below.</div></div></div>' % (
             esc(campus), "".join("<li>%s</li>" % l for l in lines),
-            BRIEF_MIN_TEAM, b["desk"], b["n"], b["stars"], prv.STAR))
+            b.get("machines", b["n"]), BRIEF_MIN_TEAM, b["desk"], b["n"],
+            b["stars"], prv.STAR))
 
 
 def emp_card(e, avg, state=None):
@@ -2053,40 +2067,30 @@ def head_html(e, emps, now=None, hours=(10.0, 20.0), last_day=None,
         return median(vals) if vals else None
     t_in, t_out, t_h = (team_median("usual_in"), team_median("usual_out"),
                         team_median("hours"))
+    # 1 Dec (Shamroze: "weird text"): at most four short pieces, read in
+    # seconds on a phone -- the minutes, the reasons and the whole of
+    # missing() are in details_html's "How sure this card is"
     n_days = len(_work(e))
-    measured = "attendance machines, %d working day%s" % (
-        n_days, "" if n_days == 1 else "s")
+    measured = "machines %d day%s" % (n_days, "" if n_days == 1 else "s")
     if e.get("desk") is not None:
-        measured += " &middot; desk camera, %d day%s" % (
+        measured += " &middot; desk camera %d day%s" % (
             e.get("desk_days") or 0, "" if e.get("desk_days") == 1 else "s")
+    cov = prv.coverage(e)
+    if cov:
+        measured += (" &middot; cameras saw them %d%% of their time inside "
+                     "(%d day%s)" % (
+                         round(100.0 * cov["seen"] / cov["inside"]),
+                         cov["days"], "" if cov["days"] == 1 else "s"))
     if prv.complete(e):
-        why_not = {"low": " (this desk's camera is read at low resolution, "
-                          "so time on the computer is not told)",
-                   "screen": " (no screen in the camera's view at this "
-                             "desk, so time on the computer is not told)"}
+        why_not = {"low": " (computer time not told: low resolution)",
+                   "screen": " (computer time not told: no screen in view)"}
         measured += (' &middot; <b style="color:#d99a00">%s fully observed'
-                     '</b>: every part measured' % prv.STAR) + (
+                     '</b>' % prv.STAR) + (
             why_not.get(prv.activity_untold(e), "")
             if e.get("activity") is None else "")
     elif prv.missing(e):
-        measured += " &middot; not measured yet: %s" % esc(prv.missing(e))
-    # 28 Nov (the master brief): coverage as a number with what it is of --
-    # minutes a camera placed them, of the machines' minutes in the
-    # building; the rest is neutral, never counted against. 1 Dec (Shamroze:
-    # "not in sight ksi me na ae"): the rest said as what is known of it.
-    cov = prv.coverage(e)
-    if cov:
-        measured += (" &middot; placed by a camera %s of %s in the building "
-                     "(%d%%, last %d day%s); the rest counts neither for nor "
-                     "against" % (
-                         span(cov["seen"]), span(cov["inside"]),
-                         round(100.0 * cov["seen"] / cov["inside"]),
-                         cov["days"], "" if cov["days"] == 1 else "s"))
-        reasons = prv.not_seen(e) or {}
-        parts = ["%s %s" % (span(reasons[k]), words)
-                 for k, words in prv.NOT_SEEN if reasons.get(k, 0) >= 1]
-        if parts:
-            measured += " &middot; the rest: %s" % "; ".join(parts)
+        measured += " &middot; no star yet: %s" % esc(
+            prv.missing(e).split(":")[0])
 
     def tile(k, v, s):
         return ('<div class="ec-card ec-kpi"><div class="k">%s</div><div '
@@ -2189,8 +2193,37 @@ def details_html(e, emps, now=None, hours=(10.0, 20.0), last_day=None):
                    for k, v in td["facts"]),
            '<div class="pr-note" style="margin-top:6px">%s</div>' % td["note"]
            if td["note"] else "", esc(e["dept"]), mates_html(e, emps)),
+        sure_html(e),
         '<div class="pr-note">%s</div>' % SOURCES,
         '</div>'])
+
+
+def sure_html(e):
+    """How sure the card is (1 Dec: moved from the card's top, where it ran
+    to 60-110 words): 28 Nov (the master brief) coverage as a number with
+    what it is of -- minutes a camera placed them, of the machines' minutes
+    in the building; the rest is neutral, never counted against -- what the
+    rest was (Shamroze: "not in sight ksi me na ae"), and what is not
+    measured yet, in full."""
+    out = []
+    cov = prv.coverage(e)
+    if cov:
+        out.append("placed by a camera %s of %s in the building (%d%%, last "
+                   "%d day%s); the rest counts neither for nor against" % (
+                       span(cov["seen"]), span(cov["inside"]),
+                       round(100.0 * cov["seen"] / cov["inside"]),
+                       cov["days"], "" if cov["days"] == 1 else "s"))
+        reasons = prv.not_seen(e) or {}
+        parts = ["%s %s" % (span(reasons[k]), words)
+                 for k, words in prv.NOT_SEEN if reasons.get(k, 0) >= 1]
+        if parts:
+            out.append("the rest: %s" % "; ".join(parts))
+    if prv.missing(e):
+        out.append("not measured yet: %s" % esc(prv.missing(e)))
+    if not out:
+        return ""
+    return ('<div class="pr-note"><b>How sure this card is.</b> %s</div>'
+            % " &middot; ".join(out))
 
 
 def report_html(mode, e, emps, now=None, hours=(10.0, 20.0), last_day=None,

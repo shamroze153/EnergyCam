@@ -531,7 +531,10 @@ function buildEntrance(r, g) {
   const booth = new THREE.Group(); g.add(booth);
   box(0.75, 1.15, 0.6, M.black, 5.6, 0.575, 1.05, booth, 0.03); box(0.8, 0.04, 0.65, M.dark, 5.6, 1.17, 1.05, booth);
   asset(booth, r, 'GB-01'); halo(5.6, 1.4, 1.05, 0xfff6e0, 0.55, g);
+  // 1 Dec: a seat for people() -- the back is on -z, as an armchair's; without
+  // it a sitter faced the yard, the third through its backrest
   for (let i = 0; i < 3; i++) { const c = new THREE.Group(); c.position.set(4.9 + i * 0.9, 0, 0.5 + (i % 2) * 0.35); c.rotation.y = i; g.add(c);
+    c.userData.seatRy = i + Math.PI;
     box(0.45, 0.04, 0.45, M.plastic, 0, 0.44, 0, c); box(0.45, 0.45, 0.04, M.plastic, 0, 0.68, -0.21, c);
     for (const [lx, lz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) cyl(0.02, 0.02, 0.44, M.plastic, lx, 0.22, lz, c); }
   const um = new THREE.Group(); g.add(um); um.position.set(10.1, 0, 0.8);
@@ -577,7 +580,8 @@ function buildEntrance(r, g) {
   asset(bl, r, 'LT-01'); asset(gl, r, 'LT-02');
   // a pot by the Reception's door
   cyl(0.28, 0.22, 0.6, M.white, 9.3, 0.3, 8.6, g); const pb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45, 1), M.leaf); pb.position.set(9.3, 0.95, 8.6); pb.castShadow = true; g.add(pb);
-  people(r, g, [[5.0, 0.6, true], [5.9, 0.95, true], [6.8, 0.6, true], [7.7, 6.2, false], [7.4, 3.6, false], [3.4, 0.4, false], [9.6, 1.2, true], [2.4, 6.0, false], [6.0, 7.5, false]]);
+  // 1 Dec: the 7th stands under the umbrella (no seat there: a sitter hung in the air)
+  people(r, g, [[5.0, 0.6, true], [5.9, 0.95, true], [6.8, 0.6, true], [7.7, 6.2, false], [7.4, 3.6, false], [3.4, 0.4, false], [9.6, 1.2, false], [2.4, 6.0, false], [6.0, 7.5, false]]);
 }
 
 function cushionTex() {
@@ -859,7 +863,9 @@ function buildGaming(r, g) {
   cyl(0.12, 0.12, H, M.black, r.w * 0.62, H / 2, r.d * 0.25, g);
   for (const [px, pz] of [[0.4, 0.6], [0.4, r.d - 1.0], [r.w - 0.5, r.d - 0.6]]) { bushes(px - 0.3, pz - 0.3, 0.7, 0.7, g, 3); halo(px, 0.6, pz, 0xfff2d0, 0.45, lt); }
   plane(1.6, 2.0, M.jali, r.w - 0.06, 1.3, r.d * 0.55, -Math.PI / 2, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g, 0.3);
-  asset(lt, r, 'LT-01'); people(r, g, [[r.w * 0.38 - 1.6, r.d * 0.55, false], [r.w * 0.78, r.d * 0.4 - 0.7, false], [1.8, r.d - 0.7, true]]);
+  // 1 Dec: the third stands just in front of the floor cushions (0.14 m high:
+  // a sitter hung in the air over them, a stander's feet sank in)
+  asset(lt, r, 'LT-01'); people(r, g, [[r.w * 0.38 - 1.6, r.d * 0.55, false], [r.w * 0.78, r.d * 0.4 - 0.7, false], [1.8, r.d - 1.35, false]]);
 }
 function buildCommons(r, g) {
   // the first floor's open commons: timber tables and benches by the glass rail, plants
@@ -893,7 +899,9 @@ function buildLounge(r, g) {
   const slats = tex(128, 256, (c, w, h) => { c.fillStyle = '#c8b79a'; c.fillRect(0, 0, w, h); c.fillStyle = '#8c7a5e'; for (let y = 0; y < h; y += 16) c.fillRect(0, y, w, 4); });
   plane(1.0, H, new THREE.MeshStandardMaterial({map: slats}), 1.2, H / 2, r.d - 0.07, Math.PI, g);
   const brown = new THREE.MeshStandardMaterial({color: 0x4a3326, roughness: 0.9}), lime = new THREE.MeshStandardMaterial({color: 0x8db33a, roughness: 0.8});
+  // 1 Dec: each armchair a seat for people() (back on -z), so its sitter faces out of it
   for (const [ax, az, ry] of [[3.2, 1.6, 0.4], [4.2, 1.4, -0.2], [3.4, 3.0, Math.PI - 0.3], [4.8, 2.8, Math.PI + 0.4]]) { const c = new THREE.Group(); c.position.set(ax, 0, az); c.rotation.y = ry; g.add(c);
+    c.userData.seatRy = ry + Math.PI;
     box(0.8, 0.4, 0.75, brown, 0, 0.25, 0, c, 0.06); box(0.8, 0.4, 0.18, brown, 0, 0.6, -0.3, c, 0.06); const b = cyl(0.09, 0.09, 0.8, lime, 0, 0.72, -0.2, c); b.rotation.z = Math.PI / 2; }
   box(0.9, 0.03, 0.6, M.glass, 3.9, 0.42, 2.2, g); box(0.85, 0.38, 0.55, M.chrome, 3.9, 0.2, 2.2, g);
   const u = box(1.0, 0.3, 0.22, M.white, r.w - 2.0, 2.6, r.d - 0.15, g, 0.04); asset(u, r, 'AC-01'); acHalo(r, 'AC-01', r.w - 2.0, 2.6, r.d - 0.45, g);
@@ -1019,15 +1027,18 @@ function people(r, g, spots) {
   const seatsHere = []; g.traverse(o => { if (o.userData.seatRy != null) seatsHere.push(o); });
   let h = 7; for (const ch of r.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   for (let i = 0; i < n; i++) {
-    const [x, z, sitting] = spots[i];
-    let ry = null;
+    let [x, z, sitting] = spots[i];
+    let ry = null, seat = null;
     if (sitting) {
       let bd = Infinity;
       for (const c of seatsHere) {
         const d = Math.hypot(c.position.x - x, c.position.z - z);
-        if (d < (c.userData.seatR || 0.4) && d < bd) { bd = d; ry = c.userData.seatRy; }
+        if (d < (c.userData.seatR || 0.4) && d < bd) { bd = d; ry = c.userData.seatRy; seat = c; }
       }
     }
+    // 1 Dec: a single seat (a chair, not a sofa's spread) takes its sitter
+    // onto itself -- the entrance's spots were 0.14 m off their chairs
+    if (seat && !seat.userData.seatR && seat.parent === g) { x = seat.position.x; z = seat.position.z; }
     if (ry == null) ry = Math.atan2(-(r.w / 2 - x), -(r.d / 2 - z)) + (((h >>> (i % 16)) % 7) - 3) * 0.15;
     person(x, z, sitting, g, ry, (h + i * 7) % 10);
   }
@@ -1073,11 +1084,17 @@ function panel() {
   side.innerHTML = h;
   side.querySelectorAll('.a').forEach(el => el.onclick = () => select(el.dataset.id));
 }
+// 1 Dec: only the old and the new selection are touched. The base glow was
+// kept as `if (!base)`, and a black base (0, nearly all of them) was read
+// again from the blue copy, so a tapped asset stayed blue; and every tap
+// cloned every pickable piece's material (thousands on a floor), never freed.
+// Each piece now takes its own copy once, the first time it is selected.
 function select(id) {
-  selected = selected === id ? null : id;
-  picks.forEach(o => { if (o.material && o.material.emissive && o.userData.asset) {
-    if (!o.userData.base) o.userData.base = o.material.emissive.getHex();
-    o.material = o.material.clone(); o.material.emissive.setHex(o.userData.asset === selected ? 0x3b82f6 : o.userData.base); } });
+  const prev = selected; selected = selected === id ? null : id;
+  picks.forEach(o => { const a = o.userData.asset, m = o.material;
+    if (!a || (a !== prev && a !== selected) || !m || !m.emissive) return;
+    if (!o.userData.own) { o.userData.base = m.emissive.getHex(); o.material = m.clone(); o.userData.own = true; }
+    o.material.emissive.setHex(a === selected ? 0x3b82f6 : o.userData.base); });
   panel(); invalidate(600);
 }
 
@@ -1102,10 +1119,24 @@ function frame() {
     look(MX * (r.x - cx + r.w / 2), 0.7 + (r.level || 0) * LEVEL, r.z - cz + r.d / 2, out ? [0.2, 1.35, -0.75] : [0.3, 0.85, -0.8], (out ? 0.95 : 0.98) * Math.hypot(r.w, r.d)); }
 }
 const _d = new THREE.Vector3();
+// 1 Dec: the zoom-out limit follows the framing -- a fixed 40 m cut "Whole
+// building" (75 m for 140-H) and "Ground" (72 m) back to the middle of the
+// campus. A room view puts it back to 40 m (its framing is far less).
 function look(tx, ty, tz, dir, dist) {
-  const a = wrap.clientWidth / wrap.clientHeight, k = a < 1 ? 1 / Math.max(a, 0.55) : 1;
-  ctl.target.set(tx, ty, tz); _d.set(dir[0], dir[1], dir[2]).normalize().multiplyScalar(dist * k);
-  cam.position.set(tx + _d.x, ty + _d.y, tz + _d.z); ctl.update(); invalidate(900);
+  const a = wrap.clientWidth / wrap.clientHeight, k = a < 1 ? 1 / Math.max(a, 0.55) : 1, far = dist * k;
+  ctl.maxDistance = Math.max(40, far * 1.3);
+  ctl.target.set(tx, ty, tz); _d.set(dir[0], dir[1], dir[2]).normalize().multiplyScalar(far);
+  cam.position.set(tx + _d.x, ty + _d.y, tz + _d.z); ctl.update(); depthFit(); invalidate(900);
+}
+// 1 Dec: from far off a near plane of 0.1 m leaves the depth buffer too coarse
+// for the floors laid 3-4 mm over the base (lobby, carpet, lounge, generic
+// places) -- they would shimmer. The near plane moves out with the distance
+// (never past 0.6 m, so nothing close is cut) and the far plane grows with it;
+// the far plane goes in 50 m steps so a drag does not rebuild it every frame.
+function depthFit() {
+  const d = cam.position.distanceTo(ctl.target), n = THREE.MathUtils.clamp(d / 150, 0.1, 0.6),
+    f = Math.max(200, Math.ceil(d * 4 / 50) * 50);
+  if (Math.abs(n - cam.near) > 0.02 || f !== cam.far) { cam.near = n; cam.far = f; cam.updateProjectionMatrix(); }
 }
 function drawBar() {
   bar.innerHTML = '';
@@ -1121,6 +1152,9 @@ function drawBar() {
 // with many places the chip is one line: everybody counted, in how many places
 document.getElementById('live').innerHTML = '<b>&#9679; Live</b> · ' +
   D.rooms.reduce((s, r) => s + (r.people || 0), 0) + ' people counted in ' + D.rooms.filter(r => r.people).length + ' of ' + D.rooms.length + ' places';
+// 1 Dec: a touch screen's words (a phone has no scroll wheel and no click)
+const how = document.getElementById('how');
+if (coarse && how) how.innerHTML = 'Drag to turn &middot; pinch to zoom &middot; <b>tap a glow</b>';
 
 // ------------------------------------------------------------- picking
 const ray = new THREE.Raycaster(), m2 = new THREE.Vector2();
@@ -1140,7 +1174,7 @@ cv.addEventListener('pointerup', e => {
 // --------------------------------------------- drawing only when needed
 let dirty = 0;
 function invalidate(ms) { dirty = Math.max(dirty, performance.now() + (ms || 500)); }
-ctl.addEventListener('change', () => invalidate(300));
+ctl.addEventListener('change', () => { depthFit(); invalidate(300); });
 ['pointerdown', 'wheel', 'touchstart'].forEach(e => cv.addEventListener(e, () => invalidate(1200), {passive: true}));
 function resize() { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
   R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); invalidate(800); }

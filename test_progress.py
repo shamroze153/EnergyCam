@@ -2436,6 +2436,16 @@ def check_attendance():
           (round(s1_["score"], 1), s1_["days"], round(s2_["score"], 1),
            s2_["days"], pv.period_score({"days": []})),
           (82.5, 2, 69.0, 1, None))
+    # 1 Dec: "at the desk" is of the minutes watched (no day is watched the
+    # full 600 min, so every score rose a little); under 2 h is no day
+    pw_ = {"days": [
+        {"day": "2026-11-20", "first": T_("2026-11-20 10:00"),
+         "desk_min": 240.0, "long_min": 240.0, "watched_min": 300.0},
+        {"day": "2026-11-21", "first": T_("2026-11-21 10:00"),
+         "desk_min": 0.0, "long_min": 0.0, "watched_min": 60.0}]}
+    sw_ = pv.period_score(pw_)
+    check("desk score: of the minutes watched, a day watched 1 h skipped",
+          (sw_["days"], round(sw_["parts"][0][1], 1)), (1, 80.0))
     # Productivity (25 Nov): attendance 40, desk 40, activity 20; a part
     # not measured gives its weight to the others.
     import productivity_view as prv
@@ -2648,16 +2658,25 @@ def check_report_card():
           (True, False, False, True, False))
     check("  the report card says complete, or what is not measured yet",
           ("fully observed</b>" in er.head_html(full_, emps, now_),
-           "not measured yet: desk camera" in er.head_html(half_, emps,
-                                                           now_)),
-          (True, True))
-    # 28 Nov (the master brief): coverage with what it is of, neutral
+           "no star yet: desk camera" in er.head_html(half_, emps, now_),
+           "not measured yet: desk camera (their desk not named" in
+           er.details_html(half_, emps, now_)),
+          (True, True, True))
+    # 28 Nov (the master brief): coverage with what it is of, neutral --
+    # 1 Dec: the minutes in "How sure this card is" (details), the top
+    # says the share once, in 30 words or fewer
+    import re as re_
+    head_m_ = re_.search(r'Measured by: (.*?)</p>',
+                         er.head_html(full_, emps, now_)).group(1)
+    words_ = [w for w in re_.sub(r"<[^>]+>|&[a-z]+;", " ", head_m_).split()
+              if any(c.isalnum() for c in w)]
     check("  coverage on the card: minutes observed of the machines' "
           "minutes, the window, the rest neutral",
           ("placed by a camera 9 h 40 min of 16 h in the building (60%, "
-           "last 2 days)" in er.head_html(full_, emps, now_),
-           prv0.coverage(half_)),
-          (True, None))
+           "last 2 days)" in er.details_html(full_, emps, now_),
+           "cameras saw them 60% of their time inside (2 days)" in head_m_,
+           head_m_.count("60%"), len(words_) <= 30, prv0.coverage(half_)),
+          (True, True, 1, True, None))
     # ... and what the rest was, from places_day's kinds -- 1 Dec: over the
     # days places were tracked only (20 Nov had none: left out), and never
     # called "not seen" (Shamroze: "not in sight ksi me na ae")
@@ -2667,7 +2686,7 @@ def check_report_card():
           "watched, no record -- adding up, over the tracked days",
           (prv0.not_seen(why_), "the rest: 2 h 30 min in the building where "
            "no camera reads faces (their desk seen empty); 30 min not "
-           "watched" in er.head_html(why_, emps, now_),
+           "watched" in er.details_html(why_, emps, now_),
            prv0.coverage(why_)["days"]),
           # 24 Nov: 200 left -- 150 desk empty, 30 not watched, 20 no record
           ({"desk_empty": 150.0, "unwatched": 30.0, "untracked": 0.0,
@@ -2685,7 +2704,7 @@ def check_report_card():
         {"day": d2_, "desk_pct": 0.13, "desk_min": 62, "computer_min": 48}]})
     check("  no star where the desk shows them under 30% of their day",
           (prv0.complete(rarely_), "13%" in prv0.missing(rarely_),
-           "being checked" in er.head_html(rarely_, emps, now_)),
+           "being checked" in er.details_html(rarely_, emps, now_)),
           (False, True, True))
     # 28 Nov ("8 hour nazar hi nahi aya ... bs 1 hour"): the shares are of
     # the machines' time in the building, not the camera's first-to-last
@@ -3128,6 +3147,7 @@ def main():
     check_everyone()
     check_crew_work()
     check_ceo_brief()
+    check_export_gaps()
     print()
     if FAILURES:
         print("%d failed: %s" % (len(FAILURES), ", ".join(FAILURES)))
@@ -3353,6 +3373,85 @@ def check_ceo_brief():
     small = [person(i, "Tiny", first if i else days[:12]) for i in range(3)]
     check("brief: a team under five is never named",
           er.ceo_brief(small, days)["depts"], [])
+    # 1 Dec: a board person with no punch at these machines is not "absent"
+    # (52% shown for 74%)
+    away = dict(person(99, "Sales", []), days={})
+    b2 = er.ceo_brief(emps + [away], days)
+    check("brief: attendance of those with a punch here only",
+          (b2["week"] == b["week"], b2["machines"], b2["n"], b2["today"][2],
+           "over the 12 with a punch" in er.ceo_brief_html("light", b2)),
+          (True, 12, 13, 12, True))
+    # ... and a weekday HR's export covers only in part (26 Nov ends at
+    # 12:00, 4 of 6 in the steady team missing) names no falling team
+    import productivity_view as prv_b
+    gap_d = "2026-11-26"
+    ops = []
+    for i in range(6):
+        p_ = person(20 + i, "Ops", [d for d in days[:-1]
+                                    if d != gap_d or i < 2])
+        if gap_d in p_["days"]:
+            p_["days"][gap_d]["last_out"] = "ts:%sT12:00:00" % gap_d
+        ops.append(p_)
+    named = [d for d, _, _, _ in er.ceo_brief(ops, days)["depts"]]
+    gaps_ = prv_b.export_gaps(ops)
+    for p_ in ops:
+        p_["_gaps"] = gaps_
+    b3 = er.ceo_brief(ops, days)
+    check("brief: a day the export covers in part is no working day",
+          (named, gaps_, [d for d, _, _, _ in b3["depts"]], b3["week"]),
+          (["Ops"], {gap_d}, [], 1.0))
+    # ... while a small pool all in after 09:00 on whole days keeps them
+    pool3 = [person(30 + i, "Late", days[:-1], hour=10) for i in range(3)]
+    gaps3 = prv_b.export_gaps(pool3)
+    for p_ in pool3:
+        p_["_gaps"] = gaps3
+    check("  nobody in before 09:00 on whole days: no day lost",
+          (gaps3, er.ceo_brief(pool3, days)["week"]), (set(), 1.0))
+
+
+def check_export_gaps():
+    """1 Dec: HR's export has a hole mid-week (25 Nov ends at 12:17, 26 Nov
+    starts at 10:29) -- those days are shown, never counted as a day missed
+    or a late arrival, nor in the usual and the hours."""
+    print("-- days the export covers only in part")
+    import attendance as att_g
+    import employee_report as er
+    import productivity_view as prv_g
+    T = pd.Timestamp
+    punches = []
+    for eid, spans in (
+            ("91001", [(d, "08:30", "18:30") for d in (17, 18, 19, 20)]
+             + [(25, "09:00", "12:00"), (26, "10:30", "18:30")]),
+            ("91002", [(d, "08:30", "18:30") for d in (17, 18, 19, 20)]
+             + [(26, "10:30", "18:30")]),           # never punched on 25 Nov
+            ("91003", [(26, "10:30", "18:30")])):   # a named desk, below
+        for d, a, b in spans:
+            punches += [(eid, T("2026-11-%02d %s" % (d, a)), "in", "140-H IN"),
+                        (eid, T("2026-11-%02d %s" % (d, b)), "out",
+                         "140-H OUT")]
+    data = pd.DataFrame(punches, columns=["eid", "at", "kind", "place"])
+    rows = att_g.summary(data=data)
+    ros = {r["eid"]: {"employee_id": r["eid"], "department": "T"}
+           for r in rows}
+    board = [{"employee_id": "91003", "history": [
+        {"day": "2026-11-27", "first": "2026-11-27 08:40",
+         "last": "2026-11-27 18:40", "span_min": 600.0}]}]
+    from datetime import datetime as dt_g
+    by = {e["eid"]: e for e in prv_g.employees(
+        rows, ros, board, now=dt_g(2026, 11, 30, 12, 0))}
+    a, b, d = by["91001"], by["91002"], by["91003"]
+    check("the export's hole found once, over the campus: 25 and 26 Nov",
+          (prv_g.export_gaps(rows), a["_gaps"]),
+          ({"2026-11-25", "2026-11-26"},) * 2)
+    check("  neither day counted: both in 4 of 4, the same score, the "
+          "usual and hours of whole days; the days still shown",
+          ((a["days_in"], a["of"]), (b["days_in"], b["of"]),
+           a["attendance"], b["attendance"], a["usual_in"], a["hours"],
+           "2026-11-25" in a["days"], len(er._work(a))),
+          ((4, 4), (4, 4), 100, 100, 8.5, 10.0, True, 4))
+    check("  a named desk's camera day carries on; 26 Nov's 10:30 does not "
+          "move their usual",
+          (round(d["usual_in"], 2), d["days_in"], d["of"]), (8.67, 1, 5))
 
 
 def check_crew_work():

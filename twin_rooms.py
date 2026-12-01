@@ -639,6 +639,11 @@ z-index:3;font-size:12px;padding:8px 14px;border-radius:12px;
 background:rgba(18,24,33,.88);border:1px solid #2a3442;color:#9fb0c3;
 white-space:nowrap}
 .hint b{color:#60a5fa}
+.kd{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin-top:4px}
+.kd i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;
+vertical-align:-1px}
+@media (max-width:760px){.hint{white-space:normal;width:max-content;
+max-width:calc(100% - 24px);text-align:center;font-size:11.5px}}
 .tot{border-radius:14px;padding:14px;background:#f2b631;color:#1b1405;
 margin:4px 0 14px}
 .tot .k{font-size:11px;font-weight:800;letter-spacing:.06em}
@@ -668,7 +673,9 @@ text-align:center;z-index:6}
  <div id="wrap">
   <div class="bar" id="bar"></div>
   <div class="live" id="live"></div>
-  <div class="hint">Drag to turn &middot; scroll to zoom &middot; <b>click any glowing asset</b></div>
+  <!-- 1 Dec: what the glows mean (acHalo's colours in twin_rooms.js); a
+       phone's hint wraps to the canvas and says pinch / tap (set in the JS) -->
+  <div class="hint"><span id="how">Drag to turn &middot; scroll to zoom &middot; <b>click any glowing asset</b></span><div class="kd"><span><i style="background:#2dd4bf"></i>AC running</span><span><i style="background:#9aa4b1"></i>AC off</span><span><i style="background:#f2b631"></i>AC not read</span></div></div>
   <div class="load" id="load">Drawing the rooms&hellip;</div>
   <div class="err" id="err">The 3D view needs a browser with WebGL.</div>
  </div>
