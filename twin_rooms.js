@@ -325,11 +325,17 @@ function downlights(r, g, n, cols, key) {
     cyl(0.07, 0.07, 0.02, M.shelfLight, x, H - 0.01, z, grp); halo(x, H - 0.05, z, 0xfff6e0, 0.55, grp); }
   asset(grp, r, key);
 }
-const roomsToColour = [];
-for (const r of D.rooms) {
-  const g = roomGroup(r);
-  if (r.kind === 'entrance') { buildEntrance(r, g); continue; }
-  roomsToColour.push([r, g]);
+// 1 Dec (Shamroze: "3d hang ho rahi"): a place is built the first time it is
+// shown. The tab opens on the entrance, yet a phone built all fifty-eight
+// places before its first frame; a floor or "Whole building" builds the rest
+// when chosen. Every place's (empty) group is made now, for the bar and picking.
+for (const r of D.rooms) roomGroup(r);
+const built = {};
+function buildRoom(r) {
+  if (built[r.name]) return;
+  built[r.name] = 1;
+  const g = groups[r.name];
+  if (r.kind === 'entrance') { buildEntrance(r, g); return; }
   const floorMat = r.kind === 'boardroom' ? M.carpet.clone() : M.floor.clone();
   floorMat.map = floorMat.map.clone(); floorMat.map.needsUpdate = true;
   floorMat.map.repeat.set(r.w / (r.kind === 'boardroom' ? 1.0 : 0.8), r.d / (r.kind === 'boardroom' ? 1.0 : 0.8));
@@ -338,11 +344,15 @@ for (const r of D.rooms) {
   ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
     datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS,
     generic: buildGeneric}[r.kind] || buildGeneric)(r, g);
+  colourRoom(r, g);
+}
+function buildVisible() {
+  D.rooms.forEach(r => { if (inView(r)) { try { buildRoom(r); } catch (e) {} } });
 }
 // 1 Dec (Shamroze: "reception achha bana tha real color, baqi sab fake"): each
 // room's floor, walls and chairs take the colours measured from its own
 // camera (twin_colors.yaml); the hand-coloured Reception and Board Room keep theirs
-roomsToColour.forEach(([r, g]) => {
+function colourRoom(r, g) {
   const c = r.colors; if (!c || r.kind === 'reception' || r.kind === 'boardroom') return;
   const made = {}, furn = (c.furniture || []).filter(h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) < 300; });
   g.traverse(o => {
@@ -352,7 +362,7 @@ roomsToColour.forEach(([r, g]) => {
     else if (o.material === M.concrete && c.wall) { if (!made.c) { made.c = M.concrete.clone(); made.c.color.set(c.wall); } o.material = made.c; }
     else if (o.material === M.chairOrange && furn[0]) { if (!made.o) made.o = new THREE.MeshStandardMaterial({color: furn[0], roughness: 0.8}); o.material = made.o; }
   });
-});
+}
 // 1 Dec ("3d bh max krdi effort real bnao"): soft contact shadows, baked once
 // a room into one texture on its floor -- under every desk, chair, sofa,
 // cabinet and person, and along the foot of each wall -- so nothing floats,
@@ -1070,7 +1080,7 @@ const is141 = String(D.campus || '').startsWith('141');
 const FLOORS = [[-1, 'Basement'], [0, 'Ground'], [1, 'First'], [2, is141 ? 'Second' : 'Cafe floor'], [3, 'Roof']].filter(([l]) => D.rooms.some(r => (r.level || 0) === l));
 const levelOf = v => v === 'both' ? null : v.startsWith('floor:') ? +v.slice(6) : (rooms[v] ? (rooms[v].level || 0) : 0);
 function inView(r) { return view === 'both' || (view.startsWith('floor:') ? (r.level || 0) === +view.slice(6) : r.name === view); }
-function show(v) { view = v; D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); bakeVisible(); drawBar(); panel(); frame(); R.shadowMap.needsUpdate = true; }
+function show(v) { view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); bakeVisible(); drawBar(); panel(); frame(); R.shadowMap.needsUpdate = true; }
 function frame() {
   // from the front, through the glass (as his FM-Twin looks in)
   if (view === 'both' || view.startsWith('floor:')) {
@@ -1130,6 +1140,7 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
 if (window.IntersectionObserver) new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) invalidate(900); }).observe(wrap);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) invalidate(900); });
 
+buildVisible();
 D.rooms.forEach(r => { groups[r.name].visible = inView(r); });
 bakeVisible();
 drawBar(); panel(); frame();

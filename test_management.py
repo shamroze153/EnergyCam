@@ -447,6 +447,26 @@ def check_plan():
            "2.8 + s * 0.95, s < 0 ? Math.PI : 0" in rj,
            "c.userData.seatRy = ry + Math.PI" in rj),
           (True, True, True, True, True))
+    # 1 Dec (Shamroze: "3d hang ... sab kuch bahut hang hota ... jab kuch
+    # khule to show ho ke khul raha hai ... eye dalo"): a place built when
+    # first shown; only the live views refresh, once a minute; a tab click
+    # says "Opening ..."; the password box's own Show / Hide
+    dash_ = open("rooms_dashboard.py", encoding="utf-8").read()
+    check("1 Dec: the 3D builds a place when shown; live views alone "
+          "refresh; a tab says it is opening; the door has Show / Hide",
+          ("function buildRoom(r)" in rj and "buildVisible();" in rj,
+           "if st.session_state.get(\"view\") in LIVE_VIEWS:" in dash_
+           and "interval=30000" not in dash_,
+           "_BOOT.markdown(opening_note(" in dash_,
+           "door_eye_css(card)" in dash_
+           and "input[aria-label='Password']" in dash_),
+          (True, True, True, True))
+    import monitor_view as mv
+    svg = mv.bars(["a", "b"], [[10.0, 0.4], [6.0, 0.0]], ["#111", "#222"],
+                  ["t1", "t2"])
+    check("1 Dec: a thin top part of a stacked bar draws no negative path",
+          ("v--" in svg, svg.count("<path") + svg.count("<rect") >= 3),
+          (False, True))
     # the builders run in the rooms loop near the top: a const they use made
     # further down would stop the whole page ("before initialization")
     loop_at = rj.index("for (const r of D.rooms)")

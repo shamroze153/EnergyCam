@@ -166,9 +166,11 @@ def bars(labels, stacks, colours, tips, w=520, h=170, marks=None, every=1):
         for j, (p, c) in enumerate(parts):
             ph = (base - head) * p / top
             last = j == len(parts) - 1
-            r = min(3.0, bw / 2, ph) if last else 0
             y2 = y - ph
             hh = max(ph - (2 if j else 0), 0.5)
+            # the corners no taller than the bar drawn (1 Dec: a thin top
+            # part made "v--2.0", a path the browser threw away)
+            r = min(3.0, bw / 2, hh) if last else 0
             if r:
                 out.append('<path class="bar" d="M%.1f %.1f v-%.1f q0 -%.1f '
                            '%.1f -%.1f h%.1f q%.1f 0 %.1f %.1f v%.1f z" '

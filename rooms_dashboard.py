@@ -121,6 +121,31 @@ def boot_screen(mode, campus=None, delay=.3):
                               delay="%g" % delay))
 
 
+def opening_note(mode, what):
+    """A small note at the top while a tab builds (1 Dec, Shamroze: "jab
+    kuch khule to show ho raha ho ke khul raha hai"): "Opening <tab>..." and
+    the curtain's moving bar, over the old page, gone when the tab has
+    drawn (it lives in _BOOT, which every way out of the page clears)."""
+    dark = mode == "dark"
+    what = str(what).replace("&", "&amp;").replace("<", "&lt;")
+    return (
+        "<style>@keyframes ecslide2{0%%{transform:translateX(-100%%)}"
+        "100%%{transform:translateX(260%%)}}@keyframes ecin2{to{opacity:1}}"
+        "</style><div role='status' style='position:fixed;top:12px;left:50%%;"
+        "transform:translateX(-50%%);z-index:999991;background:%s;color:%s;"
+        "border-radius:14px;padding:10px 20px 9px;min-width:230px;"
+        "max-width:86vw;box-shadow:0 12px 32px -12px rgba(0,0,0,.45);"
+        "font:600 14px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;"
+        "text-align:center;opacity:0;animation:ecin2 .2s .12s forwards'>"
+        "Opening %s&hellip;<div style='height:3px;border-radius:3px;"
+        "overflow:hidden;background:rgba(127,127,127,.22);margin-top:8px'>"
+        "<div style='width:38%%;height:100%%;border-radius:3px;background:"
+        "linear-gradient(90deg,#3987e5,#2a9d63,#e8a21a);animation:ecslide2 "
+        "1.15s ease-in-out infinite'></div></div></div>"
+        % ("#1f1f1e" if dark else "#ffffff", "#f0efec" if dark else "#0b0b0b",
+           what))
+
+
 st.set_page_config(page_title="EnergyCam", layout="wide", page_icon="🏢")
 # Only a visit's first run: the half-minute refresh and a click on a tab
 # rerun with the old page still on screen, and need no curtain.
@@ -134,6 +159,13 @@ if not st.session_state.get("_booted"):
                                0 if st.session_state.pop("_from_door", False)
                                else .3),
                    unsafe_allow_html=True)
+elif st.session_state.get("view") and (st.session_state.get("view")
+                                       != st.session_state.get("_drawn_view")):
+    # a tab clicked: say at once that it is opening (above)
+    _BOOT.markdown(opening_note(st.query_params.get("theme", "light"),
+                                st.session_state["view"]),
+                   unsafe_allow_html=True)
+st.session_state["_drawn_view"] = st.session_state.get("view")
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -334,7 +366,14 @@ ZONE_ORDER = ["Offices", "H offices", "Entrance", "H entrance", "Basement",
               "Cafe & common", "H common", "Server rooms",
               "Outside & plant", "H perimeter", "Unused"]
 
-st_autorefresh(interval=30000, key="rooms_refresh")
+# 1 Dec (Shamroze: "sab kuch bahut hang hota ... 3d hang"): every tab reran
+# the whole page every 30 s -- the 3D rebuilt its scene, the Presence page
+# its board -- and a run takes 5-20 s, so a tap waited behind a refresh.
+# Only the live views refresh now, once a minute (the loop writes every
+# five); the rest stay as drawn until something on them is touched.
+LIVE_VIEWS = (None, "Overview", "Rooms", "One room", "Monitor")
+if st.session_state.get("view") in LIVE_VIEWS:
+    st_autorefresh(interval=60000, key="rooms_refresh")
 
 
 def _setting(name):
@@ -516,7 +555,9 @@ def door_css(mode, whole_page=False):
     styles only its own card (the form that holds a password box).
     """
     t = THEMES.get(mode) or THEMES["light"]
-    card = "div[data-testid='stForm']:has(input[type='password'])"
+    # found by the box's label, which stays when the eye shows the word (the
+    # box's type turns to text then, and the door lost its look)
+    card = "div[data-testid='stForm']:has(input[aria-label='Password'])"
     page = ""
     if whole_page:
         page = (
@@ -589,7 +630,41 @@ def door_css(mode, whole_page=False):
         "font-size:13.5px;}"
         "</style>" % dict(t, card=card, wrong_bg=t["ink"]["Red"]["bg"],
                           wrong_fg=t["ink"]["Red"]["fg"],
-                          wrong_edge=t["ink"]["Red"]["edge"]))
+                          wrong_edge=t["ink"]["Red"]["edge"])
+    ).replace("</style>", door_eye_css(card) + "</style>")
+
+
+# 1 Dec (Shamroze: "pw wali jagah ... jo eye dalte wo dalo"): Streamlit's
+# eye in the box is a small grey icon font glyph -- on a phone easy to miss,
+# and where the icon font does not load it is the word "visibility" or
+# nothing. Drawn here instead: an eye of its own and "Show" / "Hide" beside
+# it, on a light blue button, whatever the font.
+_EYE = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' "
+        "viewBox='0 0 24 24' fill='none' stroke='%233987e5' "
+        "stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E"
+        "%3Cpath d='M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z'/%3E"
+        "%3Ccircle cx='12' cy='12' r='3'/%3E{slash}%3C/svg%3E")
+
+
+def door_eye_css(card):
+    """The password box's own Show / Hide button (above)."""
+    show = "%s button[aria-label='Show password']" % card
+    hide = "%s button[aria-label='Hide password']" % card
+    return (
+        "%s,%s{display:inline-flex!important;align-items:center;gap:5px;"
+        "width:auto!important;min-width:78px;height:36px;padding:0 12px"
+        "!important;margin-right:6px;border:none!important;border-radius:10px"
+        "!important;background:rgba(57,135,229,.13)!important;cursor:pointer;}"
+        "%s [data-testid='stIconMaterial'],%s [data-testid='stIconMaterial']"
+        "{font-size:0!important;width:18px;height:18px;display:inline-block;"
+        "background:url(\"%s\") center/18px no-repeat;}"
+        "%s [data-testid='stIconMaterial']{background-image:url(\"%s\");}"
+        "%s::after{content:'Show';font:700 12.5px system-ui,sans-serif;"
+        "color:#3987e5;}"
+        "%s::after{content:'Hide';font:700 12.5px system-ui,sans-serif;"
+        "color:#3987e5;}"
+        % (show, hide, show, hide, _EYE.format(slash=""), hide,
+           _EYE.format(slash="%3Cpath d='M3 3l18 18'/%3E"), show, hide))
 
 
 def door_head(title, note, brand="ENERGYCAM"):
