@@ -272,6 +272,17 @@ it and says so once; restart the loop after the SQL is run.
   "creative dept me itne bje ata ... maintenance plan"): office staff by
   department, half in / 80% in / leaving / 90% gone over 10 working days,
   and the quiet window -- workforce out, teams of 3+, no person.
+* 1 Dec night (Shamroze: waste only for ACs the cameras see; the meters'
+  units on Today): `energy_rooms` keeps `seen_waste_rs/kwh` (a unit a
+  camera saw running in an empty room); Today counts only those, and the
+  rest is one quiet "not counted as waste" line. `today_view.power` /
+  `power_html` + `rooms_dashboard.today_power`: units of the last whole day
+  per meter, the AC a camera measured over the same two readings, this bill
+  so far / expected, the last bill and the same month 1 and 2 years before
+  (bills are calendar months; the bill under way is the month it starts
+  in). The rated-kW guess for unread units came out above the first floor
+  meter -- never put beside a meter. App audit: docs/app_audit_2026-12-01.md
+  (`cached_summary`: the attendance summary once per export, not per 5 min).
 * `night_jobs.py` (loop, 23:30): desk_ada, places_replay x2, desk_match
   --nightly, `desk_assign.py --apply`, entrance_backfill, gate_match.
   `desk_ada.py` and `desk_assign.py` are in the repo now (code only).

@@ -1742,3 +1742,7 @@ far vs yesterday by now); last night's work in data health; "When each team is i
 20:00, passes ~9 min). Re-checked: Reception, Room 27, Pantry MATCH; Prompt Cafe and the Mosque were the loop a
 pass behind (both counted at 20:28). 141-D MR02 ch16: the 5th GHOST since 12 Nov -- people through the door and
 glass wall, top left; ignore [40, 20, 135, 200] (62 boxes of 8 days there; the table's sitters stay counted).
+
+**1 Dec, 21:20** -- app audit (docs/app_audit_2026-12-01.md): every tab timed, desktop and phone, no errors;
+Today's 30 s was attendance.summary run again every 5 min -- now cached per export. Today: waste only for units a
+camera sees (seen_waste_rs); an electricity table (meters' units, bill so far / expected, last bill, Nov 2025 / 2024).

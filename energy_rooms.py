@@ -105,6 +105,10 @@ class _Sum:
     def __init__(self):
         self.kwh = self.rs = self.waste_kwh = self.waste_rs = 0.0
         self.measured_kwh = 0.0
+        # The waste a camera saw (1 Dec, Shamroze: "sirf jo AC kameron mein
+        # aa rahe hain, unka wasted dikhao"): a unit seen running in an
+        # empty room -- never a unit assumed to run.
+        self.seen_waste_kwh = self.seen_waste_rs = 0.0
         # Rupees by the Karachi clock's hour, [all, with nobody in]: which
         # hours the money went in (Shamroze, 16 Nov: "from which hour to
         # which hour, and a chart to keep tracking it").
@@ -127,6 +131,9 @@ class _Sum:
         if status == "empty":
             self.waste_kwh += m / 60.0 * kw
             self.waste_rs += money
+            if measured:
+                self.seen_waste_kwh += m / 60.0 * kw
+                self.seen_waste_rs += money
         if peak:
             self.peak_kwh += peak / 60.0 * kw
             self.peak_rs += peak / 60.0 * kw * rates[1]
@@ -252,6 +259,8 @@ def room_day(events, row, start, end, alive, read, rates, window, beats,
             "assumed_empty_on_h": part_empty_min / 60.0,
             "kwh": acc.kwh, "rs": acc.rs, "waste_kwh": acc.waste_kwh,
             "waste_rs": acc.waste_rs, "measured_kwh": acc.measured_kwh,
+            "seen_waste_kwh": acc.seen_waste_kwh,
+            "seen_waste_rs": acc.seen_waste_rs,
             "peak_kwh": acc.peak_kwh, "peak_rs": acc.peak_rs,
             "peak_waste_rs": acc.peak_waste_rs,
             "hourly": acc.hours,
@@ -482,10 +491,13 @@ def average(days):
                                                 kwh=0.0, rs=0.0,
                                                 waste_kwh=0.0, waste_rs=0.0,
                                                 measured_kwh=0.0,
+                                                seen_waste_kwh=0.0,
+                                                seen_waste_rs=0.0,
                                                 peak_kwh=0.0, peak_rs=0.0,
                                                 peak_waste_rs=0.0))
             for f in ("on_h", "empty_on_h", "kwh", "rs", "waste_kwh",
-                      "waste_rs", "measured_kwh", "peak_kwh", "peak_rs",
+                      "waste_rs", "measured_kwh", "seen_waste_kwh",
+                      "seen_waste_rs", "peak_kwh", "peak_rs",
                       "peak_waste_rs"):
                 k[f] += r.get(f, 0.0) / n
     out = list(keep.values())
@@ -495,6 +507,7 @@ def average(days):
 
 def totals(rows):
     keys = ("kwh", "rs", "waste_kwh", "waste_rs", "measured_kwh",
+            "seen_waste_kwh", "seen_waste_rs",
             "empty_on_h", "over_rs", "over_kwh", "peak_kwh", "peak_rs",
             "peak_waste_rs")
     out = {k: sum(r.get(k, 0.0) for r in rows) for k in keys}

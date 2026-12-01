@@ -436,23 +436,26 @@ def main():
     s_ = tv.summary(rows_, 67.0, kw_on={"Seen": 2.4, "Server": 9.0},
                     last_pass_min=3, meters_today=False, attendance_h=20)
     same("today: people in from the occupied rooms", s_["people"], 12)
-    same("today: empty rooms to check, never the server room",
-          [r["room"] for r in s_["waste"]], ["Seen", "Unseen"])
+    # 1 Dec night (Shamroze: "sirf jo AC kameron mein aa rahe hain, unka
+    # wasted dikhao"): waste is a unit a camera sees; never the server room
+    same("today: waste only where a camera sees the unit running",
+          ([r["room"] for r in s_["waste"]], [r["room"] for r in s_["unseen"]]),
+          (["Seen"], ["Unseen"]))
     same("today: rupees only for a unit a camera sees running (no guess "
           "for the unseen one)", round(s_["rs_hour"]), round(2.4 * 67))
-    same("today: a seen unit says switch it off, an unseen one check it",
+    same("today: a seen unit says switch it off, says how sure, the cost, "
+          "whose job",
           ("switch it off" in s_["todo"][0][2],
-           "not in a camera" in s_["todo"][1][2]), (True, True))
-    same("today: each item says how sure, the cost where known, and whose "
-          "job (no rupees for the unseen one)",
-          ("sure: a camera sees" in s_["todo"][0][3]
-           and "Rs 161 an hour" in s_["todo"][0][3],
-           "not sure" in s_["todo"][1][3] and "Rs" not in s_["todo"][1][3],
-           "Facilities" in s_["todo"][1][3]), (True, True, True))
-    same("today: the hot room, the meters, the punches and the dark camera "
-          "are on the list",
-          [t[1] for t in s_["todo"]][2:],
-          ["Hot", "Meters", "Attendance", "1 camera"])
+           "sure: a camera sees" in s_["todo"][0][3]
+           and "Rs 161 an hour" in s_["todo"][0][3]
+           and "Facilities" in s_["todo"][0][3]), (True, True))
+    same("today: the hot room, the meters, the punches, then the unseen "
+          "rooms as one quiet line (not waste), then the dark camera",
+          [t[1] for t in s_["todo"]][1:],
+          ["Hot", "Meters", "Attendance", "1 empty room", "1 camera"])
+    same("today: the unseen line says it is not waste and has no rupees",
+          ("not counted as waste" in s_["todo"][4][3],
+           "Rs" in s_["todo"][4][2] + s_["todo"][4][3]), (True, False))
     same("today: a room in its private hours is no fault, and said so",
           ([r["room"] for r in s_["down"]], s_["rooms"],
            any("1 private now" in t for _, t in s_["health"])),
@@ -468,8 +471,9 @@ def main():
                     night={"state": "done", "steps": [
                         {"step": "desk check", "result": "failed (exit 1)"},
                         {"step": "face references", "result": "ok"}]},
-                    changed=tv.since_yesterday({"rs": 900, "waste_rs": 100},
-                                               {"rs": 700, "waste_rs": 300}))
+                    changed=tv.since_yesterday(
+                        {"rs": 900, "seen_waste_rs": 100},
+                        {"rs": 700, "seen_waste_rs": 300}))
     same("today: since when, in Karachi time",
           "empty since 17:05" in s2["todo"][0][3], True)
     same("today: last night's work not done is said, and where to look",
@@ -480,6 +484,35 @@ def main():
     same("today: since yesterday, AC so far and in empty rooms",
           ("Since yesterday" in p2, "yesterday by now Rs 700" in p2,
            "yesterday by now Rs 300" in p2), (True, True, True))
+    # The electricity card (1 Dec night): meters down, figures across
+    import energy_rooms as er_
+    same("ledger: the seen waste is only a unit a camera read",
+          sorted(k for k in er_.totals([]) if "seen" in k),
+          ["seen_waste_kwh", "seen_waste_rs"])
+    cyc_ = {"meters": {"gf": {"so_far": 3000.0, "before": 500.0,
+                              "units": 4400.0},
+                       "ff": {"so_far": 3800.0, "before": 80.0,
+                              "units": 4700.0}},
+            "rs": 720000.0, "rated": True,
+            "start": pd.Timestamp("2026-11-07"),
+            "end": pd.Timestamp("2026-12-07")}
+    pw = tv.power([("ff", "First floor + cafe"), ("gf", "Ground floor")],
+                  ("Tue 01 Dec", {"ff": 150.0, "gf": 170.0}), cyc_,
+                  [("Last bill, Oct 2026", {"ff": 7440.0, "gf": 11623.0}),
+                   ("Nov 2025", {"ff": 3592.0, "gf": 13633.0}),
+                   ("Nov 2024", {"ff": 10666.0})],
+                  {"ff": (40.0, 3, 2)}, 210.0)
+    same("power: the columns, in order",
+          pw["cols"], ["Used Tue 01 Dec", "of it AC a camera reads",
+                       "This bill so far", "This bill, expected",
+                       "Last bill, Oct 2026", "Nov 2025", "Nov 2024"])
+    same("power: both floors added; a month missing a meter has no total",
+          pw["total"], [320.0, None, 7380.0, 9100.0, 19063.0, 17225.0, None])
+    ph = tv.power_html("light", pw, "140-H")
+    same("power: solar, the bill expected and what the AC column is",
+          ("210 kWh" in ph, "Rs 720,000" in ph, "07 Nov to 07 Dec" in ph,
+           "a camera reads" in ph), (True, True, True, True))
+    same("power: nothing without meters (141-C/D)", tv.power([]), None)
     # When each team is in (1 Dec): for planning maintenance
     def punch(day, h_in, h_out, closed=True):
         return {"first_in": "ts:%sT%02d:%02d:00" % (day, int(h_in),

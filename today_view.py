@@ -51,13 +51,17 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
     occupied = [r for r in rows if r.get("status") == "occupied"]
     people = int(people_now if people_now is not None else
                  sum(_num(r.get("people")) for r in occupied))
-    waste = [r for r in rows if r.get("level") in ("Red", "Amber")
-             and r.get("has_unit") and r.get("alerts", True)]
+    empty_long = [r for r in rows if r.get("level") in ("Red", "Amber")
+                  and r.get("has_unit") and r.get("alerts", True)]
+    # 1 Dec (Shamroze: "sirf jo AC kameron mein aa rahe hain, unka wasted
+    # dikhao"): waste is only a unit a camera SEES running in an empty
+    # room; an empty room whose unit no camera reads is one quiet line
+    waste = [r for r in empty_long if r.get("ac_state") == "on"]
+    unseen = [r for r in empty_long if r.get("ac_state") != "on"]
 
     def kw(r):
         return _num(kw_on.get(r["room"])) if r.get("ac_state") == "on" else 0.0
-    waste.sort(key=lambda r: (r.get("ac_state") != "on",
-                              LEVEL_ORDER[r["level"]], -kw(r), r["room"]))
+    waste.sort(key=lambda r: (LEVEL_ORDER[r["level"]], -kw(r), r["room"]))
     hot = [r for r in rows if r.get("level") == "Cool"]
     down = [r for r in rows if r.get("level") == "Fault"]
     rs_hour = sum(kw(r) for r in waste) * float(rate)
@@ -65,21 +69,15 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
     # each item says what the brief asks of a priority (1 Dec): since when,
     # how sure, what it costs where known, and whose job it is
     for r in waste:
-        seen = r.get("ac_state") == "on"
         how = [x for x in (
             ("empty since %s" % _since(r.get("empty_since")))
             if _since(r.get("empty_since")) else "",
-            "sure: a camera sees the unit running" if seen else
-            "not sure: no camera reads this room's unit",
+            "sure: a camera sees the unit running",
             ("about Rs %s an hour" % format(int(round(kw(r) * rate)), ","))
             if kw(r) else "", "Facilities") if x]
-        todo.append(("high" if seen or r["level"] == "Red" else "mid",
-                     r["room"],
-                     "%s, its AC %s" % (
-                         r.get("headline") or "Empty",
-                         "seen running — switch it off" if seen else
-                         "not in a camera — check it"),
-                     " · ".join(how)))
+        todo.append(("high", r["room"],
+                     "%s, its AC seen running — switch it off"
+                     % (r.get("headline") or "Empty"), " · ".join(how)))
     for r in hot:
         how = [x for x in (
             ("people since %s" % _since(r.get("occupied_since")))
@@ -95,6 +93,13 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
         todo.append(("mid", "Attendance", "the machines' latest punch here is "
                      "%d hours old — HR's export is due; presence waits on "
                      "it" % round(attendance_h), ""))
+    if unseen:
+        names = ", ".join(r["room"] for r in unseen[:5])
+        todo.append(("low", "%d empty room%s" % (
+            len(unseen), "" if len(unseen) == 1 else "s"),
+            "with a unit no camera reads: %s%s" % (
+                names, " ..." if len(unseen) > 5 else ""),
+            "not counted as waste — whether the AC is on is not known"))
     if down:
         names = ", ".join(r["room"] for r in down[:6])
         todo.append(("low", "%d camera%s" % (len(down),
@@ -131,8 +136,9 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
                              % ", ".join(bad), "people/night_jobs.log on the "
                              "laptop; it runs again tonight"))
     return {"people": people, "in_use": len(occupied), "rooms": len(rows),
-            "waste": waste, "rs_hour": rs_hour, "hot": hot, "down": down,
-            "todo": todo, "health": health, "changed": changed or []}
+            "waste": waste, "unseen": unseen, "rs_hour": rs_hour, "hot": hot,
+            "down": down, "todo": todo, "health": health,
+            "changed": changed or []}
 
 
 def _since(t):
@@ -152,7 +158,7 @@ def since_yesterday(today, yday):
     both days."""
     out = []
     for key, label in (("rs", "AC so far today"),
-                       ("waste_rs", "AC in empty rooms")):
+                       ("seen_waste_rs", "AC seen running in empty rooms")):
         a, b = (today or {}).get(key), (yday or {}).get(key)
         if a is not None and b is not None:
             out.append((label, float(a), float(b)))
@@ -333,6 +339,115 @@ def hours_html(mode, dh, campus):
             card, line, text, esc(campus), muted, dh["days"], head, body))
 
 
+def power(meters, day=None, cycle=None, months=None, ac=None, solar=None):
+    """The electricity card's figures (1 Dec, Shamroze: "in 2 floors ne
+    itni bijli chalai ... expected units itne, previous itne, 2024 aur 25
+    me is mahine ke kitne"), from what the Energy page already works out:
+
+      meters  [(code, label)]
+      day     (label, {code: units}) -- the last whole day the readings give
+      cycle   energy_view.cycle_estimate's dict (this bill so far/expected)
+      months  [(label, {code: units})] -- the last bill, the same month a
+              year and two years before (energy_view.month_bills)
+      ac      {code: (kWh, units ran, rooms)} -- the AC ledger, that day
+      solar   the panels' kWh that day, or None
+
+    {"cols": [heading], "rows": [(label, [cells]), ...], "total": ...} --
+    cells are numbers or None; None without meters."""
+    if not meters:
+        return None
+    cols, getters = [], []
+    if day:
+        cols.append("Used %s" % day[0])
+        getters.append(lambda c: (day[1] or {}).get(c))
+    if ac:
+        cols.append("of it AC a camera reads")
+        getters.append(lambda c: (ac.get(c) or (None,))[0])
+    if cycle:
+        cols.append("This bill so far")
+        getters.append(lambda c: ((cycle["meters"].get(c) or {}).get("so_far",
+                                                                    0.0)
+                                  + (cycle["meters"].get(c) or {}).get(
+                                      "before", 0.0))
+                       if c in cycle["meters"] else None)
+        cols.append("This bill, expected")
+        getters.append(lambda c: (cycle["meters"].get(c) or {}).get("units"))
+    for label, got in months or []:
+        cols.append(label)
+        getters.append(lambda c, got=got: (got or {}).get(c))
+    rows = [(lab, [g(code) for g in getters]) for code, lab in meters]
+    total = []
+    for i in range(len(cols)):
+        vals = [r[1][i] for r in rows]
+        total.append(sum(vals) if all(v is not None for v in vals) else None)
+    return {"cols": cols, "rows": rows, "total": total, "solar": solar,
+            "rs": cycle.get("rs") if cycle and cycle.get("rated") else None,
+            "span": ("%s to %s" % (cycle["start"].strftime("%d %b"),
+                                   cycle["end"].strftime("%d %b")))
+            if cycle else "",
+            "ac_units": sum(v[1] for v in (ac or {}).values()) if ac else None}
+
+
+SHORT = {"First floor + cafe": "1st floor + cafe",
+         "Ground floor + basement": "Ground + basement"}
+
+
+def power_html(mode, p, campus):
+    """The electricity card: a small table, meters down, figures across."""
+    if not p or not p["cols"]:
+        return ""
+    dark = mode == "dark"
+    card, line, text, muted, head = (
+        ("#171716", "#2b2b29", "#f0efec", "#9a998f", "#1f1f1d") if dark else
+        ("#ffffff", "#e6e5df", "#0b0b0b", "#6b6a64", "#f7f7f4"))
+
+    def n(v):
+        return "&ndash;" if v is None else format(int(round(v)), ",")
+    # what down, the meters across: three narrow columns fit a phone (1 Dec
+    # audit: meters down and seven figures across hid five on a phone)
+    short = [SHORT.get(lab, lab) for lab, _ in p["rows"]] + ["Both"]
+    th = "".join('<th style="padding:6px 8px;text-align:right;font-weight:'
+                 '600;color:%s;white-space:normal;line-height:1.25">%s</th>'
+                 % (muted, esc(c)) for c in short)
+    body = ""
+    for i, what in enumerate(p["cols"]):
+        vals = [r[1][i] for r in p["rows"]] + [p["total"][i]]
+        body += ('<tr style="border-top:1px solid %s"><td style="padding:7px '
+                 '8px 7px 0;white-space:normal">%s</td>%s</tr>' % (
+                     line, esc(what), "".join(
+                         '<td style="padding:7px 8px;text-align:right;%s">%s'
+                         '</td>' % ("font-weight:700" if j == len(vals) - 1
+                                    else "", n(v))
+                         for j, v in enumerate(vals))))
+    notes = []
+    if p.get("solar") is not None:
+        notes.append("Solar made that day: <b>%s kWh</b> (behind the ground "
+                     "floor meter, so its units are after the panels)"
+                     % n(p["solar"]))
+    if p.get("rs"):
+        notes.append("This bill (%s) expected about <b>Rs %s</b>, each meter "
+                     "at its own last bills' rate" % (esc(p["span"]),
+                                                       n(p["rs"])))
+    if p.get("ac_units"):
+        notes.append("AC: the %d unit%s a camera reads, between the same two "
+                     "readings, minute by minute at their rated kW. Units no "
+                     "camera reads are not in this column."
+                     % (p["ac_units"], "" if p["ac_units"] == 1 else "s"))
+    return (
+        '<div style="background:%s;border:1px solid %s;border-radius:14px;'
+        'padding:12px 16px;margin-top:12px;color:%s;font-family:system-ui,'
+        '-apple-system,\'Segoe UI\',Roboto,sans-serif"><div style="font-'
+        'weight:700">Electricity at %s &middot; units, from your meter '
+        'readings and the bills</div><div style="overflow-x:auto;margin-top:'
+        '6px"><table style="width:100%%;border-collapse:collapse;font-size:'
+        '13px;white-space:nowrap"><tr style="background:%s"><th style="'
+        'padding:6px 8px 6px 0;text-align:left;font-weight:600;color:%s">'
+        'Units</th>%s</tr>%s</table></div><div style="font-size:12px;color:%s;'
+        'margin-top:8px;line-height:1.55">%s</div></div>' % (
+            card, line, text, esc(campus), head, muted, th, body, muted,
+            "<br>".join(notes)))
+
+
 TONE = {"high": "#d6453d", "mid": "#c98500", "low": "#7d8ca3"}
 
 
@@ -351,10 +466,10 @@ def page(mode, s, campus, when):
             esc(t)) for ok, t in s["health"])
     cards = [("People in now", "%d" % s["people"],
               "in %d of %d rooms" % (s["in_use"], s["rooms"])),
-             ("Empty rooms, AC to check", "%d" % len(s["waste"]),
-              ("about Rs %s an hour on units seen running"
+             ("AC running, nobody in", "%d" % len(s["waste"]),
+              ("about Rs %s an hour, units a camera sees"
                % format(int(round(s["rs_hour"])), ","))
-              if s["rs_hour"] else "empty past their wait"),
+              if s["rs_hour"] else "rooms, units a camera sees"),
              ("People with the AC off", "%d" % len(s["hot"]),
               "a complaint coming"),
              ("Cameras not answering", "%d" % len(s["down"]),
@@ -407,9 +522,11 @@ def page(mode, s, campus, when):
         '%s;border-radius:14px;padding:12px 16px"><div style="font-weight:700;'
         'margin-bottom:4px">Do now</div>%s</div><div style="font-size:11.5px;'
         'color:%s;margin-top:8px">From the cameras\' latest pass and the rooms\' '
-        'grades, the same as the Overview. Rupees only where a camera sees the '
-        'unit running: its rated kW at this hour\'s tariff, an estimate. A unit '
-        'no camera reads is never given a cost, and unknown is never counted '
-        'as empty.</div></div>' % (
+        'grades, the same as the Overview. <b>AC running, nobody in</b> means: '
+        'a camera sees the unit on (its display or louvre) and the room has '
+        'been empty past its wait &mdash; money spent on cooling nobody. '
+        'Rupees: the unit\'s rated kW at this hour\'s tariff, an estimate. A '
+        'unit no camera reads is never counted as waste, and unknown is never '
+        'counted as empty.</div></div>' % (
             bg, text, esc(campus), muted, esc(when), chips, tiles, changed,
             card, line, items, muted))

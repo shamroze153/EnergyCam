@@ -5540,6 +5540,24 @@ def front_figures(name):
         stake_note=stake_caveat(list(paid["room"])), live=healthy)
 
 
+def attendance_stamp():
+    """The attendance export's files and their times: what a cached summary
+    is keyed by -- it changes twice a day, not every five minutes."""
+    import glob as _glob
+    import attendance
+    return tuple((f, os.path.getmtime(f)) for f in sorted(
+        _glob.glob(os.path.join(attendance.FOLDER, "*.csv"))))
+
+
+@st.cache_data(ttl=12 * 3600, show_spinner=False, max_entries=4)
+def cached_summary(stamp, prefix):
+    """attendance.summary(prefix), worked out again only when the export's
+    files change (1 Dec audit: 16 s for both campuses, and the front door
+    and Today redid it every five minutes -- a 30 s Today)."""
+    import attendance
+    return attendance.summary(prefix)
+
+
 @st.cache_data(ttl=300, show_spinner=False)
 def cached_presence(bucket, day):
     """{campus name: productivity_view.present_now(...)} -- the staff in by
@@ -5557,7 +5575,8 @@ def cached_presence(bucket, day):
             import desks_data
             roster = {attendance.code(r["employee_id"]): r
                       for r in desks_data.load_roster()}
-            return {name: prv.present_now(attendance.summary(prefix), day,
+            stamp = attendance_stamp()
+            return {name: prv.present_now(cached_summary(stamp, prefix), day,
                                           roster)
                     for name, prefix in (("140-H", "140-H"),
                                          ("141-C/D", "141"))}
@@ -5600,7 +5619,8 @@ def cached_dept_hours(bucket):
             import desks_data
             roster = {attendance.code(r["employee_id"]): r
                       for r in desks_data.load_roster()}
-            return {name: today_view.dept_hours(attendance.summary(prefix),
+            stamp = attendance_stamp()
+            return {name: today_view.dept_hours(cached_summary(stamp, prefix),
                                                 roster, prv.crew_group)
                     for name, prefix in (("140-H", "140-H"),
                                          ("141-C/D", "141"))}
@@ -6174,7 +6194,9 @@ def cached_attendance(stamp, campus="140-H"):
     (`campus`: their place prefix, "140-H" or "141"), worked out again when
     a file under people/attendance/ changes (`stamp`)."""
     import attendance
-    return attendance.summary(campus), attendance.days(campus)
+    # the same summary the front door and Today keep (one 7-9 s read a
+    # campus per export, not one per page)
+    return cached_summary(stamp, campus), attendance.days(campus)
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -7169,6 +7191,90 @@ def show_monitor(df, now):
                 unsafe_allow_html=True)
 
 
+def today_power(df, now):
+    """today_view.power's figures for this campus's meters: the last whole
+    day of readings (units, solar), the AC ledger that day per meter, this
+    bill so far / expected, and the bills of the same month a year and two
+    years before, beside the last bill. None where the campus has no meter
+    (141-C/D) or no readings."""
+    import energy_view as ev
+    import today_view
+    meters, readings, bills = load_meters()
+    codes = set(df["meter"].dropna()) if "meter" in df.columns else set()
+    mine = meters[meters["code"].isin(codes)] if len(meters) else meters
+    if not len(mine):
+        return None
+    order = [(c, METER_NAMES.get(c, (lab,))[0])
+             for c, lab in zip(mine["code"], mine["label"])]
+    a = load_assumptions()
+    solar = load_solar()
+    ds = ev.day_series(readings[readings["meter"].isin(codes)], mine, solar)
+    last = ev.last_full_day(ds, list(mine["code"])) if len(ds) else None
+    day = None
+    sun = None
+    ac = None
+    if last is not None:
+        d0 = pd.Timestamp(last["day"])
+        day = (d0.strftime("%a %d %b"),
+               {c: float(last[c]) for c, _ in order
+                if pd.notna(last.get(c))})
+        if last.get("solar") is not None and pd.notna(last.get("solar")):
+            sun = float(last["solar"])
+        # the AC ledger over the same stretch as the meters' units -- the
+        # reading before to the day's reading (evening to evening), not the
+        # calendar day -- per meter (the rooms' meter in rooms.yaml)
+        try:
+            r = readings[readings["meter"].isin(codes)].dropna(
+                subset=["reading"]).sort_values("taken")
+            when = r["taken"].dt.tz_convert(PKT)
+            ends = when[when.dt.date == d0.date()]
+            t1 = ends.max()
+            t0 = when[when < ends.min() - pd.Timedelta(hours=6)].max()
+            if pd.isna(t0) or pd.isna(t1):
+                raise ValueError("no stretch")
+            rows = cached_ledger_past(_to_5min(t0).tz_convert("UTC").isoformat(),
+                                      _to_5min(t1).tz_convert("UTC").isoformat(),
+                                      campus)
+            meter_of = dict(zip(df["room"], df["meter"]))
+            ac = {}
+            # only what a camera measured: the assumed units' rated-kW guess
+            # came out above the whole meter on the first floor (1 Dec, 176
+            # kWh against 150 units) -- never shown beside a meter's count
+            for r in rows or []:
+                m = meter_of.get(r["room"])
+                if m in codes and r.get("measured_kwh", 0) > 0:
+                    k, u, n = ac.get(m, (0.0, 0, 0))
+                    ac[m] = (k + r["measured_kwh"],
+                             u + int(r.get("read") or 0), n + 1)
+        except Exception:                                   # noqa: BLE001
+            ac = None
+    my_bills = bills[bills["meter"].isin(codes)] if len(bills) else None
+    cyc = ev.cycle_estimate(ds, mine, my_bills, now,
+                            int(a.get("bill_day", ev.BILL_DAY) or ev.BILL_DAY)) \
+        if len(ds) else None
+    months = []
+    if my_bills is not None and len(my_bills):
+        mb = ev.month_bills(my_bills, mine)
+        mb = mb[~mb["impossible"]]
+        mb = mb.assign(m=pd.to_datetime(mb["period_end"]).dt.to_period("M"))
+        per = {p: dict(zip(g["meter"], g["units"].astype(float)))
+               for p, g in mb.groupby("m")}
+        # the bill under way is mostly the month it starts in (the 7th to the
+        # 7th): November's usage is the November of other years
+        here = (cyc["start"] + pd.Timedelta(days=15)) if cyc else \
+            now.tz_convert(PKT).tz_localize(None)
+        month = pd.Timestamp(here).to_period("M")
+        latest = max(per) if per else None
+        if latest is not None and latest != month:
+            months.append(("Last bill, %s" % latest.strftime("%b %Y"),
+                           per[latest]))
+        for back in (12, 24):
+            p = month - back
+            if p in per:
+                months.append((p.strftime("%b %Y"), per[p]))
+    return today_view.power(order, day, cyc, months, ac, sun)
+
+
 def show_today(df, now):
     """Today (1 Dec, Shamroze with ChatGPT's brief as the benchmark: "as a
     CEO tum kuch faisle nahi le paoge"): one screen -- people in, empty rooms
@@ -7242,6 +7348,14 @@ def show_today(df, now):
         meters_today=meters_today, attendance_h=attendance_h, night=night,
         changed=changed)
     st.markdown(today_view.page(mode, s, campus, when), unsafe_allow_html=True)
+    # 1 Dec (Shamroze: "in 2 floors ne itni bijli chalai ... expected units,
+    # previous, 2024 aur 25"): the meters in one small table
+    def _power():
+        p = today_power(df, now)
+        if p:
+            st.markdown(today_view.power_html(mode, p, campus),
+                        unsafe_allow_html=True)
+    guarded("Electricity", _power)
     # The doors to the detail, one tap each.
     cols = st.columns(3)
     for col, (label, target) in zip(cols, (("Rooms now", "Overview"),
