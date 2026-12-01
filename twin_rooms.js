@@ -8,6 +8,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 const D = __DATA__;
 const wrap = document.getElementById('wrap'), side = document.getElementById('side');
@@ -338,7 +339,9 @@ function buildRoom(r) {
   if (r.kind === 'entrance') { buildEntrance(r, g); return; }
   const floorMat = r.kind === 'boardroom' ? M.carpet.clone() : M.floor.clone();
   floorMat.map = floorMat.map.clone(); floorMat.map.needsUpdate = true;
-  floorMat.map.repeat.set(r.w / (r.kind === 'boardroom' ? 1.0 : 0.8), r.d / (r.kind === 'boardroom' ? 1.0 : 0.8));
+  const unit = floorMat.userData.unit || (r.kind === 'boardroom' ? 1.0 : 0.8);   // metres a texture covers
+  floorMat.map.repeat.set(r.w / unit, r.d / unit);
+  if (floorMat.normalMap) { floorMat.normalMap = floorMat.normalMap.clone(); floorMat.normalMap.needsUpdate = true; floorMat.normalMap.repeat.set(r.w / unit, r.d / unit); }
   const f = plane(r.w, r.d, floorMat, r.w / 2, 0, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2;
   f.userData.room = r.name; picks.push(f);
   ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
@@ -357,8 +360,14 @@ function colourRoom(r, g) {
   const made = {}, furn = (c.furniture || []).filter(h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) < 300; });
   g.traverse(o => {
     if (!o.isMesh) return;
-    if (o.userData.room === r.name && c.floor) { o.material.color.set(c.floor); return; }
-    if ((o.material === M.wall || o.material === M.beige) && c.wall) o.material = made.w || (made.w = new THREE.MeshStandardMaterial({color: c.wall, roughness: 0.9}));
+    if (o.userData.room === r.name && c.floor) {
+      // on a real tile texture the measured colour tints it, lighter (the texture brings its own shade)
+      const col = new THREE.Color(c.floor);
+      if (o.material.userData.real) col.lerp(new THREE.Color(0xffffff), 0.45);
+      o.material.color.copy(col); return;
+    }
+    if ((o.material === M.wall || o.material === M.beige) && c.wall) o.material = made.w || (made.w = new THREE.MeshStandardMaterial({color: c.wall, roughness: 0.9,
+      map: M.wall.userData.real ? M.wall.map : null, normalMap: M.wall.userData.real ? M.wall.normalMap : null}));
     else if (o.material === M.concrete && c.wall) { if (!made.c) { made.c = M.concrete.clone(); made.c.color.set(c.wall); } o.material = made.c; }
     else if (o.material === M.chairOrange && furn[0]) { if (!made.o) made.o = new THREE.MeshStandardMaterial({color: furn[0], roughness: 0.8}); o.material = made.o; }
   });
@@ -1139,6 +1148,52 @@ window.addEventListener('resize', resize);
 if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
 if (window.IntersectionObserver) new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) invalidate(900); }).observe(wrap);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) invalidate(900); });
+
+// 1 Dec (Shamroze: "cartoonish lag raha hai ... bilkul real lage ... hang na ho"):
+// real CC0 materials from Poly Haven (static/tex/, served at app/static/tex/)
+// -- porcelain tiles, plaster, white oak, concrete, asphalt, paving -- put on
+// before the first place is built. They are waited for at most a few seconds:
+// a slow first visit opens on the drawn textures and has them cached for the
+// next. The studio light (HDRI) comes after the first frame, on desktops only.
+async function useRealMaterials() {
+  let base;
+  try { base = new URL('app/static/tex/', document.baseURI).href; } catch (e) { return; }
+  const L = new THREE.TextureLoader();
+  const one = (name, srgb) => new Promise(res => L.load(base + name + '.webp', t => {
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 6; res(t);
+  }, undefined, () => res(null)));
+  const names = ['large_floor_tiles_02', 'white_plaster_02', 'white_oak_veneer', 'concrete_floor_02', 'asphalt_02', 'rectangular_paving'];
+  const got = await Promise.race([Promise.all(names.flatMap(n => [one(n + '_diff', true), one(n + '_nor', false)])),
+                                  new Promise(r => setTimeout(() => r(null), phone ? 3500 : 2500))]);
+  if (!got) return;
+  const X = {}; names.forEach((n, i) => { X[n] = got[2 * i]; X[n + '_n'] = got[2 * i + 1]; });
+  const put = (mat, n, rep, rough, keepColor) => {
+    if (!mat || !X[n]) return;
+    mat.map = X[n].clone(); mat.map.needsUpdate = true; mat.map.repeat.set(rep, rep);
+    if (X[n + '_n']) { mat.normalMap = X[n + '_n'].clone(); mat.normalMap.needsUpdate = true; mat.normalMap.repeat.set(rep, rep); }
+    if (!keepColor) mat.color.set(0xffffff);
+    if (rough != null) mat.roughness = rough;
+    mat.userData.real = true; mat.needsUpdate = true;
+  };
+  put(M.floor, 'large_floor_tiles_02', 1, 0.28); M.floor.userData.unit = 2.4;
+  M.floor.color.setRGB(1.3, 1.3, 1.3);     // the grey stone texture brought to the white porcelain of 140-H
+  put(M.wall, 'white_plaster_02', 2, 0.92, true);
+  put(M.oak, 'white_oak_veneer', 1, 0.55);
+  put(M.concrete, 'concrete_floor_02', 2, 0.95, true);
+  put(M.asphalt, 'asphalt_02', 6, 0.95);
+  put(M.pavers, 'rectangular_paving', 6, 0.85);
+}
+await useRealMaterials();
+if (!phone) {
+  try {
+    new RGBELoader().load(new URL('app/static/tex/art_studio_1k.hdr', document.baseURI).href, t => {
+      const pm = new THREE.PMREMGenerator(R);
+      scene.environment = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose();
+      invalidate(800);
+    });
+  } catch (e) {}
+}
 
 buildVisible();
 D.rooms.forEach(r => { groups[r.name].visible = inView(r); });

@@ -13,3 +13,8 @@ font = "sans serif"
 
 [browser]
 gatherUsageStats = false
+
+# 1 Dec: static/ is served at app/static/ -- the 3D tab's real CC0 materials
+# (static/tex/, Poly Haven), fetched once by the browser and kept in its cache
+[server]
+enableStaticServing = true
