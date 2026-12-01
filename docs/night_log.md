@@ -1737,3 +1737,8 @@ one-to-one desk names run without a session. All 25 test files green.
 **1 Dec, 20:10** -- Today: each item with since-when / how sure / Facilities; "Since yesterday" (AC Rs today so
 far vs yesterday by now); last night's work in data health; "When each team is in" for maintenance planning
 (department hours and quiet window, workforce out). test_overview's Today checks now compare got with want.
+
+**1 Dec, 20:45** -- night round. Audit 20:15: 11 GHOST, 1 MISSED at the evening's leaving hour (loop restarted
+20:00, passes ~9 min). Re-checked: Reception, Room 27, Pantry MATCH; Prompt Cafe and the Mosque were the loop a
+pass behind (both counted at 20:28). 141-D MR02 ch16: the 5th GHOST since 12 Nov -- people through the door and
+glass wall, top left; ignore [40, 20, 135, 200] (62 boxes of 8 days there; the table's sitters stay counted).

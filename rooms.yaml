@@ -2627,6 +2627,16 @@ rooms:
     ac: visible
     in_view: 1              # units a camera shows, read or not (audit 19 Nov)
     empty_after_minutes: 30
+    # 1 Dec 20:15 audit GHOST (and 12, 19, 25 Nov, 1 Dec 13:17): the page
+    # said 4 in the room, nobody at the table. The loop's 20:04 boxes were
+    # all top left (x 54-128, y 28-198) -- the corridor and the open office
+    # through the door and the glass wall, people a third the size of a
+    # sitter here. 62 boxes of 8 days lay there (06:28-06:53 at 0.40-0.72,
+    # an empty meeting room). The left chair's sitter (e.g. 18:31, 0.80,
+    # x 108-176 y 148-268) overlaps it ~25% and stays counted. 640x360.
+    ignore:
+      16:
+        - [40, 20, 135, 200]     # beyond the door and the glass, the office
 
   - name: 141 Assembly Corridor
     dept: Shared
