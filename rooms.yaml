@@ -1661,6 +1661,12 @@ rooms:
         - [252, 92, 292, 192]
       30:
         - [385, 10, 415, 60]
+        # 1 Dec 09:17 audit, GHOST (the page "occupied (1)", all five
+        # cameras empty): two upright things on the skyline just right of
+        # that tree, at (448, 34) and (433, 38), ~25 px, counted 0.25-0.53
+        # every few passes from 00:03 to 09:13 without moving -- the roof
+        # read occupied all morning. Clear of the panels.
+        - [426, 16, 458, 52]
       # 28 Nov 10:47 and 12:47 audits, GHOST both times: a blue tarp on the
       # ledge beside the blue water tanks, top left, 0.54 every pass, 25x19
       # px; a person standing there is taller than this box, still counted
