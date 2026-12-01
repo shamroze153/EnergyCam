@@ -607,29 +607,37 @@ def check_face_sweep():
             ("cd_nvr1", 14): (0, 70),      # a cafe that never names: once
             ("cd_nvr1", 4): (8, 70)}       # 0.11: twice; MR 01 unknown: kind
     cams = [k for _, k in fs.cameras(rooms, seen=seen)]
-    check("the replays' yield orders the round: the giving camera three "
-          "times, a silent cafe once, the unread meeting room by its kind",
-          (cams.count(("nvr4", 30)), cams.count(("cd_nvr1", 14)),
-           cams.count(("cd_nvr1", 4)), cams.count(("cd_nvr1", 9)), cams[0],
-           ("cd_nvr2", 7) in cams), (3, 1, 2, 2, ("nvr4", 30), False))
+    # 1 Dec (Shamroze: "sara focus chehre pe ... 140H pe"): 140-H's cameras
+    # (nvr1, nvr4) twice as often as 141-C/D's
+    check("the replays' yield orders the round: the giving 140-H camera "
+          "twice three times, a silent cafe once, the unread meeting room "
+          "by its kind", (cams.count(("nvr4", 30)), cams.count(("cd_nvr1", 14)),
+                          cams.count(("cd_nvr1", 4)), cams.count(("cd_nvr1", 9)),
+                          cams[0], ("cd_nvr2", 7) in cams),
+          (4, 1, 2, 2, ("nvr4", 30), False))
     # 30 Nov: an outside camera the replays never look at is read in one
-    # round of THIN, a third of them at a time, in turn, and last
-    outs = [NS(name="Outside H", cameras=[("nvr1", c)], stream=None)
-            for c in (27, 29, 30, 31, 9, 7)]
+    # round of THIN, a third of them at a time, in turn, and last -- at
+    # 141-C/D; 140-H's streets and gate (the way to 141) every round
+    outs = [NS(name="Outside H", cameras=[("cd_nvr1", c)], stream=None)
+            for c in (27, 29, 30, 31, 41, 42)]
     parts = [[k for _, k in fs.cameras(rooms + outs, seen=seen, part=p)]
              for p in range(fs.THIN)]
-    got_out = [[k for k in c if k[0] == "nvr1"] for c in parts]
-    check("outside cameras with no yield: two of six a round, each once "
-          "over THIN rounds; the rest of the round as before",
-          ([len(o) for o in got_out],
-           sorted(k for o in got_out for k in o),
-           [len([k for k in c if k[0] != "nvr1"]) for c in parts]),
-          ([2, 2, 2], sorted(("nvr1", c) for c in (27, 29, 30, 31, 9, 7)),
-           [8, 8, 8]))
+    got_out = [[k for k in c if k[1] in (27, 29, 30, 31, 41, 42)
+                and k[0] == "cd_nvr1"] for c in parts]
+    check("141's outside cameras with no yield: two of six a round, each "
+          "once over THIN rounds",
+          ([len(o) for o in got_out], sorted(k for o in got_out for k in o)),
+          ([2, 2, 2], sorted(("cd_nvr1", c) for c in (27, 29, 30, 31, 41, 42))))
+    h_out = [NS(name="Outside H", cameras=[("nvr1", c)], stream=None)
+             for c in (27, 29)]
+    check("140-H's streets every round, twice", [
+        sorted(k for _, k in fs.cameras(h_out, seen=seen, part=p))
+        for p in range(fs.THIN)],
+        [[("nvr1", 27), ("nvr1", 27), ("nvr1", 29), ("nvr1", 29)]] * fs.THIN)
     yard = {("nvr1", 27): (10, 70)}       # an outside camera that names
     check("an outside camera whose replays name people is read by its "
-          "yield", [k for _, k in fs.cameras(outs, seen=yard, part=1)
-                    ].count(("nvr1", 27)), 2)
+          "yield, twice at 140-H", [k for _, k in fs.cameras(
+              h_out, seen=yard, part=1)].count(("nvr1", 27)), 4)
     import shutil as _sh
     import tempfile as _tf
     rp = _tf.mkdtemp()
@@ -651,7 +659,7 @@ def check_face_sweep():
         got, nxt = fs.pick(fs.cameras(rooms), 0, 1000.0)
         check("a room counted empty is read when not read lately ...",
               [k for _, k in got], [("cd_nvr1", 14), ("cd_nvr1", 9),
-                                    ("nvr4", 30)])
+                                    ("nvr4", 30), ("cd_nvr1", 4)])
         fs._read[("nvr4", 30)] = 1000.0
         got, nxt = fs.pick(fs.cameras(rooms), 0, 1100.0)
         check("... and passed over while it is, the next one taken; a "

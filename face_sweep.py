@@ -41,7 +41,8 @@ PLACES = ("cafe", "meeting", "smoking", "prayer", "corridor", "outside")
 # where people go, looked at twice as often
 FIRST = ("cafe", "meeting", "smoking", "prayer")
 EVERY = 60.0             # s between steps
-PER_STEP = 3             # cameras a step
+PER_STEP = 4             # cameras a step (1 Dec: 3 -> 4, faces first)
+FOCUS = ("nvr1", "nvr4")  # 140-H's recorders read at sub stream by the pass
 BUDGET = 15.0            # s: a slower step makes the next ones wait longer
 HOURS = ("08:30", "21:30")
 # A room the pass last counted empty is read at full size at most this
@@ -151,12 +152,20 @@ def cameras(rooms, is_main=None, seen=None, part=0):
     if not seen:
         return first + rest + first
     w = {key: weight(key, kinds[key], seen) for _, key in first + rest}
+    # 1 Dec (Shamroze: "sara focus chehre wali cheez pe ... 140H pe ... H se
+    # log 141 jaate hain to raste mein dekh sakte ho"): 140-H's cameras twice
+    # as often as 141-C/D's, and its streets and gate -- the way to 141 --
+    # every round, not one in THIN
+    for key in w:
+        if key[0] in FOCUS:
+            w[key] = 2 * max(1, w[key])
     thin = [rk for rk in first + rest if w[rk[1]] == 0]
     keep = set(rk[1] for rk in thin[int(part) % THIN::THIN])
     order = sorted((rk for rk in first + rest
                     if w[rk[1]] > 0 or rk[1] in keep), key=lambda rk: -w[rk[1]])
     return (order + [rk for rk in order if w[rk[1]] >= 2]
-            + [rk for rk in order if w[rk[1]] >= 3])
+            + [rk for rk in order if w[rk[1]] >= 3]
+            + [rk for rk in order if w[rk[1]] >= 4])
 
 
 def empty_lately(room, key, t):

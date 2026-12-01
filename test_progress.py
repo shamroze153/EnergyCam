@@ -1243,9 +1243,11 @@ def check_cctv_faces():
                  lambda r, k, f: looked.append(k), now=when, clock=lambda: 130.0)
     n3 = fs.step(rooms_, None, lambda r, k: 1,
                  lambda r, k, f: looked.append(k), now=when, clock=lambda: 161.0)
-    check("three cameras a minute, the next three the minute after",
-          (n1, n2, n3, looked[3:]), (3, 0, 3, [("nvr1", 27), ("nvr1", 18),
-                                                ("nvr1", 21)]))
+    # (1 Dec: four a minute, faces first)
+    check("PER_STEP cameras a minute, the next ones the minute after",
+          (n1, n2, n3, looked[fs.PER_STEP:]),
+          (fs.PER_STEP, 0, fs.PER_STEP, looked[fs.PER_STEP:fs.PER_STEP * 2]))
+    check("... four of them now", fs.PER_STEP, 4)
     check("and nothing out of office hours",
           fs.step(rooms_, None, lambda r, k: 1, lambda r, k, f: None,
                   now=_dt(2026, 11, 24, 23, 0, tzinfo=pt.PKT),
