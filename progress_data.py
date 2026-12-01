@@ -1018,7 +1018,13 @@ def latest_board(day, hours, newer=(), path=None, now=None,
 # what no camera placed is "inside": in the building, where no camera reads
 # faces -- with no desk there is no watching to miss.
 NODESK = os.path.join("progress", "nodesk_latest.json")
+NODESK_141 = os.path.join("progress", "nodesk_latest_141.json")
 NODESK_KEEP = 3              # days of stops kept for the cards (by_day)
+
+
+def nodesk_path(campus):
+    """Where the laptop keeps a campus's desk-less camera days."""
+    return NODESK_141 if str(campus).startswith("141") else NODESK
 # 1 Dec (Shamroze: "hoskta banda ksi b desk beth jata ho"): somebody with no
 # desk of their own is put at whatever desk they sat at, by their face in
 # that desk's hourly picture (desk_watch keeps one an hour; the nightly
@@ -1150,7 +1156,10 @@ def nodesk_places(people, day, campus="140-H", count=5, roster=None,
         if not ro or code in have or not (r.get("days_in") or r.get("days")):
             continue
         person = {"code": "E" + code, "employee_id": ro["employee_id"],
-                  "department": ""}
+                  "department": "",
+                  # their campus, as places_day.home_of reads it from a
+                  # desk's recorder: 141-C/D's people are at home there
+                  "recorder": "cd_nvr1" if campus == "141" else None}
         mine = dict(lines)
         if hits.get(code):
             mine.update(_desk_stretches(hits[code], seat_of, tl))

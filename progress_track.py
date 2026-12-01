@@ -424,21 +424,24 @@ UPSERT = ("INSERT INTO progress_days (day, code, payload, updated_at)"
 # 1 Dec: the camera day of every 140-H employee with no desk on the board
 # (progress_data.nodesk_places, ~7 s), worked out at most this often
 NODESK_EVERY = 900
-_nodesk_cache = {"at": 0.0, "day": None, "data": {}}
+_nodesk_cache = {}
 
 
-def nodesk(people, day, clock=time.time):
-    """progress_data.nodesk_places for the publish, kept NODESK_EVERY
-    seconds and saved for the laptop's page; never raises."""
+def nodesk(people, day, clock=time.time, campus="140-H"):
+    """progress_data.nodesk_places for the publish, a campus at a time
+    (1 Dec: 141-C/D's too -- most of the office boys and janitorial staff
+    are there), kept NODESK_EVERY seconds and saved for the laptop's page;
+    never raises."""
     t = clock()
-    if _nodesk_cache["day"] == day and t - _nodesk_cache["at"] < NODESK_EVERY:
-        return _nodesk_cache["data"]
+    c = _nodesk_cache.setdefault(campus, {"at": 0.0, "day": None, "data": {}})
+    if c["day"] == day and t - c["at"] < NODESK_EVERY:
+        return c["data"]
     try:
-        d = pdx.nodesk_places(people, day)
-        pdx.save_nodesk(d, day)
+        d = pdx.nodesk_places(people, day, campus=campus)
+        pdx.save_nodesk(d, day, pdx.nodesk_path(campus))
     except Exception:                                       # noqa: BLE001
-        d = _nodesk_cache["data"] if _nodesk_cache["day"] == day else {}
-    _nodesk_cache.update(at=t, day=day, data=d)
+        d = c["data"] if c["day"] == day else {}
+    c.update(at=t, day=day, data=d)
     return d
 
 
@@ -514,6 +517,9 @@ def publish(connect, now=None, clock=time.time, force=False):
             att = pdx.attendance_payload(cfg, campus=prefix,
                                          start=float(hours[0]))
             if att:
+                nd = nodesk(people, day, clock, prefix)
+                if nd:
+                    att["nodesk"] = nd
                 rows.append(("_attendance_" + prefix,
                              json.dumps(pdx._jsonable(att))))
         except Exception:                                   # noqa: BLE001

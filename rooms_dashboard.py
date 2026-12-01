@@ -6096,6 +6096,9 @@ def show_profile(mode, e, emps, key, now=None, hours=(10.0, 20.0),
         # kitna time"): the day stop by stop
         st.markdown('<div class="ec pr">%s</div>' % er.journey_html(e, day),
                     unsafe_allow_html=True)
+        if crew:                       # 1 Dec: a janitor's, an office boy's
+            st.markdown(er.crew_card_work_html(e, day),
+                        unsafe_allow_html=True)
     other = mates[pick - 1] if pick else er.team_usual(e, emps)
     st.markdown('<div class="ec pr">%s</div>' % er.pair_html(e, other),
                 unsafe_allow_html=True)
@@ -6219,6 +6222,12 @@ def productivity_section(mode, emps, days, made, visitors=0, now=None,
                         'top:6px"><span class="t">%s</span><span class="c">%d'
                         '</span></div></div>' % (html.escape(group), len(es)),
                         unsafe_allow_html=True)
+            # 1 Dec (Shamroze: "office boy, janitorial ... check their
+            # movement"): the group's work as the cameras saw it
+            if group in employee_report.CREW_WORK:
+                guarded("%s, work seen" % group, lambda es=es, g=group:
+                        st.markdown(employee_report.crew_work_html(
+                            mode, es, g), unsafe_allow_html=True))
             people_cards(es, CREW)
     elif chosen is not None:
         name, es = chosen
@@ -6310,8 +6319,8 @@ def show_productivity(mode, people, hours, now, campus="140-H"):
         import progress_data
         emps = productivity_view.employees(
             rows, roster, people, hours, now, photos, campus=campus,
-            nodesk=progress_data.latest_nodesk(now.strftime("%Y-%m-%d"))
-            if campus == "140-H" else None)
+            nodesk=progress_data.latest_nodesk(
+                now.strftime("%Y-%m-%d"), progress_data.nodesk_path(prefix)))
         try:
             visitors = attendance.visitors(prefix)
         except Exception:                                   # noqa: BLE001

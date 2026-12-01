@@ -281,6 +281,16 @@ it and says so once; restart the loop after the SQL is run.
   were tracked.
 * The campus day (`employee_report.campus_day_html`): everyone's day as
   one line, by department -- an expander on the Presence page.
+* Office boys and janitorial ("judge their productivity according to the
+  work"): `employee_report.crew_day` / `crew_work_html` (a panel per group
+  in the Workforce section) / `crew_card_work_html` (their card) -- the
+  machines' in-out, hours, outings first; then faces: places, moves, a
+  janitor's rounds, an office boy's pantry-to-office trips. Never a score:
+  their faces are caught rarely (most not at all on 30 Nov). Tested and
+  dropped: uniforms (none), tea trays by "cup" (0 in 300 frames). The
+  lever left is operational -- a coloured vest or badge would let every
+  camera count their rounds area by area. 141-C/D's desk-less camera day
+  too (`nodesk_path`, `_attendance_141`).
 
 ## 27 Nov, night
 

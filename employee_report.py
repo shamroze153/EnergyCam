@@ -1250,6 +1250,179 @@ def journey(e, day):
     return out
 
 
+# ------------------------------------------- the workforce's work, as seen
+# 1 Dec (Shamroze: "office boy, janitorial ... check their movement ...
+# judge their productivity accordingly to the work they do ... there is no
+# camera in restroom"): what the machines and the cameras can say of their
+# rounds -- on duty, where their faces were seen and how they moved between
+# places, and for the office boys the pantry and the offices they served --
+# never a score of the work itself: no camera sees a mop, nor a restroom,
+# and a face is caught a few times a day, so little seen is not little done.
+CREW_WORK = ("Janitorial", "Office boys")
+PANTRY = ("pantry", "kitchen", "tea", "cafe")
+ROUND_GAP = 60.0          # min: back at the same place after this, a new round
+TRIP_WINDOW = 30.0        # min: the pantry, then an office within it, a trip
+_OFF = ("inside", "out", "unknown", "campus")
+
+
+def crew_day(e, day):
+    """One day's work as seen: {on_duty, seen (min), places, moves, rounds,
+    pantry (min), service (office and meeting-room stops), trips (pantry,
+    then an office within TRIP_WINDOW), stops [(from, to, kind, place)]},
+    or None without the day."""
+    s = (e.get("days") or {}).get(day) or {}
+    on = float(s.get("inside_min") or 0.0)
+    first, last_out = _ts(s.get("first_in")), _ts(s.get("last_out"))
+    line = day_line(e, day)
+    stops = [(a, b, k, w) for a, b, k, w in line if k not in _OFF]
+    if not on and not stops and first is None:
+        return None
+    outs = [o for o in s.get("outings") or [] if len(o) > 1]
+    out_min = sum(max(0.0, (_ts(o[1]) - _ts(o[0])).total_seconds() / 60.0)
+                  for o in outs if _ts(o[0]) is not None
+                  and _ts(o[1]) is not None)
+    names = [w for _, _, _, w in stops]
+    last, rounds = {}, 0
+    for a, b, _, w in stops:
+        if w in last and (a - last[w]) * 60.0 >= ROUND_GAP:
+            rounds += 1
+        last[w] = b
+    pantry = [(a, b) for a, b, k, w in stops if k == "cafe"
+              and any(p in str(w).lower() for p in PANTRY)]
+    service = [(a, b) for a, b, k, _ in stops if k in ("office", "meeting")]
+    trips = sum(1 for _, pb in pantry
+                if any(0.0 <= (sa - pb) * 60.0 <= TRIP_WINDOW
+                       for sa, _ in service))
+    return {"on_duty": on, "in": _hour(first) if first is not None else None,
+            "out": _hour(last_out) if last_out is not None else None,
+            "closed": bool(s.get("closed", True)), "outings": len(outs),
+            "out_min": out_min,
+            "seen": sum((b - a) * 60.0 for a, b, _, _ in stops),
+            "places": len(set(names)),
+            "moves": sum(1 for x, y in zip(names, names[1:]) if x != y),
+            "rounds": rounds,
+            "pantry": sum((b - a) * 60.0 for a, b in pantry),
+            "service": len(service), "trips": trips, "stops": stops}
+
+
+def _crew_places(e, skip=None):
+    """{place: days} where their face was seen, over the days the camera
+    day keeps (by_day), but `skip`."""
+    p = e.get("board") or e.get("nodesk") or {}
+    out = {}
+    for d in ((p.get("places") or {}).get("by_day") or {}):
+        if d == skip:
+            continue
+        for a, b, k, w in day_line(e, d):
+            if k not in _OFF:
+                out[w] = out.get(w, 0) + 1
+    return out
+
+
+def crew_work_html(mode, members, group, day=None):
+    """A workforce group's work as seen on one day: a line a person (on
+    duty, seen, places, moves, and the group's own measures), and the
+    places the group reached -- and those it usually reaches but did not."""
+    _MODE["m"] = "dark" if mode == "dark" else "light"
+    day = day or campus_day_day(members)
+    if not day or group not in CREW_WORK:
+        return ""
+    office = group == "Office boys"
+    rows, reached, n_on, n_seen = [], {}, 0, 0
+    for e in sorted(members, key=lambda x: x["name"]):
+        w = crew_day(e, day)
+        if not w:
+            rows.append('<tr><td>%s</td><td colspan="7" class="na">not in '
+                        'this day</td></tr>' % esc(e["name"]))
+            continue
+        n_on += 1
+        n_seen += w["seen"] > 0
+        for _, _, _, place in w["stops"]:
+            reached[place] = reached.get(place, 0) + 1
+        own = (("%d" % w["trips"], "%d" % w["service"]) if office
+               else ("%d" % w["rounds"], "%d" % w["moves"]))
+        rows.append('<tr><td>%s</td><td>%s&ndash;%s</td><td>%s</td><td>%s'
+                    '</td><td>%s%s</td><td>%d</td><td>%s</td><td>%s</td>'
+                    '</tr>' % (
+                        esc(e["name"]), clock(w["in"]),
+                        clock(w["out"]) if w["closed"] else "no OUT",
+                        span(w["on_duty"]) if w["on_duty"] else "&ndash;",
+                        ("%d &middot; %s" % (w["outings"], span(w["out_min"])))
+                        if w["outings"] else "&ndash;",
+                        span(w["seen"]) if w["seen"] else "&ndash;",
+                        (" <small>(%d%%)</small>" % round(
+                            100.0 * w["seen"] / w["on_duty"])
+                         if w["on_duty"] and w["seen"] else ""),
+                        w["places"], own[0], own[1]))
+    usual = {}
+    for e in members:
+        for place, n in _crew_places(e, day).items():
+            usual[place] = usual.get(place, 0) + n
+    missed = sorted((p for p in usual if p not in reached),
+                    key=lambda p: -usual[p])
+    head = ("<th>Pantry &rarr; office trips</th><th>Office and meeting-room "
+            "stops</th>") if office else ("<th>Rounds (back after an hour)"
+                                          "</th><th>Moves between places</th>")
+    top = ", ".join("%s (%d)" % (esc(p), n) for p, n in sorted(
+        reached.items(), key=lambda kv: -kv[1])[:12])
+    return (
+        '<div class="ec pr"><div class="ec-card rc-box"><h4>%s &middot; work '
+        'seen &middot; %s</h4><p>%d of %d on duty that day &middot; a face '
+        'caught for %d of them &middot; reached %d place%s: %s</p>%s<table '
+        'class="pr-t" style="width:100%%;font-size:12.5px"><thead><tr><th>'
+        'Person</th><th>In&ndash;out</th><th>On duty</th><th>Out of the '
+        'building</th><th>Seen by a camera</th><th>Places</th>%s</tr></thead>'
+        '<tbody>%s</tbody></table><p class="pr-note">%s</p></div></div>' % (
+            esc(group), esc(_day_label(day)), n_on, len(members), n_seen,
+            len(reached), "" if len(reached) == 1 else "s", top or "&ndash;",
+            ('<p>Usually reached, not seen that day: %s</p>' % ", ".join(
+                esc(p) for p in missed[:10])) if missed else "",
+            head, "".join(rows),
+            "In-out, on duty and out of the building: the attendance machines "
+            "-- the part to judge them by today. Seen and places: their face "
+            "on the campus cameras, caught a few times a day at best "
+            "(restrooms, stairs and store rooms have no camera), so little "
+            "seen is not little done. %s Where they were, never how well "
+            "the work was done." % (
+                "A trip: the pantry, then an office or meeting room within "
+                "half an hour." if office else
+                "A round: back at a place an hour or more after the last "
+                "time.")))
+
+
+def crew_card_work_html(e, day):
+    """On a janitor's or an office boy's report card: the day's work as
+    seen, place by place."""
+    if e.get("dept") not in CREW_WORK:
+        return ""
+    w = crew_day(e, day)
+    if not w:
+        return ""
+    office = e["dept"] == "Office boys"
+    stops = "".join('<li>%s&ndash;%s %s</li>' % (clock(a), clock(b), esc(p))
+                    for a, b, _, p in w["stops"][:20])
+    figs = [("In&ndash;out", "%s&ndash;%s" % (
+                clock(w["in"]), clock(w["out"]) if w["closed"] else "no OUT")),
+            ("On duty", span(w["on_duty"]) if w["on_duty"] else "&ndash;"),
+            ("Out of the building", "%d &middot; %s" % (
+                w["outings"], span(w["out_min"])) if w["outings"]
+             else "&ndash;"),
+            ("Seen by a camera", span(w["seen"])), ("Places", w["places"]),
+            ("Moves", w["moves"])]
+    figs += ([("Pantry", span(w["pantry"])), ("Pantry &rarr; office trips",
+                                              w["trips"])] if office
+             else [("Rounds", w["rounds"])])
+    return ('<div class="ec pr"><div class="ec-card rc-box"><h4>Work seen '
+            '&middot; %s</h4><p>%s</p>%s<p class="pr-note">Their face on the '
+            'campus cameras and the attendance machines; restrooms and store '
+            'rooms have no camera, and a face is caught only a few times a '
+            'day -- little seen is not little done.</p></div></div>' % (
+                esc(_day_label(day)),
+                " &middot; ".join("%s <b>%s</b>" % (k, v) for k, v in figs),
+                ('<ul style="margin:4px 0 0 18px;padding:0">%s</ul>' % stops)
+                if stops else "<p>No face seen that day.</p>"))
+
+
 CAMPUS_FROM, CAMPUS_TO = 8.0, 22.0
 
 

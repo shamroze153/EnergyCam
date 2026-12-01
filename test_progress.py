@@ -3121,6 +3121,7 @@ def main():
     check_publish()
     check_kept_local()
     check_everyone()
+    check_crew_work()
     print()
     if FAILURES:
         print("%d failed: %s" % (len(FAILURES), ", ".join(FAILURES)))
@@ -3235,6 +3236,55 @@ def check_everyone():
                           t0 + pd.Timedelta(minutes=90), "desk")]})
     finally:
         shutil.rmtree(tmp)
+
+
+def check_crew_work():
+    """1 Dec (Shamroze: "office boy, janitorial ... check their movement ...
+    judge their productivity according to the work they do"): the machines'
+    day first, the places their faces were seen, an office boy's trips from
+    the pantry to an office, a janitor's rounds -- never a score."""
+    print("-- the office boys' and janitorial staff's work, as seen")
+    import employee_report as er
+    day = "2026-11-30"
+    T = lambda hm: pd.Timestamp("%s %s" % (day, hm))
+
+    def person(dept, stops):
+        return {"eid": "7", "name": "Code 7", "dept": dept, "staff": "workforce",
+                "board": None,
+                "days": {day: {"inside_min": 540.0, "closed": False,
+                               "first_in": T("09:00"), "last_out": None,
+                               "outings": [(T("13:00"), T("13:30"))]}},
+                "nodesk": {"places_days": {day: {}}, "places": {
+                    "day": day, "by_day": {day: stops}}}}
+    ob = person("Office boys", [
+        (T("09:00"), T("10:00"), "inside", ""),
+        (T("10:00"), T("10:10"), "cafe", "Pantry"),
+        (T("10:20"), T("10:30"), "office", "Marketing"),
+        (T("11:00"), T("11:10"), "cafe", "Pantry"),
+        (T("15:00"), T("15:10"), "meeting", "Board Room")])
+    w = er.crew_day(ob, day)
+    check("an office boy: on duty and out by the machines, the pantry, the "
+          "offices served, a trip where an office follows the pantry",
+          (w["on_duty"], w["closed"], w["outings"], round(w["out_min"]),
+           round(w["pantry"]), w["service"], w["trips"], w["places"]),
+          (540.0, False, 1, 30, 20, 2, 1, 3))
+    jn = person("Janitorial", [
+        (T("09:00"), T("09:10"), "corridor", "Lobby"),
+        (T("09:30"), T("09:40"), "cafe", "Prompt Cafe"),
+        (T("11:00"), T("11:10"), "corridor", "Lobby")])
+    w = er.crew_day(jn, day)
+    check("a janitor: back at a place an hour later is a round", (
+        w["rounds"], w["moves"], w["places"]), (1, 2, 2))
+    panel = er.crew_work_html("light", [jn], "Janitorial", day)
+    card = er.crew_card_work_html(ob, day)
+    check("the group's panel and the card say the machines' day, where the "
+          "face was seen, and that little seen is not little done -- never "
+          "a score", ("no OUT" in panel, "Lobby (2)" in panel,
+                      "little seen is not little done" in panel,
+                      "Pantry" in card, "score" in panel.lower()),
+          (True, True, True, True, False))
+    check("not for the other groups", er.crew_work_html(
+        "light", [dict(jn, dept="Valet")], "Valet", day), "")
 
 
 if __name__ == "__main__":
