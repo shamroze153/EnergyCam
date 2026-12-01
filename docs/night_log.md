@@ -1757,3 +1757,6 @@ campus's size, depth fitted from far off), tap highlight that clears without cop
 AC legend, sitters on the Entrance chairs; Presence: export-cut days never absence, desk score over minutes
 watched, a shorter "Measured by"; Today v2 (headline, design tokens, teams 5+ in the hours table). The second
 workflow was stopped at the owner's credit limit mid-build (3D realism / Presence display); all 25 tests green.
+
+**1 Dec, 23:17** -- night round: 0 MISSED, 2 GHOST (141 Assembly Meeting Room, 141 Room 6) -- the last of the
+evening leaving, nothing to fix. Attendance export imported 23:24 (3,483 punches, 30 Nov 23:21 to 1 Dec 23:20).
