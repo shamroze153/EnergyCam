@@ -1914,8 +1914,8 @@ def check_board():
     gone["focus"]["minutes"].update(cafe=12.0, left=30.0, unseen=20.0)
     row = pv.board_row(gone, c)[0]
     check("and where they were away, in words",
-          "away: cafe 12m &middot; out of the building 30m &middot; not seen"
-          in row, True)
+          "away: cafe 12m &middot; out of the building 30m &middot; where no "
+          "camera reads faces" in row, True)
     # 24 Nov: one employee's report card -- today beside the usual, the
     # day place by place and from-to, and a usual day hour by hour.
     segs = pdx.segments([
@@ -2649,21 +2649,24 @@ def check_report_card():
     # 28 Nov (the master brief): coverage with what it is of, neutral
     check("  coverage on the card: minutes observed of the machines' "
           "minutes, the window, the rest neutral",
-          ("observed 9 h 40 min of 16 h in the building (60%, last 2 days)"
-           in er.head_html(full_, emps, now_), prv0.coverage(half_)),
+          ("placed by a camera 9 h 40 min of 16 h in the building (60%, "
+           "last 2 days)" in er.head_html(full_, emps, now_),
+           prv0.coverage(half_)),
           (True, None))
-    # ... and why the rest was not seen, from places_day's kinds
+    # ... and what the rest was, from places_day's kinds -- 1 Dec: over the
+    # days places were tracked only (20 Nov had none: left out), and never
+    # called "not seen" (Shamroze: "not in sight ksi me na ae")
     why_ = dict(full_, board=dict(full_["board"], places_days={
         d2_: {"desk": 280.0, "inside": 150.0, "unknown": 30.0}}))
-    check("  not seen, why: the desk seen empty, not watched, no record -- "
-          "adding up to the rest",
-          (prv0.not_seen(why_), "not seen, why: 2 h 30 min their desk seen "
-           "empty and no other camera named them; 30 min not watched"
-           in er.head_html(why_, emps, now_)),
-          # 20 Nov: 180 min, a day places_day had not; 24 Nov: 200 left,
-          # 150 desk empty, 30 not watched, 20 no record
-          ({"desk_empty": 150.0, "unwatched": 30.0, "untracked": 180.0,
-            "no_record": 20.0}, True))
+    check("  the rest: in the building where no camera reads faces, not "
+          "watched, no record -- adding up, over the tracked days",
+          (prv0.not_seen(why_), "the rest: 2 h 30 min in the building where "
+           "no camera reads faces (their desk seen empty); 30 min not "
+           "watched" in er.head_html(why_, emps, now_),
+           prv0.coverage(why_)["days"]),
+          # 24 Nov: 200 left -- 150 desk empty, 30 not watched, 20 no record
+          ({"desk_empty": 150.0, "unwatched": 30.0, "untracked": 0.0,
+            "no_record": 20.0}, True, 1))
     # a desk whose camera never sees a screen: activity cannot be told
     noscr_ = dict(full_, activity=None, board={"history": [
         {"day": d1_, "desk_pct": 0.6, "desk_min": 300, "computer_min": 0.0},
@@ -3117,11 +3120,91 @@ def main():
     check_now_and_history()
     check_publish()
     check_kept_local()
+    check_everyone()
     print()
     if FAILURES:
         print("%d failed: %s" % (len(FAILURES), ", ".join(FAILURES)))
         sys.exit(1)
     print("all passed")
+
+
+def check_everyone():
+    """1 Dec (Shamroze: "100% employee ko bnao ... 140H ki to 100% bnao ...
+    not in sight ksi me na ae"): a named desk the activity table dropped
+    keeps its person; a desk given by the assignment says how sure; those
+    with no desk get a camera day; the page says what the unplaced time is."""
+    print("-- everyone at 140-H")
+    import json
+    import desks_data
+    import employee_report as er
+    import places_day
+    import productivity_view as prv
+    tmp = tempfile.mkdtemp()
+    try:
+        reg = os.path.join(tmp, "codes.json")
+        with open(reg, "w", encoding="utf-8") as fh:
+            json.dump({"since": "", "desks": {"dvr2.1": [[5, 100.0, 200.0]],
+                                              "cd_nvr1.13": [[1, 9.0, 9.0]]}},
+                      fh)
+        df = pd.DataFrame({"code": ["dvr2.1-2"], "recorder": ["dvr2"],
+                           "channel": [1], "room": ["Test Room"],
+                           "x": [10.0], "y": [20.0]})
+        got = desks_data.named_seats_missing(
+            df, {"dvr2.1-5": ("1", "A"), "dvr2.1-2": ("2", "B"),
+                 "dvr2.1-9": ("3", "C")}, path=reg)
+        check("a named desk missing from the activity table takes its place "
+              "and room from the code registry; one in the table or not in "
+              "the registry is left", got,
+              {"dvr2.1-5": ("dvr2", 1, 100.0, 200.0, "Test Room")})
+        asg = os.path.join(tmp, "asg.csv")
+        pd.DataFrame({"code": ["dvr2.1-5"], "employee_id": ["0042"],
+                      "score": ["1.20"], "strength": ["good"],
+                      "check": ["unsure"], "at": ["x"]}).to_csv(asg,
+                                                                index=False)
+        out = pdx.desk_people([], {"dvr2.1-5": ("0042", "A")},
+                              {"dvr2.1-5": ("dvr2", 1, 100.0, 200.0)},
+                              {"dvr2.1-5": "Test Room"}, {},
+                              {"dvr2.1-5": "0042"}, pdx.by_assignment(asg))
+        check("an assigned desk says how sure it is, and stays a machine "
+              "name the nightly check can take back",
+              (out[0]["assigned"], out[0]["how"],
+               "a good match" in out[0]["why"]), ("good", "attendance", True))
+    finally:
+        shutil.rmtree(tmp)
+    check("nothing is called 'not seen' on the cards",
+          ("not seen" in places_day.LABEL["inside"],
+           "not seen" in er.PLACE_LABEL["inside"],
+           any("not seen" in w for _, w in prv.NOT_SEEN)),
+          (False, False, False))
+    # somebody with no desk on the board: their faces and the machines
+    day = "2026-11-30"
+    e = {"eid": "42", "name": "Code 42", "dept": "Test", "home_dept": "Test",
+         "board": None, "staff": "office", "desk": None,
+         "days": {day: {"inside_min": 480.0, "closed": True,
+                        "first_in": pd.Timestamp(day + " 10:00"),
+                        "last_out": pd.Timestamp(day + " 18:00")}},
+         "nodesk": {"places_days": {day: {"cafe": 30.0, "meeting": 60.0,
+                                          "inside": 390.0, "out": 0.0}},
+                    "places": {"day": day, "by_day": {day: [
+                        (pd.Timestamp(day + " 10:00"),
+                         pd.Timestamp(day + " 12:00"), "inside", ""),
+                        (pd.Timestamp(day + " 12:00"),
+                         pd.Timestamp(day + " 13:00"), "meeting", "MR"),
+                        (pd.Timestamp(day + " 13:00"),
+                         pd.Timestamp(day + " 13:30"), "cafe", "Cafe"),
+                        (pd.Timestamp(day + " 13:30"),
+                         pd.Timestamp(day + " 18:00"), "inside", "")]}}}}
+    cov = prv.coverage(e)
+    check("no desk: the cameras' places are their coverage, and nothing is "
+          "said of a desk", (cov, prv.desk_seen(e)),
+          ({"seen": 90.0, "inside": 480.0, "days": 1}, None))
+    wall = er.campus_day_html("light", [e])
+    check("the campus day draws them, department by department",
+          ("The campus day" in wall, "Code 42" in wall, "meeting" in wall,
+           "not seen" in wall), (True, True, True, False))
+    check("the employees list carries the camera day of those with no desk",
+          prv.employees([], {}, [], nodesk={"0042": {"x": 1}}) == [],
+          True)
 
 
 if __name__ == "__main__":

@@ -150,12 +150,14 @@ def camera_attendance(rows, people, now=None):
 
 
 def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
-              photos=None, campus="140-H"):
+              photos=None, campus="140-H", nodesk=None):
     """One dict per employee: every attendance row of the directory, and
     any board employee with a desk score the machines never saw. `campus`
     is the campus they belong to (27 Nov: 141-C/D too), carried on each.
     After HR's export ends, a named desk's camera carries their days on
-    (camera_attendance)."""
+    (camera_attendance). `nodesk`: progress_data.nodesk_places -- the camera
+    day of those with no desk on the board (1 Dec), as e["nodesk"]."""
+    nodesk = {_key(k): v for k, v in (nodesk or {}).items()}
     rows = camera_attendance(rows, people, now)
     board = {}
     for p in people or []:
@@ -174,6 +176,7 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
         else:
             e.update(staff="office", home_dept=e["dept"])
         e["campus"] = campus
+        e["nodesk"] = nodesk.get(eid) if p is None else None
         return e
 
     def _one(eid, ro, r, p):
@@ -543,9 +546,28 @@ def _day_minutes(e, days=ACT_DAYS):
     at the desk, placed by a camera, in the building, places_day's totals
     or {}) in minutes."""
     p = e.get("board") or {}
+    nd = e.get("nodesk") or {}
+    if not p and nd.get("places_days"):
+        # no desk on the board (1 Dec): their faces, the gate and the
+        # machines place them; nothing is at a desk
+        for day in sorted(nd["places_days"]):
+            s = (e.get("days") or {}).get(day) or {}
+            inside = float(s.get("inside_min") or 0.0)
+            if day == e.get("_cut") or not s.get("closed", True) \
+                    or inside < DAY_MIN:
+                continue
+            pl = nd["places_days"][day] or {}
+            other = sum(float(v or 0.0) for k, v in pl.items()
+                        if k not in _NOT_PLACED)
+            campus = max(0.0, float(pl.get("campus") or 0.0) - outside_min(s))
+            yield (day, 0.0, min(inside, other + campus), inside, pl)
+        return
     placed = p.get("places_days") or {}
-    for h in [r for r in p.get("history") or []
-              if r.get("desk_min") is not None][-days:]:
+    hist = [r for r in p.get("history") or [] if r.get("desk_min") is not None]
+    # 1 Dec: over the days the places were tracked, where there are any --
+    # older desk-only days left "untracked" a fifth of 140-H's time
+    tracked = [r for r in hist if placed.get(r.get("day"))]
+    for h in (tracked or hist)[-days:]:
         day = h.get("day")
         s = (e.get("days") or {}).get(day) or {}
         inside = float(s.get("inside_min") or 0.0)
@@ -569,8 +591,8 @@ def _day_minutes(e, days=ACT_DAYS):
 # restroom, a room without a camera that reads faces); no watching at all
 # ("unknown": the desk camera or the loop down, or between passes); and
 # what no record covers.
-NOT_SEEN = (("desk_empty", "their desk seen empty and no other camera named "
-                           "them"),
+NOT_SEEN = (("desk_empty", "in the building where no camera reads faces "
+                           "(their desk seen empty)"),
             ("unwatched", "not watched (the desk camera or the loop was "
                           "down)"),
             ("untracked", "on days before places were tracked (the desk "
@@ -601,6 +623,8 @@ def desk_seen(e, days=ACT_DAYS):
     """Their mean share of their time in the building at their own desk,
     over their last days (0-1), or None: of the machines' time where they
     have it, else of the camera's own first-to-last sighting."""
+    if not e.get("board"):
+        return None                  # no desk on the board: nothing to say
     sh = day_shares(e, days)
     if sh:
         return sum(a for a, _ in sh) / len(sh)
@@ -666,8 +690,9 @@ def missing(e):
                    "matched by an OUT yet)")
     elif placed < SEEN_MIN:
         out.append("most of their day: the cameras placed them for %d%% of "
-                   "their time in the building, under half -- the rest is "
-                   "\"place not seen\"" % round(100 * placed))
+                   "their time in the building, under half -- the rest in "
+                   "the building where no camera reads faces"
+                   % round(100 * placed))
     elif e.get("activity") is None:
         out.append("desk activity (not read yet)")
     return ", ".join(out)

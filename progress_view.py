@@ -44,7 +44,7 @@ AWAY_WORDS = [("own room", "own room"), ("meeting", "meetings"),
               ("cafe", "cafe"), ("smoking", "smoking area"),
               ("prayer", "prayer"), ("outside", "outside on campus"),
               ("office", "other rooms"), ("corridor", "corridors"),
-              ("left", "out of the building"), ("unseen", "not seen")]
+              ("left", "out of the building"), ("unseen", "where no camera reads faces")]
 SLOT_WORDS = dict([("computer", "at the computer"), ("phone", "on the phone"),
                    ("talking", "talking at the desk"),
                    ("desk", "at the desk")] + AWAY_WORDS)
@@ -703,7 +703,7 @@ LANES = [("desk", "At the desk", AT_DESK_KINDS),
          ("outside", "Outside on campus", ("outside",)),
          ("rooms", "Other rooms", ("office", "corridor")),
          ("left", "Out of the building", ("left",)),
-         ("unseen", "Away, not seen", ("unseen",))]
+         ("unseen", "Away from the desk, in the building", ("unseen",))]
 REPORT_VIEWS = ("Today", "Usual day (average)")
 
 
@@ -807,7 +807,7 @@ def day_list(focus, c, only_presence=False, own=""):
                      ("In the %s, off the desk" % own)
                      if own and places == [own] else
                      ("Away: %s" % ", ".join(places)) if places
-                     else "Away, not seen")
+                     else "Away from the desk")
             seen = [r for r, h in st.get("seen") or [] if r not in places]
             detail = ("possibly %s" % ", ".join(seen)) if seen else ""
         out.append('<tr><td class="t"><i style="background:%s"></i>%s&ndash;%s'
@@ -1194,7 +1194,7 @@ def report(p, c, view=REPORT_VIEWS[0], start=10.0, now=None, end=20.0,
             '</div><div>%s</div></div><div class="pg-rfoot">Measured: time '
             'at the desk (every pass of the loop) and where the employee was '
             'seen when away -- by face on the campus cameras and at the gate. '
-            '"Not seen" is time on no camera. %s The desk score weighs time '
+            '"Away from the desk" is time on no face camera. %s The desk score weighs time '
             'at the desk, long stretches (as workplace analytics count '
             'focus: an hour or more unbroken) and coming in on time -- it '
             'says how the day was spent at the desk, not what the work was '

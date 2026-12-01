@@ -83,6 +83,15 @@ def desks_to_score(cfg=None):
             continue
         out.append({"code": c, "recorder": rec, "channel": ch,
                     "seat": [x, y]})
+    # named desks the activity table dropped (1 Dec): checked nightly too
+    for c, (rec, ch, x, y, _) in desks_data.named_seats_missing(
+            df, desks_data.load_desk_names()).items():
+        if not any((p["recorder"], int(p["channel"])) == (rec, ch)
+                   and (float(p["seat"][0]) - x) ** 2
+                   + (float(p["seat"][1]) - y) ** 2 <= 70 ** 2
+                   for p in listed):
+            out.append({"code": c, "recorder": rec, "channel": ch,
+                        "seat": [x, y]})
     for p in listed:
         out.append({"code": p["code"], "recorder": p["recorder"],
                     "channel": int(p["channel"]), "seat": p["seat"],

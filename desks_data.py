@@ -67,6 +67,43 @@ def codes_since(path=CODES):
         return ""
 
 
+def named_seats_missing(df, names, path=CODES):
+    """{desk code: (recorder, channel, x, y, room)} for the named desks the
+    activity table (`df`, desks.csv) has no row for, from the code registry.
+    1 Dec: 18 named 140-H desks had dropped out of desks.csv (no activity
+    rows lately), and with them their people from the board and from the
+    nightly check -- 16 of 140-H's staff showed no desk on the Presence page
+    though their desk was named. A desk's timeline needs only its place."""
+    import json
+    try:
+        with open(path, encoding="utf-8") as fh:
+            reg = json.load(fh).get("desks") or {}
+    except (OSError, ValueError):
+        return {}
+    have = set(df["code"]) if len(df) else set()
+    room_of = {}
+    for _, r in (df.drop_duplicates(["recorder", "channel"]).iterrows()
+                 if len(df) else []):
+        room_of[(str(r["recorder"]), int(r["channel"]))] = str(r["room"])
+    out = {}
+    for code in names or {}:
+        if code in have or "." not in code or "-" not in code:
+            continue
+        cam, _, n = code.rpartition("-")
+        rec, _, ch = cam.partition(".")
+        try:
+            n, ch = int(n), int(ch)
+        except ValueError:
+            continue
+        for row in reg.get(cam) or []:
+            if int(row[0]) == n:
+                room = room_of.get((rec, ch), "")
+                if watched_room(room):
+                    out[code] = (rec, ch, float(row[1]), float(row[2]), room)
+                break
+    return out
+
+
 SEATS_NAMED = os.path.join("people", "seats_identified.csv")  # seat_faces
 BY_GATE = os.path.join("people", "desks_by_gate.csv")          # gate_match
 DESK_NAMES = os.path.join("people", "desk_names.csv")  # named on the tab

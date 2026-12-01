@@ -1010,6 +1010,98 @@ def latest_board(day, hours, newer=(), path=None, now=None,
     return b["people"]
 
 
+# 1 Dec (Shamroze: "100% employee ko bnao ... 140H ki to 100% bnao"): a
+# camera day for every employee of the campus the board has no desk for --
+# desk staff whose desk no camera names, and the workforce -- from their
+# faces on the campus cameras, at the gate, and the machines (places_day
+# with no desk line). Inside their day (first IN to last OUT, outings out),
+# what no camera placed is "inside": in the building, where no camera reads
+# faces -- with no desk there is no watching to miss.
+NODESK = os.path.join("progress", "nodesk_latest.json")
+NODESK_KEEP = 3              # days of stops kept for the cards (by_day)
+
+
+def nodesk_places(people, day, campus="140-H", count=5, roster=None,
+                  rows=None):
+    """{employee code: {"places_days": {day: {kind: minutes}}, "places":
+    {"day", "segments", "totals", "by_day"}}} for the campus's employees
+    not on the board (`people`). Codes, rooms and minutes only."""
+    import attendance
+    import desks_data
+    import places_day
+    have = {attendance.code(p.get("employee_id")) for p in people or []
+            if p.get("employee_id")}
+    days = working_days(day, count, SEATS)
+    roster = roster if roster is not None else {
+        attendance.code(r["employee_id"]): r
+        for r in desks_data.load_roster()}
+    rows = attendance.summary(campus) if rows is None else rows
+    cams = places_day._cams()
+    lines = {d: [] for d in set(days) | {day}}
+    out = {}
+    for r in rows:
+        code = attendance.code(r.get("eid"))
+        ro = roster.get(code)
+        if not ro or code in have or not (r.get("days_in") or r.get("days")):
+            continue
+        person = {"code": "E" + code, "employee_id": ro["employee_id"],
+                  "department": ""}
+        try:
+            places, per_day = places_day.board(person, ro["employee_id"],
+                                               days, day, cams=cams,
+                                               lines=dict(lines))
+        except Exception:                                   # noqa: BLE001
+            continue
+        if not per_day:
+            continue
+        # only on days the machines have them in: there the unplaced time
+        # is inside (the outings are "out" already); past HR's export it
+        # stays not known
+        mach = set((r.get("days") or {}).keys())
+        for d, t in per_day.items():
+            if d in mach:
+                t["inside"] = round(float(t.get("inside") or 0.0)
+                                    + float(t.get("unknown") or 0.0), 1)
+                t["unknown"] = 0.0
+
+        def known(d, segs):
+            return [tuple(s[:2]) + ("inside" if s[2] == "unknown" and d in mach
+                                    else s[2],) + tuple(s[3:])
+                    for s in segs or []]
+        if places:
+            by = places.get("by_day") or {}
+            keep = sorted(by)[-NODESK_KEEP:]
+            places = {"day": places.get("day"),
+                      "segments": known(places.get("day"),
+                                        places.get("segments")),
+                      "totals": per_day.get(places.get("day")),
+                      "by_day": {d: known(d, by[d]) for d in keep}}
+        out[code] = {"places_days": per_day, "places": places}
+    return out
+
+
+def save_nodesk(data, day, path=None):
+    import json
+    path = path or NODESK
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(_jsonable({"day": day, "at": datetime.now().timestamp(),
+                             "people": data}), fh)
+    os.replace(tmp, path)
+
+
+def latest_nodesk(day, path=None):
+    """The loop's desk-less camera days when they are today's, else {}."""
+    import json
+    try:
+        with open(path or NODESK, encoding="utf-8") as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return _restore(d.get("people") or {}) if d.get("day") == day else {}
+
+
 def day_record(person, day, n=None, p=None, rows=None, reviews=None):
     """One employee's day as the history keeps it (see above)."""
     a = day_activity(person, day, rows=rows, notes=n, passes=p,
@@ -1343,7 +1435,38 @@ def by_attendance(path=None):
     return dict(zip(d["code"], d["employee_id"]))
 
 
-def desk_people(people, hand, seats, rooms, roster=None, machine=None):
+# 1 Dec (Shamroze: "100% employees ... 140H ki to 100% bnao ... assume
+# krna bs isi data se"): every 140-H desk-staff member without a named desk
+# given one by a one-to-one assignment over all of them at once -- punch
+# timing (desk_match's z) and the AdaFace desk faces together, each person
+# to one desk and each desk to one person. Measured on the 69 desks known by
+# face or by hand (5-fold, the rest kept named as in life): "strong" (score
+# STRONG_ASSIGN and over) 36 of 38 right, "good" (GOOD_ASSIGN and over) 43
+# of 50 in all, under it 4 of 15 -- so nothing under GOOD_ASSIGN is named,
+# nor a pair the machines' check calls "doubt". They are written to
+# named_by_attendance.csv as well, so desk_match's nightly check takes back
+# any whose desk is not used while they are inside.
+BY_ASSIGNMENT = os.path.join("people", "named_by_assignment.csv")
+STRONG_ASSIGN = 1.5
+GOOD_ASSIGN = 1.0
+
+
+def by_assignment(path=None):
+    """{desk code: (employee_id, "strong" | "assumed")} of the desks the
+    one-to-one assignment named (the latest row a desk; above)."""
+    path = path or BY_ASSIGNMENT
+    if not os.path.exists(path):
+        return {}
+    try:
+        d = pd.read_csv(path, dtype=str).fillna("")
+    except (OSError, ValueError):
+        return {}
+    return {c: (e, s) for c, e, s in zip(d["code"], d["employee_id"],
+                                         d["strength"])}
+
+
+def desk_people(people, hand, seats, rooms, roster=None, machine=None,
+                assigned=None):
     """The board's people for desks named by hand (desks_data.
     load_desk_names) whose employee progress.yaml does not already have,
     and that are not a listed person's own seat: [{code (the desk's), name,
@@ -1363,8 +1486,10 @@ def desk_people(people, hand, seats, rooms, roster=None, machine=None):
         r = (roster or {}).get(str(eid), {})
         how = "attendance" if (machine or {}).get(code) == str(eid) \
             else "by hand"
+        asg = (assigned or {}).get(code)
+        strength = asg[1] if asg and str(asg[0]) == str(eid) else ""
         out.append({"code": code, "name": name or r.get("name", ""),
-                    "how": how,
+                    "how": how, "assigned": strength,
                     "employee_id": str(eid),
                     "role": ", ".join(x for x in (r.get("designation"),
                                                   r.get("department")) if x),
@@ -1372,8 +1497,15 @@ def desk_people(people, hand, seats, rooms, roster=None, machine=None):
                     "recorder": s[0], "channel": int(s[1]),
                     "seat": [s[2], s[3]], "since": DESK_SINCE,
                     "activity": DESK_ACTIVITY,
-                    "why": ("desk %s, named by the attendance machines -- "
-                            "not checked by eye" % code) if how == "attendance"
+                    "why": ("desk %s, given by the punch times and the desk's "
+                            "faces together (%s) -- not checked by eye"
+                            % (code, {"strong": "a strong match, ~95% right "
+                                                "where tested",
+                                      "good": "a good match, ~86% right "
+                                              "where tested"}.get(
+                                strength, "assumed, a weak match"))) if strength
+                    else ("desk %s, named by the attendance machines -- "
+                          "not checked by eye" % code) if how == "attendance"
                     else "desk %s, named on the Progress tab" % code})
         have.add(str(eid))
     return out
@@ -1409,6 +1541,11 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
             seats[c] = (g["recorder"].iloc[0], int(g["channel"].iloc[0]),
                         float(g["x"].iloc[0]), float(g["y"].iloc[0]))
             rooms[c] = str(g["room"].iloc[0])
+        # a named desk the activity table dropped keeps its person (1 Dec)
+        for c, (rec, ch, x, y, room) in desks_data.named_seats_missing(
+                dd, hand).items():
+            seats[c] = (rec, ch, x, y)
+            rooms[c] = room
         roster = {r["employee_id"]: r for r in desks_data.load_roster()} \
             if hand else {}
     except Exception:                                       # noqa: BLE001
@@ -1424,7 +1561,7 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
     everyone = list(cfg.get("people") or [])
     if cfg.get("auto_desks", True):
         everyone += desk_people(everyone, hand, seats, rooms, roster,
-                                by_attendance())
+                                by_attendance(), by_assignment())
 
     def by_hand(person):
         for code, (eid, name) in hand.items():

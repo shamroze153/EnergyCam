@@ -421,6 +421,27 @@ UPSERT = ("INSERT INTO progress_days (day, code, payload, updated_at)"
           " updated_at = now()")
 
 
+# 1 Dec: the camera day of every 140-H employee with no desk on the board
+# (progress_data.nodesk_places, ~7 s), worked out at most this often
+NODESK_EVERY = 900
+_nodesk_cache = {"at": 0.0, "day": None, "data": {}}
+
+
+def nodesk(people, day, clock=time.time):
+    """progress_data.nodesk_places for the publish, kept NODESK_EVERY
+    seconds and saved for the laptop's page; never raises."""
+    t = clock()
+    if _nodesk_cache["day"] == day and t - _nodesk_cache["at"] < NODESK_EVERY:
+        return _nodesk_cache["data"]
+    try:
+        d = pdx.nodesk_places(people, day)
+        pdx.save_nodesk(d, day)
+    except Exception:                                       # noqa: BLE001
+        d = _nodesk_cache["data"] if _nodesk_cache["day"] == day else {}
+    _nodesk_cache.update(at=t, day=day, data=d)
+    return d
+
+
 def publish(connect, now=None, clock=time.time, force=False):
     """The day's numbers to progress_days, at most every PUBLISH_EVERY
     seconds (every hour while the table is missing). True when sent."""
@@ -477,6 +498,11 @@ def publish(connect, now=None, clock=time.time, force=False):
         import json
         att = pdx.attendance_payload(cfg, start=float(hours[0]))
         if att:
+            # ... with the camera day of those with no desk on the board
+            # (1 Dec: "100% employees"): codes, rooms and minutes
+            nd = nodesk(people, day, clock)
+            if nd:
+                att["nodesk"] = nd
             rows.append(("_attendance", json.dumps(pdx._jsonable(att))))
     except Exception:                                       # noqa: BLE001
         pass

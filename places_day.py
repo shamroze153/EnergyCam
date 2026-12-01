@@ -198,7 +198,11 @@ LABEL = {"desk": "at the desk", "meeting": "in a meeting room",
          "cafe": "in the cafe", "smoking": "in the smoking area",
          "prayer": "at prayer", "campus": "at the other campus",
          "office": "in another room", "corridor": "in a corridor or lobby",
-         "inside": "in the building, place not seen",
+         # 1 Dec (Shamroze: "not in sight ksi me na ae"): what is known --
+         # the machines say inside, and they were in a part of the building
+         # no camera reads faces in (a restroom, the stairs, a room without
+         # one); true with a desk or without
+         "inside": "in the building, where no camera reads faces",
          "out": "out of the building", "unknown": "not known"}
 SHORT = {"desk": "at the desk", "meeting": "meeting rooms", "cafe": "cafe",
          "smoking": "smoking", "prayer": "prayer",

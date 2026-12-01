@@ -6245,6 +6245,14 @@ def productivity_section(mode, emps, days, made, visitors=0, now=None,
                     st.button("Open", key="prod_card_%d" % (i + j),
                               on_click=_nav, args=(name, None),
                               width="stretch")
+        # 1 Dec (Shamroze: "something out of the box for productivity
+        # visibility ... 140H"): everybody's day in one picture
+        with st.expander("The campus day: everyone's day in one picture",
+                         expanded=False):
+            guarded("The campus day", lambda: st.markdown(
+                employee_report.campus_day_html(
+                    mode, pool + (crew if bu == all_bu else [])),
+                unsafe_allow_html=True))
     rows = [{"Employee": e["name"], "Employee ID": e["id"],
              "Designation": e["role"],
              "Department": e.get("home_dept") or e["dept"],
@@ -6299,8 +6307,11 @@ def show_productivity(mode, people, hours, now, campus="140-H"):
         photos = cached_photo_icons(
             os.path.getmtime(desks_data.ROSTER)
             if os.path.exists(desks_data.ROSTER) else 0, ids)
-        emps = productivity_view.employees(rows, roster, people, hours, now,
-                                           photos, campus=campus)
+        import progress_data
+        emps = productivity_view.employees(
+            rows, roster, people, hours, now, photos, campus=campus,
+            nodesk=progress_data.latest_nodesk(now.strftime("%Y-%m-%d"))
+            if campus == "140-H" else None)
         try:
             visitors = attendance.visitors(prefix)
         except Exception:                                   # noqa: BLE001
@@ -6324,7 +6335,8 @@ def show_productivity_sent(mode, sent, people, hours, now, campus="140-H"):
                          "project": r.get("project", ""),
                          "photo": r.get("photo", "")} for r in rows}
     emps = productivity_view.employees(rows, roster, people, hours, now,
-                                       campus=campus)
+                                       campus=campus,
+                                       nodesk=sent.get("nodesk"))
     productivity_section(mode, emps, sent.get("days") or [],
                          now.strftime("%d %b %H:%M"),
                          int(sent.get("visitors") or 0), now, hours, campus,

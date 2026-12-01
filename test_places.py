@@ -691,7 +691,7 @@ def check_words():
           (pl.describe((at("13:05"), at("13:40"), "inside", "Marketing")),
            pl.describe((at("13:05"), at("13:40"), "inside", ""))),
           ("from 13:05 to 13:40 in Marketing",
-           "from 13:05 to 13:40 in the building, place not seen"))
+           "from 13:05 to 13:40 in the building, where no camera reads faces"))
 
 
 def check_report():

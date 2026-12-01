@@ -678,7 +678,7 @@ PLACES = (("desk", "At the desk"), ("meeting", "Meeting rooms"),
           ("cafe", "Cafe and pantry"), ("smoking", "Smoking area"),
           ("prayer", "Prayer"), ("office", "Other rooms"),
           ("corridor", "Corridors and lobbies"), ("campus", "Other campus"),
-          ("inside", "In the building, place not seen"),
+          ("inside", "In the building, where no camera reads faces"),
           ("out", "Out of the building"), ("unknown", "Not known"))
 PLACE_LABEL = dict(PLACES)
 # (27 Nov night: places_day's other campus, other rooms and corridors --
@@ -1052,7 +1052,8 @@ def _places_for(e, day):
     """What places_day found for the employee on the day, where the board
     sends it (p["places"] for the focus day, p["places_days"] for totals):
     ({kind: minutes} or None, [(start, end, kind, name)] or None)."""
-    p = e.get("board") or {}
+    # (1 Dec: with no desk on the board, their camera day -- e["nodesk"])
+    p = e.get("board") or e.get("nodesk") or {}
     pl = p.get("places") or {}
     totals = ((p.get("places_days") or {}).get(day) or
               (pl.get("totals") if pl.get("day") == day else None))
@@ -1249,6 +1250,125 @@ def journey(e, day):
     return out
 
 
+CAMPUS_FROM, CAMPUS_TO = 8.0, 22.0
+
+
+def campus_day_day(emps):
+    """The day the wall shows: the latest day at least half as many people
+    have a day for as the best one (a Sunday or a day the export cut short
+    has few), from the places the cameras worked out."""
+    cnt = {}
+    for e in emps:
+        p = e.get("board") or e.get("nodesk") or {}
+        for d in ((p.get("places") or {}).get("by_day") or {}):
+            cnt[d] = cnt.get(d, 0) + 1
+    if not cnt:
+        return None
+    top = max(cnt.values())
+    return max(d for d, n in cnt.items() if n >= 0.5 * top)
+
+
+def campus_day_html(mode, emps, day=None):
+    """Everybody's day at once (1 Dec, Shamroze: "think something out of the
+    box for productivity visibility ... 140H"): a thin line an employee,
+    department by department, coloured by where they were -- the report
+    card's own day (day_line: the cameras' places, else the machines' in
+    and out) -- from CAMPUS_FROM to CAMPUS_TO, with each department's share
+    of its time at the desks, in meeting rooms, in the cafe, out. Names only
+    as the rest of the page shows them; never a picture."""
+    _MODE["m"] = "dark" if mode == "dark" else "light"
+    day = day or campus_day_day(emps)
+    if not day:
+        return ""
+    width = CAMPUS_TO - CAMPUS_FROM
+    groups = {}
+    for e in emps:
+        line = [(max(a, CAMPUS_FROM), min(b, CAMPUS_TO), k, w)
+                for a, b, k, w in day_line(e, day)
+                if b > CAMPUS_FROM and a < CAMPUS_TO]
+        groups.setdefault(e.get("home_dept") or e["dept"], []).append(
+            (e, line))
+    shown = ("desk", "meeting", "cafe", "out")
+    total = {k: 0.0 for k in shown}
+    rows_html, everyone, seen_people = [], 0.0, 0
+    for dept, members in sorted(groups.items(),
+                                key=lambda kv: (-len(kv[1]), kv[0])):
+        sums, tot = {k: 0.0 for k in shown}, 0.0
+        lines = []
+        for e, line in sorted(members, key=lambda m: (not m[1], m[1][0][0]
+                                                       if m[1] else 99,
+                                                       m[0]["name"])):
+            if line:
+                seen_people += 1
+            segs = []
+            for a, b, k, w in line:
+                mins = (b - a) * 60.0
+                tot += mins
+                if k in sums:
+                    sums[k] += mins
+                segs.append('<i style="left:%.2f%%;width:%.2f%%;background:%s"'
+                            ' title="%s %s-%s"></i>' % (
+                                100.0 * (a - CAMPUS_FROM) / width,
+                                max(0.25, 100.0 * (b - a) / width), colour(k),
+                                esc(w), clock(a), clock(b)))
+            lines.append('<div class="cdw-r"><span class="cdw-n">%s</span>'
+                         '<span class="cdw-b">%s</span><span class="cdw-t">%s'
+                         '</span></div>' % (
+                             esc(e["name"]), "".join(segs) or
+                             '<em>not in this day</em>',
+                             ("%s&ndash;%s" % (clock(line[0][0]),
+                                               clock(line[-1][1])))
+                             if line else ""))
+        for k in shown:
+            total[k] += sums[k]
+        everyone += tot
+        share = " &middot; ".join(
+            "%s %d%%" % (PLACE_LABEL[k].split(",")[0].lower(),
+                         round(100.0 * sums[k] / tot))
+            for k in shown if tot and round(100.0 * sums[k] / tot) >= 1)
+        rows_html.append('<div class="cdw-d"><b>%s</b> <span>%d &middot; %s'
+                         '</span></div>%s' % (esc(dept), len(members),
+                                              share or "no day yet",
+                                              "".join(lines)))
+    hours = "".join('<span style="left:%.2f%%">%02d</span>' % (
+        100.0 * (h - CAMPUS_FROM) / width, h)
+        for h in range(int(CAMPUS_FROM), int(CAMPUS_TO) + 1, 2))
+    legend = "".join('<span><i style="background:%s"></i>%s</span>' % (
+        colour(k), esc(t)) for k, t in PLACES if k != "unknown")
+    head = " &middot; ".join("%s %d%%" % (PLACE_LABEL[k].split(",")[0].lower(),
+                                          round(100.0 * total[k] / everyone))
+                             for k in shown if everyone
+                             and round(100.0 * total[k] / everyone) >= 1)
+    line_c = "#3a3d42" if _MODE["m"] == "dark" else "#ecebe6"
+    return (
+        '<style>.cdw{font-size:12px}.cdw-top{margin:2px 0 8px}.cdw-leg span{'
+        'display:inline-block;margin:0 10px 4px 0;white-space:nowrap}.cdw-leg'
+        ' i{display:inline-block;width:10px;height:10px;border-radius:2px;'
+        'margin-right:4px;vertical-align:-1px}.cdw-d{margin:12px 0 4px;'
+        'border-top:1px solid %s;padding-top:6px}.cdw-d span{opacity:.7}'
+        '.cdw-r{display:flex;align-items:center;gap:6px;height:15px}.cdw-n{'
+        'flex:0 0 150px;overflow:hidden;white-space:nowrap;text-overflow:'
+        'ellipsis}.cdw-b{position:relative;flex:1;height:9px;background:%s;'
+        'border-radius:2px;overflow:hidden}.cdw-b i{position:absolute;top:0;'
+        'height:100%%}.cdw-b em{font-size:10px;opacity:.55;padding-left:4px;'
+        'line-height:9px}.cdw-t{flex:0 0 74px;text-align:right;opacity:.65;'
+        'font-variant-numeric:tabular-nums}.cdw-ax{position:relative;height:'
+        '14px;margin-left:156px;margin-right:80px;opacity:.6}.cdw-ax span{'
+        'position:absolute;transform:translateX(-50%%)}@media(max-width:640px)'
+        '{.cdw-n{flex-basis:90px}.cdw-t{display:none}.cdw-ax{margin-left:96px;'
+        'margin-right:0}}</style>'
+        '<div class="ec cdw"><div class="ec-card"><h4>The campus day &middot; '
+        '%s</h4><p class="cdw-top">%d of %d people with a day &middot; of '
+        'their time: %s</p><div class="cdw-leg">%s</div><div class="cdw-ax">'
+        '%s</div>%s<p class="pr-note">Each line is one person\'s day as their '
+        'report card has it -- the desk camera, faces on the campus cameras, '
+        'the gate and the attendance machines; grey is time in the building '
+        'where no camera reads faces. Where they were, never what they '
+        'did.</p></div></div>' % (
+            line_c, line_c, esc(_day_label(day)), seen_people, len(emps),
+            head or "&ndash;", legend, hours, "".join(rows_html)))
+
+
 def journey_html(e, day):
     """The stops as a list: when, where, how long -- the first place they
     went after coming in said first, and a line of time for each."""
@@ -1282,8 +1402,10 @@ def journey_html(e, day):
             'attendance machines (the other campus\'s too), the desk camera '
             'and faces on both campuses\' cameras; a face seen in a place '
             'stands for the time round it, on to the desk when the desk is '
-            'near. "In the building, place not seen" is time inside that no '
-            'camera put a name to.</p></div>'
+            'near. "In the building, where no camera reads faces" is time '
+            'the machines have them inside, off their desk, in a part of the '
+            'building no camera reads faces in -- a restroom, the stairs, a '
+            'colleague\'s desk, a room without a camera.</p></div>'
             % (esc(_day_label(day)), clock(came),
                " (first seen by camera)" if by_cam else "",
                esc(first["name"]),
@@ -1315,7 +1437,7 @@ def overview_html(e, day):
              (span(a["in_cam"]) + " (camera)" if a.get("in_cam")
               else "&ndash;")),
             ("At the desk", span(a["desk"]) if a.get("desk") else
-             ("not seen" if not e.get("board") else "&ndash;")),
+             ("no desk in a camera" if not e.get("board") else "&ndash;")),
             # 27 Nov night (Shamroze: the whole day -- the cafe, the other
             # campus): their minutes, where places_day has the day
             ("Cafe", span(a["cafe"]) if a.get("cafe") else "&ndash;"),
@@ -1630,12 +1752,13 @@ def head_html(e, emps, now=None, hours=(10.0, 20.0), last_day=None,
         measured += " &middot; not measured yet: %s" % esc(prv.missing(e))
     # 28 Nov (the master brief): coverage as a number with what it is of --
     # minutes a camera placed them, of the machines' minutes in the
-    # building; the rest is "place not seen", neutral, never counted against
+    # building; the rest is neutral, never counted against. 1 Dec (Shamroze:
+    # "not in sight ksi me na ae"): the rest said as what is known of it.
     cov = prv.coverage(e)
     if cov:
-        measured += (" &middot; observed %s of %s in the building (%d%%, "
-                     "last %d day%s); the rest is place not seen, which "
-                     "counts neither for nor against" % (
+        measured += (" &middot; placed by a camera %s of %s in the building "
+                     "(%d%%, last %d day%s); the rest counts neither for nor "
+                     "against" % (
                          span(cov["seen"]), span(cov["inside"]),
                          round(100.0 * cov["seen"] / cov["inside"]),
                          cov["days"], "" if cov["days"] == 1 else "s"))
@@ -1643,7 +1766,7 @@ def head_html(e, emps, now=None, hours=(10.0, 20.0), last_day=None,
         parts = ["%s %s" % (span(reasons[k]), words)
                  for k, words in prv.NOT_SEEN if reasons.get(k, 0) >= 1]
         if parts:
-            measured += " &middot; not seen, why: %s" % "; ".join(parts)
+            measured += " &middot; the rest: %s" % "; ".join(parts)
 
     def tile(k, v, s):
         return ('<div class="ec-card ec-kpi"><div class="k">%s</div><div '
