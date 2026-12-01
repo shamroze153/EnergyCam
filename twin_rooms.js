@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const D = __DATA__;
 const wrap = document.getElementById('wrap'), side = document.getElementById('side');
@@ -208,6 +209,7 @@ function wall(len, x, z, ry, mat, parent, h) {
 }
 function sofa(len, x, z, ry, parent, cushions) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; (parent || root).add(g);
+  g.userData.seatRy = (ry || 0) + Math.PI; g.userData.seatR = len / 2 + 0.25;   // its sitters face +z
   box(len, 0.12, 0.9, M.sofa, 0, 0.08, 0, g, 0.03);
   box(len, 0.3, 0.86, M.sofa, 0, 0.3, 0.02, g, 0.06);
   box(len, 0.42, 0.22, M.sofa, 0, 0.62, -0.34, g, 0.08);
@@ -219,8 +221,11 @@ function sofa(len, x, z, ry, parent, cushions) {
   }
   return g;
 }
+// Its back is on +z: the sitter faces -z (1 Dec: run(), the meeting table,
+// the Board Room and the data centre had turned theirs to the desk)
 function officeChair(x, z, ry, parent, seat, back) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; (parent || root).add(g);
+  g.userData.seatRy = ry || 0;
   cyl(0.03, 0.03, 0.4, M.chrome, 0, 0.25, 0, g);
   for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; const l = box(0.3, 0.03, 0.04, M.black, Math.cos(a) * 0.15, 0.05, Math.sin(a) * 0.15, g); l.rotation.y = -a; }
   box(0.5, 0.08, 0.48, seat, 0, 0.47, 0, g, 0.03);
@@ -228,12 +233,65 @@ function officeChair(x, z, ry, parent, seat, back) {
   box(0.36, 0.14, 0.05, seat, 0, 1.12, 0.28, g, 0.02);
   return g;
 }
-function person(x, z, sitting, parent) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); (parent || root).add(g);
-  const cloth = new THREE.MeshStandardMaterial({color: 0x34495e, roughness: 0.9});
-  if (sitting) { box(0.36, 0.5, 0.26, cloth, 0, 0.82, 0.05, g, 0.08); cyl(0.11, 0.11, 0.22, new THREE.MeshStandardMaterial({color: 0xc99b7a}), 0, 1.2, 0.05, g); }
-  else { box(0.36, 0.7, 0.24, cloth, 0, 1.15, 0, g, 0.08); box(0.3, 0.8, 0.2, cloth, 0, 0.4, 0, g, 0.06); cyl(0.11, 0.11, 0.22, new THREE.MeshStandardMaterial({color: 0xc99b7a}), 0, 1.65, 0, g); }
-  return g;
+// 1 Dec ("3d bh max krdi effort real bnao"): a figure with a head, hair,
+// shoulders, arms, hands and legs instead of a box and a can -- one merged
+// mesh a person (a draw call a head, the shapes shared), facing -z. A
+// sitter's forearms rest on the desk. Clothes vary; never a face.
+const SKIN = [0xc68e6b, 0xa8724f, 0xd8a582, 0x8f5f43],
+  SHIRT = [0xf1f1ee, 0x9fbfdf, 0x2e3d5b, 0x8b9097, 0x7b2d3a, 0x24272c, 0xd8ccb2, 0x3e6b55, 0xc9d6e3, 0x5a4636],
+  PANTS = [0x2a2d32, 0x1f2a44, 0x8a7c62, 0x3b3e43, 0x24324f], HAIR = [0x1b1816, 0x2a211b, 0x121212];
+const figMat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.85});
+const figCache = {};
+function part(geo, color, x, y, z, rx, rz, sx, sy, sz) {
+  if (sx) geo.scale(sx, sy || sx, sz || sx);
+  if (rx) geo.rotateX(rx);
+  if (rz) geo.rotateZ(rz);
+  geo.translate(x, y, z);
+  const c = new THREE.Color(color), n = geo.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return geo;
+}
+function figure(sitting, k) {
+  const key = (sitting ? 's' : 'u') + k;
+  if (figCache[key]) return figCache[key];
+  const skin = SKIN[k % SKIN.length], shirt = SHIRT[k % SHIRT.length], pants = PANTS[(k * 3 + 1) % PANTS.length],
+    hair = HAIR[k % HAIR.length], shoe = 0x1a1a1a;
+  const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10), sph = r => new THREE.SphereGeometry(r, 14, 10);
+  const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), neck = () => new THREE.CylinderGeometry(0.05, 0.055, 0.1, 10);
+  const P = [];
+  if (sitting) {                                    // on a seat about 0.5 m up
+    P.push(part(bx(0.36, 0.15, 0.46), pants, 0, 0.58, -0.08));                 // thighs
+    for (const s of [-1, 1]) {
+      P.push(part(cap(0.055, 0.36), pants, s * 0.1, 0.30, -0.3));              // shins
+      P.push(part(bx(0.1, 0.07, 0.22), shoe, s * 0.1, 0.035, -0.36));          // shoes
+      P.push(part(cap(0.05, 0.2), shirt, s * 0.215, 0.93, 0.02, 0.45));        // upper arms
+      P.push(part(cap(0.045, 0.22), shirt, s * 0.2, 0.79, -0.2, Math.PI / 2)); // forearms on the desk
+      P.push(part(sph(0.045), skin, s * 0.19, 0.79, -0.37));                   // hands
+    }
+    P.push(part(cap(0.17, 0.26), shirt, 0, 0.93, 0.06, 0.08, 0, 1, 1, 0.66)); // torso, leaning back a little
+    P.push(part(neck(), skin, 0, 1.21, 0.06));
+    P.push(part(sph(0.1), skin, 0, 1.34, 0.04, 0, 0, 1, 1.12, 1));            // head
+    P.push(part(sph(0.104), hair, 0, 1.38, 0.07, 0, 0, 1, 0.85, 1));          // hair
+  } else {
+    for (const s of [-1, 1]) {
+      P.push(part(cap(0.068, 0.7), pants, s * 0.1, 0.46, 0));                  // legs
+      P.push(part(bx(0.1, 0.07, 0.24), shoe, s * 0.1, 0.035, -0.04));
+      P.push(part(cap(0.048, 0.5), shirt, s * 0.24, 1.12, 0, 0, s * 0.07));     // arms
+      P.push(part(sph(0.045), skin, s * 0.265, 0.8, 0));
+    }
+    P.push(part(bx(0.34, 0.16, 0.21), pants, 0, 0.88, 0));                     // hips
+    P.push(part(cap(0.175, 0.3), shirt, 0, 1.2, 0, 0, 0, 1, 1, 0.66));         // torso
+    P.push(part(neck(), skin, 0, 1.5, 0));
+    P.push(part(sph(0.1), skin, 0, 1.63, -0.01, 0, 0, 1, 1.12, 1));
+    P.push(part(sph(0.104), hair, 0, 1.67, 0.02, 0, 0, 1, 0.85, 1));
+  }
+  return (figCache[key] = mergeGeometries(P) || new THREE.CapsuleGeometry(0.2, sitting ? 0.8 : 1.3, 4, 8));
+}
+function person(x, z, sitting, parent, ry, k) {
+  const m = new THREE.Mesh(figure(!!sitting, k || 0), figMat);
+  m.position.set(x, 0, z); m.rotation.y = ry || 0; m.castShadow = m.receiveShadow = true;
+  (parent || root).add(m); return m;
 }
 
 // ------------------------------------------------------------ the rooms
@@ -279,6 +337,63 @@ roomsToColour.forEach(([r, g]) => {
     else if (o.material === M.chairOrange && furn[0]) { if (!made.o) made.o = new THREE.MeshStandardMaterial({color: furn[0], roughness: 0.8}); o.material = made.o; }
   });
 });
+// 1 Dec ("3d bh max krdi effort real bnao"): soft contact shadows, baked once
+// a room into one texture on its floor -- under every desk, chair, sofa,
+// cabinet and person, and along the foot of each wall -- so nothing floats,
+// on a phone too (which draws no real shadows). Where two overlap the darker
+// wins ('lighten' on the mask), so a person in a chair is not doubly dark.
+function bakeAO(r, g) {
+  if (!g || !(r.w > 0) || !(r.d > 0)) return;
+  const PX = phone ? 14 : 22;
+  const W = Math.min(1024, Math.max(16, Math.round(r.w * PX))), Hh = Math.min(1024, Math.max(16, Math.round(r.d * PX)));
+  const sx = W / r.w, sz = Hh / r.d;
+  const c = document.createElement('canvas'); c.width = W; c.height = Hh;
+  const q = c.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, W, Hh);
+  q.globalCompositeOperation = 'lighten';
+  const inv = g.matrixWorld.clone().invert(), bb = new THREE.Box3();
+  const soft = (x0, z0, x1, z1, s, a) => {
+    for (let k = 6; k >= 0; k--) {
+      const e = s * k / 6, v = Math.round(255 * a * Math.pow(1 - k / 7, 1.7));
+      q.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+      q.fillRect((x0 - e) * sx, (z0 - e) * sz, (x1 - x0 + 2 * e) * sx, (z1 - z0 + 2 * e) * sz);
+    }
+  };
+  let any = false;
+  g.traverse(o => {
+    if (!o.isMesh || o.userData.room || o.userData.noAO) return;
+    const m = o.material;
+    if (!m || Array.isArray(m) || m.transparent || (m.isMeshBasicMaterial && !m.vertexColors)) return;
+    bb.setFromObject(o).applyMatrix4(inv);
+    const w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z, h = bb.max.y - bb.min.y, lo = bb.min.y;
+    if (lo > 1.25 || lo < -0.2 || h < 0.03) return;
+    if (Math.min(w, d) < 0.16) {                       // a wall: shade its foot
+      if (h > 2.0 && Math.max(w, d) > 0.6) { soft(bb.min.x, bb.min.z, bb.max.x, bb.max.z, 0.55, 0.26); any = true; }
+      return;
+    }
+    if (w * d > 40 || bb.max.y > 2.5) return;
+    soft(bb.min.x, bb.min.z, bb.max.x, bb.max.z, Math.min(0.42, 0.08 + 0.32 * lo), Math.max(0.16, 0.46 * (1 - lo / 1.5)));
+    any = true;
+  });
+  if (!any) return;
+  const t = new THREE.CanvasTexture(c);
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), new THREE.MeshBasicMaterial({color: 0x000000, alphaMap: t,
+    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));
+  p.rotation.x = -Math.PI / 2; p.position.set(r.w / 2, 0.006, r.d / 2);
+  p.userData.noAO = true; p.renderOrder = -1;       // under the glass and the glows
+  g.add(p);
+}
+// baked the first time a room is shown: a phone opening on the entrance pays
+// for one room, not fifty-eight
+const baked = {};
+function bakeVisible() {
+  let fresh = true;
+  D.rooms.forEach(r => {
+    if (baked[r.name] || !inView(r)) return;
+    if (fresh) { root.updateMatrixWorld(true); fresh = false; }
+    baked[r.name] = 1;
+    try { bakeAO(r, groups[r.name]); } catch (e) {}
+  });
+}
 
 function buildReception(r, g) {
   // Laid out from both cameras (30 Nov): ch16 looks along the room from the
@@ -436,6 +551,7 @@ function cushionTex() {
 }
 function armchair(x, z, ry, g) {
   const c = new THREE.Group(); c.position.set(x, 0, z); c.rotation.y = ry; g.add(c);
+  c.userData.seatRy = ry + Math.PI;                 // its back is on -z
   const navy = new THREE.MeshStandardMaterial({color: 0x2b3f70, roughness: 0.95});
   box(0.85, 0.4, 0.8, navy, 0, 0.25, 0, c, 0.06); box(0.85, 0.42, 0.18, navy, 0, 0.62, -0.32, c, 0.07);
   box(0.16, 0.55, 0.8, navy, -0.4, 0.35, 0, c, 0.06); box(0.16, 0.55, 0.8, navy, 0.4, 0.35, 0, c, 0.06);
@@ -542,7 +658,7 @@ function buildOpenOffice(r, g) {
       const sx = along ? 0 : -s * 0.12, sz = along ? -s * 0.12 : 0;
       for (const d of [-0.17, 0.17]) { const m = box(along ? 0.32 : 0.03, 0.3, along ? 0.03 : 0.32, M.black, x + sx + (along ? d : 0), 1.0, z + sz + (along ? 0 : d), screens); }
       const cx_ = along ? x : x0 + s * 0.65, cz_ = along ? z0 + s * 0.65 : z;
-      const ch = officeChair(cx_, cz_, along ? (s > 0 ? Math.PI : 0) : (s > 0 ? -Math.PI / 2 : Math.PI / 2), g, M.black, M.black);
+      const ch = officeChair(cx_, cz_, along ? (s > 0 ? 0 : Math.PI) : (s > 0 ? Math.PI / 2 : -Math.PI / 2), g, M.black, M.black);
       ch.traverse(o => { o.castShadow = false; });
       seats.push([cx_, cz_, true]);
     }
@@ -555,7 +671,7 @@ function buildOpenOffice(r, g) {
     const T_ = r.w - 1.8, z0 = r.d / 2;
     box(1.2, 0.05, r.d - 2.4, M.white, r.w / 2, 0.75, z0, g);
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const zz = 1.6 + i * (r.d - 3.2) / 2;
-      const ch = officeChair(r.w / 2 + s * 0.95, zz, s > 0 ? -Math.PI / 2 : Math.PI / 2, g, M.black, M.black); ch.traverse(o => { o.castShadow = false; });
+      const ch = officeChair(r.w / 2 + s * 0.95, zz, s > 0 ? Math.PI / 2 : -Math.PI / 2, g, M.black, M.black); ch.traverse(o => { o.castShadow = false; });
       seats.push([r.w / 2 + s * 0.95, zz, true]); }
     const tv = new THREE.Group(); g.add(tv);
     box(1.25, 0.72, 0.06, M.black, r.w / 2, 1.3, 0.55, tv); plane(1.2, 0.66, M.screen, r.w / 2, 1.3, 0.59, 0, tv);
@@ -627,6 +743,7 @@ function buildAdmin(r, g) {
 
 function shellChair(x, z, ry, color, g) {
   const c = new THREE.Group(); c.position.set(x, 0, z); c.rotation.y = ry; g.add(c);
+  c.userData.seatRy = ry + Math.PI;                 // its back is on -z
   const m = new THREE.MeshStandardMaterial({color, roughness: 0.6});
   box(0.44, 0.05, 0.42, m, 0, 0.45, 0, c, 0.02); const b = box(0.44, 0.38, 0.05, m, 0, 0.66, -0.2, c, 0.02); b.rotation.x = -0.15;
   for (const [lx, lz] of [[-0.18, -0.16], [0.18, -0.16], [-0.18, 0.16], [0.18, 0.16]]) { const l = cyl(0.015, 0.015, 0.45, M.oak, lx, 0.22, lz, c); l.castShadow = false; }
@@ -724,7 +841,7 @@ function buildDataCentre(r, g) {
   const desk = new THREE.Group(); g.add(desk);
   box(0.7, 0.04, 2.4, M.white, r.w - 0.5, 0.75, 1.6, desk); for (let i = 0; i < 3; i++) box(0.03, 0.3, 0.5, M.black, r.w - 0.75, 1.0, 0.8 + i * 0.75, desk);
   asset(desk, r, 'PC-01');
-  for (let i = 0; i < 2; i++) officeChair(r.w - 1.2, 1.0 + i * 1.2, Math.PI / 2, g, M.black, M.black);
+  for (let i = 0; i < 2; i++) officeChair(r.w - 1.2, 1.0 + i * 1.2, -Math.PI / 2, g, M.black, M.black);
   people(r, g, [[r.w - 1.2, 1.0, true], [r.w - 1.2, 2.2, true]]);
 }
 function buildLounge(r, g) {
@@ -838,7 +955,7 @@ function buildBoard(r, g) {
   box(4.4, 0.05, 1.3, M.dark, 3.4, 0.75, 2.8, g, 0.02);
   for (const dx of [-1.9, 1.9]) box(0.08, 0.72, 1.0, M.black, 3.4 + dx, 0.37, 2.8, g);
   for (let i = 0; i < 5; i++) for (const s of [-1, 1]) {
-    officeChair(1.7 + i * 0.85, 2.8 + s * 0.95, s < 0 ? 0 : Math.PI, g, M.chairOrange, M.white);
+    officeChair(1.7 + i * 0.85, 2.8 + s * 0.95, s < 0 ? Math.PI : 0, g, M.chairOrange, M.white);
     if (i % 2 === 0) { const l = box(0.32, 0.02, 0.22, M.chrome, 1.7 + i * 0.85, 0.79, 2.8 + s * 0.35, g); l.castShadow = false; }
   }
   // the two black bar pendants
@@ -855,7 +972,24 @@ function buildBoard(r, g) {
 // usual places (anonymous: shapes, never faces)
 function people(r, g, spots) {
   const n = Math.max(0, Math.min(spots.length, r.people || 0));
-  for (let i = 0; i < n; i++) person(spots[i][0], spots[i][1], spots[i][2], g);
+  if (!n) return;
+  // a sitter faces the way their seat does (the nearest chair, sofa or
+  // armchair); somebody standing faces into the room, a little turned
+  const seatsHere = []; g.traverse(o => { if (o.userData.seatRy != null) seatsHere.push(o); });
+  let h = 7; for (const ch of r.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  for (let i = 0; i < n; i++) {
+    const [x, z, sitting] = spots[i];
+    let ry = null;
+    if (sitting) {
+      let bd = Infinity;
+      for (const c of seatsHere) {
+        const d = Math.hypot(c.position.x - x, c.position.z - z);
+        if (d < (c.userData.seatR || 0.4) && d < bd) { bd = d; ry = c.userData.seatRy; }
+      }
+    }
+    if (ry == null) ry = Math.atan2(-(r.w / 2 - x), -(r.d / 2 - z)) + (((h >>> (i % 16)) % 7) - 3) * 0.15;
+    person(x, z, sitting, g, ry, (h + i * 7) % 10);
+  }
 }
 function acHalo(r, key, x, y, z, g) {
   const a = r.assets.find(t => t.key === key);
@@ -914,7 +1048,7 @@ const is141 = String(D.campus || '').startsWith('141');
 const FLOORS = [[-1, 'Basement'], [0, 'Ground'], [1, 'First'], [2, is141 ? 'Second' : 'Cafe floor'], [3, 'Roof']].filter(([l]) => D.rooms.some(r => (r.level || 0) === l));
 const levelOf = v => v === 'both' ? null : v.startsWith('floor:') ? +v.slice(6) : (rooms[v] ? (rooms[v].level || 0) : 0);
 function inView(r) { return view === 'both' || (view.startsWith('floor:') ? (r.level || 0) === +view.slice(6) : r.name === view); }
-function show(v) { view = v; D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); drawBar(); panel(); frame(); R.shadowMap.needsUpdate = true; }
+function show(v) { view = v; D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); bakeVisible(); drawBar(); panel(); frame(); R.shadowMap.needsUpdate = true; }
 function frame() {
   // from the front, through the glass (as his FM-Twin looks in)
   if (view === 'both' || view.startsWith('floor:')) {
@@ -975,6 +1109,7 @@ if (window.IntersectionObserver) new IntersectionObserver(es => { if (es.some(x 
 document.addEventListener('visibilitychange', () => { if (!document.hidden) invalidate(900); });
 
 D.rooms.forEach(r => { groups[r.name].visible = inView(r); });
+bakeVisible();
 drawBar(); panel(); frame();
 R.shadowMap.needsUpdate = true;
 document.getElementById('load').style.display = 'none';

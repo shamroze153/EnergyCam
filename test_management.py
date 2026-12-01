@@ -436,6 +436,17 @@ def check_plan():
                     "invalidate(300);"),
            "new ResizeObserver(resize).observe(wrap)" in js,
            "new IntersectionObserver(" in js), (2, True, True))
+    rj = open("twin_rooms.js", encoding="utf-8").read()
+    # 1 Dec ("3d bh max krdi effort real bnao"): people as figures (one merged
+    # mesh each), soft contact shadows baked per room, and every office chair
+    # with its back away from the desk (run(), the meeting table, the Board
+    # Room and the data centre had theirs turned to it)
+    check("1 Dec: figures, contact shadows, chairs facing their desks",
+          ("import { mergeGeometries }" in rj, "bakeAO(r, groups[r.name])" in rj,
+           "along ? (s > 0 ? 0 : Math.PI) : (s > 0 ? Math.PI / 2 : -Math.PI / 2)" in rj,
+           "2.8 + s * 0.95, s < 0 ? Math.PI : 0" in rj,
+           "c.userData.seatRy = ry + Math.PI" in rj),
+          (True, True, True, True, True))
 
 
 def check_real():
