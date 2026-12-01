@@ -447,6 +447,14 @@ def check_plan():
            "2.8 + s * 0.95, s < 0 ? Math.PI : 0" in rj,
            "c.userData.seatRy = ry + Math.PI" in rj),
           (True, True, True, True, True))
+    # the builders run in the rooms loop near the top: a const they use made
+    # further down would stop the whole page ("before initialization")
+    loop_at = rj.index("for (const r of D.rooms)")
+    check("1 Dec: the counted people's screens are on, and what the builders "
+          "use is made before the rooms are built",
+          ("const lit = Math.min(seatMons.length, seats.length, r.people || 0)" in rj,
+           rj.index("const workMat") < loop_at, rj.index("const figMat") < loop_at),
+          (True, True, True))
 
 
 def check_real():

@@ -106,6 +106,11 @@ const T = {
   // the lawn
   lawn: tex(256, 256, (g, w, h) => { g.fillStyle = '#4f8a3a'; g.fillRect(0, 0, w, h); const r = rnd(61);
     for (let i = 0; i < 4000; i++) { g.strokeStyle = 'rgba(' + (60 + r() * 50) + ',' + (120 + r() * 70) + ',' + (40 + r() * 30) + ',.7)'; g.beginPath(); const x = r() * w, y = r() * h; g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 3, y - 4 - r() * 4); g.stroke(); } }, [1, 1]),
+  // a desk screen in use: a light page, its title bar, lines of work
+  work: tex(256, 160, (g, w, h) => { g.fillStyle = '#e9eef5'; g.fillRect(0, 0, w, h); g.fillStyle = '#2f5d9b'; g.fillRect(0, 0, w, 16);
+    g.fillStyle = '#d5dde8'; g.fillRect(0, 16, 48, h - 16); const r = rnd(71);
+    for (let y = 28; y < h - 8; y += 12) { g.fillStyle = 'rgba(60,72,90,' + (0.25 + r() * 0.35) + ')'; g.fillRect(58, y, 60 + r() * 120, 5); }
+    g.fillStyle = '#5aa0e6'; g.fillRect(160, 40, 76, 44); }),
   // a TV screen: dark, a faint picture
   screen: tex(256, 144, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#1b2a44'); gr.addColorStop(1, '#0b0f18');
     g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(120,160,230,.25)'; g.fillRect(20, 30, 90, 60); g.fillRect(130, 50, 100, 40); }),
@@ -292,6 +297,17 @@ function person(x, z, sitting, parent, ry, k) {
   const m = new THREE.Mesh(figure(!!sitting, k || 0), figMat);
   m.position.set(x, 0, z); m.rotation.y = ry || 0; m.castShadow = m.receiveShadow = true;
   (parent || root).add(m); return m;
+}
+// a monitor in use: its page on the face toward the sitter (axis 'x' or 'z'
+// of the monitor's own box, sign +1/-1). 1 Dec: an office's lit screens are
+// as many as the people the cameras count there. (Defined before the rooms
+// are built: a const used by a builder must exist when the builder runs.)
+const workMat = new THREE.MeshBasicMaterial({map: T.work});
+function screenOn(m, ax, sg) {
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.29, 0.26), workMat);
+  if (ax === 'x') { p.rotation.y = sg > 0 ? Math.PI / 2 : -Math.PI / 2; p.position.x = sg * 0.017; }
+  else { p.rotation.y = sg > 0 ? 0 : Math.PI; p.position.z = sg * 0.017; }
+  m.add(p);
 }
 
 // ------------------------------------------------------------ the rooms
@@ -646,7 +662,7 @@ function buildOpenOffice(r, g) {
     const u = box(1.0, 0.3, 0.22, M.white, x, 2.6, z, g, 0.04); u.rotation.y = ry; asset(u, r, k);
     acHalo(r, k, x + (ry ? 0.3 : 0), 2.6, z - (ry ? 0 : 0.3), g); }
   const screens = new THREE.Group(); g.add(screens);
-  const seats = [];
+  const seats = [], seatMons = [];        // seatMons[i]: seat i's monitors, [mesh, axis, sign]
   // a straight run of desks along x (axis 'x') or z: the chairs on side s
   function run(x0, z0, len, axis, s) {
     const n = Math.max(1, Math.floor(len / 1.2));
@@ -656,7 +672,9 @@ function buildOpenOffice(r, g) {
     for (let i = 0; i < n; i++) {
       const t = (i + 0.5) * len / n, x = along ? x0 + t : x0, z = along ? z0 : z0 + t;
       const sx = along ? 0 : -s * 0.12, sz = along ? -s * 0.12 : 0;
-      for (const d of [-0.17, 0.17]) { const m = box(along ? 0.32 : 0.03, 0.3, along ? 0.03 : 0.32, M.black, x + sx + (along ? d : 0), 1.0, z + sz + (along ? 0 : d), screens); }
+      const ms = [];
+      for (const d of [-0.17, 0.17]) { const m = box(along ? 0.32 : 0.03, 0.3, along ? 0.03 : 0.32, M.black, x + sx + (along ? d : 0), 1.0, z + sz + (along ? 0 : d), screens); ms.push([m, along ? 'z' : 'x', s]); }
+      seatMons.push(ms);
       const cx_ = along ? x : x0 + s * 0.65, cz_ = along ? z0 + s * 0.65 : z;
       const ch = officeChair(cx_, cz_, along ? (s > 0 ? 0 : Math.PI) : (s > 0 ? Math.PI / 2 : -Math.PI / 2), g, M.black, M.black);
       ch.traverse(o => { o.castShadow = false; });
@@ -672,7 +690,7 @@ function buildOpenOffice(r, g) {
     box(1.2, 0.05, r.d - 2.4, M.white, r.w / 2, 0.75, z0, g);
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const zz = 1.6 + i * (r.d - 3.2) / 2;
       const ch = officeChair(r.w / 2 + s * 0.95, zz, s > 0 ? Math.PI / 2 : -Math.PI / 2, g, M.black, M.black); ch.traverse(o => { o.castShadow = false; });
-      seats.push([r.w / 2 + s * 0.95, zz, true]); }
+      seats.push([r.w / 2 + s * 0.95, zz, true]); seatMons.push([]); }
     const tv = new THREE.Group(); g.add(tv);
     box(1.25, 0.72, 0.06, M.black, r.w / 2, 1.3, 0.55, tv); plane(1.2, 0.66, M.screen, r.w / 2, 1.3, 0.59, 0, tv);
     cyl(0.03, 0.03, 1.0, M.dark, r.w / 2, 0.5, 0.5, tv); box(0.7, 0.04, 0.5, M.dark, r.w / 2, 0.03, 0.5, tv);
@@ -699,7 +717,9 @@ function buildOpenOffice(r, g) {
       box(0.03, 0.72, L, M.white, x + s * 0.76, 0.37, 1.1 + L / 2, g);
       for (let i = 0; i < per; i++) {
         const z = 1.1 + (i + 0.5) * L / per;
-        for (const dz of [-0.17, 0.17]) { const m = box(0.03, 0.3, 0.32, M.black, x + s * 0.08, 1.0, z + dz, screens); m.rotation.y = s * 0.12; }
+        const ms = [];
+        for (const dz of [-0.17, 0.17]) { const m = box(0.03, 0.3, 0.32, M.black, x + s * 0.08, 1.0, z + dz, screens); m.rotation.y = s * 0.12; ms.push([m, 'x', s]); }
+        seatMons.push(ms);
         box(0.05, 0.2, 0.05, M.black, x + s * 0.1, 0.85, z, screens);
         const ch = officeChair(x + s * 1.05, z, s < 0 ? -Math.PI / 2 : Math.PI / 2, g, M.black, M.black);
         ch.traverse(o => { o.castShadow = false; });
@@ -715,6 +735,8 @@ function buildOpenOffice(r, g) {
   asset(screens, r, 'PC-01'); halo(r.w / 2, 1.2, r.d / 2, 0xfff6e0, 0.7, g);
   downlights(r, g, 12, 4, 'LT-01');
   people(r, g, seats);
+  const lit = Math.min(seatMons.length, seats.length, r.people || 0);   // the counted people's screens are on
+  for (let i = 0; i < lit; i++) (seatMons[i] || []).forEach(([m, ax, sg]) => screenOn(m, ax, sg));
 }
 
 function buildAdmin(r, g) {
