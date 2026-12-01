@@ -1667,6 +1667,12 @@ rooms:
         # every few passes from 00:03 to 09:13 without moving -- the roof
         # read occupied all morning. Clear of the panels.
         - [426, 16, 458, 52]
+        # 2 Dec 01:17 audit GHOST: the same skyline beyond the roof's far
+        # edge -- (504, 48) 15x28 at 0.36 and (363, 36) 18x42 at 0.41, night
+        # 1-2 Dec, the city's buildings and trees past the panels. Two tight
+        # boxes, not a band, so a person at the roof's far edge stays counted.
+        - [350, 10, 385, 62]
+        - [490, 28, 522, 66]
       # 28 Nov 10:47 and 12:47 audits, GHOST both times: a blue tarp on the
       # ledge beside the blue water tanks, top left, 0.54 every pass, 25x19
       # px; a person standing there is taller than this box, still counted

@@ -1760,3 +1760,8 @@ workflow was stopped at the owner's credit limit mid-build (3D realism / Presenc
 
 **1 Dec, 23:17** -- night round: 0 MISSED, 2 GHOST (141 Assembly Meeting Room, 141 Room 6) -- the last of the
 evening leaving, nothing to fix. Attendance export imported 23:24 (3,483 punches, 30 Nov 23:21 to 1 Dec 23:20).
+
+**2 Dec, 01:17** -- night round: 1 MISSED (H Backside), 3 GHOST. Solar Array ch30: two more skyline spots beyond
+the roof's far edge -> two tight ignore boxes [350,10,385,62], [490,28,522,66]. Attendance Machine H: boxes move,
+real night staff. Squat Wolf Room 3 (one spot, 0.27-0.42) left to drop_still / Shamroze. night_jobs' 140-H places
+replay is slow (09:30-12:25 of the day by 01:25) -- it will hit its 4 h limit; it resumes from its marks.
