@@ -463,6 +463,14 @@ def check_plan():
     check("1 Dec: the tap highlight clears; no material copied on every tap",
           ("o.userData.own" in rj, "if (!o.userData.base)" not in rj),
           (True, True))
+    # 2 Dec (Shamroze: "cartoon type"): leaf clumps lumpy and shaded, palm
+    # fronds that droop, a muted lawn; lighter geometry on phones; no plain
+    # sphere of one green left outside
+    check("2 Dec: foliage looks grown, not toy-like; lighter on phones",
+          ("function clump(" in rj, "function frond(" in rj,
+           "phone ? 1 : 2" in rj, "IcosahedronGeometry(0.45, 1), M.leaf" in rj,
+           "'#4f8a3a'" in rj),
+          (True, True, True, False, False))
     # 1 Dec: the hint fits a phone and says pinch / tap; the legend's colours
     # are acHalo's own
     check("1 Dec: phone words in the hint; the glow legend matches acHalo",
