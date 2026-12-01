@@ -413,6 +413,51 @@ def main():
           "No meter readings for this campus yet" in empty_
           and "AC by the hour" in empty_, True)
 
+    # Today (1 Dec): one screen of what needs somebody now, from the grades
+    import today_view as tv
+    rows_ = [
+        dict(room="Seen", status="empty", level="Red", has_unit=True,
+             alerts=True, ac_state="on", headline="Empty 2 h", people=0),
+        dict(room="Unseen", status="empty", level="Red", has_unit=True,
+             alerts=True, ac_state=None, headline="Empty 1 h", people=0,
+             unit_kw=3.5, ac_count=4),
+        dict(room="Server", status="empty", level="Red", has_unit=True,
+             alerts=False, ac_state="on", people=0),
+        dict(room="Hot", status="occupied", level="Cool", has_unit=True,
+             people=5, headline="5 in here", sub="unit off for 40 min"),
+        dict(room="Busy", status="occupied", level="Green", people=7),
+        dict(room="Dark", status="unknown", level="Fault"),
+        dict(room="Gym", status="unknown", level="Fault", private_now=True),
+    ]
+    s_ = tv.summary(rows_, 67.0, kw_on={"Seen": 2.4, "Server": 9.0},
+                    last_pass_min=3, meters_today=False, attendance_h=20)
+    check("today: people in from the occupied rooms", s_["people"], 12)
+    check("today: empty rooms to check, never the server room",
+          [r["room"] for r in s_["waste"]], ["Seen", "Unseen"])
+    check("today: rupees only for a unit a camera sees running (no guess "
+          "for the unseen one)", round(s_["rs_hour"]), round(2.4 * 67))
+    check("today: a seen unit says switch it off, an unseen one check it",
+          ("switch it off" in s_["todo"][0][2],
+           "not in a camera" in s_["todo"][1][2], s_["todo"][1][3]),
+          (True, True, ""))
+    check("today: the hot room, the meters, the punches and the dark camera "
+          "are on the list",
+          [t[1] for t in s_["todo"]][2:],
+          ["Hot", "Meters", "Attendance", "1 camera"])
+    check("today: a room in its private hours is no fault, and said so",
+          ([r["room"] for r in s_["down"]], s_["rooms"],
+           any("1 private now" in t for _, t in s_["health"])),
+          (["Dark"], 6, True))
+    page_ = tv.page("dark", s_, "140-H", "Tuesday 01 December")
+    check("today: page drawn, an estimate said, no picture",
+          ("Do now" in page_, "an estimate" in page_, "<img" in page_),
+          (True, True, False))
+    calm = tv.summary([dict(room="Busy", status="occupied", level="Green",
+                            people=3)], 67.0, people_now=4)
+    check("today: nothing to do is said plainly; a better head count wins",
+          ("Nothing needs you" in tv.page("light", calm, "x", "y"),
+           calm["people"]), (True, 4))
+
     print()
     if FAILURES:
         print("%d FAILURE(S): %s" % (len(FAILURES), "; ".join(FAILURES)))

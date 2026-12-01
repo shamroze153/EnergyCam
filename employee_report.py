@@ -711,6 +711,153 @@ def dept_avg(es):
     return sum(vals) / float(len(vals)) if vals else None
 
 
+LATE_AFTER = 11.0        # flexible hours: late only after 11:00 (Shamroze)
+BRIEF_MIN_TEAM = 5       # a department is named only with 5+ people
+
+
+def _in_hour(s):
+    t = prv._when((s or {}).get("first_in"))
+    return None if t is None else t.hour + t.minute / 60.0
+
+
+def ceo_brief(emps, days):
+    """The campus this week against last, for a CEO (1 Dec, Shamroze: "as a
+    CEO tum kuch faisle nahi le paoge, bahut ajeeb si bahut saari
+    cheezen"): a few figures and the departments worth a look -- teams
+    only, never a person ranked (the brief's rule and ours). From the
+    machines' days alone, so it means the same on both campuses.
+
+    {"n", "today": (day, came, of) | None, "week": share | None,
+     "last_week": share | None, "late": share | None, "late_last": ...,
+     "arrive": hour | None, "long": n, "low": n, "long_depts": [(d, n)],
+     "depts": [(dept, this week share, last week share, size)] falling most,
+     "stars": n, "desk": n}"""
+    n = len(emps)
+    if not n or not days:
+        return None
+    came = {d: [e for e in emps if _in_hour((e.get("days") or {}).get(d))
+                is not None] for d in days}
+    peak = max(len(v) for v in came.values()) or 1
+    # a working day: at least a third of the busiest day's people came; a
+    # day HR's export cut short (prepare's _cut, often today) is no whole
+    # day -- said apart as "so far", never counted as people missing
+    cut = next((e.get("_cut") for e in emps if e.get("_cut")), None)
+    work = [d for d in days if len(came[d]) >= peak / 3.0 and d != cut]
+    this, last = work[-5:], work[-10:-5]
+
+    def share(ds, who=emps):
+        if not ds or not who:
+            return None
+        ids = {e["eid"] for e in who}
+        return sum(1 for d in ds for e in came[d] if e["eid"] in ids) / \
+            float(len(ds) * len(who))
+
+    def late(ds):
+        hrs = [_in_hour(e["days"][d]) for d in ds for e in came[d]]
+        return (sum(1 for h in hrs if h > LATE_AFTER) / float(len(hrs))
+                if hrs else None)
+    hrs = sorted(_in_hour(e["days"][d]) for d in this for e in came[d])
+    depts = {}
+    for e in emps:
+        depts.setdefault(e.get("home_dept") or e["dept"], []).append(e)
+    falling = []
+    for name, es in depts.items():
+        if len(es) < BRIEF_MIN_TEAM:
+            continue
+        a, b = share(this, es), share(last, es)
+        if a is not None and b is not None and b - a >= 0.10:
+            falling.append((name, a, b, len(es)))
+    falling.sort(key=lambda t: t[1] - t[2])
+    w = workload(emps)
+    long_by = {}
+    for e in w["long"]:
+        k = e.get("home_dept") or e["dept"]
+        long_by[k] = long_by.get(k, 0) + 1
+    last_day = days[-1]
+    so_far = None
+    if last_day == cut and came[last_day]:
+        ins = [_in_hour(e["days"][last_day]) for e in came[last_day]]
+        so_far = max(ins)
+    return {
+        "n": n,
+        "today": (last_day, len(came[last_day]), n, so_far)
+        if last_day in work or so_far is not None else None,
+        "week": share(this), "last_week": share(last),
+        "late": late(this), "late_last": late(last),
+        "arrive": hrs[len(hrs) // 2] if hrs else None,
+        "long": len(w["long"]), "low": len(w["low"]),
+        "long_depts": sorted(long_by.items(), key=lambda kv: -kv[1])[:3],
+        "depts": falling[:3],
+        "stars": sum(1 for e in emps if prv.complete(e)),
+        "desk": sum(1 for e in emps if e.get("desk") is not None)}
+
+
+def _pct(x):
+    return "&ndash;" if x is None else "%d%%" % round(100 * x)
+
+
+def _delta(a, b, more_is="good"):
+    """' (up 4 points from last week)' with a colour, or ''."""
+    if a is None or b is None:
+        return ""
+    d = round(100 * (a - b))
+    if abs(d) < 2:
+        return ' <span style="color:var(--t3)">(as last week)</span>'
+    good = (d > 0) == (more_is == "good")
+    return (' <span style="color:%s">(%s %d points from last week)</span>'
+            % ("var(--good)" if good else "#d6453d", "up" if d > 0 else "down",
+               abs(d)))
+
+
+def ceo_brief_html(mode, b, campus="140-H"):
+    """The brief as one card of short lines, the decision first."""
+    if not b:
+        return ""
+    lines = []
+    if b["today"]:
+        day, came, of, so_far = b["today"]
+        when = esc(pd.Timestamp(day).strftime("%a %d %b"))
+        if so_far is not None:
+            lines.append("<b>%d of %d</b> in on %s so far &mdash; HR's export "
+                         "ends at the %s punch; the rest of the day comes "
+                         "with the next one." % (came, of, when,
+                                                 prv._hhmm(so_far)))
+        else:
+            lines.append("<b>%d of %d</b> came in on %s (%s)." % (
+                came, of, when, _pct(came / float(of))))
+    if b["week"] is not None:
+        lines.append("Attendance this week <b>%s</b> of working days%s." % (
+            _pct(b["week"]), _delta(b["week"], b["last_week"])))
+    if b["late"] is not None:
+        lines.append("Usual arrival <b>%s</b>; <b>%s</b> of arrivals after "
+                     "11:00%s." % (prv._hhmm(b["arrive"]), _pct(b["late"]),
+                                   _delta(b["late"], b["late_last"], "bad")))
+    if b["depts"]:
+        lines.append("Teams to ask about: %s." % "; ".join(
+            "<b>%s</b> %s, was %s" % (esc(d), _pct(a), _pct(p))
+            for d, a, p, _ in b["depts"]))
+    else:
+        lines.append("No team's attendance fell 10 points or more this week.")
+    if b["long"]:
+        lines.append("<b>%d</b> on long days (past 10&frac12; h, a burn-out "
+                     "risk)%s &mdash; worth a word with their heads." % (
+                         b["long"], (": " + ", ".join(
+                             "%s %d" % (esc(d), k) for d, k in
+                             b["long_depts"])) if b["long_depts"] else ""))
+    return (
+        '<div class="ec pr"><div class="ec-card" style="padding:14px 18px;'
+        'margin:4px 0 12px;border-left:4px solid var(--accent)"><div style="'
+        'font-weight:750;font-size:1.05rem;margin-bottom:6px">This week at %s, '
+        'in short</div><ul style="margin:0 0 0 1.1em;padding:0;line-height:'
+        '1.65">%s</ul><div class="pr-note" style="margin-top:8px">By the '
+        'attendance machines, the last 5 working days against the 5 before. '
+        'Teams of %d or more only; nobody is ranked. %d of %d have their desk '
+        'in a camera, %d fully observed (%s). Departments and report cards are '
+        'below.</div></div></div>' % (
+            esc(campus), "".join("<li>%s</li>" % l for l in lines),
+            BRIEF_MIN_TEAM, b["desk"], b["n"], b["stars"], prv.STAR))
+
+
 def emp_card(e, avg, state=None):
     """An employee's card in their department's list: photo, name, role,
     their productivity with the department's beside it (a tick on the

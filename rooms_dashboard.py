@@ -371,7 +371,7 @@ ZONE_ORDER = ["Offices", "H offices", "Entrance", "H entrance", "Basement",
 # its board -- and a run takes 5-20 s, so a tap waited behind a refresh.
 # Only the live views refresh now, once a minute (the loop writes every
 # five); the rest stay as drawn until something on them is touched.
-LIVE_VIEWS = (None, "Overview", "Rooms", "One room", "Monitor")
+LIVE_VIEWS = (None, "Today", "Overview", "Rooms", "One room", "Monitor")
 if st.session_state.get("view") in LIVE_VIEWS:
     st_autorefresh(interval=60000, key="rooms_refresh")
 
@@ -2540,70 +2540,79 @@ def _reading_form(now, meters, readings, solar):
             % (chip[1], chip[2], chip[0], MUTED), unsafe_allow_html=True)
         if saved:
             st.success(saved)
-        when = st.columns(2)
-        day = when[0].date_input("Read on", key="r_day",
-                                 max_value=local.date(), format="DD/MM/YYYY")
-        clock = when[1].time_input("At", key="r_time", step=300)
-        at = pd.Timestamp(datetime.combine(day, clock)).tz_localize(PKT)
-        cols = st.columns(len(meters))
-        typed, checks = {}, {}
-        for col, (_, m) in zip(cols, meters.iterrows()):
-            code = m["code"]
-            name, serial = METER_NAMES.get(code, (m.get("label") or code, ""))
-            last = lasts[code]
-            with col:
-                value = st.number_input(
-                    "%s meter" % name, min_value=0.0, value=None, step=1.0,
-                    format="%.0f", key="reading_" + code,
-                    placeholder=("e.g. %s" % format(int(last[0]) + 200, ","))
-                    if last else "the number on the meter",
-                    help="The whole number on the meter's face%s." % (
-                        ", serial %s" % serial if serial else ""))
-                check = ev.reading_check(value, last, at, usual.get(code))
-                head = ("Last: <b>%s</b> \u00b7 %s" % (
-                    format(int(last[0]), ","),
-                    last[1].tz_convert(PKT).strftime("%a %d %b, %I:%M %p")
-                    .replace(" 0", " ").replace("AM", "am").replace("PM", "pm"))
-                    if last else "No reading yet")
-                said = ('<div style="font-size:13px;font-weight:650;color:%s;'
-                        'margin-top:2px">%s</div>'
-                        % (READING_TONES[check["level"]], html.escape(
-                            check["text"]))) if check["text"] else ""
-                st.markdown('<div style="font-size:12.5px;color:%s;margin-top:'
-                            '-6px">%s</div>%s' % (MUTED, head, said),
-                            unsafe_allow_html=True)
-            typed[code], checks[code] = value, check
-        last_sun = ""
-        days_sun = solar[~solar["note"].map(ev.month_row)] \
-            if len(solar) and "note" in solar.columns else solar
-        if len(days_sun):
-            row = days_sun.sort_values("taken").iloc[-1]
-            last_sun = "Last: %s kWh, %s" % (
-                format(int(float(row["kwh"])), ","),
-                pd.Timestamp(row["taken"]).tz_convert(PKT).strftime("%a %d %b"))
-        with st.expander("Solar and today\u2019s high (optional)"):
-            extra = st.columns(2)
-            solar_kwh = extra[0].number_input(
-                "Solar made today, kWh", min_value=0.0, value=None,
-                step=1.0, format="%.0f", key="solar_units",
-                help="The inverter's figure for the day, read in the evening"
-                     " with the meters (the sun is down: the day is whole)."
-                     " Typed in the morning, it counts as yesterday's. Not"
-                     " its lifetime total.")
-            if last_sun:
-                extra[0].caption(last_sun)
-            temp = extra[1].number_input(
-                "Today\u2019s high, \u00b0C", min_value=0.0, max_value=60.0,
-                value=None, step=1.0, format="%.0f", key="max_temp")
-            note = st.text_input("Anything worth noting", key="r_note")
-        wrong = [c for c, k in checks.items() if k["level"] == "low"]
-        anything = any(v is not None for v in typed.values()) or solar_kwh
-        sent = stretch(st.button, "Save readings", type="primary",
-                       key="r_save", disabled=not anything or bool(wrong))
-        if wrong:
-            st.caption("A reading lower than the last is not saved: check it "
-                       "on the meter.")
-    if not sent:
+        # 1 Dec (Shamroze: "aasan sa do, enter karun foran chale jaye"): the
+        # numbers in a form -- Enter saves; a wrong one is said after it
+        with st.form("reading_form", border=False, enter_to_submit=True):
+            when = st.columns(2)
+            day = when[0].date_input("Read on", key="r_day",
+                                     max_value=local.date(), format="DD/MM/YYYY")
+            clock = when[1].time_input("At", key="r_time", step=300)
+            at = pd.Timestamp(datetime.combine(day, clock)).tz_localize(PKT)
+            cols = st.columns(len(meters))
+            typed, checks = {}, {}
+            for col, (_, m) in zip(cols, meters.iterrows()):
+                code = m["code"]
+                name, serial = METER_NAMES.get(code, (m.get("label") or code, ""))
+                last = lasts[code]
+                with col:
+                    value = st.number_input(
+                        "%s meter" % name, min_value=0.0, value=None, step=1.0,
+                        format="%.0f", key="reading_" + code,
+                        placeholder=("e.g. %s" % format(int(last[0]) + 200, ","))
+                        if last else "the number on the meter",
+                        help="The whole number on the meter's face%s." % (
+                            ", serial %s" % serial if serial else ""))
+                    check = ev.reading_check(value, last, at, usual.get(code))
+                    head = ("Last: <b>%s</b> \u00b7 %s" % (
+                        format(int(last[0]), ","),
+                        last[1].tz_convert(PKT).strftime("%a %d %b, %I:%M %p")
+                        .replace(" 0", " ").replace("AM", "am").replace("PM", "pm"))
+                        if last else "No reading yet")
+                    said = ('<div style="font-size:13px;font-weight:650;color:%s;'
+                            'margin-top:2px">%s</div>'
+                            % (READING_TONES[check["level"]], html.escape(
+                                check["text"]))) if check["text"] else ""
+                    st.markdown('<div style="font-size:12.5px;color:%s;margin-top:'
+                                '-6px">%s</div>%s' % (MUTED, head, said),
+                                unsafe_allow_html=True)
+                typed[code], checks[code] = value, check
+            last_sun = ""
+            days_sun = solar[~solar["note"].map(ev.month_row)] \
+                if len(solar) and "note" in solar.columns else solar
+            if len(days_sun):
+                row = days_sun.sort_values("taken").iloc[-1]
+                last_sun = "Last: %s kWh, %s" % (
+                    format(int(float(row["kwh"])), ","),
+                    pd.Timestamp(row["taken"]).tz_convert(PKT).strftime("%a %d %b"))
+            with st.expander("Solar and today\u2019s high (optional)"):
+                extra = st.columns(2)
+                solar_kwh = extra[0].number_input(
+                    "Solar made today, kWh", min_value=0.0, value=None,
+                    step=1.0, format="%.0f", key="solar_units",
+                    help="The inverter's figure for the day, read in the evening"
+                         " with the meters (the sun is down: the day is whole)."
+                         " Typed in the morning, it counts as yesterday's. Not"
+                         " its lifetime total.")
+                if last_sun:
+                    extra[0].caption(last_sun)
+                temp = extra[1].number_input(
+                    "Today\u2019s high, \u00b0C", min_value=0.0, max_value=60.0,
+                    value=None, step=1.0, format="%.0f", key="max_temp")
+                note = st.text_input("Anything worth noting", key="r_note")
+            wrong = [c for c, k in checks.items() if k["level"] == "low"]
+            anything = any(v is not None for v in typed.values()) or solar_kwh
+            try:
+                sent = st.form_submit_button("Save readings  ↵", type="primary",
+                                             width="stretch")
+            except TypeError:
+                sent = st.form_submit_button("Save readings  ↵", type="primary",
+                                             use_container_width=True)
+        if sent and wrong:
+            st.error("A reading lower than the last is not saved: check it "
+                     "on the meter.")
+        elif sent and not anything:
+            st.warning("Type a meter's number first.")
+    if not sent or wrong or not anything:
         return
     wrote = []
     try:
@@ -3034,9 +3043,11 @@ def show_meters(df, recent, now):
         mode, my_bills, mine, view or "a",
         ev.month_expected(est, mine, my_bills), heading=False) + "</div>",
         unsafe_allow_html=True)
-    # 30 Nov (Shamroze): the readings by date, at the end of the page --
-    # a day filled in or fixed, a forgotten one skipped and assumed
-    readings_by_date(now, mine, readings, solar)
+    # 30 Nov (Shamroze): the readings by date -- a day filled in or fixed, a
+    # forgotten one skipped and assumed. 1 Dec ("ajeeb si"): folded away,
+    # opened only when a past day needs fixing
+    with st.expander("Fix or fill a past day's reading"):
+        readings_by_date(now, mine, readings, solar)
     with st.expander("Every reading, as entered"):
         if len(readings):
             shown = readings.copy()
@@ -6311,12 +6322,20 @@ def productivity_section(mode, emps, days, made, visitors=0, now=None,
                     unsafe_allow_html=True)
         people_cards(es, name)
     else:
+        # 1 Dec (Shamroze: "as a CEO tum kuch faisle nahi le paoge"): the
+        # week in a few lines first -- teams only -- then the figures; the
+        # workload counts folded under them
+        guarded("This week in short", lambda: st.markdown(
+            employee_report.ceo_brief_html(
+                mode, employee_report.ceo_brief(pool, days), campus),
+            unsafe_allow_html=True))
         st.markdown(productivity_view.top_html(mode, pool, days, made,
                                                visitors, len(crew), campus,
                                                other),
                     unsafe_allow_html=True)
-        st.markdown(employee_report.workload_html(pool),
-                    unsafe_allow_html=True)
+        with st.expander("Workload: healthy, long and low hours"):
+            st.markdown(employee_report.workload_html(pool),
+                        unsafe_allow_html=True)
         tiles = [(n, h) for n, _, h in cards]
         if crew:
             tiles.append((CREW, employee_report.crew_card(crew)))
@@ -7106,6 +7125,62 @@ def show_monitor(df, now):
                 unsafe_allow_html=True)
 
 
+def show_today(df, now):
+    """Today (1 Dec, Shamroze with ChatGPT's brief as the benchmark: "as a
+    CEO tum kuch faisle nahi le paoge"): one screen -- people in, empty rooms
+    whose AC wants checking, people sitting with it off, cameras down, and
+    whether the data is fresh -- and a short "Do now". today_view draws it
+    from the Overview's own grades, so the pages never disagree."""
+    import analysis_view as av
+    import campus_view
+    import energy_view as ev
+    import live_ac
+    import today_view
+    local = now.tz_convert(PKT)
+    win = av.peak_window(assumptions)
+    hour = local.hour + local.minute / 60.0
+    rate = float(assumptions.get("peak_rs_per_kwh" if win[0] <= hour < win[1]
+                                 else "tariff_rs_per_kwh", 67) or 67)
+    kw_on = {r["room"]: r["kw"] for r in live_ac.rows(
+        df, campus_view.calibrated_counts()) if r["state"] == "on"}
+    figures = front_figures(campus)
+    meters_today = None
+    try:
+        meters, readings, _ = load_meters()
+        codes = set(df["meter"].dropna()) if "meter" in df.columns else set()
+        mine = [c for c in meters["code"] if c in codes] if len(meters) else []
+        if mine:
+            lasts = [ev.last_reading(readings, c) for c in mine]
+            meters_today = all(
+                v is not None and v[1].tz_convert(PKT).date() == local.date()
+                for v in lasts)
+    except psycopg2.Error:
+        pass
+    attendance_h = None
+    try:
+        got = cached_presence(local.strftime("%Y-%m-%d %H:")
+                              + "%02d" % (local.minute // 5 * 5),
+                              local.strftime("%Y-%m-%d")).get(campus)
+        if got and got.get("as_of") is not None:
+            t = pd.Timestamp(got["as_of"])
+            t = t.tz_localize(PKT) if t.tzinfo is None else t
+            attendance_h = max(0.0, (now - t).total_seconds() / 3600.0)
+    except Exception:                                       # noqa: BLE001
+        pass
+    s = today_view.summary(
+        df.to_dict("records"), rate, kw_on=kw_on,
+        people_now=figures.get("inside_now"), last_pass_min=beat_age,
+        meters_today=meters_today, attendance_h=attendance_h)
+    st.markdown(today_view.page(mode, s, campus, when), unsafe_allow_html=True)
+    # The doors to the detail, one tap each.
+    cols = st.columns(3)
+    for col, (label, target) in zip(cols, (("Rooms now", "Overview"),
+                                           ("Energy & meters", "Energy"),
+                                           ("Camera health", "Camera health"))):
+        stretch(col.button, label, key="today_" + target, on_click=_go,
+                args=(target,))
+
+
 MANAGEMENT_VIEW = "Management Preview"
 
 
@@ -7763,7 +7838,11 @@ PROGRESS_CAMPUSES = {"140-H": ("140-H", "141-D"), "141-C/D": ("141", "140-H")}
 # "Management Preview" (27 Nov night, Shamroze: "Management Preview ka
 # column pehle add karo, password wahi"): first in the row on both
 # campuses -- the page still opens on Overview.
-PRIMARY = (["Management Preview"] if campus in PROGRESS_CAMPUSES else []) + (
+# "Today" (1 Dec, Shamroze with ChatGPT's brief as the benchmark: "as a CEO
+# tum kuch faisle nahi le paoge ... aasan"): what needs somebody now, on one
+# screen -- the first tab, and the tab a campus opens on.
+PRIMARY = ["Today"] + (
+    ["Management Preview"] if campus in PROGRESS_CAMPUSES else []) + (
     ["3D"] if campus in PROGRESS_CAMPUSES else []) + [
     "Monitor", "Overview", "Who comes when", "Rooms", "Desks", "Empty time",
     "Energy", "Savings & peak"] + (
@@ -7776,7 +7855,7 @@ VIEWS = PRIMARY + SECONDARY
 if st.session_state.get("view") in ("Meters", "Analysis"):
     st.session_state["view"] = "Energy"
 if st.session_state.get("view") not in VIEWS:
-    st.session_state["view"] = "Overview"
+    st.session_state["view"] = "Today"
 clicked = st.query_params.get("room")
 if clicked and st.session_state.get("_came_from") != clicked:
     st.session_state["_came_from"] = clicked
@@ -7937,6 +8016,11 @@ if view == "Overview":
                 unsafe_allow_html=True)
     st.markdown(overview.campus_body(figures, mode, LINK_BASE, tariff=win),
                 unsafe_allow_html=True)
+    _BOOT.empty()
+    st.stop()
+
+if view == "Today":
+    guarded("Today", show_today, df, now)
     _BOOT.empty()
     st.stop()
 

@@ -57,14 +57,35 @@ layout. Waits on Shamroze's campus videos to match.
    one day only): `places_day.machines_for` gives them none -- look if it matters.
 6. Campus videos from Shamroze -> match the 3D.
 
+## 0.1a 1 Dec, evening: the product pass (Shamroze sent ChatGPT's "Global Product Vision" brief as a benchmark)
+
+* **Today** tab (`today_view.py`, `rooms_dashboard.show_today`): the first tab, and the tab a campus
+  opens on. People in now, empty rooms whose AC wants checking (rupees only where a camera SEES the
+  unit running), people sitting with the AC off, cameras not answering (a room in its private hours
+  is not a fault), the data's freshness (loop, meters read today, last punch), and a "Do now" list.
+* **Meter readings**: one form, Enter saves; a reading lower than the last is refused with a message;
+  "Fix or fill a past day's reading" folded under an expander.
+* **Presence for a CEO**: `employee_report.ceo_brief` / `ceo_brief_html` -- "This week at <campus>,
+  in short" at the top of the Presence page: today so far (a day HR's export cut short is never
+  counted as absence), attendance this week vs last, arrivals after 11:00, teams (5+) whose
+  attendance fell 10+ points, long days by department. Teams only, nobody ranked. Workload folded.
+* **The night runs itself**: `night_jobs.py`, started by the loop at 23:30 (`room_loop.
+  desk_match_nightly`): desk_ada embed / pics / refs, places_replay for both campuses, desk_match
+  --nightly, `desk_assign.py --apply` (the one-to-one assignment, now in the repo, 1.0+ only),
+  entrance_backfill, gate_match. Each step has its own limit; one failing never stops the next; none
+  starts after 08:30. Log: `people/night_jobs.log`; how it ended: `people/night_jobs_last.json`.
+  `desk_ada.py` moved into the repo (code only; its caches stay under people/).
+
 ## 0.2 Schedules to recreate in a new session (they die with a session)
+
+Since 1 Dec evening the places replays and the desk naming are in `night_jobs.py` (the loop starts
+it); a session only needs these:
 
 | What | When (laptop time) |
 |---|---|
-| Resume check (one loop, cycles.csv under 15 min) | :07 and :37 every hour |
+| Resume check (one loop, cycles.csv under 15 min; read people/night_jobs_last.json in the morning) | :07 and :37 every hour |
 | Night round ("A night on its own" in CLAUDE.md) | :47 every 2 h |
-| Desk naming round (desk_ada embed/pics/refs/propose, desk_combine, agree_eval, desk_match --nightly) | 21:23, 23:23 |
-| Places replay of the day, 140-H then 141 | 21:47, 23:47 |
+| Desk naming review (desk_ada measure must stay 90%+; doubtful rows to a review PDF) | 21:23 |
 | Attendance export (Data Studio report, link only in the laptop's memory file) | 10:53, 22:53 |
 
 ## 0.3 Prompt for the next session

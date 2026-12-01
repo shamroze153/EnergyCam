@@ -1879,16 +1879,18 @@ def weekly_mail(now, started=WEEKLY_STARTED, clock=time.time, start=None):
     return week
 
 
-# Whose desk is it, checked by the attendance machines (desk_match.py, 25
-# Nov: Shamroze, "khud check karte raho, poori raat"): once a night, after
-# DESK_MATCH_AFTER, in a process of its own -- minutes of work over every
-# desk and day, never inside a pass.
+# The night's work (night_jobs.py; 25 Nov the desk check alone, Shamroze:
+# "khud check karte raho, poori raat"; 1 Dec all of it -- faces to
+# numbers, the day's gaps from the recordings, the desk check, the
+# one-to-one names, the gate's evening -- so nobody has to run it): once a
+# night, after DESK_MATCH_AFTER, in a process of its own, never inside a
+# pass. night_jobs.py itself refuses to start beside a run under way.
 DESK_MATCH_AFTER = "23:30"
 DESK_MATCH_STARTED = {"day": None}
 
 
 def desk_match_nightly(now, state=DESK_MATCH_STARTED, start=None):
-    """Start `desk_match.py --nightly` once a day after DESK_MATCH_AFTER.
+    """Start `night_jobs.py <day>` once a day after DESK_MATCH_AFTER.
     Returns the day started, or None."""
     day = now.strftime("%Y-%m-%d")
     if now.strftime("%H:%M") < DESK_MATCH_AFTER or state["day"] == day:
@@ -1900,14 +1902,14 @@ def desk_match_nightly(now, state=DESK_MATCH_STARTED, start=None):
 
         def start():
             os.makedirs(os.path.join(here, "people"), exist_ok=True)
-            log = open(os.path.join(here, "people", "desk_match.log"), "a")
-            subprocess.Popen([sys.executable, "desk_match.py", "--nightly"],
+            log = open(os.path.join(here, "people", "night_jobs.out"), "a")
+            subprocess.Popen([sys.executable, "night_jobs.py", day],
                              cwd=here, stdout=log, stderr=log)
     try:
         start()
-        print(">> desk check: started for %s" % day)
+        print(">> the night's work: started for %s" % day)
     except OSError as e:
-        print(">> desk check could not start: %s" % safe_error(e))
+        print(">> the night's work could not start: %s" % safe_error(e))
     return day
 
 

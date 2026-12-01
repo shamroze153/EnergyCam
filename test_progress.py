@@ -456,11 +456,13 @@ def check_twin():
     dash = open("rooms_dashboard.py", encoding="utf-8").read()
     # 27 Nov night: the Management Preview first (both campuses), then 3D;
     # 1 Dec (Shamroze: "C/D ki bhi banani shuru kardo"): 3D on 141 too
-    check("Management Preview, then 3D, first in both campuses' rows, and "
-          "the page still opens on Overview",
-          ('PRIMARY = (["Management Preview"] if campus in PROGRESS_CAMPUSES'
-           in dash, '["3D"] if campus in PROGRESS_CAMPUSES else [])' in dash,
-           'st.session_state["view"] = "Overview"' in dash),
+    # 1 Dec: "Today" (what needs somebody now) first, and a campus opens on it
+    check("Today, then Management Preview, then 3D, first in both campuses' "
+          "rows, and the page opens on Today",
+          ('PRIMARY = ["Today"] + (\n    ["Management Preview"] if campus in '
+           'PROGRESS_CAMPUSES' in dash,
+           '["3D"] if campus in PROGRESS_CAMPUSES else [])' in dash,
+           'st.session_state["view"] = "Today"' in dash),
           (True, True, True))
 
 
@@ -2396,9 +2398,10 @@ def check_attendance():
           "checked by the attendance machines: 96% of the desk's time while "
           "they were inside")
     loop_src = open("room_loop.py", encoding="utf-8").read()
-    check("the loop starts the nightly check, guarded, in its own process",
+    check("the loop starts the night's work, guarded, in its own process",
           "desk_match_nightly(now)" in loop_src
-          and '"desk_match.py", "--nightly"' in loop_src, True)
+          and '"night_jobs.py", day' in loop_src, True)
+    check_night_jobs()
     import room_loop as rl_
     started = []
     st_ = {"day": None}
@@ -3124,6 +3127,7 @@ def main():
     check_kept_local()
     check_everyone()
     check_crew_work()
+    check_ceo_brief()
     print()
     if FAILURES:
         print("%d failed: %s" % (len(FAILURES), ", ".join(FAILURES)))
@@ -3238,6 +3242,117 @@ def check_everyone():
                           t0 + pd.Timedelta(minutes=90), "desk")]})
     finally:
         shutil.rmtree(tmp)
+
+
+def check_night_jobs():
+    """1 Dec ("Claude se disconnect kar dunga"): the night runs by itself --
+    every step in turn, one failing never stops the next, none started
+    after the morning; the desk assignment is the measured one."""
+    import json as _json
+    import tempfile
+    from datetime import datetime as _dt, timedelta as _td
+    import desk_assign
+    import night_jobs as nj
+    names = [n for n, _, _ in nj.steps("2026-12-01")]
+    check("night: the steps, in order",
+          names[:3] + [names[5], names[6]],
+          ["faces to numbers", "desk pictures' faces", "face references",
+           "desk check", "one-to-one desk names"])
+    check("night: the day's places from both campuses' recordings",
+          [a[2:4] + a[6:7] for _, a, _ in nj.steps("2026-12-01")
+           if "places_replay.py" in a],
+          [["2026-12-01", "09:30"], ["2026-12-01", "09:30", "141"]])
+    tmp = tempfile.mkdtemp()
+    path, log_path = os.path.join(tmp, "last.json"), os.path.join(tmp, "l")
+
+    def night(hours):
+        t = [_dt(2026, 12, 1, 23, 30)]
+
+        def step(argv, limit):
+            t[0] += _td(hours=hours)
+            return 1 if "desk_match.py" in argv else 0
+        got = nj.run("2026-12-01", run_step=step, clock=lambda: t[0],
+                     path=path, log_path=log_path)
+        return [s["result"] for s in got["steps"]]
+    res = night(1)                         # an hour a step: all by 07:30
+    check("night: a failed step is logged and the next still runs",
+          (res[5].startswith("failed"), res[6], len(res),
+           sum(1 for r in res if r == "ok")), (True, "ok", 9, 8))
+    res = night(2)                         # two hours: the morning comes
+    check("night: nothing new starts after the morning",
+          (res[5], sum(1 for r in res if r.startswith("left"))),
+          ("left for the next night (morning)", 4))
+    check("night: the record says done, and a dead run is no block",
+          (_json.load(open(path))["state"],
+           nj.already_running(path)), ("done", False))
+    check("night: an evening run is not 'too late' before midnight",
+          (nj.too_late(_dt(2026, 12, 1, 23, 50), _dt(2026, 12, 1, 23, 30)),
+           nj.too_late(_dt(2026, 12, 2, 7, 0), _dt(2026, 12, 1, 23, 30)),
+           nj.too_late(_dt(2026, 12, 2, 8, 40), _dt(2026, 12, 1, 23, 30))),
+          (False, False, True))
+    import numpy as _np
+    S = _np.array([[3.0, 1.0, 0.0], [2.9, 0.1, 0.0], [0.1, 0.2, 0.1]])
+    check("assignment: one to one, best total, a desk may take nobody",
+          desk_assign.assign(S), {0: 1, 1: 0})
+    import itertools
+    rnd = _np.random.RandomState(3)
+    ok = True
+    for _ in range(20):
+        C = rnd.rand(4, 6)
+        got_ = desk_assign.hungarian(C)
+        best = min(sum(C[i, p[i]] for i in range(4))
+                   for p in itertools.permutations(range(6), 4))
+        ok &= abs(sum(C[i, j] for i, j in got_.items()) - best) < 1e-9
+    check("assignment: the Hungarian finds the cheapest (against every "
+          "permutation)", ok, True)
+    check("assignment: the measured score (timing z, AdaFace face)",
+          (desk_assign.pair_score(8.0, 0.40), desk_assign.pair_score(0, None),
+           desk_assign.pair_score(-9, 0.0)), (4.0, 0.0, -1.5))
+    base = {"code": "nvr1.5-2", "eid": "1", "score": 1.2, "check": None}
+    check("assignment: named only at 1.0+, never doubtful, never taken",
+          (desk_assign.worth_naming(base, {}, set()),
+           desk_assign.worth_naming(dict(base, score=0.9), {}, set()),
+           desk_assign.worth_naming(dict(base, check="doubt"), {}, set()),
+           desk_assign.worth_naming(base, {"nvr1.5-2": 1}, set()),
+           desk_assign.worth_naming(base, {}, {"1"})),
+          (True, False, False, False, False))
+
+
+def check_ceo_brief():
+    """1 Dec (Shamroze: "as a CEO tum kuch faisle nahi le paoge"): the week
+    in a few lines -- teams only, a cut-short day never counted as absence."""
+    import employee_report as er
+    days = ["2026-11-%02d" % d for d in range(17, 29)] + ["2026-11-29"]
+
+    def person(i, dept, came_days, hour=10, cut=None):
+        dd = {d: {"first_in": "ts:%sT%02d:00:00" % (d, hour),
+                  "last_out": "ts:%sT19:00:00" % d, "closed": True}
+              for d in came_days}
+        return {"eid": "E%d" % i, "name": "x", "dept": dept,
+                "home_dept": dept, "days": dd, "hours": 9.0,
+                "productivity": 70, "desk": None, "_cut": cut,
+                "attendance": 70, "activity": None, "board": None}
+    first, second = days[:6], days[6:12]
+    emps = []
+    for i in range(6):        # a team that came every day, then half of them
+        emps.append(person(i, "Sales", first + (second if i < 3 else [])
+                           + days[12:], cut="2026-11-29"))
+    for i in range(6, 12):    # a steady team, late arrivals
+        emps.append(person(i, "Tech", days, hour=12, cut="2026-11-29"))
+    b = er.ceo_brief(emps, days)
+    check("brief: the falling team is named, the steady one not",
+          [d for d, _, _, _ in b["depts"]], ["Sales"])
+    check("brief: the cut-short day is 'so far', not a working day",
+          (b["today"][1], b["today"][3] is not None), (12, True))
+    check("brief: arrivals after 11:00 counted (flexible hours)",
+          b["late"] is not None and 0 < b["late"] < 1, True)
+    page = er.ceo_brief_html("light", b, "140-H")
+    check("brief: short, says nobody is ranked, no picture or name",
+          ("nobody is ranked" in page, "so far" in page, "<img" in page,
+           page.count("<li>") <= 6), (True, True, False, True))
+    small = [person(i, "Tiny", first if i else days[:12]) for i in range(3)]
+    check("brief: a team under five is never named",
+          er.ceo_brief(small, days)["depts"], [])
 
 
 def check_crew_work():

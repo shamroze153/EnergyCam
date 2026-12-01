@@ -254,6 +254,20 @@ campus page) goes in `room_events.ac_units_on`, which an administrator adds
 once with `sql/09_ac_units.sql`. Until then the loop writes rooms without
 it and says so once; restart the loop after the SQL is run.
 
+## 1 Dec, evening (product pass; the night without Claude)
+
+* Shamroze sent ChatGPT's product-vision brief "as a benchmark, not orders"
+  and asked: a CEO must decide from the Presence page; meter entry "enter
+  karun foran chale jaye"; maintainable without Claude; international.
+* **Today** tab (`today_view.py`, `show_today`): the default tab. Rupees
+  only for a unit a camera sees running; a private-hours room is no fault.
+* Meter form: `st.form(enter_to_submit=True)`; past days in an expander.
+* Presence top: `employee_report.ceo_brief` -- teams only, a cut-short
+  export day is "so far", never absence.
+* `night_jobs.py` (loop, 23:30): desk_ada, places_replay x2, desk_match
+  --nightly, `desk_assign.py --apply`, entrance_backfill, gate_match.
+  `desk_ada.py` and `desk_assign.py` are in the repo now (code only).
+
 ## 1 Dec, morning (Presence for everyone at 140-H)
 
 * Shamroze: "100% employee ... 140H ki to 100% bnao ... not in sight ksi

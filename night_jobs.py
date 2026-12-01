@@ -1,0 +1,164 @@
+"""The night's work, without anybody (1 Dec 2026).
+
+Shamroze: "jab main Claude se disconnect kar dunga ... maintainable
+banao". Until now a session ran most of this by hand each night, and a
+session's schedules die with it. The loop starts this once a night, after
+room_loop.NIGHT_AFTER, in a process of its own; each step runs in turn,
+with its own time limit, and one that fails is logged and the next still
+runs:
+
+  1. desk_ada embed / pics / refs   new faces -> AdaFace numbers; the
+                                    references the loop names people by
+  2. places_replay <today>, both    where people went, from the recorders'
+     campuses                       recording (read only, one login try,
+                                    never a room in its private hours)
+  3. desk_match --nightly           every named desk checked against the
+                                    punches; doubtful machine names taken
+                                    back; new pairs; the gate's faces
+  4. desk_assign --apply            the one-to-one assignment, 1.0+ only
+  5. entrance_backfill <today>      the gate's lunch and evening, from the
+                                    recording, for tomorrow's faces
+  6. gate_match                     desks by the gate's votes
+
+Nothing here is new judgment: every step is a tool that was run by hand
+and measured. Logged to people/night_jobs.log; how each step ended to
+people/night_jobs_last.json (the Monitor can show it). A step not started
+by MORNING is left for the next night -- the day's passes come first.
+
+    python night_jobs.py [day]          run the night (default: today)
+    python night_jobs.py --plan [day]   print the steps, run nothing
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+from datetime import datetime
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LOG = os.path.join("people", "night_jobs.log")
+LAST = os.path.join("people", "night_jobs_last.json")
+MORNING = "08:30"        # no step starts after this; the office day begins
+STALE_H = 12             # a "running" record older than this is a dead run
+
+
+def steps(day):
+    """[(name, argv, timeout seconds)] -- the night in order."""
+    py = sys.executable
+    return [
+        ("faces to numbers", [py, "desk_ada.py", "embed"], 2 * 3600),
+        ("desk pictures' faces", [py, "desk_ada.py", "pics"], 2 * 3600),
+        ("face references", [py, "desk_ada.py", "refs"], 20 * 60),
+        # where people went, from the recordings (the session's nightly
+        # rounds since 29 Nov; the 141 gym never opened, places_replay's own
+        # rule; cd_nvr3 refuses, cd_nvr2 takes one stream)
+        ("places from the recordings, 140-H",
+         [py, "places_replay.py", day, "09:30", "21:00"], 4 * 3600),
+        ("places from the recordings, 141-C/D",
+         [py, "places_replay.py", day, "09:30", "21:00", "--campus", "141",
+          "--skip", "cd_nvr3", "--one", "cd_nvr2"], 3 * 3600),
+        ("desk check", [py, "desk_match.py", "--nightly"], 90 * 60),
+        ("one-to-one desk names", [py, "desk_assign.py", "--apply"], 45 * 60),
+        ("the gate's lunch and evening",
+         [py, "entrance_backfill.py", day, "--workers", "2"], 5 * 3600),
+        ("desks by the gate's votes", [py, "gate_match.py"], 30 * 60),
+    ]
+
+
+def _say(text, log=None):
+    line = "%s %s" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), text)
+    print(line, flush=True)
+    if log is not None:
+        log.write(line + "\n")
+        log.flush()
+
+
+def _write_last(state, path=LAST):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(state, fh, indent=1)
+    os.replace(tmp, path)
+
+
+def already_running(path=LAST, now=None):
+    """Whether another night run is under way (its record says running and
+    is younger than STALE_H)."""
+    try:
+        with open(path, encoding="utf-8") as fh:
+            s = json.load(fh)
+    except (OSError, ValueError):
+        return False
+    if s.get("state") != "running":
+        return False
+    try:
+        began = datetime.fromisoformat(s.get("started"))
+    except (TypeError, ValueError):
+        return False
+    return ((now or datetime.now()) - began).total_seconds() < STALE_H * 3600
+
+
+def too_late(now, started):
+    """Past MORNING on a later calendar day than the run began, or past it
+    on the same day when the run began in the morning already."""
+    if now.date() == started.date() and started.strftime("%H:%M") >= MORNING:
+        return False             # a run begun in the evening: not yet
+    return now.strftime("%H:%M") >= MORNING
+
+
+def run(day, run_step=None, clock=datetime.now, path=LAST, log_path=LOG):
+    """Run the night's steps; returns the record written to `path`."""
+    started = clock()
+    state = {"day": day, "started": started.isoformat(timespec="seconds"),
+             "state": "running", "steps": []}
+    _write_last(state, path)
+    os.makedirs(os.path.dirname(log_path) or ".", exist_ok=True)
+    with open(log_path, "a", encoding="utf-8") as log:
+        _say("night of %s: %d steps" % (day, len(steps(day))), log)
+        for name, argv, limit in steps(day):
+            if too_late(clock(), started):
+                state["steps"].append({"step": name, "result": "left for "
+                                       "the next night (morning)"})
+                _say("%s: left for the next night" % name, log)
+                continue
+            t0 = time.time()
+            try:
+                if run_step is not None:
+                    code = run_step(argv, limit)
+                else:
+                    code = subprocess.run(argv, cwd=HERE, stdout=log,
+                                          stderr=log, timeout=limit).returncode
+                result = "ok" if code == 0 else "failed (exit %s)" % code
+            except subprocess.TimeoutExpired:
+                result = "stopped at its time limit (%d min)" % (limit // 60)
+            except OSError as e:
+                result = "could not start (%s)" % type(e).__name__
+            took = round(time.time() - t0)
+            state["steps"].append({"step": name, "result": result,
+                                   "seconds": took})
+            _write_last(state, path)
+            _say("%s: %s (%d s)" % (name, result, took), log)
+        state["state"] = "done"
+        state["ended"] = clock().isoformat(timespec="seconds")
+        _write_last(state, path)
+        _say("night of %s done" % day, log)
+    return state
+
+
+def main(argv):
+    args = [a for a in argv[1:] if not a.startswith("--")]
+    day = args[0] if args else datetime.now().strftime("%Y-%m-%d")
+    if "--plan" in argv:
+        for name, a, limit in steps(day):
+            print("%-34s %4d min  %s" % (name, limit // 60, " ".join(a[1:])))
+        return 0
+    if already_running():
+        print("a night run is under way already; not starting another")
+        return 0
+    run(day)
+    return 0
+
+
+if __name__ == "__main__":
+    os.chdir(HERE)
+    sys.exit(main(sys.argv))
