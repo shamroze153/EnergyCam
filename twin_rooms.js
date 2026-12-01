@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const D = __DATA__;
 const wrap = document.getElementById('wrap'), side = document.getElementById('side');
@@ -26,11 +27,16 @@ wrap.insertBefore(R.domElement, wrap.firstChild);
 const cv = R.domElement;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0d1117);
+// 1 Dec (Shamroze: "mazeed real banana ho to bana lo"): image-based light from
+// three.js's own studio room -- the glass, chrome, glossy tiles and screens
+// pick up soft reflections and the colours read true. Made once, nothing
+// downloaded, so a phone pays for it only at the start.
+try { const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); } catch (e) {}
 const cam = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 200);
 const ctl = new OrbitControls(cam, cv);
 ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.maxPolarAngle = Math.PI * 0.47;
 ctl.minDistance = 2; ctl.maxDistance = 40;
-scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x3a3328, 0.85));
+scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x3a3328, 0.45));   // softer: the environment lights too
 const key = new THREE.DirectionalLight(0xfff3e2, 1.15);
 key.position.set(-6, 14, -8); key.castShadow = !phone;
 key.shadow.mapSize.set(2048, 2048);
@@ -245,9 +251,11 @@ function downlights(r, g, n, cols, key) {
     cyl(0.07, 0.07, 0.02, M.shelfLight, x, H - 0.01, z, grp); halo(x, H - 0.05, z, 0xfff6e0, 0.55, grp); }
   asset(grp, r, key);
 }
+const roomsToColour = [];
 for (const r of D.rooms) {
   const g = roomGroup(r);
   if (r.kind === 'entrance') { buildEntrance(r, g); continue; }
+  roomsToColour.push([r, g]);
   const floorMat = r.kind === 'boardroom' ? M.carpet.clone() : M.floor.clone();
   floorMat.map = floorMat.map.clone(); floorMat.map.needsUpdate = true;
   floorMat.map.repeat.set(r.w / (r.kind === 'boardroom' ? 1.0 : 0.8), r.d / (r.kind === 'boardroom' ? 1.0 : 0.8));
@@ -257,6 +265,20 @@ for (const r of D.rooms) {
     datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS,
     generic: buildGeneric}[r.kind] || buildGeneric)(r, g);
 }
+// 1 Dec (Shamroze: "reception achha bana tha real color, baqi sab fake"): each
+// room's floor, walls and chairs take the colours measured from its own
+// camera (twin_colors.yaml); the hand-coloured Reception and Board Room keep theirs
+roomsToColour.forEach(([r, g]) => {
+  const c = r.colors; if (!c || r.kind === 'reception' || r.kind === 'boardroom') return;
+  const made = {}, furn = (c.furniture || []).filter(h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) < 300; });
+  g.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.userData.room === r.name && c.floor) { o.material.color.set(c.floor); return; }
+    if ((o.material === M.wall || o.material === M.beige) && c.wall) o.material = made.w || (made.w = new THREE.MeshStandardMaterial({color: c.wall, roughness: 0.9}));
+    else if (o.material === M.concrete && c.wall) { if (!made.c) { made.c = M.concrete.clone(); made.c.color.set(c.wall); } o.material = made.c; }
+    else if (o.material === M.chairOrange && furn[0]) { if (!made.o) made.o = new THREE.MeshStandardMaterial({color: furn[0], roughness: 0.8}); o.material = made.o; }
+  });
+});
 
 function buildReception(r, g) {
   // Laid out from both cameras (30 Nov): ch16 looks along the room from the
@@ -855,7 +877,7 @@ function why(a) {
 function panel() {
   const show = D.rooms.filter(inView);
   const many = view === 'both' || view.startsWith('floor:');
-  const title = view === 'both' ? '140-H · whole building' : view.startsWith('floor:') ? '140-H · ' + ({'-1': 'Basement', 0: 'Ground floor', 1: 'First floor', 2: 'Cafe floor'})[view.slice(6)] : view;
+  const title = view === 'both' ? (D.campus || '140-H') + ' · whole campus' : view.startsWith('floor:') ? (D.campus || '140-H') + ' · ' + ({'-1': 'Basement', 0: 'Ground floor', 1: 'First floor', 2: is141 ? 'Second floor' : 'Cafe floor', 3: 'Roof'})[view.slice(6)] : view;
   const rs = show.reduce((s, r) => s + r.rs, 0), kwh = show.reduce((s, r) => s + r.kwh, 0);
   let h = '<div style="font-size:16px;font-weight:800">' + esc(title) + '</div>' +
     '<div class="mut">' + (many ? show.length + ' places — click any asset' : 'assets — click for detail') + '</div>' +
@@ -888,7 +910,8 @@ function select(id) {
 const bar = document.getElementById('bar');
 // 1 Dec: 58 places would be 59 buttons; the bar is by floor instead -- a
 // floor shows all its places together, and under it that floor's places
-const FLOORS = [[-1, 'Basement'], [0, 'Ground'], [1, 'First'], [2, 'Cafe floor']].filter(([l]) => D.rooms.some(r => (r.level || 0) === l));
+const is141 = String(D.campus || '').startsWith('141');
+const FLOORS = [[-1, 'Basement'], [0, 'Ground'], [1, 'First'], [2, is141 ? 'Second' : 'Cafe floor'], [3, 'Roof']].filter(([l]) => D.rooms.some(r => (r.level || 0) === l));
 const levelOf = v => v === 'both' ? null : v.startsWith('floor:') ? +v.slice(6) : (rooms[v] ? (rooms[v].level || 0) : 0);
 function inView(r) { return view === 'both' || (view.startsWith('floor:') ? (r.level || 0) === +view.slice(6) : r.name === view); }
 function show(v) { view = v; D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); drawBar(); panel(); frame(); R.shadowMap.needsUpdate = true; }

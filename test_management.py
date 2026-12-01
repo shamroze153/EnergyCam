@@ -379,6 +379,33 @@ def check_plan():
                                               for a in r["assets"]))),
           (None, "140H-GF-13-AC-03", sum(len(r["assets"])
                                            for r in sc["rooms"])))
+    import numpy as np
+    import twin_colors as tc
+    img = np.zeros((360, 640, 3), np.uint8)
+    img[:120] = (200, 200, 200)                 # a light wall (BGR)
+    img[120:280] = (40, 80, 200)                # a red-orange middle
+    img[280:] = (60, 110, 150)                  # a brown floor
+    c = tc.colours(img)
+    names = {tc._norm(n): n for n in ("141 Room 3 (ground floor)", "AutoOS")}
+    check("1 Dec: a room's colours from its frame (wall brought to its "
+          "light, floor, a furniture colour), none from an infrared frame; "
+          "a frame's file name finds its room despite brackets",
+          (c["wall"], c["floor"][:3], len(c["furniture"]) >= 1,
+           tc.colours(np.full((360, 640, 3), 120, np.uint8)),
+           tc._room_of("141_Room_3__ground_floor__cd_xvr3_ch03.jpg", names),
+           tc._room_of("AutoOS__dvr2_ch10.jpg", names)),
+          ("#d7d7d7", "#a1", True, None, "141 Room 3 (ground floor)",
+           "AutoOS"))
+    c141 = trm.campus_141()
+    check("1 Dec: 141-C/D's rooms as places, floors from their names, the "
+          "gym never left out of the count but drawn as shapes only, IDs "
+          "unique and stable", (len(c141) > 40, {r["level"] for r in c141}
+                                >= {0, 1, 2}, len({r["id"] for r in c141})
+                                == len(c141), trm._level_141(
+                                    {"name": "141 Room 22 (2nd floor)"}),
+                                trm._kind_141("141-C Cafe")[0],
+                                trm._kind_141("141-D MR01 (2nd floor)")[0]),
+          (True, True, True, 2, "cafe", "openoffice"))
     gen = [r for r in sc["rooms"] if r["kind"] == "generic"]
     check("1 Dec: every other place of the plan comes in plain, once, never "
           "one an area already holds (the entrance's four rooms)",
@@ -401,7 +428,7 @@ def check_plan():
           (True, True, True, True))
     check("the 3D tab opens on the rooms, the whole building a click away",
           ("trm.page(data, h, 400)" in dash, '"The whole building"' in dash,
-           "show_twin(df, now)" in dash), (True, True, True))
+           "show_twin(df, now, campus)" in dash), (True, True, True))
     js = open("twin_real.js", encoding="utf-8").read()
     check("30 Nov: a new pixel ratio draws again (a wiped canvas left blank on "
           "phones); the frame resizes with its box and redraws in sight",

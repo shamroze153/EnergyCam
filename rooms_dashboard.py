@@ -5801,7 +5801,7 @@ def twin_cloud_stamp():
     return max(times) if times else None
 
 
-def twin_rooms_data(df, now):
+def twin_rooms_data(df, now, campus_="140-H"):
     """The detailed rooms' data (twin_rooms.scene): each room's people and
     AC now, the hours it was in use today and its AC's own reckoning for
     today (energy_rooms.room_day, as One room has it)."""
@@ -5827,7 +5827,7 @@ def twin_rooms_data(df, now):
         status, people = row.get("status"), row.get("people")
         return (int(people) if status == "occupied" and pd.notna(people)
                 else 0 if status == "empty" else None)
-    for spec in trm.all_rooms():
+    for spec in trm.campus_rooms(campus_):
         name = spec["name"]
         if spec.get("members"):
             # an area of several of the loop's rooms (the entrance): their
@@ -5866,10 +5866,10 @@ def twin_rooms_data(df, now):
                 pass
     local = now.tz_convert(PKT)
     now_h = (local - local.normalize()).total_seconds() / 3600.0
-    return trm.scene(live, ac_today, occ, now_h, tariff)
+    return trm.scene(live, ac_today, occ, now_h, tariff, campus=campus_)
 
 
-def show_twin(df=None, now=None):
+def show_twin(df=None, now=None, campus_="140-H"):
     """The "3D" tab: 140-H floor by floor, live -- or, since 30 Nov
     (Shamroze's FM-Twin of 141-C: "ye hai asal 3D ... nakli nahi, asli
     cheezen"), its Reception and Board Room drawn as their cameras show
@@ -5877,7 +5877,10 @@ def show_twin(df=None, now=None):
     import streamlit.components.v1 as components
     now = now if now is not None else pd.Timestamp.now(tz="UTC")
     pick = None
-    if hasattr(st, "segmented_control"):
+    if str(campus_).startswith("141"):
+        # 141-C/D has no floor plan yet: its rooms only (twin_rooms.campus_141)
+        pick = "Rooms"
+    elif hasattr(st, "segmented_control"):
         pick = st.segmented_control(
             "3D view", ["Reception & Board Room", "The whole building"],
             default="Reception & Board Room", key="twin_pick",
@@ -5894,7 +5897,7 @@ def show_twin(df=None, now=None):
         except Exception:                                   # noqa: BLE001
             ua = ""
         phone = twin_real.is_phone(ua)
-        data = twin_rooms_data(df, now)
+        data = twin_rooms_data(df, now, campus_)
         h = 980 if phone else 640
         components.html(trm.page(data, h, 400), height=h + 8)
         return
@@ -7665,7 +7668,7 @@ PROGRESS_CAMPUSES = {"140-H": ("140-H", "141-D"), "141-C/D": ("141", "140-H")}
 # column pehle add karo, password wahi"): first in the row on both
 # campuses -- the page still opens on Overview.
 PRIMARY = (["Management Preview"] if campus in PROGRESS_CAMPUSES else []) + (
-    ["3D"] if campus == PROGRESS_CAMPUS else []) + [
+    ["3D"] if campus in PROGRESS_CAMPUSES else []) + [
     "Monitor", "Overview", "Who comes when", "Rooms", "Desks", "Empty time",
     "Energy", "Savings & peak"] + (
         ["Progress"] if campus in PROGRESS_CAMPUSES else [])
@@ -7982,7 +7985,7 @@ elif view == "Progress":
     show_progress(now)
 
 elif view == "3D":
-    show_twin(df, now)
+    show_twin(df, now, campus)
 
 else:
     show_numbers(df, cooled, recent, now)

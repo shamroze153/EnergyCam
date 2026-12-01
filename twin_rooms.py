@@ -368,10 +368,106 @@ def plan_rest(plan=None):
     return out
 
 
+def _kind_141(name):
+    """(kind, style, width, depth) for a 141-C/D room, by its name."""
+    n = name.lower()
+    if "cafe" in n:
+        return "cafe", None, 12.0, 9.0
+    if "pantry" in n:
+        return "pantry", None, 5.0, 4.0
+    if "data centre" in n:
+        return "datacentre", None, 6.0, 5.0
+    if "ups" in n:
+        return "ups", None, 4.0, 3.0
+    if "mr" in n.split() or "mr0" in n or "meeting" in n:
+        return "openoffice", {"layout": "meeting", "acs": 1}, 6.0, 4.6
+    if any(w in n for w in ("lobby", "corridor", "stairs", "reception roof",
+                            "ablution", "first aid")):
+        return "generic", "lobby", 8.0, 3.0
+    if any(w in n for w in ("street", "outside", "genset", "roof")):
+        return "generic", "outside" if "genset" not in n else "plant", 10.0, 6.0
+    if any(w in n for w in ("store", "workshop")):
+        return "generic", "lobby", 5.0, 4.0
+    if "gym" in n:
+        return "generic", "gym", 9.0, 6.0
+    return "openoffice", {"layout": "rows" if "room" in n else "perimeter",
+                          "acs": 2}, 9.0, 6.5
+
+
+def _level_141(room):
+    """The floor of a 141 room: its own `floor:`, else its name's."""
+    f = str(room.get("floor") or "").lower()
+    n = room["name"].lower()
+    if "roof" in n:
+        return 3
+    if "2nd" in f or "2nd floor" in n or "second" in f:
+        return 2
+    if "first" in f or "1st floor" in n:
+        return 1
+    return 0
+
+
+def campus_141(path="rooms.yaml"):
+    """1 Dec (Shamroze: "C/D ki bhi banani shuru kardo"): 141-C/D as its
+    rooms.yaml rooms, each a place of the kind its name says, laid in rows
+    floor by floor (no floor plan yet: sizes typical, places by order).
+    IDs never change: the floor and the room's order by name."""
+    import yaml
+    cfg = yaml.safe_load(open(path, encoding="utf-8")) or {}
+    rooms = [r for r in cfg.get("rooms") or []
+             if str(r.get("recorder") or "").startswith("cd_")
+             and r.get("watch") is not False]
+    out, by_level = [], {}
+    for r in sorted(rooms, key=lambda r: r["name"]):
+        by_level.setdefault(_level_141(r), []).append(r)
+    for level in sorted(by_level):
+        x = z = row_d = 0.0
+        # the reception and lobbies first, so a floor opens on its way in
+        group = sorted(by_level[level], key=lambda r: (
+            0 if "reception" in r["name"].lower() or "lobby" in
+            r["name"].lower() else 1, r["name"]))
+        for i, r in enumerate(group):
+            kind, style, w, d = _kind_141(r["name"])
+            if x + w > 40.0:
+                x, z, row_d = 0.0, z + row_d + 1.5, 0.0
+            spec = {"name": r["name"], "id": "141-L%d-%02d" % (level, i + 1),
+                    "x": x, "z": z, "w": w, "d": d, "level": level,
+                    "cams": ["%s ch%s" % (r.get("recorder"), c)
+                             for c in r.get("channels") or []],
+                    "kind": kind}
+            if kind == "generic":
+                spec["plan_kind"] = style
+            elif style:
+                spec["style"] = style
+            out.append(spec)
+            x += w + 1.0
+            row_d = max(row_d, d)
+    return out
+
+
 def assets_of(room):
-    """A room's asset list: its own, or a plain place's lights."""
+    """A room's asset list: its own, a 141 room's by its kind, or a plain
+    place's lights."""
     if room["name"] in ASSETS:
         return ASSETS[room["name"]]
+    k = room.get("kind")
+    if k == "openoffice":
+        n = int((room.get("style") or {}).get("acs", 1))
+        return ([("AC-%02d" % (i + 1), "Split AC", 1, None, "ac")
+                 for i in range(n)] +
+                [("PC-01", "Desk screens and PCs", 8, 60, "people"),
+                 ("LT-01", "Ceiling panel lights", 8, 18, "day")])
+    if k == "cafe":
+        return [("AC-01", "AC unit", 1, None, "ac"),
+                ("AC-02", "AC unit", 1, None, "ac"),
+                ("LT-01", "Lights", 10, 15, "day"),
+                ("FR-01", "Fridge and counter", 1, 150, "all")]
+    if k in ("pantry", "datacentre", "ups"):
+        return {"pantry": [("FR-01", "Fridge", 1, 150, "all"),
+                           ("LT-01", "Downlights", 4, 12, "day")],
+                "datacentre": [("AC-01", "Precision AC", 1, None, "ac"),
+                               ("SR-01", "Server racks", 2, 800, "all")],
+                "ups": [("UP-01", "UPS and battery losses", 1, 400, "all")]}[k]
     basis, n, watts = GENERIC_LIGHTS.get(room.get("plan_kind"),
                                          ("day", 2, 12))
     return [("LT-01", "Lights", n, watts, basis)]
@@ -460,13 +556,41 @@ def costs(room, ac_today, occ_h, now_h, tariff):
     return out
 
 
-def scene(live=None, ac_today=None, occ=None, now_h=12.0, tariff=74.0):
+COLORS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                      "twin_colors.yaml")
+
+
+def room_colours(path=COLORS):
+    """{room: {"floor", "wall", "furniture"}} measured from each room's own
+    camera (twin_colors.py); {} without the file."""
+    try:
+        import yaml
+        return yaml.safe_load(open(path, encoding="utf-8")) or {}
+    except Exception:                                       # noqa: BLE001
+        return {}
+
+
+def campus_rooms(campus="140-H"):
+    """The places of a campus: 140-H's plan, or 141-C/D's rooms."""
+    if str(campus).startswith("141"):
+        try:
+            return campus_141()
+        except Exception:                                   # noqa: BLE001
+            return []
+    return all_rooms()
+
+
+def scene(live=None, ac_today=None, occ=None, now_h=12.0, tariff=74.0,
+          campus="140-H"):
     """Everything the page draws: the rooms (live people and AC state)
     and their assets with today's cost. live: {room: {"people", "status",
     "ac"}}; ac_today: {room: room_day dict}; occ: {room: hours occupied}."""
     live, ac_today, occ = live or {}, ac_today or {}, occ or {}
     rooms = []
-    for r in all_rooms():
+    cmap = room_colours()
+    for r in campus_rooms(campus):
+        if r["name"] in cmap:
+            r = dict(r, colors=cmap[r["name"]])
         name = r["name"]
         lv = live.get(name) or {}
         assets = costs(r, ac_today.get(name), float(occ.get(name) or 0.0),
@@ -478,6 +602,7 @@ def scene(live=None, ac_today=None, occ=None, now_h=12.0, tariff=74.0):
                           kwh=sum(a["kwh"] or 0.0 for a in assets),
                           assets=assets))
     return {"rooms": rooms, "tariff": tariff, "now_h": now_h,
+            "campus": "141-C/D" if str(campus).startswith("141") else "140-H",
             "rs": sum(r["rs"] for r in rooms),
             "kwh": sum(r["kwh"] for r in rooms)}
 
