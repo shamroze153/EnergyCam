@@ -4,7 +4,8 @@ Existing CCTV, used to see which rooms are empty while their air
 conditioners run, on two Disrupt campuses in Karachi. Owner: Shamroze.
 **Talk to him in short Roman Urdu, step by step, one command at a time.**
 
-**28 Nov 2026: a new session starts with `HANDOFF.md`.** It holds the state, the numbers, the next work
+**1 Dec 2026: a new session starts with `HANDOFF.md`, section 0 ("START HERE")** -- the state, the
+open items in order, the schedules to recreate and the prompt. (Before that, 28 Nov:) It holds the state, the numbers, the next work
 in order and the prompt to continue. Then read `people/session_handoff/night_plan.md` (local) for what is
 approved and open. On 28 Nov the pages were renamed "Presence", not "Productivity", and the star became
 "fully observed". Each card now shows coverage minutes and why the rest was not seen
