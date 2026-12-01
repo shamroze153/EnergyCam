@@ -1,4 +1,81 @@
-# EnergyCam: handoff, 28 Nov 2026 (updated 29 Nov, 08:20)
+# EnergyCam: handoff -- START HERE (1 Dec 2026, ~12:00)
+
+> **1 Dec 2026, midday: the last session wound up here** (Shamroze: "wind up karo, sab git pe push
+> karte raho, taake doosre Claude se wahi se continue kar sakun"). Everything is pushed to `main`.
+> The camera loop runs on the laptop (one loop). A new session: read this section first, then
+> `CLAUDE.md` ("1 Dec, morning"), then `docs/night_log.md` (its last ten entries). Local-only state
+> (names, faces, desk names) is in `people/session_handoff/night_plan.md` on the laptop, items 81-94.
+
+## 0. State on 1 Dec, midday
+
+**140-H Presence (the Progress tab, behind PROGRESS_PASSWORD):**
+
+| | 30 Nov | 1 Dec, midday |
+|---|---|---|
+| 140-H employees with a camera day | ~71 of 146 | 139 of the 142 in the building that week (7 more never came in) |
+| Desk staff with a desk in a camera | ~71 | 87 of 131 |
+| "Fully observed" (star) | 33 | 50 |
+| Building time a camera placed | 36% | 44% (58% for those with a desk) |
+| Time no camera watched | 11% | ~0% (the recordings filled the gaps) |
+
+How (all in `CLAUDE.md`, "1 Dec, morning"):
+* `desks_data.named_seats_missing` -- named desks that fell out of `progress/desks.csv` keep their
+  person.
+* One-to-one desk assignment (punch timing + AdaFace desk faces); only score >= 1.0 is named.
+  Measured: 1.5+ 95% right, 1.0+ 86%, under 1.0 27%.
+* `progress_data.nodesk_places` -- a camera day (faces, gate, machines) for everyone with no desk on
+  the board, and the workforce; both campuses (`nodesk_path`), sent inside the `_attendance` rows.
+  Since 1 Dec noon a desk on the other campus's cameras does not hide a person from this campus's
+  camera day.
+* `desk_face_hits` -- hot desking: a desk's hourly picture names its sitter (94%).
+* Wording: never "not seen"; "in the building, where no camera reads faces".
+* The campus day wall (`employee_report.campus_day_html`); office boys' and janitorial "work seen"
+  (`crew_day` / `crew_work_html` / `crew_card_work_html`) -- never a score.
+
+**Faces:** `face_sweep` reads 140-H first since 1 Dec 10:58 (its cameras twice as often, its streets
+and gate -- the way to 141 -- every round, 4 cameras a minute). Compare the day's
+`people/sightings/<day>.csv` count with 30 Nov (255 live).
+
+**Dashboard speed (1 Dec):** only the live views refresh, once a minute (it was every tab every
+30 s); a tab click shows "Opening ..."; the 3D builds a place when it is first shown; the password
+door has its own Show / Hide.
+
+**3D tab:** 140-H's 58 places (29 detailed from the cameras, 29 plain), real colours per room, people
+as figures, contact shadows, lit screens where people are counted; 141-C/D's 59 rooms in a typical
+layout. Waits on Shamroze's campus videos to match.
+
+## 0.1 Open, in order
+
+1. Shamroze: check by eye three desks the machines doubt -- `nvr4.24-8`, `nvr4.23-3`, `dvr2.9-3`.
+2. Shamroze: coloured vest or badge for janitorial and office boys? (Then build a vest detector:
+   their rounds area by area, which faces cannot give.)
+3. Shamroze: what looks wrong on the phone's Presence page (a screenshot), then simplify it.
+4. Brainstorm he liked, not built: the day time-lapse (whole building, 30 s); a daily "pulse" message
+   to department heads; smart alerts (punched in but unseen for hours, meeting-room no-shows,
+   12-hour streaks).
+5. Three 140-H people with one-punch days in the window have no camera day (an IN with no OUT on
+   one day only): `places_day.machines_for` gives them none -- look if it matters.
+6. Campus videos from Shamroze -> match the 3D.
+
+## 0.2 Schedules to recreate in a new session (they die with a session)
+
+| What | When (laptop time) |
+|---|---|
+| Resume check (one loop, cycles.csv under 15 min) | :07 and :37 every hour |
+| Night round ("A night on its own" in CLAUDE.md) | :47 every 2 h |
+| Desk naming round (desk_ada embed/pics/refs/propose, desk_combine, agree_eval, desk_match --nightly) | 21:23, 23:23 |
+| Places replay of the day, 140-H then 141 | 21:47, 23:47 |
+| Attendance export (Data Studio report, link only in the laptop's memory file) | 10:53, 22:53 |
+
+## 0.3 Prompt for the next session
+
+> Read HANDOFF.md section 0, CLAUDE.md and the end of docs/night_log.md. Recreate the schedules in
+> 0.2. Check exactly one loop runs. Then take section 0.1 in order. Talk to Shamroze in short Roman
+> Urdu. Never a name, ID, face or camera picture in git; tests green before every push.
+
+---
+
+# Earlier: handoff, 28 Nov 2026 (updated 29 Nov, 08:20)
 
 > **29 Nov, 08:20: the last session ended here.**
 >

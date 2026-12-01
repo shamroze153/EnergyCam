@@ -1125,8 +1125,12 @@ def nodesk_places(people, day, campus="140-H", count=5, roster=None,
     import attendance
     import desks_data
     import places_day
+    # a desk on this campus's cameras only (1 Dec: four 140-H people whose
+    # named desk is on 141-C/D's cameras were on neither page's camera day)
+    at_141 = str(campus).startswith("141")
     have = {attendance.code(p.get("employee_id")) for p in people or []
-            if p.get("employee_id")}
+            if p.get("employee_id") and (str(p.get("recorder") or "")
+                                         in desks_data.CAMPUS_141) == at_141}
     days = working_days(day, count, SEATS)
     roster = roster if roster is not None else {
         attendance.code(r["employee_id"]): r
