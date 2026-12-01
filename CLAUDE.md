@@ -264,6 +264,14 @@ it and says so once; restart the loop after the SQL is run.
 * Meter form: `st.form(enter_to_submit=True)`; past days in an expander.
 * Presence top: `employee_report.ceo_brief` -- teams only, a cut-short
   export day is "so far", never absence.
+* Today also follows the brief's "Today's Operations" (Part D/I2): each
+  "Do now" item says since when, how sure (a camera sees the unit, or not),
+  rupees where known, and whose job; "Since yesterday" (AC ledger today so
+  far vs yesterday to the same clock); last night's work in data health.
+  "When each team is in" (`today_view.dept_hours` / `hours_html`, Shamroze:
+  "creative dept me itne bje ata ... maintenance plan"): office staff by
+  department, half in / 80% in / leaving / 90% gone over 10 working days,
+  and the quiet window -- workforce out, teams of 3+, no person.
 * `night_jobs.py` (loop, 23:30): desk_ada, places_replay x2, desk_match
   --nightly, `desk_assign.py --apply`, entrance_backfill, gate_match.
   `desk_ada.py` and `desk_assign.py` are in the repo now (code only).

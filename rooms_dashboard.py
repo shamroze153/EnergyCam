@@ -5584,6 +5584,50 @@ def cached_presence(bucket, day):
         return {}
 
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def cached_dept_hours(bucket):
+    """{campus name: today_view.dept_hours(...)} -- when each department's
+    office staff come and go, for planning maintenance (1 Dec, Shamroze).
+    The laptop reads its export; the hosted page the rows the laptop sent.
+    {} without them; never raises. Clock times and counts only."""
+    import json as _json
+    import productivity_view as prv
+    import progress_data
+    import today_view
+    try:
+        if os.path.exists(progress_data.CONFIG):
+            import attendance
+            import desks_data
+            roster = {attendance.code(r["employee_id"]): r
+                      for r in desks_data.load_roster()}
+            return {name: today_view.dept_hours(attendance.summary(prefix),
+                                                roster, prv.crew_group)
+                    for name, prefix in (("140-H", "140-H"),
+                                         ("141-C/D", "141"))}
+        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
+                                connect_timeout=10)
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT code, payload FROM progress_days WHERE day ="
+                        " (SELECT max(day) FROM progress_days) AND code IN"
+                        " ('_attendance', '_attendance_141')")
+            got = dict(cur.fetchall())
+            cur.close()
+        finally:
+            conn.close()
+        out = {}
+        for name, code in (("140-H", "_attendance"),
+                           ("141-C/D", "_attendance_141")):
+            p = got.get(code)
+            if isinstance(p, str):
+                p = _json.loads(p)
+            out[name] = today_view.dept_hours((p or {}).get("rows"), None,
+                                              prv.crew_group)
+        return out
+    except Exception:                                       # noqa: BLE001
+        return {}
+
+
 if campus is None:
     if st.query_params.get("only") == "actimes":
         # ---- one click from the front door: every room's AC timings -------
@@ -7167,10 +7211,36 @@ def show_today(df, now):
             attendance_h = max(0.0, (now - t).total_seconds() / 3600.0)
     except Exception:                                       # noqa: BLE001
         pass
+    # what changed since yesterday (the brief's D1.3): the AC ledger today
+    # so far against yesterday up to the same clock
+    changed = []
+    try:
+        import energy_rooms as er
+        midnight = local.normalize()
+        to = _to_5min(local)
+
+        def _iso(t):
+            return pd.Timestamp(t).tz_convert("UTC").isoformat()
+        changed = today_view.since_yesterday(
+            er.totals(cached_ledger(_iso(midnight), _iso(to), campus)),
+            er.totals(cached_ledger(_iso(midnight - pd.Timedelta(days=1)),
+                                    _iso(to - pd.Timedelta(days=1)), campus)))
+    except Exception:                                       # noqa: BLE001
+        pass
+    # the night's own work (night_jobs.py), on the laptop only
+    night = None
+    try:
+        import json as _json
+        with open(os.path.join("people", "night_jobs_last.json"),
+                  encoding="utf-8") as fh:
+            night = _json.load(fh)
+    except (OSError, ValueError):
+        pass
     s = today_view.summary(
         df.to_dict("records"), rate, kw_on=kw_on,
         people_now=figures.get("inside_now"), last_pass_min=beat_age,
-        meters_today=meters_today, attendance_h=attendance_h)
+        meters_today=meters_today, attendance_h=attendance_h, night=night,
+        changed=changed)
     st.markdown(today_view.page(mode, s, campus, when), unsafe_allow_html=True)
     # The doors to the detail, one tap each.
     cols = st.columns(3)
@@ -7179,6 +7249,13 @@ def show_today(df, now):
                                            ("Camera health", "Camera health"))):
         stretch(col.button, label, key="today_" + target, on_click=_go,
                 args=(target,))
+    # 1 Dec (Shamroze: "creative dept me employee itne bje ata ... maintenance
+    # ka kaam krna h to idea hojaega"): each team's usual hours, and the
+    # quiet window round them
+    dh = cached_dept_hours(local.strftime("%Y-%m-%d %H")).get(campus)
+    if dh:
+        st.markdown(today_view.hours_html(mode, dh, campus),
+                    unsafe_allow_html=True)
 
 
 MANAGEMENT_VIEW = "Management Preview"

@@ -1733,3 +1733,7 @@ Two or three lines a round; picture file names, never pictures.
 units seen running; the gym's private hours no fault); meter form saves on Enter; "This week, in short" on
 the Presence page (teams only); night_jobs.py started by the loop at 23:30 so the replays, desk check and
 one-to-one desk names run without a session. All 25 test files green.
+
+**1 Dec, 20:10** -- Today: each item with since-when / how sure / Facilities; "Since yesterday" (AC Rs today so
+far vs yesterday by now); last night's work in data health; "When each team is in" for maintenance planning
+(department hours and quiet window, workforce out). test_overview's Today checks now compare got with want.

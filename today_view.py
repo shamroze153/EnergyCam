@@ -30,7 +30,7 @@ def _num(x, default=0.0):
 
 
 def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
-            meters_today=None, attendance_h=None):
+            meters_today=None, attendance_h=None, night=None, changed=None):
     """What the page says, from the campus's graded room rows (dicts):
     {"people", "in_use", "rooms", "waste" [rows], "rs_hour", "hot" [rows],
     "down" [rows], "todo" [(tone, where, what, how)], "health" [(ok, text)]}.
@@ -62,20 +62,32 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
     down = [r for r in rows if r.get("level") == "Fault"]
     rs_hour = sum(kw(r) for r in waste) * float(rate)
     todo = []
+    # each item says what the brief asks of a priority (1 Dec): since when,
+    # how sure, what it costs where known, and whose job it is
     for r in waste:
         seen = r.get("ac_state") == "on"
+        how = [x for x in (
+            ("empty since %s" % _since(r.get("empty_since")))
+            if _since(r.get("empty_since")) else "",
+            "sure: a camera sees the unit running" if seen else
+            "not sure: no camera reads this room's unit",
+            ("about Rs %s an hour" % format(int(round(kw(r) * rate)), ","))
+            if kw(r) else "", "Facilities") if x]
         todo.append(("high" if seen or r["level"] == "Red" else "mid",
                      r["room"],
                      "%s, its AC %s" % (
                          r.get("headline") or "Empty",
                          "seen running — switch it off" if seen else
                          "not in a camera — check it"),
-                     ("about Rs %s an hour" % format(int(round(kw(r) * rate)),
-                                                     ","))
-                     if kw(r) else ""))
+                     " · ".join(how)))
     for r in hot:
+        how = [x for x in (
+            ("people since %s" % _since(r.get("occupied_since")))
+            if _since(r.get("occupied_since")) else "",
+            "the unit read off by a camera", "Facilities") if x]
         todo.append(("mid", r["room"], "%s: %s" % (r.get("headline", ""),
-                                                   r.get("sub", "")), ""))
+                                                   r.get("sub", "")),
+                     " · ".join(how)))
     if meters_today is False:
         todo.append(("mid", "Meters", "Today's meter readings are not in yet",
                      "Energy tab, the form at the top"))
@@ -104,9 +116,221 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
     if attendance_h is not None:
         health.append((attendance_h <= 14, "last punch %d h ago"
                        % round(attendance_h)))
+    if night:
+        # people/night_jobs_last.json (the laptop): the night's own work
+        steps = night.get("steps") or []
+        bad = [s["step"] for s in steps if s.get("result") != "ok"]
+        if night.get("state") == "running":
+            health.append((True, "night's work running"))
+        elif steps:
+            health.append((not bad, "night's work done" if not bad else
+                           "night's work: %d of %d steps not done"
+                           % (len(bad), len(steps))))
+            if bad:
+                todo.append(("low", "Last night", "not done: %s"
+                             % ", ".join(bad), "people/night_jobs.log on the "
+                             "laptop; it runs again tonight"))
     return {"people": people, "in_use": len(occupied), "rooms": len(rows),
             "waste": waste, "rs_hour": rs_hour, "hot": hot, "down": down,
-            "todo": todo, "health": health}
+            "todo": todo, "health": health, "changed": changed or []}
+
+
+def _since(t):
+    """A timestamp as its Karachi clock time, '' when there is none."""
+    if t is None or t != t:
+        return ""
+    try:
+        return t.tz_convert("Asia/Karachi").strftime("%H:%M")
+    except (AttributeError, TypeError, ValueError):
+        return ""
+
+
+def since_yesterday(today, yday):
+    """'What changed since yesterday' (the brief, D1.3), from the AC ledger's
+    totals today so far and yesterday to the same clock ({"rs", "waste_rs"}
+    each): [(label, today, yesterday, more is bad)] -- only lines that have
+    both days."""
+    out = []
+    for key, label in (("rs", "AC so far today"),
+                       ("waste_rs", "AC in empty rooms")):
+        a, b = (today or {}).get(key), (yday or {}).get(key)
+        if a is not None and b is not None:
+            out.append((label, float(a), float(b)))
+    return out
+
+
+DH_DAYS = 10             # the last working days the hours are taken over
+DH_MIN_PEOPLE = 3        # a department is shown with this many people
+
+
+def _hour(x):
+    """A punch as hours past midnight (a datetime, or the hosted copy's
+    "ts:<iso>" / an iso string), or None."""
+    from datetime import datetime
+    if x is None or x != x:
+        return None
+    if isinstance(x, str):
+        try:
+            x = datetime.fromisoformat(x[3:] if x.startswith("ts:") else x)
+        except ValueError:
+            return None
+    try:
+        return x.hour + x.minute / 60.0
+    except AttributeError:
+        return None
+
+
+def _pct(xs, q):
+    xs = sorted(xs)
+    return xs[min(len(xs) - 1, max(0, int(round(q * (len(xs) - 1)))))]
+
+
+def dept_hours(rows, roster=None, crew=None, days=DH_DAYS,
+               least=DH_MIN_PEOPLE):
+    """When each department's office staff come and go, for planning
+    maintenance (1 Dec, Shamroze: "creative dept me employee itne bje ata
+    ... agar hme kahin maintenance ka kaam krna h to idea hojaega"). From
+    the attendance machines' days -- every first IN and every closed day's
+    last OUT over the last `days` working days, pooled per department --
+    the workforce left out (`crew(designation)` true). Counts and clock
+    times only, never a person.
+
+    {"campus": dict, "depts": [dict]} -- each {"name", "people", "first"
+    (the earliest tenth arrive by), "typical" (half in by), "most_in" (80%
+    in by), "leave_from" (a fifth gone by), "most_gone" (90% gone by),
+    "samples"} -- departments by typical arrival; None without data."""
+    roster = roster or {}
+    per_day = {}
+    for r in rows or []:
+        for d, s in (r.get("days") or {}).items():
+            if _hour((s or {}).get("first_in")) is not None:
+                per_day[d] = per_day.get(d, 0) + 1
+    if not per_day:
+        return None
+    peak = max(per_day.values())
+    work = sorted(d for d, n in per_day.items() if n >= peak / 3.0)[-days:]
+    pools = {}
+
+    def add(name, eid, s):
+        p = pools.setdefault(name, {"ins": [], "outs": [], "who": set()})
+        h_in = _hour(s.get("first_in"))
+        p["ins"].append(h_in)
+        p["who"].add(eid)
+        h_out = _hour(s.get("last_out"))
+        if s.get("closed", True) and h_out is not None and h_out > h_in:
+            p["outs"].append(h_out)
+    for r in rows or []:
+        who = roster.get(r.get("eid")) or r
+        if crew is not None and crew(who.get("designation")):
+            continue
+        dept = who.get("department") or "Department not listed"
+        for d in work:
+            s = (r.get("days") or {}).get(d) or {}
+            if _hour(s.get("first_in")) is None:
+                continue
+            add(dept, r.get("eid"), s)
+            add("", r.get("eid"), s)
+
+    def sums(name, p):
+        if not p["ins"]:
+            return None
+        outs = p["outs"]
+        return {"name": name, "people": len(p["who"]),
+                "first": _pct(p["ins"], 0.10), "typical": _pct(p["ins"], 0.5),
+                "most_in": _pct(p["ins"], 0.80),
+                "leave_from": _pct(outs, 0.20) if outs else None,
+                "most_gone": _pct(outs, 0.90) if outs else None,
+                "samples": len(p["ins"])}
+    whole = sums("", pools.pop("", {"ins": []}))
+    depts = [sums(n, p) for n, p in pools.items() if len(p["who"]) >= least]
+    depts = sorted((d for d in depts if d), key=lambda d: (d["typical"],
+                                                            d["name"]))
+    return {"campus": whole, "depts": depts, "days": len(work)} \
+        if whole else None
+
+
+def _clock(h, step=None, up=False):
+    """10.25 -> '10:15'; rounded down (or up) to `step` minutes."""
+    if h is None:
+        return "&ndash;"
+    m = int(round(h * 60))
+    if step:
+        m = (m + step - 1) // step * step if up else m // step * step
+    m %= 24 * 60
+    return "%d:%02d" % (m // 60, m % 60)
+
+
+def hours_html(mode, dh, campus):
+    """The maintenance-planning table: the campus first, then each
+    department -- arrive, most in, start leaving, most gone, and the quiet
+    window round them (before the first tenth, after 90% are gone)."""
+    if not dh:
+        return ""
+    dark = mode == "dark"
+    card, line, text, muted, band = (
+        ("#171716", "#2b2b29", "#f0efec", "#9a998f", "rgba(57,135,229,.16)")
+        if dark else
+        ("#ffffff", "#e6e5df", "#0b0b0b", "#6b6a64", "rgba(57,135,229,.12)"))
+    lo, hi = 6.0, 24.0
+
+    def x(h):
+        return 100.0 * (min(max(h, lo), hi) - lo) / (hi - lo)
+
+    def bar(d):
+        # in from first to most_in (solid), at work to leave_from, leaving
+        # to most_gone (solid)
+        segs = []
+        if d["leave_from"] is not None and d["leave_from"] > d["most_in"]:
+            segs.append((d["most_in"], d["leave_from"], band))
+        segs.append((d["first"], d["most_in"], "#3987e5"))
+        if d["leave_from"] is not None and d["most_gone"] is not None:
+            segs.append((d["leave_from"], d["most_gone"], "#c98500"))
+        return ('<div style="position:relative;height:10px;border-radius:5px;'
+                'background:%s">%s</div>' % (line, "".join(
+                    '<i style="position:absolute;left:%.1f%%;width:%.1f%%;'
+                    'top:0;bottom:0;border-radius:5px;background:%s"></i>'
+                    % (x(a), max(0.8, x(b) - x(a)), c) for a, b, c in segs)))
+
+    def row(d, label, strong=False):
+        quiet = "before %s%s" % (
+            _clock(d["first"], 15),
+            (", after %s" % _clock(d["most_gone"], 15, up=True))
+            if d["most_gone"] is not None else "")
+        return (
+            '<tr style="border-top:1px solid %s%s"><td style="padding:7px 8px '
+            '7px 0">%s<div style="font-size:11.5px;color:%s">%d people</div>'
+            '</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td style="'
+            'min-width:120px;padding:0 10px">%s</td><td style="color:%s">%s'
+            '</td></tr>' % (
+                line, ";font-weight:700" if strong else "", label, muted,
+                d["people"], _clock(d["typical"], 5),
+                _clock(d["most_in"], 5),
+                _clock(d["leave_from"], 5), _clock(d["most_gone"], 5),
+                bar(d), text, quiet))
+    ticks = "".join('<span style="position:absolute;left:%.1f%%;transform:'
+                    'translateX(-50%%)">%d</span>' % (x(h), h)
+                    for h in range(8, 24, 4))
+    head = ('<tr style="color:%s;font-size:11.5px;text-align:left"><th style="'
+            'font-weight:600;padding:0 8px 4px 0">Department</th><th>Half in by'
+            '</th><th>80%% in by</th><th>Leaving from</th><th>90%% gone by</th>'
+            '<th style="padding:0 10px"><div style="position:relative;height:'
+            '14px">%s</div></th><th>Quiet for maintenance</th></tr>'
+            % (muted, ticks))
+    body = row(dh["campus"], "Whole campus", True) + "".join(
+        row(d, esc(d["name"])) for d in dh["depts"])
+    return (
+        '<div style="background:%s;border:1px solid %s;border-radius:14px;'
+        'padding:12px 16px;margin-top:12px;color:%s;font-family:system-ui,'
+        '-apple-system,\'Segoe UI\',Roboto,sans-serif"><div style="font-'
+        'weight:700">When each team is in &middot; for planning maintenance at '
+        '%s</div><div style="font-size:12px;color:%s;margin:2px 0 8px">Office '
+        'staff by the attendance machines over the last %d working days '
+        '(workforce staff left out). Blue: arriving; amber: leaving. Quiet: '
+        'before the first tenth arrive, after nine in ten have gone &mdash; '
+        'a usual day, not a promise.</div><div style="overflow-x:auto"><table '
+        'style="width:100%%;border-collapse:collapse;font-size:13px;white-'
+        'space:nowrap">%s%s</table></div></div>' % (
+            card, line, text, esc(campus), muted, dh["days"], head, body))
 
 
 TONE = {"high": "#d6453d", "mid": "#c98500", "low": "#7d8ca3"}
@@ -142,6 +366,19 @@ def page(mode, s, campus, when):
         'color:%s;line-height:1.2">%s</div><div style="font-size:12px;'
         'color:%s">%s</div></div>' % (card, line, muted, esc(k), text, esc(v),
                                       muted, esc(n)) for k, v, n in cards)
+    changed = ""
+    if s.get("changed"):
+        def one(label, a, b):
+            d = a - b
+            tone = muted if abs(d) < max(50.0, 0.05 * b) else (
+                "#d6453d" if d > 0 else "#2a9d63")
+            return ('<span style="margin-right:18px">%s <b>Rs %s</b> <span '
+                    'style="color:%s">(yesterday by now Rs %s)</span></span>'
+                    % (esc(label), format(int(round(a)), ","), tone,
+                       format(int(round(b)), ",")))
+        changed = ('<div style="font-size:13px;margin:-4px 0 12px"><b>Since '
+                   'yesterday:</b> %s</div>' % "".join(
+                       one(*c) for c in s["changed"]))
     if s["todo"]:
         items = "".join(
             '<div style="display:flex;gap:10px;align-items:flex-start;padding:'
@@ -166,7 +403,7 @@ def page(mode, s, campus, when):
         'size:1.35rem;font-weight:750;margin:2px 0 6px">Today at %s <span '
         'style="font-size:.9rem;font-weight:500;color:%s">%s</span></div>'
         '<div>%s</div><div style="display:flex;flex-wrap:wrap;gap:10px;'
-        'margin:6px 0 14px">%s</div><div style="background:%s;border:1px solid '
+        'margin:6px 0 14px">%s</div>%s<div style="background:%s;border:1px solid '
         '%s;border-radius:14px;padding:12px 16px"><div style="font-weight:700;'
         'margin-bottom:4px">Do now</div>%s</div><div style="font-size:11.5px;'
         'color:%s;margin-top:8px">From the cameras\' latest pass and the rooms\' '
@@ -174,5 +411,5 @@ def page(mode, s, campus, when):
         'unit running: its rated kW at this hour\'s tariff, an estimate. A unit '
         'no camera reads is never given a cost, and unknown is never counted '
         'as empty.</div></div>' % (
-            bg, text, esc(campus), muted, esc(when), chips, tiles, card, line,
-            items, muted))
+            bg, text, esc(campus), muted, esc(when), chips, tiles, changed,
+            card, line, items, muted))

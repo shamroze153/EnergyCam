@@ -415,6 +415,10 @@ def main():
 
     # Today (1 Dec): one screen of what needs somebody now, from the grades
     import today_view as tv
+
+    def same(label, got, want):
+        check(label, got == want, "got %r, wanted %r" % (got, want))
+
     rows_ = [
         dict(room="Seen", status="empty", level="Red", has_unit=True,
              alerts=True, ac_state="on", headline="Empty 2 h", people=0),
@@ -431,30 +435,90 @@ def main():
     ]
     s_ = tv.summary(rows_, 67.0, kw_on={"Seen": 2.4, "Server": 9.0},
                     last_pass_min=3, meters_today=False, attendance_h=20)
-    check("today: people in from the occupied rooms", s_["people"], 12)
-    check("today: empty rooms to check, never the server room",
+    same("today: people in from the occupied rooms", s_["people"], 12)
+    same("today: empty rooms to check, never the server room",
           [r["room"] for r in s_["waste"]], ["Seen", "Unseen"])
-    check("today: rupees only for a unit a camera sees running (no guess "
+    same("today: rupees only for a unit a camera sees running (no guess "
           "for the unseen one)", round(s_["rs_hour"]), round(2.4 * 67))
-    check("today: a seen unit says switch it off, an unseen one check it",
+    same("today: a seen unit says switch it off, an unseen one check it",
           ("switch it off" in s_["todo"][0][2],
-           "not in a camera" in s_["todo"][1][2], s_["todo"][1][3]),
-          (True, True, ""))
-    check("today: the hot room, the meters, the punches and the dark camera "
+           "not in a camera" in s_["todo"][1][2]), (True, True))
+    same("today: each item says how sure, the cost where known, and whose "
+          "job (no rupees for the unseen one)",
+          ("sure: a camera sees" in s_["todo"][0][3]
+           and "Rs 161 an hour" in s_["todo"][0][3],
+           "not sure" in s_["todo"][1][3] and "Rs" not in s_["todo"][1][3],
+           "Facilities" in s_["todo"][1][3]), (True, True, True))
+    same("today: the hot room, the meters, the punches and the dark camera "
           "are on the list",
           [t[1] for t in s_["todo"]][2:],
           ["Hot", "Meters", "Attendance", "1 camera"])
-    check("today: a room in its private hours is no fault, and said so",
+    same("today: a room in its private hours is no fault, and said so",
           ([r["room"] for r in s_["down"]], s_["rooms"],
            any("1 private now" in t for _, t in s_["health"])),
           (["Dark"], 6, True))
     page_ = tv.page("dark", s_, "140-H", "Tuesday 01 December")
-    check("today: page drawn, an estimate said, no picture",
+    same("today: page drawn, an estimate said, no picture",
           ("Do now" in page_, "an estimate" in page_, "<img" in page_),
           (True, True, False))
+    since = pd.Timestamp("2026-12-01 12:05", tz="UTC")     # 17:05 Karachi
+    s2 = tv.summary([dict(room="Seen", status="empty", level="Red",
+                          has_unit=True, alerts=True, ac_state="on",
+                          empty_since=since)], 67.0, kw_on={"Seen": 1.0},
+                    night={"state": "done", "steps": [
+                        {"step": "desk check", "result": "failed (exit 1)"},
+                        {"step": "face references", "result": "ok"}]},
+                    changed=tv.since_yesterday({"rs": 900, "waste_rs": 100},
+                                               {"rs": 700, "waste_rs": 300}))
+    same("today: since when, in Karachi time",
+          "empty since 17:05" in s2["todo"][0][3], True)
+    same("today: last night's work not done is said, and where to look",
+          ([t[1] for t in s2["todo"]][-1:],
+           any("1 of 2 steps not done" in t for _, t in s2["health"])),
+          (["Last night"], True))
+    p2 = tv.page("light", s2, "x", "y")
+    same("today: since yesterday, AC so far and in empty rooms",
+          ("Since yesterday" in p2, "yesterday by now Rs 700" in p2,
+           "yesterday by now Rs 300" in p2), (True, True, True))
+    # When each team is in (1 Dec): for planning maintenance
+    def punch(day, h_in, h_out, closed=True):
+        return {"first_in": "ts:%sT%02d:%02d:00" % (day, int(h_in),
+                                                     int(h_in % 1 * 60)),
+                "last_out": "ts:%sT%02d:00:00" % (day, h_out),
+                "closed": closed}
+    ds = ["2026-11-%02d" % d for d in range(17, 29)]
+    rows_h = []
+    for i in range(4):                     # Creative comes early
+        rows_h.append({"eid": "C%d" % i, "department": "Creative",
+                       "designation": "Designer",
+                       "days": {d: punch(d, 9 + i * 0.25, 18) for d in ds}})
+    for i in range(4):                     # Tech late
+        rows_h.append({"eid": "T%d" % i, "department": "Tech",
+                       "designation": "Engineer",
+                       "days": {d: punch(d, 11 + i * 0.25, 21) for d in ds}})
+    rows_h.append({"eid": "J", "department": "Workplace",
+                   "designation": "Janitor",
+                   "days": {d: punch(d, 6, 15) for d in ds}})
+    rows_h.append({"eid": "S", "department": "Small", "designation": "x",
+                   "days": {d: punch(d, 7, 12) for d in ds}})
+    dh = tv.dept_hours(rows_h, None, lambda r: r == "Janitor")
+    same("hours: teams by usual arrival, small teams and workforce left out "
+          "of the list",
+          [d["name"] for d in dh["depts"]], ["Creative", "Tech"])
+    same("hours: the last ten working days, the whole campus first",
+          (dh["days"], dh["campus"]["people"]), (10, 9))
+    cr = dh["depts"][0]
+    same("hours: Creative half in by about 9:15-9:30, all gone by 18:00",
+          (9.2 <= cr["typical"] <= 9.5, cr["most_gone"]), (True, 18.0))
+    hh = tv.hours_html("dark", dh, "141-C/D")
+    same("hours: the quiet window drawn, no name of a person",
+          ("Quiet for maintenance" in hh, "before 9:00, after 18:00" in hh,
+           "C0" in hh, "Janitor" in hh), (True, True, False, False))
+    same("hours: nothing to say without punches",
+          tv.dept_hours([], None, None), None)
     calm = tv.summary([dict(room="Busy", status="occupied", level="Green",
                             people=3)], 67.0, people_now=4)
-    check("today: nothing to do is said plainly; a better head count wins",
+    same("today: nothing to do is said plainly; a better head count wins",
           ("Nothing needs you" in tv.page("light", calm, "x", "y"),
            calm["people"]), (True, 4))
 
