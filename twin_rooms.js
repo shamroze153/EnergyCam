@@ -853,11 +853,13 @@ function why(a) {
   return 'estimated: ' + a.count + ' × ' + a.watts + ' W for ' + (a.hours || 0).toFixed(1) + ' h (' + ({people: 'while people were in', day: 'office hours', night: 'after dark', all: 'round the clock'}[a.basis] || a.basis) + ')';
 }
 function panel() {
-  const show = D.rooms.filter(r => view === 'both' || r.name === view);
+  const show = D.rooms.filter(inView);
+  const many = view === 'both' || view.startsWith('floor:');
+  const title = view === 'both' ? '140-H · whole building' : view.startsWith('floor:') ? '140-H · ' + ({'-1': 'Basement', 0: 'Ground floor', 1: 'First floor', 2: 'Cafe floor'})[view.slice(6)] : view;
   const rs = show.reduce((s, r) => s + r.rs, 0), kwh = show.reduce((s, r) => s + r.kwh, 0);
-  let h = '<div style="font-size:16px;font-weight:800">' + (view === 'both' ? '140-H · ' + esc(D.rooms.map(r => r.name.replace('140-H ', '')).join(', ')) : esc(view)) + '</div>' +
-    '<div class="mut">' + (view === 'both' ? 'everything drawn so far — click any asset' : 'assets — click for detail') + '</div>' +
-    '<div class="tot"><div class="k">' + (view === 'both' ? 'ALL DRAWN SO FAR' : esc(view).toUpperCase()) + ' · ELECTRICITY TODAY</div>' +
+  let h = '<div style="font-size:16px;font-weight:800">' + esc(title) + '</div>' +
+    '<div class="mut">' + (many ? show.length + ' places — click any asset' : 'assets — click for detail') + '</div>' +
+    '<div class="tot"><div class="k">' + esc(title).toUpperCase() + ' · ELECTRICITY TODAY</div>' +
     '<div class="v">' + fmt(rs) + '</div><div class="s"><span>' + kwh.toFixed(1) + ' units</span><span>@ Rs ' + Math.round(D.tariff) + '/unit</span></div></div>';
   for (const r of show) {
     const st = (r.people == null ? 'people: not known' : r.people + (r.people === 1 ? ' person' : ' people') + ' counted now') +
@@ -884,12 +886,19 @@ function select(id) {
 
 // ------------------------------------------------------- views and bar
 const bar = document.getElementById('bar');
+// 1 Dec: 58 places would be 59 buttons; the bar is by floor instead -- a
+// floor shows all its places together, and under it that floor's places
+const FLOORS = [[-1, 'Basement'], [0, 'Ground'], [1, 'First'], [2, 'Cafe floor']].filter(([l]) => D.rooms.some(r => (r.level || 0) === l));
+const levelOf = v => v === 'both' ? null : v.startsWith('floor:') ? +v.slice(6) : (rooms[v] ? (rooms[v].level || 0) : 0);
+function inView(r) { return view === 'both' || (view.startsWith('floor:') ? (r.level || 0) === +view.slice(6) : r.name === view); }
+function show(v) { view = v; D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); drawBar(); panel(); frame(); R.shadowMap.needsUpdate = true; }
 function frame() {
   // from the front, through the glass (as his FM-Twin looks in)
-  if (view === 'both') {
-    const x0 = Math.min(...D.rooms.map(r => r.x)), x1 = Math.max(...D.rooms.map(r => r.x + r.w));
-    const z0 = Math.min(...D.rooms.map(r => r.z)), z1 = Math.max(...D.rooms.map(r => r.z + r.d));
-    look(MX * ((x0 + x1) / 2 - cx), 0.4, (z0 + z1) / 2 - cz, [0.12, 0.95, -0.85], 0.95 * Math.hypot(x1 - x0, z1 - z0));
+  if (view === 'both' || view.startsWith('floor:')) {
+    const rs = D.rooms.filter(inView), y = view === 'both' ? 0 : +view.slice(6) * LEVEL;
+    const x0 = Math.min(...rs.map(r => r.x)), x1 = Math.max(...rs.map(r => r.x + r.w));
+    const z0 = Math.min(...rs.map(r => r.z)), z1 = Math.max(...rs.map(r => r.z + r.d));
+    look(MX * ((x0 + x1) / 2 - cx), 0.4 + y, (z0 + z1) / 2 - cz, [0.12, 0.95, -0.85], 0.95 * Math.hypot(x1 - x0, z1 - z0));
   }
   else { const r = rooms[view], out = r.kind === 'entrance';
     look(MX * (r.x - cx + r.w / 2), 0.7 + (r.level || 0) * LEVEL, r.z - cz + r.d / 2, out ? [0.2, 1.35, -0.75] : [0.3, 0.85, -0.8], (out ? 0.95 : 0.98) * Math.hypot(r.w, r.d)); }
@@ -902,11 +911,14 @@ function look(tx, ty, tz, dir, dist) {
 }
 function drawBar() {
   bar.innerHTML = '';
-  [['both', 'All']].concat(D.rooms.map(r => [r.name, r.name.replace('140-H ', '')])).forEach(([v, t]) => {
-    const b = document.createElement('button'); b.textContent = t; b.className = view === v ? 'on' : '';
-    b.onclick = () => { view = v; Object.entries(groups).forEach(([n, g]) => { g.visible = v === 'both' || n === v; });
-      drawBar(); panel(); frame(); R.shadowMap.needsUpdate = true; };
-    bar.appendChild(b); });
+  const lvl = levelOf(view);
+  const add = (t, on, fn, cls) => { const b = document.createElement('button'); b.textContent = t; b.className = (on ? 'on ' : '') + (cls || ''); b.onclick = fn; bar.appendChild(b); };
+  FLOORS.forEach(([l, t]) => add(t, view === 'floor:' + l, () => show('floor:' + l), 'fl'));
+  add('Whole building', view === 'both', () => show('both'), 'fl');
+  if (lvl !== null) {
+    const sp = document.createElement('span'); sp.className = 'sep'; bar.appendChild(sp);
+    D.rooms.filter(r => (r.level || 0) === lvl).forEach(r => add(r.name.replace('140-H ', ''), view === r.name, () => show(r.name)));
+  }
 }
 // with many places the chip is one line: everybody counted, in how many places
 document.getElementById('live').innerHTML = '<b>&#9679; Live</b> · ' +
@@ -924,7 +936,7 @@ cv.addEventListener('pointerup', e => {
   if (!hit) return;
   let o = hit.object; while (o && !o.userData.asset && !o.userData.room) o = o.parent;
   if (o && o.userData.asset) select(o.userData.asset);
-  else if (o && o.userData.room && view === 'both') { view = o.userData.room; Object.entries(groups).forEach(([n, g]) => { g.visible = n === view; }); drawBar(); panel(); frame(); }
+  else if (o && o.userData.room && (view === 'both' || view.startsWith('floor:'))) show(o.userData.room);
 });
 
 // --------------------------------------------- drawing only when needed
@@ -939,7 +951,7 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
 if (window.IntersectionObserver) new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) invalidate(900); }).observe(wrap);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) invalidate(900); });
 
-Object.entries(groups).forEach(([n, g]) => { g.visible = view === 'both' || n === view; });
+D.rooms.forEach(r => { groups[r.name].visible = inView(r); });
 drawBar(); panel(); frame();
 R.shadowMap.needsUpdate = true;
 document.getElementById('load').style.display = 'none';

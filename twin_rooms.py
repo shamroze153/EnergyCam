@@ -503,6 +503,8 @@ z-index:3;overflow-x:auto;scrollbar-width:none}
 border:1px solid #2a3442;background:rgba(18,24,33,.88);color:#cfd8e3;
 cursor:pointer;white-space:nowrap;flex:0 0 auto}
 .bar button.on{background:#3b82f6;color:#fff;border-color:transparent}
+.bar button.fl{font-weight:800}
+.bar .sep{flex:0 0 1px;background:#2a3442;margin:2px 4px}
 .live{position:absolute;left:10px;top:54px;z-index:3;font-size:12px;
 padding:7px 11px;border-radius:99px;background:rgba(18,24,33,.88);
 border:1px solid #2a3442;color:#9fb0c3}
