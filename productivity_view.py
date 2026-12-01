@@ -557,10 +557,14 @@ def _day_minutes(e, days=ACT_DAYS):
                     or inside < DAY_MIN:
                 continue
             pl = nd["places_days"][day] or {}
+            # at whatever desk their face was seen in (progress_data.
+            # desk_face_hits), and the places
+            desk = float(pl.get("desk") or 0.0)
             other = sum(float(v or 0.0) for k, v in pl.items()
                         if k not in _NOT_PLACED)
             campus = max(0.0, float(pl.get("campus") or 0.0) - outside_min(s))
-            yield (day, 0.0, min(inside, other + campus), inside, pl)
+            yield (day, min(inside, desk), min(inside, desk + other + campus),
+                   inside, pl)
         return
     placed = p.get("places_days") or {}
     hist = [r for r in p.get("history") or [] if r.get("desk_min") is not None]

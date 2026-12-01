@@ -3205,6 +3205,36 @@ def check_everyone():
     check("the employees list carries the camera day of those with no desk",
           prv.employees([], {}, [], nodesk={"0042": {"x": 1}}) == [],
           True)
+    # whatever desk they sat at: their face in its hourly picture
+    import numpy as np
+    tmp = tempfile.mkdtemp()
+    try:
+        a, b = np.zeros(512, np.float32), np.zeros(512, np.float32)
+        a[0], b[1] = 1.0, 1.0
+        refs, pics = os.path.join(tmp, "r.npz"), os.path.join(tmp, "p.npz")
+        np.savez(refs, ids=np.array(["0042", "0007"]), vecs=np.array([a, b]))
+        near_a = a * 0.6 + b * 0.1               # A at 0.6, B at 0.1
+        np.savez(pics, keys=np.array([
+            os.path.join("nowhere", day, "dvr2.1-5_13.jpg"),
+            os.path.join("nowhere", day, "dvr2.1-6_14.jpg"),
+            os.path.join("nowhere", "2026-11-01", "dvr2.1-5_13.jpg")]),
+            vecs=np.array([near_a, a * 0.3 + b * 0.28, near_a]))
+        hits = pdx.desk_face_hits([day], refs, pics)
+        check("a desk picture names its sitter only well above the line and "
+              "clear of the next; the moment falls back to the half hour",
+              hits, {"42": [(day, "dvr2.1-5",
+                             pd.Timestamp(day + " 13:30:00"))]})
+        t0 = pd.Timestamp(day + " 12:00")
+        line = [(t0 + pd.Timedelta(minutes=10 * i),
+                 t0 + pd.Timedelta(minutes=10 * i + 10),
+                 "desk" if 3 <= i <= 8 else "away") for i in range(12)]
+        st = pdx._desk_stretches(hits["42"], {"dvr2.1-5": {}},
+                                 {(day, "dvr2.1-5"): line})
+        check("... and the sitting stretch round it on that desk is theirs",
+              st, {day: [(t0 + pd.Timedelta(minutes=30),
+                          t0 + pd.Timedelta(minutes=90), "desk")]})
+    finally:
+        shutil.rmtree(tmp)
 
 
 if __name__ == "__main__":

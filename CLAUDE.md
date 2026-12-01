@@ -253,6 +253,35 @@ campus page) goes in `room_events.ac_units_on`, which an administrator adds
 once with `sql/09_ac_units.sql`. Until then the loop writes rooms without
 it and says so once; restart the loop after the SQL is run.
 
+## 1 Dec, morning (Presence for everyone at 140-H)
+
+* Shamroze: "100% employee ... 140H ki to 100% bnao ... not in sight ksi
+  me na ae ... assume krna bs isi data se". 140-H's page went from ~71 of
+  146 employees with a camera day to 139 of 149.
+* `desks_data.named_seats_missing`: a named desk that dropped out of
+  progress/desks.csv keeps its person on the board and in the nightly
+  check (18 desks / 16 people had silently fallen off).
+* One-to-one assignment (scratchpad assign_eval.py, Hungarian over punch
+  timing z + AdaFace desk faces), measured 5-fold on the desks known by
+  face or hand: score 1.5+ 95% right, 1.0+ 86%, under 1.0 27%. Only 1.0+
+  and not "doubt" is named; `people/named_by_assignment.csv` (strength)
+  + named_by_attendance.csv (so the nightly check can take it back);
+  the card says "a strong / good match". Do not name under 1.0.
+* `progress_data.nodesk_places`: everyone the board has no desk for
+  (desk staff without a desk, the workforce) gets a camera day from faces,
+  the gate and the machines; the loop's publish works it out every 15 min
+  (`progress_track.nodesk`), saves progress/nodesk_latest.json for the
+  laptop and sends it inside the `_attendance` row (`att["nodesk"]`);
+  `productivity_view.employees(..., nodesk=)` puts it on e["nodesk"].
+  `desk_face_hits`: a desk's hourly picture naming its sitter (0.45 /
+  0.10, 77 of 82 = owner on known desks) gives a person without a desk the
+  sitting stretch round it -- hot desking.
+* Wording: never "not seen" -- the unplaced time inside is "in the
+  building, where no camera reads faces". Coverage counts the days places
+  were tracked.
+* The campus day (`employee_report.campus_day_html`): everyone's day as
+  one line, by department -- an expander on the Presence page.
+
 ## 27 Nov, night
 
 * **141-C/D Progress** (Shamroze: "141c/d me bh bnana ... 140H ki tarah

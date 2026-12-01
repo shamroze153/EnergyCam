@@ -1019,6 +1019,96 @@ def latest_board(day, hours, newer=(), path=None, now=None,
 # faces -- with no desk there is no watching to miss.
 NODESK = os.path.join("progress", "nodesk_latest.json")
 NODESK_KEEP = 3              # days of stops kept for the cards (by_day)
+# 1 Dec (Shamroze: "hoskta banda ksi b desk beth jata ho"): somebody with no
+# desk of their own is put at whatever desk they sat at, by their face in
+# that desk's hourly picture (desk_watch keeps one an hour; the nightly
+# desk_ada pics turns each into AdaFace numbers, people/ada_cache/
+# desk_pics.npz). A picture names its sitter at PIC_BAR, clear of the next
+# person by PIC_GAP -- on the desks known by face or by hand 77 of 82 such
+# pictures named the desk's own owner (the rest perhaps a visitor in the
+# chair) -- and the sitting stretch round the picture's moment on that
+# desk's timeline is theirs.
+ADA_REFS = os.path.join("people", "ada_refs.npz")
+DESK_PICS = os.path.join("people", "ada_cache", "desk_pics.npz")
+PIC_BAR, PIC_GAP = 0.45, 0.10
+PIC_NEAR = pd.Timedelta(minutes=10)
+
+
+def desk_face_hits(days, refs=ADA_REFS, pics=DESK_PICS):
+    """{employee code: [(day, desk code, moment)]} -- the hourly desk
+    pictures of `days` whose sitter AdaFace names (PIC_BAR, PIC_GAP), the
+    moment being the picture's own (its file's time, else the half hour)."""
+    import numpy as np
+    import attendance
+    if not (os.path.exists(refs) and os.path.exists(pics)):
+        return {}
+    try:
+        r, p = np.load(refs), np.load(pics)
+        ids = [attendance.code(i) for i in r["ids"]]
+        V = np.asarray(r["vecs"], np.float32)
+        keys, P = list(p["keys"]), np.asarray(p["vecs"], np.float32)
+    except Exception:                                       # noqa: BLE001
+        return {}
+    if not len(ids) or not len(keys):
+        return {}
+    V /= np.linalg.norm(V, axis=1, keepdims=True) + 1e-9
+    who = sorted(set(ids))
+    col = np.array([who.index(e) for e in ids])
+    want, out = set(days), {}
+    for key, v in zip(keys, P):
+        key = str(key)
+        day = os.path.basename(os.path.dirname(key))
+        if day not in want or len(who) < 2:
+            continue
+        code, _, hh = os.path.basename(key)[:-4].rpartition("_")
+        s = V @ (v / (np.linalg.norm(v) + 1e-9))
+        best = np.full(len(who), -1.0, np.float32)
+        np.maximum.at(best, col, s)
+        o = np.argsort(-best)
+        if best[o[0]] < PIC_BAR or best[o[0]] - best[o[1]] < PIC_GAP:
+            continue
+        try:
+            t = pd.Timestamp(datetime.fromtimestamp(os.path.getmtime(key)))
+        except OSError:
+            t = pd.Timestamp("%s %s:30:00" % (day, hh))
+        out.setdefault(who[o[0]], []).append((day, code, t))
+    return out
+
+
+def _desk_stretches(hits, seat_of, cache):
+    """{day: [(start, end, "desk")]} -- for each picture of somebody, the
+    sitting stretch round its moment on that desk's timeline (its desk
+    passes joined where they touch), the stretches of a day merged."""
+    by_day = {}
+    for day, code, t in hits:
+        d = seat_of.get(code)
+        if d is None:
+            continue
+        if (day, code) not in cache:
+            cache[(day, code)] = timeline(d, notes(day), passes(day))
+        blocks = []
+        for s, e, st in cache[(day, code)]:
+            if st != "desk":
+                continue
+            if blocks and s - blocks[-1][1] <= JOINED:
+                blocks[-1][1] = max(blocks[-1][1], e)
+            else:
+                blocks.append([s, e])
+        for s, e in blocks:
+            if s - PIC_NEAR <= t <= e + PIC_NEAR:
+                by_day.setdefault(day, []).append([s, e])
+                break
+    out = {}
+    for day, bl in by_day.items():
+        bl.sort()
+        merged = []
+        for s, e in bl:
+            if merged and s <= merged[-1][1]:
+                merged[-1][1] = max(merged[-1][1], e)
+            else:
+                merged.append([s, e])
+        out[day] = [(s, e, "desk") for s, e in merged]
+    return out
 
 
 def nodesk_places(people, day, campus="140-H", count=5, roster=None,
@@ -1039,6 +1129,21 @@ def nodesk_places(people, day, campus="140-H", count=5, roster=None,
     cams = places_day._cams()
     lines = {d: [] for d in set(days) | {day}}
     out = {}
+    # at whatever desk they sat (their face in its hourly picture)
+    hits = desk_face_hits(set(days) | {day})
+    seat_of, tl = {}, {}
+    if hits:
+        dd = desks_data.load()
+        for c, g in (dd.groupby("code") if len(dd) else []):
+            seat_of[c] = {"code": c, "recorder": g["recorder"].iloc[0],
+                          "channel": int(g["channel"].iloc[0]),
+                          "seat": [float(g["x"].iloc[0]),
+                                   float(g["y"].iloc[0])]}
+        need = {c: None for hs in hits.values() for _, c, _ in hs}
+        for c, (rec, ch, x, y, _) in desks_data.named_seats_missing(
+                dd, need).items():
+            seat_of[c] = {"code": c, "recorder": rec, "channel": ch,
+                          "seat": [x, y]}
     for r in rows:
         code = attendance.code(r.get("eid"))
         ro = roster.get(code)
@@ -1046,10 +1151,13 @@ def nodesk_places(people, day, campus="140-H", count=5, roster=None,
             continue
         person = {"code": "E" + code, "employee_id": ro["employee_id"],
                   "department": ""}
+        mine = dict(lines)
+        if hits.get(code):
+            mine.update(_desk_stretches(hits[code], seat_of, tl))
         try:
             places, per_day = places_day.board(person, ro["employee_id"],
                                                days, day, cams=cams,
-                                               lines=dict(lines))
+                                               lines=mine)
         except Exception:                                   # noqa: BLE001
             continue
         if not per_day:
