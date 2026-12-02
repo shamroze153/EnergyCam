@@ -684,7 +684,12 @@ function look(tx, ty, tz, dir, dist) {
 }
 function frame() {
   const b = bounds(), diag = Math.hypot(b[2], b[3]);
-  if (view === 'building') look(b[0], H * 1.1, b[1], [-0.55, 0.42, -0.75], fit(diag * 1.05));
+  // 2 Dec (Shamroze: "whole building thek nai chal ri"): the building's height
+  // was left out of its framing, so four floors and the near corner spilled
+  // out of the frame and the roof filled the screen. Its height counts now,
+  // with a margin, and the camera aims at its middle.
+  if (view === 'building') { const tall = floors.length * H;
+    look(b[0], tall * 0.45, b[1], [-0.55, 0.42, -0.75], fit(Math.hypot(diag, tall) * 1.3)); }
   else if (view === 'exploded') { const top = (floors.length - 1) * (H + GAP);
     look(b[0], top / 2 - gi * (H + GAP), b[1], [-0.55, 0.38, -0.75], fit(Math.max(diag, top) * 1.4)); }
   else look(b[0], elev(cur), b[1], [-0.22, 0.85, -0.6], fit(diag * 0.92));
