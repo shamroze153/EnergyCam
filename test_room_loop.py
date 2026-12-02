@@ -34,6 +34,7 @@ for name, module in (
                                                anonymize=lambda f, m: f,
             DETECTOR="yolov8s.pt")),
         ("test_camera", types.SimpleNamespace(build_url=lambda *a, **k: "",
+                                              split_host=lambda h, default=554: (h.rsplit(":", 1)[0], int(h.rsplit(":", 1)[1])) if ":" in h else (h, default),
                                               grab=lambda *a, **k: (None, "")))):
     sys.modules.setdefault(name, module)
 
@@ -325,6 +326,105 @@ def check_xmeye(check):
     moved = tc.build_url("192.168.67.59:5540", 1, "a", "b", False, "xmeye")
     check("a recorder whose RTSP was moved keeps its port",
           "@192.168.67.59:5540/" in moved, True)
+
+
+def check_dead_recorder(check, room):
+    # 3 Dec: xvr3 off the network cost every one of its cameras an 8 s open,
+    # every pass. The first that will not open asks the port once; a port
+    # that does not answer sets the recorder aside, asked again after 1, 2,
+    # then 5 minutes. No network here: grab and the port check are stubs.
+    import socket as _socket
+    import time
+    import types as _types
+    rl = room_loop
+    real_grab, real_port, real_private = rl.grab, rl.port_open, rl.is_private
+    real_url = rl.build_url
+    rl.is_private = lambda w, now=None: False
+    rl._health.clear()
+    del rl._news[:]
+    grabbed, probed = [], []
+    alive = {"d": False}
+    try:
+        import numpy as _np
+        pic = _np.zeros((360, 640, 3), _np.uint8)
+        rl.grab = lambda url, **k: (grabbed.append(url) or
+                                    ((None, "no stream") if url.startswith("d")
+                                     else (pic, "ok")))
+        rl.build_url = lambda host, ch, u, p, main=False, brand="h": \
+            "%s/%d" % (host, ch)
+        rl.port_open = lambda host, timeout=None: (probed.append(host) or
+                                                   alive.get(host, True))
+        recs = {"dead": {"host": "d", "user": "u", "password": "p"},
+                "live": {"host": "l", "user": "u", "password": "p"}}
+        rl.set_gates(recs, 2)
+        rooms = [room(name="D%d" % n, recorder="dead", channels=[n])
+                 for n in range(6)] + \
+                [room(name="L%d" % n, recorder="live", channels=[n])
+                 for n in range(6)]
+        got = [rl.fetch(r, recs, 1.0) for r in rooms]
+        check("a recorder off the network is opened once, not per camera",
+              sum(1 for u in grabbed if u.startswith("d")), 1)
+        check("and its port is asked once",
+              probed.count("d"), 1)
+        check("its rooms come back with nothing, so 'unknown'",
+              [list(g.values()) for g in got[:6]], [[None]] * 6)
+        check("the other recorder's rooms are all read",
+              sum(1 for g in got[6:] if list(g.values())[0] is not None), 6)
+        check("it is set aside", rl.recorder_is_down("dead"), True)
+        check("and said once, with no login",
+              sum(1 for s in rl._news if "off the network" in s), 1)
+        t = rl._health["dead"]["since"]
+        check("not asked again before a minute",
+              rl.recorder_down("dead", recs["dead"], now=t + 59), True)
+        check("(no probe yet)", probed.count("d"), 1)
+        check("asked again at a minute, still off",
+              rl.recorder_down("dead", recs["dead"], now=t + 61), True)
+        check("(one probe)", probed.count("d"), 2)
+        check("then not for two more minutes",
+              rl._health["dead"]["next"] - (t + 61), 120)
+        alive["d"] = True
+        check("back on the network, it is read again",
+              rl.recorder_down("dead", recs["dead"], now=t + 182), False)
+        check("and said so", any("answers again" in s for s in rl._news), True)
+        # a port that answers but a camera that will not open: no setting
+        # aside, no retry -- exactly as before
+        del grabbed[:]
+        rl._health.clear()
+        recs["dead"]["host"] = "dz"
+        alive["dz"] = True
+        rl.fetch(room(name="Z", recorder="dead", channels=[1, 2]), recs, 1.0)
+        check("a camera off on a recorder that answers is not set aside",
+              rl.recorder_is_down("dead"), False)
+        check("and each camera is opened exactly once",
+              len(grabbed), 2)
+        # the pulse path: one camera through fetch, nothing opened
+        rl._health["dead"] = {"since": 1.0, "next": 1e18, "step": 0,
+                              "probed": 1.0}
+        del grabbed[:]
+        one = _types.SimpleNamespace(name="x", cameras=[("dead", 1)],
+                                     private=None, stream=None)
+        check("a pulse look at a set-aside recorder opens nothing",
+              (rl.fetch(one, recs, 1.0), grabbed), ({("dead", 1): None}, []))
+        # the real port check sends nothing and gives up quickly
+        srv = _socket.socket()
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(1)
+        port = srv.getsockname()[1]
+        check("an open port answers", real_port("127.0.0.1:%d" % port), True)
+        conn, _ = srv.accept()
+        conn.settimeout(1.0)
+        check("and is sent nothing (no login)", conn.recv(16), b"")
+        conn.close()
+        srv.close()
+        began = time.time()
+        check("a closed port does not", real_port("127.0.0.1:%d" % port), False)
+        check("and says so within the probe's second",
+              time.time() - began < 1.5, True)
+    finally:
+        rl.grab, rl.port_open, rl.is_private = real_grab, real_port, real_private
+        rl.build_url = real_url
+        rl._health.clear()
+        del rl._news[:]
 
 
 def check_stays_up():
@@ -1312,6 +1412,7 @@ def main():
     check_stays_up()
     check_units_count(check, room)
     check_furniture_at_night(check, room)
+    check_dead_recorder(check, room)
 
     # 18 Nov: the laptop slept on battery mid-pass (19:54 to 10:33) and the
     # pass, finished on waking, wrote last night's Mosque AC as this

@@ -33,6 +33,9 @@ from overview import css, esc
 
 WEIGHTS = (("attendance", 0.4), ("desk", 0.4), ("activity", 0.2))
 ACT_DAYS = 7
+# a day their desk's camera was read for less than this is no day watched
+# (progress_view.MIN_WATCHED, not imported: the hosted page loads this alone)
+MIN_WATCHED_DAY = 120.0
 # Workforce staff (Shamroze, 26 Nov: "janitorial, office boys ... desk pe
 # baithte nahi -- unko alag section mein, alag tarah se measure"): by the
 # roster's designation, a word in it -> the group they are compared within.
@@ -129,7 +132,20 @@ def camera_attendance(rows, people, now=None, gaps=()):
             out.append(r)
             continue
         # a named desk the cameras watched on a day and never saw them at:
-        # a day out (counted in `of`, not in days_in)
+        # a day out (counted in `of`, not in days_in). 3 Dec: only a day
+        # their own camera really watched (2 h+) -- a camera off the network
+        # is no day missed
+        mine = {h["day"]: h for h in p.get("history") or []
+                if h["day"] in watched}
+
+        def looked(d):
+            w = (mine.get(d) or {}).get("watched_min")
+            try:
+                w = float(w)
+            except (TypeError, ValueError):
+                return True          # a day kept before 3 Dec: as before
+            return w != w or w >= MIN_WATCHED_DAY
+        of_days = sum(1 for d in watched if d in extra or looked(d))
         days = dict(r.get("days") or {}, **extra)
         work = [s for d, s in days.items() if pd.Timestamp(d).dayofweek < 5
                 and s.get("first_in") is not None and d not in gaps]
@@ -141,7 +157,7 @@ def camera_attendance(rows, people, now=None, gaps=()):
                   and s.get("inside_min")]
         out.append(dict(
             r, days=days, days_in=(r.get("days_in") or 0) + len(extra),
-            of=(r.get("of") or 0) + len(watched),
+            of=(r.get("of") or 0) + of_days,
             usual_in=ins[len(ins) // 2] if ins else r.get("usual_in"),
             usual_out=outs[len(outs) // 2] if outs else r.get("usual_out"),
             inside_h=(sum(s["inside_min"] for s in closed) / 60.0

@@ -19,6 +19,7 @@ for name, module in (
                                                people_boxes=lambda *a, **k: [],
                                                anonymize=lambda f, m: f)),
         ("test_camera", types.SimpleNamespace(build_url=lambda *a, **k: "",
+                                              split_host=lambda h, default=554: (h.rsplit(":", 1)[0], int(h.rsplit(":", 1)[1])) if ":" in h else (h, default),
                                               grab=lambda *a, **k: (None, "")))):
     sys.modules.setdefault(name, module)
 

@@ -91,6 +91,20 @@ def passes(day, path=CYCLES):
         out = out[(out["end"] - out["start"])
                   <= pd.Timedelta(minutes=MAX_PASS_MIN)]
         out["camera"] = None
+    cols = ["start", "end", "camera"]
+    u = unread(day) if path == CYCLES else None
+    if u is not None and not out.empty:
+        # 3 Dec: the cameras each loop pass could not read (a recorder off the
+        # network), so timeline() leaves the pass out of their desks' days
+        at = pd.DatetimeIndex(u["at"])
+        cam = list(u["camera"])
+        sets = []
+        for s, e in zip(out["start"], out["end"]):
+            lo = at.searchsorted(pd.Timestamp(s), side="right")
+            hi = at.searchsorted(pd.Timestamp(e), side="right")
+            sets.append(frozenset(cam[lo:hi]))
+        out["unread"] = sets
+        cols.append("unread")
     rp = os.path.join(SEATS, REPLAY, "%s_passes.csv" % day)
     if path == CYCLES and os.path.exists(rp):
         r = pd.read_csv(rp)
@@ -98,11 +112,36 @@ def passes(day, path=CYCLES):
             pd.to_datetime(r["end"])
         out = pd.concat([out, r[["start", "end", "camera"]]],
                         ignore_index=True)
-    return out.sort_values("end").reset_index(drop=True)[
-        ["start", "end", "camera"]]
+    out = out.sort_values("end").reset_index(drop=True)
+    if "unread" in cols:
+        out["unread"] = [s if isinstance(s, frozenset) else frozenset()
+                         for s in out["unread"]]
+    return out[cols]
 
 
 REPLAY = "replay"        # seats/replay/<day>.csv, <day>_passes.csv
+UNREAD = "unread"        # seats/unread/<day>.csv (room_loop.note_unread)
+
+
+def unread(day, folder=None):
+    """Every camera a loop pass could not read on `day`, as a frame of at
+    (time) and camera ("xvr3:5"), in time order; None with no file (a day
+    before 3 Dec, or nothing unread)."""
+    p = os.path.join(folder or SEATS, UNREAD, "%s.csv" % day)
+    if not os.path.exists(p):
+        return None
+    try:
+        u = pd.read_csv(p)
+    except (OSError, ValueError):
+        return None
+    if u.empty:
+        return None
+    u["at"] = pd.to_datetime(day + " " + u["time"].astype(str),
+                             errors="coerce")
+    u = u.dropna(subset=["at"])
+    u["camera"] = u["recorder"].astype(str) + ":" + \
+        u["channel"].astype(int).astype(str)
+    return u.sort_values("at").reset_index(drop=True)[["at", "camera"]]
 
 
 _READ = {}
@@ -252,6 +291,13 @@ def timeline(person, day_notes, day_passes, min_score=None):
         mine |= {"%s:%d" % (a[0], int(a[1])) for a in person.get("also") or []}
         day_passes = day_passes[day_passes["camera"].isna()
                                 | day_passes["camera"].isin(mine)]
+        if "unread" in day_passes.columns:
+            # 3 Dec: a loop pass that read none of this desk's cameras (its
+            # recorder off the network) is a pass never made here -- not
+            # watched, never "away"
+            blind = day_passes["camera"].isna() & day_passes["unread"].map(
+                lambda s: isinstance(s, frozenset) and mine <= s)
+            day_passes = day_passes[~blind]
         day_passes = day_passes.sort_values("end").reset_index(drop=True)
         if day_passes.empty:
             return []
@@ -957,7 +1003,7 @@ HISTORY = os.path.join("progress", "history.csv")
 HISTORY_COLS = ["day", "code", "first", "last", "in_min", "span_min",
                 "part", "desk_min", "away_min", "desk_pct", "computer_min",
                 "phone_min", "talking_min", "computer_pct", "breaks",
-                "longest_break", "read"]
+                "longest_break", "read", "watched_min"]
 # A loop silent this long is not watching: the status says so.
 STALE = pd.Timedelta(minutes=15)
 
@@ -1254,6 +1300,9 @@ def day_record(person, day, n=None, p=None, rows=None, reviews=None):
     # of the desk time; minutes away are the watched ones not at the desk.
     return {
         "day": day, "first": first, "last": last, "in_min": in_min,
+        # 3 Dec: every minute their desk's camera was read that day -- a
+        # day it was not (a recorder off the network) is no day missed
+        "watched_min": sum(_minutes(s, e) for s, e, _, _ in a["line"]),
         "span_min": span, "part": span - in_min > 30,
         "desk_min": desk, "away_min": max(0.0, in_min - desk),
         "desk_pct": desk / in_min if in_min > 0 else None,

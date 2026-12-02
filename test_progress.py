@@ -155,6 +155,62 @@ def check_passes_and_usual():
           (out[0].get("before"), out[0]["watched_min"]), (True, 0.0))
 
 
+def check_unread_passes():
+    # 3 Dec: xvr3 off the network -- a pass that could not read a desk's
+    # camera is no pass at that desk: not watched, never "away"
+    print("-- passes that could not read a desk's camera")
+    folder = tempfile.mkdtemp()
+    real = pdx.CYCLES, pdx.SEATS
+    try:
+        path = os.path.join(folder, "cycles.csv")
+        pdx.CYCLES, pdx.SEATS = path, folder
+        ends = ["10:10:00", "10:20:00", "10:30:00", "10:40:00"]
+        pd.DataFrame({"time": ["%s %s" % (DAY, e) for e in ends],
+                      "cycle": [1, 2, 3, 4],
+                      "seconds": [600] * 4}).to_csv(path, index=False)
+        notes = notes_at(["10:05", "10:15"])
+        same = pdx.timeline(PERSON, notes, pdx.passes(DAY, path))
+        check("with no unread file, every pass is kept as before",
+              [p[2] for p in same], ["desk", "desk", "away", "away"])
+        os.makedirs(os.path.join(folder, "unread"))
+        pd.DataFrame({"time": ["10:25:00", "10:35:00", "10:36:00"],
+                      "recorder": ["dvr2", "dvr2", "nvr1"],
+                      "channel": [15, 15, 4]}).to_csv(
+            os.path.join(folder, "unread", "%s.csv" % DAY), index=False)
+        got = pdx.passes(DAY, path)
+        check("each pass carries the cameras it could not read",
+              [sorted(s) for s in got["unread"]],
+              [[], [], ["dvr2:15"], ["dvr2:15", "nvr1:4"]])
+        line = pdx.timeline(PERSON, notes, got)
+        check("a pass that could not read the desk is left out, not away",
+              [p[2] for p in line], ["desk", "desk"])
+        s = pdx.day_summary(PERSON, DAY, notes, got, hours=(10, 20))
+        check("and its minutes are not watched", round(s["watched_min"]), 20)
+        two = dict(PERSON, also=[["nvr1", 9, 100, 100]])
+        check("a desk seen by a second camera that was read keeps the pass",
+              len(pdx.timeline(two, notes, got)), 4)
+        check("the days are still read from the date files only",
+              pdx.working_days(DAY, count=1, folder=folder, skip=()), [])
+    finally:
+        pdx.CYCLES, pdx.SEATS = real
+        shutil.rmtree(folder)
+    rows = [{"eid": "7", "days": {"2026-11-17": {
+        "first_in": pd.Timestamp("2026-11-17 10:00"),
+        "last_out": pd.Timestamp("2026-11-17 18:00"),
+        "inside_min": 480.0, "closed": True, "outings": []}},
+        "days_in": 1, "of": 1}]
+    board = [{"employee_id": "7", "history": [
+        {"day": "2026-11-18", "first": None, "last": None,
+         "watched_min": 15.0},
+        {"day": "2026-11-19", "first": None, "last": None,
+         "watched_min": 400.0}]}]
+    import productivity_view as prv
+    got = prv.camera_attendance(rows, board,
+                                now=pd.Timestamp("2026-11-20 12:00"))
+    check("a day their camera was off is no day missed; a watched one is",
+          (got[0]["of"], got[0]["days_in"]), (2, 1))
+
+
 def check_page():
     print("-- the page")
     folder = tempfile.mkdtemp()
@@ -3137,6 +3193,7 @@ def main():
     check_timeline()
     check_day()
     check_passes_and_usual()
+    check_unread_passes()
     check_page()
     check_desk_activity()
     check_tracking()

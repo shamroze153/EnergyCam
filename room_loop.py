@@ -34,6 +34,7 @@ import contextlib
 import threading
 import json
 import os
+import socket
 import sys
 import time
 import traceback
@@ -73,7 +74,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed  # noqa: E402
 from privacy_blur import DETECTOR, anonymize, people_boxes
 from schedule import (WORKING, describe, in_operations, period,  # noqa: F401
                       wait_before_reporting)
-from test_camera import build_url, grab
+from test_camera import build_url, grab, split_host
 
 # Progress (23 Nov): the watched employees' desk activity, read from the
 # frames this loop already has. Optional: if it cannot load, the loop runs
@@ -875,6 +876,89 @@ def set_gates(recorders, per_recorder=PER_RECORDER):
     """
     for rec in recorders.values():
         rec["gate"] = threading.Semaphore(per_recorder)
+        rec["health_lock"] = threading.Lock()
+
+
+# 3 Dec: a recorder off the network (xvr3, from 2 Dec 10:36) cost every one of
+# its cameras OpenCV's whole 8 s open, every pass and every pulse -- passes
+# went from about 340 s to 530-560 s. Nothing remembered it was off. Now the
+# first camera that will not open asks the recorder's RTSP port once (a TCP
+# connect and close: no RTSP request, no user, no password -- never a login,
+# rule 4); if the port does not answer the recorder is set aside, its rooms
+# read "unknown" as before, and the port is asked again after 1, 2, then
+# every 5 minutes. A port that answers is never set aside: a camera that is
+# off, or a refused login, behaves exactly as it did.
+PROBE_SECONDS = 1.0
+DOWN_BACKOFF = (60, 120, 300)
+_health = {}            # recorder -> {"since", "next", "step", "probed"}
+_news = []              # lines for the pass to print, outside the muffle
+
+
+def port_open(host, timeout=PROBE_SECONDS):
+    """Does the recorder's RTSP port take a connection? Nothing is sent."""
+    name, port = split_host(host)
+    try:
+        with socket.create_connection((name, port), timeout):
+            return True
+    except OSError:
+        return False
+
+
+def recorder_is_down(name):
+    return _health.get(name, {}).get("since") is not None
+
+
+def _lock(rec):
+    return rec.get("health_lock") or contextlib.nullcontext()
+
+
+def recorder_down(name, rec, now=None, probe=None):
+    """True while a recorder is set aside; asks its port again when due."""
+    h = _health.get(name)
+    if not h or h.get("since") is None:
+        return False
+    now = time.time() if now is None else now
+    if now < h["next"]:
+        return True
+    with _lock(rec):
+        if h.get("since") is None:
+            return False
+        if now < h["next"]:
+            return True
+        h["probed"] = now
+        if (probe or port_open)(rec["host"]):
+            _news.append(">> %s answers again (off %d min)"
+                         % (name, max(0, now - h["since"]) // 60))
+            h["since"] = None
+            return False
+        h["step"] += 1
+        h["next"] = now + DOWN_BACKOFF[min(h["step"], len(DOWN_BACKOFF) - 1)]
+        return True
+
+
+def note_open_failed(name, rec, now=None, probe=None, cameras=None):
+    """A camera would not open: is the whole recorder off the network?"""
+    now = time.time() if now is None else now
+    with _lock(rec):
+        h = _health.setdefault(name, {"since": None, "next": 0.0, "step": 0,
+                                      "probed": -1e18})
+        if h["since"] is not None or now - h["probed"] < 30:
+            return
+        h["probed"] = now
+        if (probe or port_open)(rec["host"]):
+            return
+        h.update(since=now, next=now + DOWN_BACKOFF[0], step=0)
+        _news.append(">> %s (%s) is off the network since %s -- its %scameras"
+                     " read unknown; asked again every 1-5 min with a TCP"
+                     " check, no login"
+                     % (name, split_host(rec["host"])[0],
+                        datetime.now(PKT).strftime("%H:%M"),
+                        "%d " % cameras if cameras else ""))
+
+
+def say_news():
+    while _news:
+        print(_news.pop(0))
 
 
 def recorder_login(key, rec):
@@ -1316,6 +1400,9 @@ def fetch(room, recorders, timeout):
     for key in room.cameras:
         name, channel = key
         rec = recorders[name]
+        if recorder_down(name, rec):        # off the network: no 8 s open
+            frames[key] = None
+            continue
         want_main = wants_main(room, rec)
         gate = rec.get("gate")
         url = build_url(rec["host"], channel, rec["user"], rec["password"],
@@ -1328,10 +1415,12 @@ def fetch(room, recorders, timeout):
             # threads overlapping would leave stderr pointed at nowhere for
             # good, or close a descriptor the other still held. The caller
             # muffles once, around the whole grab, from one thread.
-            frame, _ = grab(url, max_seconds=timeout)
+            frame, why = grab(url, max_seconds=timeout)
         finally:
             if gate is not None:
                 gate.release()
+        if frame is None and why == "no stream":
+            note_open_failed(name, rec)
         frames[key] = widen(frame) if frame is not None else None
     return frames
 
@@ -1361,9 +1450,12 @@ def examine(room, frames, model, imgsz, iou, ac_units=None,
         # 141-C Cafe reads five towers on ch 14 and the sixth on ch 2.
         ac_state, ac_detail, room.ac_units_on = read_cameras(
             frames, room.name, ac_units, room.recorder)
+    private = is_private(getattr(room, "private", None))
     for key in room.cameras:
         wide = frames.get(key)
         if wide is None:
+            if not private:
+                note_unread(key)
             continue
         answered += 1
         if face_sweep is not None and hasattr(wide, "shape"):
@@ -1436,6 +1528,33 @@ def note_seats(room, key, boxes, shape, folder=None, now=None):
                     os.remove(p)
     except (OSError, ValueError, IndexError):
         pass        # a seat note that cannot be written must not stop a pass
+
+
+def note_unread(key, folder=None, now=None):
+    """A camera this pass could not read: seats/unread/<date>.csv, numbers
+    only, kept SEATS_DAYS. 3 Dec: with xvr3 off the network its desks had no
+    seat notes, which read exactly like empty chairs -- 31 people were "Not
+    in today". progress_data leaves such a pass out of their day: not
+    watched, never away."""
+    folder = folder or os.path.join(SEATS_DIR, "unread")
+    now = now or datetime.now(PKT)
+    try:
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, now.strftime("%Y-%m-%d") + ".csv")
+        new = not os.path.exists(path)
+        with open(path, "a", encoding="utf-8") as fh:
+            if new:
+                fh.write("time,recorder,channel\n")
+            fh.write("%s,%s,%d\n" % (now.strftime("%H:%M:%S"), key[0],
+                                     int(key[1])))
+        if new:
+            cutoff = time.time() - SEATS_DAYS * 86400
+            for name in os.listdir(folder):
+                p = os.path.join(folder, name)
+                if name.endswith(".csv") and os.path.getmtime(p) < cutoff:
+                    os.remove(p)
+    except (OSError, ValueError, IndexError):
+        pass
 
 
 # Frames of every camera that can see an air conditioner, every ten minutes,
@@ -1707,6 +1826,7 @@ def sweep(rooms, recorders, model, imgsz, iou, timeout, ac_units=None,
             jobs = ask(batches[n + 1]) if n + 1 < len(batches) else {}
             for name, e in failures:
                 print(">> %s: could not be read (%s)" % (name, e))
+            say_news()
             began = time.time()
             after = not in_operations(datetime.now(PKT), hours)
             for room in batch:
@@ -1967,6 +2087,11 @@ def report(rooms, now, cycle, seconds, hours=None):
     if due:
         print(">> %d room(s) worth checking: %s"
               % (len(due), ", ".join(r.name for r in due)))
+    for name in sorted(n for n in _health if recorder_is_down(n)):
+        off = sum(1 for r in rooms if any(k[0] == name for k in r.cameras))
+        print("!! %s off the network since %s -- %d room(s) unknown"
+              % (name, datetime.fromtimestamp(_health[name]["since"], PKT)
+                 .strftime("%H:%M"), off))
 
 
 def main():
@@ -2028,6 +2153,12 @@ def main():
         user, password = recorder_login(key, recorders[key])
         recorders[key]["user"], recorders[key]["password"] = user, password
     set_gates(recorders, args.per_recorder)
+    # A recorder already off the network is set aside before the first pass
+    # (one TCP connect each, at once: about a second in all)
+    with ThreadPoolExecutor(max_workers=max(1, len(used))) as pool:
+        for key in used:
+            pool.submit(note_open_failed, key, recorders[key])
+    say_news()
     if entrance_watch is not None and not args.once:
         started = entrance_watch.start(recorders, build_url)
         if started:
@@ -2187,7 +2318,8 @@ def main():
             # Never raises; does nothing without progress.yaml, or out of
             # its hours.
             progress_follow.step(rooms, recorders, grab_one, look_again,
-                                 muffle=muffled)
+                                 muffle=muffled,
+                                 up=lambda rec: not recorder_is_down(rec))
         if face_sweep is not None and cctv_faces is not None:
             # Never raises; in office hours, a few cameras a minute.
             face_sweep.step(rooms,

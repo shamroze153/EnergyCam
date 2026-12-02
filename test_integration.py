@@ -59,6 +59,7 @@ for name, module in (
             anonymize=lambda f, m: f,
             DETECTOR="yolov8s.pt")),
         ("test_camera", types.SimpleNamespace(
+            split_host=lambda h, default=554: (h.rsplit(":", 1)[0], int(h.rsplit(":", 1)[1])) if ":" in h else (h, default),
             build_url=lambda host, ch, u, p, main=False, brand="hikvision":
                 "rtsp://%s/%s/%d" % (host, "main" if main else "sub", ch),
             grab=fake_grab))):
@@ -88,6 +89,9 @@ from ac_detect import load_units  # noqa: E402
 
 room_loop.grab = fake_grab
 room_loop.people_boxes = fake_boxes
+# The dead camera's recorder still answers on its port (a camera off, not a
+# recorder off the network) -- and no test ever connects to a real recorder.
+room_loop.port_open = lambda host, timeout=None: True
 
 FAILURES = []
 

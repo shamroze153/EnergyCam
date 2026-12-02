@@ -172,18 +172,20 @@ def plan(t, b, cams, available, count=FOLLOW_CAMS, narrow=()):
 
 
 def step(rooms, recorders, grab, look, now=None, clock=time.time,
-         muffle=None):
+         muffle=None, up=None):
     """One step between the loop's batches. grab(room, key) -> frame or
     None; look(room, key, frame) counts it and hands it to progress_track.
+    up(recorder) -> False for a recorder off the network (3 Dec): its
+    cameras are neither looked at nor given follow slots.
     Returns how many cameras were looked at. Never raises."""
     try:
-        return _step(rooms, grab, look, now, clock, muffle)
+        return _step(rooms, grab, look, now, clock, muffle, up)
     except Exception as e:                                  # noqa: BLE001
         _say("a step failed (%s)" % e)
         return 0
 
 
-def _step(rooms, grab, look, now, clock, muffle):
+def _step(rooms, grab, look, now, clock, muffle, up=None):
     people = pt._people()
     if not people:
         return 0
@@ -194,7 +196,8 @@ def _step(rooms, grab, look, now, clock, muffle):
     by_key = {}
     for room in rooms:
         for key in room.cameras:
-            by_key.setdefault(tuple(key), room)
+            if up is None or up(key[0]):
+                by_key.setdefault(tuple(key), room)
     looks = []
     if t - _clock["desk"] >= DESK_EVERY * _clock["slow"]:
         for p in people:
