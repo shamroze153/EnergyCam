@@ -9,6 +9,14 @@
 
 ## 00. State on 2 Dec, midday (newest -- read this first)
 
+**3 Dec, night (newest):** a lean audit (5 code areas, every serious finding checked by an independent skeptic)
+ran; its plan and the rest of the work are in `people/session_handoff/queue_2026-12-03.md` (local, git-ignored --
+start there). Done and pushed: a recorder off the network is set aside by one TCP check (`room_loop.port_open`,
+`recorder_down`; never a login), its desks' passes are "not watched", never "away" (`room_loop.note_unread` ->
+`seats/unread/<day>.csv`, `progress_data.unread`), a camera-off day is no "day missed"; the 3D tab puts the real
+materials on when they arrive late (the "sometimes real, sometimes cartoonish" look). Loop restarted 3 Dec 02:21.
+xvr3 is still off the network (a person must check it).
+
 **What runs by itself now (no Claude needed):**
 * The camera loop (`room_loop.py`, one loop) -- and from it, every night at 23:30, `night_jobs.py`:
   faces to numbers (desk_ada embed / pics / refs), the desk check (desk_match --nightly), the

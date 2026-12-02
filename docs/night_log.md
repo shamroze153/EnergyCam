@@ -1796,3 +1796,9 @@ Cafe, MR01, Squat Wolf Room 4, DR Rooms Lobby, IT Head Room), nothing to fix. xv
 (3.5 s on a phone) and, when late, never put on -- a slow visit stayed on the drawn colours. Now a late set is put on
 when it arrives and the built places are built again with it (twin_rooms.js rebuildBuilt). Checked on the laptop:
 real materials on, a rebuild keeps every pick, no console error.
+
+**3 Dec, 02:30** -- a lean audit (5 code areas, serious findings checked by independent skeptics). Built and pushed:
+a recorder off the network is set aside after one TCP check (never a login) -- the first pass after the 02:21 restart
+took 236 s against 336 s before (waiting 164 s against 256 s); passes that could not read a desk's camera are "not
+watched", never "away" (seats/unread/, backfilled for xvr3 from 2 Dec 10:36); a camera-off day is no "day missed".
+The rest is queued in people/session_handoff/queue_2026-12-03.md (local).
