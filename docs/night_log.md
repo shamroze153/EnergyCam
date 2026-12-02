@@ -1783,3 +1783,8 @@ the one-to-one assignment named 8 desks (all "good", 1.04-1.21); the gate's back
 
 **2 Dec, 09:17** -- round: 0 MISSED, 8 GHOST, all in passing places at the morning's arrival (lobbies, pantry,
 ablution, reception, outside) -- the loop a pass behind people on the move. Nothing changed.
+
+**2 Dec, 11:17** -- round: 0 MISSED, 10 GHOST (passing places, the late-morning traffic). xvr3 (140-H, 192.168.67.23)
+off the network since about 10:36: no ping, no RTSP (no login tried) -- its 9 rooms (Lobby Area, Cyber Security,
+Room 17/18, Old Finance, H Ground/First Floor lobbies, Sitting Area, Stairs) read "unknown" and each pass waits on
+it (~560 s). Needs a person at the recorder (power / cable). Attendance imported 11:24 (3,507 punches).
