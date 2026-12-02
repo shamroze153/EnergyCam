@@ -1780,3 +1780,6 @@ replays (night_jobs.steps).
 **2 Dec, 07:17** -- night round: 0 MISSED, 1 GHOST (140-H Lobby Area, the morning's comings), nothing changed.
 night_jobs' first night: faces ok; both places replays stopped at their limits (resume next time); desk check ok;
 the one-to-one assignment named 8 desks (all "good", 1.04-1.21); the gate's backfill running at 07:17.
+
+**2 Dec, 09:17** -- round: 0 MISSED, 8 GHOST, all in passing places at the morning's arrival (lobbies, pantry,
+ablution, reception, outside) -- the loop a pass behind people on the move. Nothing changed.
