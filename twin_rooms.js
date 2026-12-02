@@ -1247,9 +1247,17 @@ async function useRealMaterials() {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 6; res(t);
   }, undefined, () => res(null)));
   const names = ['large_floor_tiles_02', 'white_plaster_02', 'white_oak_veneer', 'concrete_floor_02', 'asphalt_02', 'rectangular_paving'];
-  const got = await Promise.race([Promise.all(names.flatMap(n => [one(n + '_diff', true), one(n + '_nor', false)])),
-                                  new Promise(r => setTimeout(() => r(null), phone ? 3500 : 2500))]);
-  if (!got) return;
+  const all = Promise.all(names.flatMap(n => [one(n + '_diff', true), one(n + '_nor', false)]));
+  const got = await Promise.race([all, new Promise(r => setTimeout(() => r(null), phone ? 3500 : 2500))]);
+  // 3 Dec (Shamroze: "kabhi real lagti hai, ab achanak cartoonish"): a set
+  // that came after the wait was never put on, so a slow visit -- a phone's
+  // network, the host waking up -- stayed on the drawn colours for good. A
+  // late set is now put on when it comes, and the places already built are
+  // built again with it (a second or two after the first frame).
+  if (!got) { all.then(late => { if (late.some(Boolean)) { realOn(names, late); rebuildBuilt(); } }); return; }
+  realOn(names, got);
+}
+function realOn(names, got) {
   const X = {}; names.forEach((n, i) => { X[n] = got[2 * i]; X[n + '_n'] = got[2 * i + 1]; });
   const put = (mat, n, rep, rough, keepColor) => {
     if (!mat || !X[n]) return;
@@ -1266,6 +1274,20 @@ async function useRealMaterials() {
   put(M.concrete, 'concrete_floor_02', 2, 0.95, true);
   put(M.asphalt, 'asphalt_02', 6, 0.95);
   put(M.pavers, 'rectangular_paving', 6, 0.85);
+}
+// every place built so far, built again (after the real materials came late):
+// its pieces leave the pick and glow lists, its contact shadows are baked anew
+function rebuildBuilt() {
+  const gone = new Set();
+  for (const name of Object.keys(built)) {
+    const g = groups[name];
+    g.traverse(o => { if (o !== g) gone.add(o); });
+    g.clear(); delete built[name]; delete baked[name];
+  }
+  for (const arr of [picks, glows]) { const keep = arr.filter(o => !gone.has(o)); arr.length = 0; arr.push(...keep); }
+  buildVisible(); bakeVisible(); R.shadowMap.needsUpdate = true;
+  if (selected) { const s = selected; selected = null; select(s); }
+  invalidate(900);
 }
 await useRealMaterials();
 if (!phone) {
@@ -1294,4 +1316,4 @@ let t0 = performance.now();
 })(performance.now());
 // the halos breathe slowly even when nothing moves, so they read as "glowing"
 if (!phone) setInterval(() => invalidate(400), 1600);
-window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, view: () => view};
+window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, view: () => view, real: () => !!M.floor.userData.real, rebuild: rebuildBuilt};

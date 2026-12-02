@@ -1788,3 +1788,11 @@ ablution, reception, outside) -- the loop a pass behind people on the move. Noth
 off the network since about 10:36: no ping, no RTSP (no login tried) -- its 9 rooms (Lobby Area, Cyber Security,
 Room 17/18, Old Finance, H Ground/First Floor lobbies, Sitting Area, Stairs) read "unknown" and each pass waits on
 it (~560 s). Needs a person at the recorder (power / cable). Attendance imported 11:24 (3,507 punches).
+
+**2 Dec, 20:58** -- round: 0 MISSED, 8 GHOST (the evening's leaving: 141 Ablution, Finance Lobby, Reception Roof, 141-C
+Cafe, MR01, Squat Wolf Room 4, DR Rooms Lobby, IT Head Room), nothing to fix. xvr3 still off the network.
+
+**3 Dec, 02:10** -- 3D "sometimes real, sometimes cartoonish" (Shamroze): the real materials were waited for 2.5 s
+(3.5 s on a phone) and, when late, never put on -- a slow visit stayed on the drawn colours. Now a late set is put on
+when it arrives and the built places are built again with it (twin_rooms.js rebuildBuilt). Checked on the laptop:
+real materials on, a rebuild keeps every pick, no console error.
