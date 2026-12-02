@@ -1802,3 +1802,7 @@ a recorder off the network is set aside after one TCP check (never a login) -- t
 took 236 s against 336 s before (waiting 164 s against 256 s); passes that could not read a desk's camera are "not
 watched", never "away" (seats/unread/, backfilled for xvr3 from 2 Dec 10:36); a camera-off day is no "day missed".
 The rest is queued in people/session_handoff/queue_2026-12-03.md (local).
+
+**3 Dec, 03:05** -- round: 0 MISSED, 2 GHOST (141 Finance Room; 141-D Squat Wolf Room 4 -- its picture shows an empty
+room, the only box is in its ignore zone over a chair with a faint shape beside it; not certain, left for Shamroze:
+frames/verify/ghost_141_D_Squat_Wolf_Room_4_ch08_cd_nvr3_0258.jpg). Nothing changed. Passes ~236 s since the restart.
