@@ -1645,6 +1645,11 @@ rooms:
     channels: [26, 29, 30, 31, 32]
     ac: none
     empty_after_minutes: null
+    # 2 Dec 05:17 audit: the skyline past the roof keeps finding new spots at
+    # night (ch 30 at 0.27-0.41, ch 29 at 0.28) after each ignore box -- six
+    # of them now. A roof with no AC and nobody on it at night: a night-only
+    # bar instead of more boxes (the day keeps the loop's 0.25).
+    conf_after_hours: 0.45
     # 21 Nov, 640x360. ch 26: the corner of the panels' frame at the top
     # right, up in the air, boxed every pass of every night for four nights
     # (12-14 an hour, 0.25-0.77, nearly always the only "person") -- the

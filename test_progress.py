@@ -3275,7 +3275,7 @@ def check_night_jobs():
     import night_jobs as nj
     names = [n for n, _, _ in nj.steps("2026-12-01")]
     check("night: the steps, in order",
-          names[:3] + [names[5], names[6]],
+          names[:5],                       # 2 Dec: the desks before the replays
           ["faces to numbers", "desk pictures' faces", "face references",
            "desk check", "one-to-one desk names"])
     check("night: the day's places from both campuses' recordings",
@@ -3296,7 +3296,7 @@ def check_night_jobs():
         return [s["result"] for s in got["steps"]]
     res = night(1)                         # an hour a step: all by 07:30
     check("night: a failed step is logged and the next still runs",
-          (res[5].startswith("failed"), res[6], len(res),
+          (res[3].startswith("failed"), res[4], len(res),
            sum(1 for r in res if r == "ok")), (True, "ok", 9, 8))
     res = night(2)                         # two hours: the morning comes
     check("night: nothing new starts after the morning",

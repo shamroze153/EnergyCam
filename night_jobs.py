@@ -49,16 +49,20 @@ def steps(day):
         ("faces to numbers", [py, "desk_ada.py", "embed"], 2 * 3600),
         ("desk pictures' faces", [py, "desk_ada.py", "pics"], 2 * 3600),
         ("face references", [py, "desk_ada.py", "refs"], 20 * 60),
+        # 2 Dec: the desks first -- on the first night the 140-H replay took
+        # its whole four hours (09:30-12:25 of the day by 01:25), and the desk
+        # check and the names, an hour's work, waited behind the replays
+        ("desk check", [py, "desk_match.py", "--nightly"], 90 * 60),
+        ("one-to-one desk names", [py, "desk_assign.py", "--apply"], 45 * 60),
         # where people went, from the recordings (the session's nightly
         # rounds since 29 Nov; the 141 gym never opened, places_replay's own
-        # rule; cd_nvr3 refuses, cd_nvr2 takes one stream)
+        # rule; cd_nvr3 refuses, cd_nvr2 takes one stream); a replay cut by
+        # its limit resumes from its marks the next time it runs
         ("places from the recordings, 140-H",
          [py, "places_replay.py", day, "09:30", "21:00"], 4 * 3600),
         ("places from the recordings, 141-C/D",
          [py, "places_replay.py", day, "09:30", "21:00", "--campus", "141",
           "--skip", "cd_nvr3", "--one", "cd_nvr2"], 3 * 3600),
-        ("desk check", [py, "desk_match.py", "--nightly"], 90 * 60),
-        ("one-to-one desk names", [py, "desk_assign.py", "--apply"], 45 * 60),
         ("the gate's lunch and evening",
          [py, "entrance_backfill.py", day, "--workers", "2"], 5 * 3600),
         ("desks by the gate's votes", [py, "gate_match.py"], 30 * 60),

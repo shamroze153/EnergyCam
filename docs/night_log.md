@@ -1770,3 +1770,9 @@ replay is slow (09:30-12:25 of the day by 01:25) -- it will hit its 4 h limit; i
 (~150x200 px, 0.40-0.54) at the same spot on cd_nvr2 ch 1 since 03:05 only -- something or somebody arrived;
 not certain it is an object, left to drop_still (40 min) and Shamroze
 (frames/verify/ghost_141_Assembly_Meeting_Room_*_0317.jpg). 3D: foliage and lawn made natural (e55d9f4).
+
+**2 Dec, 05:17** -- night round: 0 MISSED, 3 GHOST. Solar Array: the skyline kept finding new spots at night
+after each ignore box -> conf_after_hours 0.45 for that room (no AC, nobody on the roof at night). Atrium Glass
+(small boxes, 0.28-0.41) and P1 Parking (moving boxes) left. The 03:05 Assembly Meeting Room box went at 03:31.
+night_jobs: the 140-H replay used its whole 4 h on night 1 -> the desk check and the names now run before the
+replays (night_jobs.steps).
