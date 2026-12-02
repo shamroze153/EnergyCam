@@ -1,12 +1,76 @@
-# EnergyCam: handoff -- START HERE (1 Dec 2026, ~12:00)
+# EnergyCam: handoff -- START HERE (2 Dec 2026, ~13:00)
 
-> **1 Dec 2026, midday: the last session wound up here** (Shamroze: "wind up karo, sab git pe push
-> karte raho, taake doosre Claude se wahi se continue kar sakun"). Everything is pushed to `main`.
-> The camera loop runs on the laptop (one loop). A new session: read this section first, then
-> `CLAUDE.md` ("1 Dec, morning"), then `docs/night_log.md` (its last ten entries). Local-only state
-> (names, faces, desk names) is in `people/session_handoff/night_plan.md` on the laptop, items 81-94.
+> **2 Dec 2026, midday: the last session wound up here** (Shamroze: "sab kuch git pe ya folder pe
+> upload kardena, handoff bhi, taake doosre Claude me folder open karun wo samajh jaye aur kaam
+> shuru karde"). Everything is pushed to `main`. One camera loop runs on the laptop. A new session:
+> read section **00** below, then `CLAUDE.md` ("1 Dec, evening" and "1 Dec, morning"), then the end
+> of `docs/night_log.md`. Local-only state (names, faces, desk names) is in
+> `people/session_handoff/night_plan.md` on the laptop (items 81-97).
 
-## 0. State on 1 Dec, midday
+## 00. State on 2 Dec, midday (newest -- read this first)
+
+**What runs by itself now (no Claude needed):**
+* The camera loop (`room_loop.py`, one loop) -- and from it, every night at 23:30, `night_jobs.py`:
+  faces to numbers (desk_ada embed / pics / refs), the desk check (desk_match --nightly), the
+  one-to-one desk names (`desk_assign.py --apply`, score 1.0+ only), then the places replays of
+  both campuses, the gate's backfill and gate_match. Nothing new starts after 08:30. Log:
+  `people/night_jobs.log`; how it ended: `people/night_jobs_last.json` (also on the Today page).
+  First night (1-2 Dec): 8 desks named; both replays stopped at their time limits (they resume).
+* The Monday mail (weekly_report) as before.
+
+**New on the dashboard (1-2 Dec):**
+* **Today** tab, the first and default: people in, "AC running, nobody in" (only units a camera
+  SEES -- `energy_rooms.seen_waste_rs`), people with the AC off, cameras down, data freshness, a
+  short "Do now" (since when / how sure / Facilities), "Since yesterday", an electricity table
+  (meters' units, AC a camera reads, this bill so far / expected, last bill, same month 2025 and
+  2024), and "When each team is in" (department hours and the quiet window for maintenance).
+  `today_view.py`, `rooms_dashboard.show_today` / `today_power`.
+* Meter readings: Enter saves. Presence: "This week, in short" (teams only) at the top.
+* 3D: foliage and lawn look real (not toy-like); "Whole building" (twin_real) frames all four
+  floors; "Whole building" in twin_rooms fits the campus; the tap highlight clears.
+* Speed: the attendance summary is read once per export (`cached_summary`), Today ~3 s.
+* App audit: `docs/app_audit_2026-12-01.md`.
+
+**Open, in order:**
+1. **xvr3 (140-H, 192.168.67.23) is off the network since 2 Dec ~10:36** -- no ping, no RTSP, no
+   web. Its 9 rooms read "unknown" and each pass takes ~9 min. A person must check its power /
+   cable. Never retry a login; check TCP 554 only.
+2. Shamroze to decide: "waste only for ACs a camera sees" on every page (Who comes when's "could
+   save", Savings & peak, the Monday mail), or Today only.
+3. The AC estimate for units no camera reads runs high (on 1 Dec it came above the whole first
+   floor + cafe meter). Calibrate `ac_duty` / the assumed hours against that meter (no solar).
+4. Shamroze to pick the next big build from his product brief: Odoo maintenance tickets
+   (closed-loop maintenance) or meeting-room recovery (needs where bookings live).
+5. Presence, small: the report card's "average" divides desk time by minutes watched, "today so
+   far" by the office day -- make them the same; `productivity_view.drop_gaps` uses this campus's
+   cut day, `attendance.cut_short` all campuses.
+6. 3D realism next (one change at a time, screenshot before/after, keep only clearly better): the
+   judge's spec in `people/session_handoff/design_specs_2026-12-01.txt` (sun shadows fitted to the
+   view, lamps that glow by their basis, physical glass, skirting/door trim, desk clutter). The
+   Today v2 and Presence design specs are in the same file.
+7. By eye for Shamroze: 141 Outside (NVR 4) small box at the far gate, Squat Wolf Room 3,
+   Atrium Glass (night_log 1-2 Dec); desks nvr4.24-8, nvr4.23-3, dvr2.9-3.
+8. Waiting on him: WhatsApp alternative (email or Telegram), Odoo API key, campus videos /
+   Scaniverse scans for the 3D, the vest/badge decision for the crew.
+
+**Schedules to recreate (they die with a session; night_jobs needs none):**
+
+| What | When (laptop time) |
+|---|---|
+| Resume check (one loop, cycles.csv under 15 min, xvr3 TCP 554) | :07 and :37 every hour |
+| Night round ("A night on its own" in CLAUDE.md) | :47 every 2 h |
+| Desk naming review (read-only: `desk_ada.py measure` 90%+, night_jobs_last.json) | 21:23 |
+| Attendance export (Data Studio, link in the laptop's memory file attendance-report.md) | 10:53, 22:53 |
+
+**Prompt for the next session:**
+
+> Read HANDOFF.md section 00, CLAUDE.md ("1 Dec, evening") and the end of docs/night_log.md.
+> Recreate the four schedules in 00. Check exactly one loop runs and whether xvr3 answers. Then
+> take the open list in order. Talk to Shamroze in short Roman Urdu, step by step. Never a name,
+> ID, face or camera picture in git; tests green before every push; one change at a time on the
+> 3D, checked by eye.
+
+## 0. State on 1 Dec, midday (history)
 
 **140-H Presence (the Progress tab, behind PROGRESS_PASSWORD):**
 
