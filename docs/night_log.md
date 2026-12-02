@@ -1776,3 +1776,7 @@ after each ignore box -> conf_after_hours 0.45 for that room (no AC, nobody on t
 (small boxes, 0.28-0.41) and P1 Parking (moving boxes) left. The 03:05 Assembly Meeting Room box went at 03:31.
 night_jobs: the 140-H replay used its whole 4 h on night 1 -> the desk check and the names now run before the
 replays (night_jobs.steps).
+
+**2 Dec, 07:17** -- night round: 0 MISSED, 1 GHOST (140-H Lobby Area, the morning's comings), nothing changed.
+night_jobs' first night: faces ok; both places replays stopped at their limits (resume next time); desk check ok;
+the one-to-one assignment named 8 desks (all "good", 1.04-1.21); the gate's backfill running at 07:17.
