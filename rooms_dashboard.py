@@ -6094,19 +6094,13 @@ def show_twin(df=None, now=None, campus_="140-H"):
     them, every asset with its ID and what it cost today (twin_rooms)."""
     import streamlit.components.v1 as components
     now = now if now is not None else pd.Timestamp.now(tz="UTC")
-    pick = None
-    if str(campus_).startswith("141"):
-        # 141-C/D has no floor plan yet: its rooms only (twin_rooms.campus_141)
-        pick = "Rooms"
-    elif hasattr(st, "segmented_control"):
-        pick = st.segmented_control(
-            "3D view", ["Reception & Board Room", "The whole building"],
-            default="Reception & Board Room", key="twin_pick",
-            label_visibility="collapsed")
-    else:
-        pick = st.radio("3D view", ["Reception & Board Room",
-                                    "The whole building"], horizontal=True,
-                        key="twin_pick", label_visibility="collapsed")
+    # 3 Dec (Shamroze: "The whole building ... pora campus cartoon bnjata
+    # hy"): one 3D. The plan-based building (twin_plan_view) was the older,
+    # plainer drawing; twin_rooms has every place and its own "Whole
+    # building" button, with the real materials and shadows. The old one is
+    # still there on the laptop as ?twin=plan.
+    pick = "The whole building" if st.query_params.get("twin") == "plan" \
+        and not str(campus_).startswith("141") else "Rooms"
     if pick != "The whole building":
         import twin_real
         import twin_rooms as trm
