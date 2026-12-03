@@ -46,8 +46,9 @@ SEATS = {
 UNSEEN = {
     "140-H": [("ECHO-1", 2, "first floor, a booth"),
               ("Glass Room", 6, "ground floor")],
-    "141-C/D": [("Tree Room", 8, "141-D ground floor -- check which camera "
-                 "room it is")],
+    # Shamroze, 3 Dec: the corner room of 141-D, not the Reception Meeting
+    # Room; probably in no camera
+    "141-C/D": [("Tree Room", 8, "141-D ground floor, the corner room")],
 }
 
 
