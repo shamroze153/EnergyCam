@@ -319,7 +319,7 @@ def name_plan(rows, desk_of, named, refused, roster_ids):
     but "unsure" yet close (DOUBT_SAME, DOUBT_MARGIN), for the review PDF.
     Each [(desk code, employee_id, score, margin, samples)], one desk per
     person (the strongest)."""
-    def k(e):                                # "01289" and "1289" alike
+    def k(e):                                # "00042" and "42" alike
         return str(e or "").strip().lstrip("0") or "0"
     taken = {k(eid) for eid, _ in named.values()}
     refused = {(c, k(e)) for c, e in refused}

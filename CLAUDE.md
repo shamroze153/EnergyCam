@@ -361,7 +361,7 @@ it and says so once; restart the loop after the SQL is run.
 * **Monitor** tab (his picture of a plant-monitoring dashboard):
   monitor_view.py + rooms_dashboard.show_monitor, both campuses.
 * **Attendance link** he sent is a Looker Studio report behind Google
-  sign-in (shamroze.nasir's account): he must sign in to the app
+  sign-in (his own Google account): he must sign in to the app
   browser himself; until then HR's export (people/attendance/) is all.
 
 ## Handoff -- 25 Nov, 19:25 (read this first in a new session)

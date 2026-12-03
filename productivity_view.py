@@ -880,8 +880,23 @@ def present_now(rows, day, roster=None):
     if last is None:
         return None
     return {"in": n, "workforce": crew, "office": n - crew,
-            "depts": sorted(depts.items(), key=lambda kv: (-kv[1], kv[0])),
-            "as_of": last}
+            "depts": small_teams_folded(depts), "as_of": last}
+
+
+# A team with fewer people in than this is not named on the front door
+# (3 Dec): "Tech 1" says who is in. Elsewhere small groups are hidden too
+# (today_view.DH_MIN_PEOPLE; ceo_brief never names a team under 5).
+SMALL_TEAM = 3
+
+
+def small_teams_folded(depts, least=SMALL_TEAM):
+    """[(department, n)] most first, the teams under `least` folded into one
+    "Other teams" -- left out (still counted in the totals) when that too is
+    under `least`."""
+    big = sorted(((d, k) for d, k in depts.items() if k >= least),
+                 key=lambda kv: (-kv[1], kv[0]))
+    rest = sum(k for k in depts.values() if k < least)
+    return big + ([("Other teams", rest)] if rest >= least else [])
 
 
 def star_html(e):

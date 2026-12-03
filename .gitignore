@@ -113,3 +113,26 @@ models/
 # staff told): names, employee IDs, directory photos and face numbers --
 # this laptop only, never in git.
 people/
+
+# 3 Dec: belt and braces -- face numbers, boards, clouds, logs, phone media,
+# spreadsheets and people lists are safe today only because their folders
+# are ignored; these keep them out wherever a tool writes them next.
+*.npz
+*.npy
+*.pkl
+*.log
+*.err
+*.mov
+*.heic
+*.gif
+*.mkv
+*.m4v
+*.3gp
+*.xlsx
+*.xls
+*.parquet
+*roster*.csv
+*desk_names*.csv
+*attendance*.csv
+audit_run.*
+!static/tex/**

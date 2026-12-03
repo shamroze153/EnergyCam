@@ -271,9 +271,15 @@ def main():
                                      "closed": True}}}]
         pres = _prv.present_now(rows_, "2026-11-27")
         check("%s: present by the machines -- an open IN, the workforce "
-              "apart, never one who has punched out" % theme,
-              (pres["in"], pres["workforce"], pres["depts"])
-              == (2, 1, [("Tech", 1)]), pres)
+              "apart, never one who has punched out; a team of one is not "
+              "named" % theme,
+              (pres["in"], pres["workforce"], pres["office"], pres["depts"])
+              == (2, 1, 1, []), pres)
+        check("%s: teams under 3 fold into 'Other teams', itself shown only "
+              "at 3+" % theme,
+              (_prv.small_teams_folded({"Tech": 4, "HR": 1, "Ops": 2}),
+               _prv.small_teams_folded({"Tech": 3, "HR": 1, "Ops": 1})),
+              ([("Tech", 4), ("Other teams", 3)], [("Tech", 3)]))
         # the hosted copy carries times as "ts:<iso>" (28 Nov: the phone's
         # front door showed no line -- every time read as None)
         import progress_data as _pdx
@@ -283,10 +289,10 @@ def main():
               _prv.present_now(sent_, "2026-11-27"))
         page2 = ov.welcome([s], theme, "<svg></svg>", "live", True,
                            "Wednesday", base, presence={"Test": dict(
-                               pres, in_=0)})
+                               pres, depts=[("Tech", 3)])})
         check("%s: the campus card says the staff in by department, "
               "workforce apart" % theme,
-              "By the attendance machines" in page2 and "Tech <b>1</b>"
+              "By the attendance machines" in page2 and "Tech <b>3</b>"
               in page2 and "workforce <b>1</b>" in page2)
         body = ov.campus_body(s, theme, {"campus": "Test", "theme": None})
         check("%s: a room chip opens that room on this campus" % theme,

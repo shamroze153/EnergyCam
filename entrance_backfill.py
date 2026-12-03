@@ -60,6 +60,17 @@ def chunks(day, windows=None, minutes=CHUNK_MIN):
     return out
 
 
+def touches_private(windows, start, end):
+    """Whether any minute of [start, end) -- local clock -- falls in a
+    private window (entrance_watch.private_windows; None counts as all)."""
+    t = start
+    while t < end:
+        if ew.is_private(windows, t):
+            return True
+        t += timedelta(minutes=1)
+    return False
+
+
 def done_before(path=DONE):
     if not os.path.exists(path):
         return set()
@@ -152,8 +163,11 @@ def run(days, recorders, user, password, channel=5, workers=WORKERS,
     done = done_before(DONE)
     # a stretch of another camera than Entry H is marked with its camera
     tag = "" if recorder == "nvr1" else "%s.%d_" % (recorder, channel)
+    # 3 Dec (rule 6): never a stretch inside a private room's hours
+    private = ew.private_windows(recorder, channel)
     todo = [(d, a, b) for d in days for a, b in chunks(d)
-            if "%s%s_%s" % (tag, d, a.strftime("%H%M")) not in done]
+            if "%s%s_%s" % (tag, d, a.strftime("%H%M")) not in done
+            and not touches_private(private, a, b)]
     lock = threading.Lock()
     total = [0]
     opened = threading.Event()        # one stretch has opened: the rest may
@@ -218,6 +232,14 @@ def main(argv):
     if not days:
         print(__doc__)
         return
+    # 3 Dec (rule 6): a camera of a room with private hours (the 141 gym)
+    # is never played back by this tool, in or out of those hours
+    private = ew.private_windows(recorder, channel)
+    if private is None or private:
+        print(">> %s:%d %s -- not played back" % (
+            recorder, channel, "belongs to a room with private hours"
+            if private else "unknown: rooms.yaml could not be read"))
+        sys.exit(2)
     from dotenv import load_dotenv
     load_dotenv()
     import room_loop

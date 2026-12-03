@@ -1187,6 +1187,35 @@ def check_entrance():
           [(a.strftime("%H:%M"), b.strftime("%H:%M"))
            for a, b in eb.chunks(DAY, [("13:00", "14:30")])],
           [("13:00", "13:50"), ("13:50", "14:30")])
+    # 3 Dec, rule 6: the gate's tools ask rooms.yaml's private hours too.
+    # Only the configuration is read here -- no camera is ever opened.
+    check("the gym's camera has its private hours; the gates have none",
+          (ew.private_windows("cd_nvr2", 7), ew.private_windows("nvr1", 5),
+           ew.private_windows("cd_nvr2", 6)), ([(900, 1200)], [], []))
+    gym = ew.private_windows("cd_nvr2", 7)
+    check("a stretch touching 15:00-20:00 is private; 13:50-14:40 is not",
+          (eb.touches_private(gym, pd.Timestamp(DAY + " 14:30").to_pydatetime(),
+                              pd.Timestamp(DAY + " 15:20").to_pydatetime()),
+           eb.touches_private(gym, pd.Timestamp(DAY + " 13:50").to_pydatetime(),
+                              pd.Timestamp(DAY + " 14:40").to_pydatetime()),
+           eb.touches_private(None, pd.Timestamp(DAY + " 03:00").to_pydatetime(),
+                              pd.Timestamp(DAY + " 03:10").to_pydatetime())),
+          (True, False, True))
+    check("of the day's stretches on the gym's camera, none in its hours",
+          [a.strftime("%H:%M") for a, b in eb.chunks(DAY)
+           if not eb.touches_private(gym, a, b)
+           and a.strftime("%H:%M") >= "14:20"
+           and a.strftime("%H:%M") < "20:00"], [])
+    try:
+        eb.main(["entrance_backfill.py", DAY, "--camera", "cd_nvr2:7"])
+        refused = None
+    except SystemExit as e:
+        refused = e.code
+    check("the backfill refuses a private room's camera before any login",
+          refused, 2)
+    w_src = open("entrance_watch.py", encoding="utf-8").read()
+    check("the live watch checks the private hours before opening and while "
+          "reading", w_src.count("is_private(self.private, now)"), 2)
     p_ = passes_every("09:00", "14:00")
     sat_a = notes_at([t.strftime("%H:%M") for t in pd.date_range(
         at("10:01"), at("12:00"), freq="5min")], x=500)

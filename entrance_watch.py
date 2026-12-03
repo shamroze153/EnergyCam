@@ -235,13 +235,57 @@ def _forget_old(folder):
             pass
 
 
-class Watch(threading.Thread):
-    """One turnstile camera, watched in office hours."""
+def private_windows(recorder, channel, path="rooms.yaml"):
+    """[(start minute, end minute)] of the Karachi day in which a room that
+    (recorder, channel) watches is private (rooms.yaml private_hours, read
+    as room_loop.parse_private reads it); [] for none; None when rooms.yaml
+    cannot be read -- then the camera is not opened at all.
 
-    def __init__(self, recorder, channel, url):
+    3 Dec (CLAUDE.md rule 6, "every tool honours it"): the gate's watch and
+    its backfill opened their cameras without asking. Neither is the gym's
+    today; this keeps it so whatever the cameras list becomes. Read here,
+    not from room_loop, which runs as __main__ when this is imported."""
+    import yaml
+    try:
+        with open(path, encoding="utf-8") as fh:
+            cfg = yaml.safe_load(fh) or {}
+    except (OSError, yaml.YAMLError):
+        return None
+    out = []
+    for spec in cfg.get("rooms") or []:
+        cams = ([(c.get("recorder"), int(c.get("channel")))
+                 for c in spec["cameras"]] if spec.get("cameras") else
+                [(spec.get("recorder"), int(ch))
+                 for ch in spec.get("channels") or []])
+        hours = spec.get("private_hours")
+        if not hours or (recorder, int(channel)) not in cams:
+            continue
+        pairs = hours if isinstance(hours[0], (list, tuple)) else [hours]
+        for a, b in pairs:
+            out.append(tuple(int(str(t).split(":")[0]) * 60
+                             + int(str(t).split(":")[1]) for t in (a, b)))
+    return out
+
+
+def is_private(windows, when):
+    """Whether a Karachi-clock moment falls in any window (as room_loop's
+    is_private); None -- rooms.yaml unread -- counts as private."""
+    if windows is None:
+        return True
+    minute = when.hour * 60 + when.minute
+    return any((a <= minute < b) if a <= b else (minute >= a or minute < b)
+               for a, b in windows)
+
+
+class Watch(threading.Thread):
+    """One turnstile camera, watched in office hours -- never in a private
+    room's private hours (private_windows)."""
+
+    def __init__(self, recorder, channel, url, private=()):
         super().__init__(daemon=True, name="entrance-%s-%d" % (recorder,
                                                               channel))
         self.recorder, self.channel, self._url = recorder, channel, url
+        self.private = private
         self.recent = []
         self.passages = 0
         self.stop_flag = False
@@ -267,7 +311,8 @@ class Watch(threading.Thread):
         loaded = time.time()
         while not self.stop_flag:
             now = datetime.now(PKT)
-            if not (HOURS[0] <= now.strftime("%H:%M") <= HOURS[1]):
+            if not (HOURS[0] <= now.strftime("%H:%M") <= HOURS[1]) \
+                    or is_private(self.private, now):
                 time.sleep(60)
                 continue
             if time.time() - loaded > 3600:          # the roster, hourly
@@ -300,8 +345,9 @@ class Watch(threading.Thread):
                 if not ok or frame is None:
                     continue
                 now = datetime.now(PKT)
-                if not (HOURS[0] <= now.strftime("%H:%M") <= HOURS[1]):
-                    break
+                if not (HOURS[0] <= now.strftime("%H:%M") <= HOURS[1]) \
+                        or is_private(self.private, now):
+                    break             # closed at once, nothing kept
                 try:
                     self.look(frame, det, rec, ids, vecs, now)
                 except Exception:                           # noqa: BLE001
@@ -376,9 +422,12 @@ def start(recorders, build_url, cameras=CAMERAS):
             rec = recorders.get(rec_name)
             if not rec or not rec.get("user"):
                 continue
+            private = private_windows(rec_name, ch)
+            if private is None:
+                continue              # rooms.yaml unread: not opened at all
             url = build_url(rec["host"], ch, rec["user"], rec["password"],
                             True, rec.get("brand", "hikvision"))
-            t = Watch(rec_name, ch, url)
+            t = Watch(rec_name, ch, url, private)
             t.start()
             _threads.append(t)
             n += 1
