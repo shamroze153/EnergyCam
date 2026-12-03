@@ -1843,3 +1843,8 @@ the glass inside its ignore box, as before). Doctor fails only on xvr3 (still no
 Pushed since 15:07: rule 6 in the gate's watch and backfill, small teams unnamed, .gitignore, silent cameras never
 "sure", password bytes, meter typo held, night jobs stop at morning, backfill resumes, attendance summary once per
 export. Loop restarted 17:22 (--evidence --alerts) for the last two.
+
+**3 Dec, 18:58** -- round: 0 MISSED, 6 GHOST at going-home time. 141-D Squat Wolf Room 1 read MATCH on its own at
+19:12 (a pass behind). 141 Room 5 still GHOST on its own, but ch11's frame shows a head and shoulder at its bottom edge,
+somebody at the monitor desk cut off by the frame (phone and an open laptop on the desk): the page likely right, the
+check's look short of a whole person. Nothing changed; doctor fails only on xvr3.
