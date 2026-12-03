@@ -4018,7 +4018,8 @@ def show_meeting_rooms(mode, today, campus):
     free = ([overview.short(n) for n, _, _ in got["rows"] if live.get(n) == 0]
             if healthy else None)
     st.markdown(mr.page(got["rows"], got["together"], free,
-                        ac_timing_colours(mode), got["days"]),
+                        ac_timing_colours(mode), got["days"],
+                        mr.UNSEEN.get(campus)),
                 unsafe_allow_html=True)
 
 

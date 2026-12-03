@@ -84,6 +84,16 @@ def main():
           mr.verdict(six)[0], "well used")
     check("the Basement Meeting Room's 7 chairs (Life)",
           mr.seats_of("Basement Meeting Room"), 7)
+    check("every room with chairs is a meeting room the cameras watch",
+          all(mr.is_meeting(n) or n.startswith("141")
+              for n in mr.SEATS), True)
+    unseen = mr.page([("x", "x", None)], None, None,
+                     {"text": "#000", "muted": "#555", "faint": "#999",
+                      "line": "#ddd", "on": "#06c", "ran": "#c80",
+                      "surface": "#fff"}, 10, mr.UNSEEN["140-H"])
+    check("rooms on the booking list no camera sees are said, not guessed",
+          ("ECHO-1 (2 chairs" in unseen, "not counted" in unseen),
+          (True, True))
 
     # how many at once
     a = [(day([(11, 12, 4)]), HOURS), (day([(11, 12, 4)]), HOURS)]

@@ -29,6 +29,25 @@ NOT = ("Lobby", "Corridor")
 # cameras'). A room not here says nothing about its size.
 SEATS = {
     "Basement Meeting Room": 7,
+    # Life's "Reception Room": the long dark table and its ten orange and
+    # white chairs, as the camera shows the Board Room (twin_rooms.buildBoard)
+    "140-H Board Room": 10,
+    # 141-D's Meeting Room 1 and 2, the first floor's two
+    "141 MR 01 (1st floor)": 6,
+    "141 MR 02 (1st floor)": 6,
+    # the second floor's and 141-C's small rooms (Meeting Space 1 and 2,
+    # Tree of Success, 141-C's MR1 and MR2): four chairs each
+    "141-D MR01 (2nd floor)": 4,
+    "141-D MR02 (2nd floor)": 4,
+    "141 Room 32 Meeting Room (2nd floor)": 4,
+}
+
+# On the booking list but in no camera (3 Dec): said so, never guessed
+UNSEEN = {
+    "140-H": [("ECHO-1", 2, "first floor, a booth"),
+              ("Glass Room", 6, "ground floor")],
+    "141-C/D": [("Tree Room", 8, "141-D ground floor -- check which camera "
+                 "room it is")],
 }
 
 
@@ -171,7 +190,7 @@ TONE = {"rarely used": "ran", "in demand": "on", "used alone": "ran",
         "not watched": "faint"}
 
 
-def page(rows, both, free, c, days):
+def page(rows, both, free, c, days, unseen=None):
     """The meeting rooms, as HTML.
 
     rows: [(name, short, figures)]; both: together()'s answer or None;
@@ -232,5 +251,11 @@ def page(rows, both, free, c, days):
             '<div style="font-size:.78rem;color:%s">%s</div></div>'
             % (c["surface"], c["line"], c["text"], short, c["muted"],
                tone, _esc(word), _esc(why), bar, c["muted"], facts))
+    tail = ""
+    if unseen:
+        tail = ('<div style="font-size:.78rem;color:%s;margin-top:8px">On the '
+                'booking list but in no camera, so not counted: %s.</div>'
+                % (c["muted"], "; ".join("%s (%d chairs, %s)" % (
+                    _esc(n), s, _esc(w)) for n, s, w in unseen)))
     return (head + strip + '<div style="display:flex;flex-wrap:wrap;gap:10px">'
-            + "".join(cards) + "</div>")
+            + "".join(cards) + "</div>" + tail)
