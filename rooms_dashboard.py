@@ -413,6 +413,17 @@ def _setting(name):
     return os.getenv(name)
 
 
+# 3 Dec: the energy-only edition (DISRUPT_EDITION=energy in .env or the
+# hosted secrets) -- for a demo or a competition: the rooms, the ACs, the
+# meters, the savings and the 3D, and nothing about people as people: no
+# attendance machines, no departments' hours, no Progress or Management
+# pages, no camera stills. The presence work stays private until Shamroze
+# says otherwise (memory: presence is confidential).
+EDITION = str(_setting("DISRUPT_EDITION") or "full").strip().lower()
+ENERGY_ONLY = EDITION == "energy"
+PEOPLE_VIEWS = ("Management Preview", "Progress", "Look at the rooms")
+
+
 from dotenv import load_dotenv  # noqa: E402
 load_dotenv()
 
@@ -5873,6 +5884,8 @@ def cached_presence(bucket, day):
     import json as _json
     import productivity_view as prv
     import progress_data
+    if ENERGY_ONLY:
+        return {}                     # the energy edition: no people as such
     try:
         if os.path.exists(progress_data.CONFIG):
             import attendance
@@ -5921,6 +5934,8 @@ def cached_dept_hours(bucket, what="hours"):
     import today_view
     fn = today_view.dept_weekdays if what == "weekdays" else \
         today_view.dept_hours
+    if ENERGY_ONLY:
+        return {}                     # the energy edition: no people as such
     try:
         if os.path.exists(progress_data.CONFIG):
             import attendance
@@ -8516,6 +8531,9 @@ PRIMARY = ["Today"] + (
         ["Progress"] if campus in PROGRESS_CAMPUSES else [])
 SECONDARY = ["One room", "Camera health", "Look at the rooms",
              "Numbers & history"]
+if ENERGY_ONLY:
+    PRIMARY = [v for v in PRIMARY if v not in PEOPLE_VIEWS]
+    SECONDARY = [v for v in SECONDARY if v not in PEOPLE_VIEWS]
 VIEWS = PRIMARY + SECONDARY
 # Meters and Analysis became one tab on 12 Nov; a session still on either
 # opens on it rather than falling back to the front page.

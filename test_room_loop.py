@@ -1453,6 +1453,37 @@ def main():
             os.environ["REPORT_TO"] = saved[0]
         wr.last_sent, wr.failures = saved[1], saved[2]
 
+    # 3 Dec: the watchdog -- decides only; nothing is restarted here
+    import shutil
+    import tempfile
+    from datetime import datetime as _dtw
+    import watchdog as wd
+    check("watchdog: a loop passing every few minutes is left alone",
+          wd.decide(True, 6, None)[0], "ok")
+    check("watchdog: no loop and no pass for 12 min: restart",
+          wd.decide(False, 15, None)[0], "restart")
+    check("watchdog: a loop with no pass for half an hour is stuck: restart",
+          wd.decide(True, 31, None)[0], "restart")
+    check("watchdog: not twice in 20 min, and never on a guess",
+          (wd.decide(False, 40, 5)[0], wd.decide(None, 99, None)[0],
+           wd.decide(False, 3, None)[0]), ("ok", "ok", "ok"))
+    check("watchdog: it restarts with the loop's flags, through "
+          "restart_loop.bat (every loop stopped first)",
+          (wd.FLAGS, "restart_loop.bat" in open("watchdog.py").read()),
+          (["--evidence", "--alerts"], True))
+    tmpc = tempfile.mkdtemp()
+    try:
+        cp = os.path.join(tmpc, "cycles.csv")
+        with open(cp, "w") as fh:
+            fh.write("time,cycle\n2026-12-03 17:28:03,1\n")
+        check("watchdog: the last pass's age from cycles.csv",
+              round(wd.stale_minutes(cp, _dtw(2026, 12, 3, 17, 38, 3))),
+              10)
+        check("watchdog: no file, no age",
+              wd.stale_minutes(os.path.join(tmpc, "none.csv")), None)
+    finally:
+        shutil.rmtree(tmpc)
+
     print()
     if FAILURES:
         print("%d FAILURE(S):" % len(FAILURES))

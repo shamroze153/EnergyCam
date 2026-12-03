@@ -135,4 +135,5 @@ people/
 *desk_names*.csv
 *attendance*.csv
 audit_run.*
+watchdog_state.json
 !static/tex/**

@@ -690,6 +690,15 @@ def main():
           (["15:00", "20:00", "06:00", "07:00"], ["15:00", "20:00"], []))
     check("the Rooms search echoes what was typed escaped",
           "html.escape(hunt)" in source, True)
+    # 3 Dec: the energy-only edition (DISRUPT_EDITION=energy): no people
+    # pages, no attendance machines, no departments' hours
+    check("the energy edition leaves out the people pages and both "
+          "attendance sources",
+          ('EDITION = str(_setting("DISRUPT_EDITION")' in source,
+           '("Management Preview", "Progress", "Look at the rooms")' in source,
+           "PRIMARY = [v for v in PRIMARY if v not in PEOPLE_VIEWS]" in source,
+           source.count("if ENERGY_ONLY:\n        return {}")),
+          (True, True, True, 2))
 
     # 12 Nov, Shamroze, One room's strip: one person red, more greener, the
     # count each hour above it, a 12-hour clock every hour below.
