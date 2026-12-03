@@ -18,13 +18,20 @@ const H = 2.9;          // wall height, m
 
 // ------------------------------------------------------------ renderer
 let R;
-try { R = new THREE.WebGLRenderer({antialias: !phone, powerPreference: 'high-performance'}); }
+// 3 Dec (Shamroze: "cartoonish lag rahi"): phones draw smooth edges too --
+// without it every tile joint and wall top was a staircase on a phone, the
+// most toy-like thing on the page; the pixel ratio stays capped at 1.25
+try { R = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'}); }
 catch (e) { document.getElementById('err').style.display = 'flex'; throw e; }
 R.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 1.75));
 R.setSize(wrap.clientWidth, wrap.clientHeight);
 R.outputColorSpace = THREE.SRGBColorSpace;
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
-R.shadowMap.enabled = !phone; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+// 3 Dec: phones get the sun's shadows too (a smaller map). They are drawn
+// only when a place is built or shown (autoUpdate off), not every frame, so
+// the cost is a moment at those times -- and without them nothing on a phone
+// stood on its floor
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
 wrap.insertBefore(R.domElement, wrap.firstChild);
 const cv = R.domElement;
 const scene = new THREE.Scene();
@@ -38,10 +45,11 @@ const cam = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight
 const ctl = new OrbitControls(cam, cv);
 ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.maxPolarAngle = Math.PI * 0.47;
 ctl.minDistance = 2; ctl.maxDistance = 40;
-scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x3a3328, 0.45));   // softer: the environment lights too
-const key = new THREE.DirectionalLight(0xfff3e2, 1.15);
-key.position.set(-6, 14, -8); key.castShadow = !phone;
-key.shadow.mapSize.set(2048, 2048);
+// 3 Dec: a little less fill and a stronger sun, so the shadows read
+scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x3a3328, 0.35));   // softer: the environment lights too
+const key = new THREE.DirectionalLight(0xfff3e2, 1.6);
+key.position.set(-6, 14, -8); key.castShadow = true;
+key.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
 Object.assign(key.shadow.camera, {left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40});
 key.shadow.bias = -0.0004;
 scene.add(key);
@@ -1175,7 +1183,23 @@ function look(tx, ty, tz, dir, dist) {
   const a = wrap.clientWidth / wrap.clientHeight, k = a < 1 ? 1 / Math.max(a, 0.55) : 1, far = dist * k;
   ctl.maxDistance = Math.max(40, far * 1.3);
   ctl.target.set(tx, ty, tz); _d.set(dir[0], dir[1], dir[2]).normalize().multiplyScalar(far);
-  cam.position.set(tx + _d.x, ty + _d.y, tz + _d.z); ctl.update(); depthFit(); invalidate(900);
+  cam.position.set(tx + _d.x, ty + _d.y, tz + _d.z); ctl.update(); depthFit(); sunFit(tx, ty, tz, dist); invalidate(900);
+}
+// 3 Dec: the sun's shadow box follows what is shown. It was a fixed 24 m
+// square on the campus's middle, so most places -- the entrance included --
+// lay outside it and cast no shadow at all, on desktops as on phones.
+scene.add(key.target);
+function sunFit(tx, ty, tz, span) {
+  const s = Math.max(1, span / 18), h = Math.max(7, span * 0.62);
+  key.target.position.set(tx, ty, tz);
+  // a lower sun from the side and a little behind: every view looks in from
+  // -z, and a sun behind the viewer (as it was) laid each shadow behind its
+  // object, out of sight, and lit everything flat -- the toy look
+  key.position.set(tx + 8 * s, ty + 11 * s, tz + 5 * s);
+  Object.assign(key.shadow.camera, {left: -h, right: h, top: h, bottom: -h, near: 0.5, far: 40 * s + span});
+  key.shadow.camera.updateProjectionMatrix();
+  key.shadow.bias = span > 40 ? -0.0008 : -0.0004;
+  R.shadowMap.needsUpdate = true;
 }
 // 1 Dec: from far off a near plane of 0.1 m leaves the depth buffer too coarse
 // for the floors laid 3-4 mm over the base (lobby, carpet, lounge, generic
@@ -1316,4 +1340,9 @@ let t0 = performance.now();
 })(performance.now());
 // the halos breathe slowly even when nothing moves, so they read as "glowing"
 if (!phone) setInterval(() => invalidate(400), 1600);
-window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, view: () => view, real: () => !!M.floor.userData.real, rebuild: rebuildBuilt};
+window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, view: () => view, real: () => !!M.floor.userData.real, rebuild: rebuildBuilt, show: v => show(v),
+  sun: () => { let c = 0, r = 0; root.traverse(o => { if (o.isMesh && o.visible) { if (o.castShadow) c++; if (o.receiveShadow) r++; } });
+    return {map: !!key.shadow.map, casters: c, receivers: r, box: key.shadow.camera.right, at: key.target.position.toArray().map(v => +v.toFixed(1)),
+            env: !!scene.environment, intensity: key.intensity, pending: R.shadowMap.needsUpdate,
+            mapsize: key.shadow.map ? key.shadow.map.width : 0, pos: key.position.toArray().map(v => +v.toFixed(1)),
+            floorRecv: (() => { let n = 0, t = 0; root.traverse(o => { if (o.isMesh && o.visible && o.userData.room) { t++; if (o.receiveShadow) n++; } }); return n + '/' + t; })()}; }};
