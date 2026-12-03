@@ -345,6 +345,36 @@ def energy_recurring(days, alerts=None):
 
 
 # ---------------------------------------------------------------- operations
+def assets_to_inspect(profiles):
+    """'Assets to inspect' (the brief's daily list): an AC whose measured
+    use scores medium or high attention (asset_intel.score), its scoring
+    factors as the evidence. Not a failure prediction: no service history
+    exists to make one."""
+    out = []
+    for p in profiles or []:
+        if p.get("band") not in ("high", "medium") or p.get("score") is None:
+            continue
+        evid = [ev(name, "%s (+%d)" % (shown, pts), "CAMERA")
+                for name, pts, shown, _why in p.get("factors") or [] if pts]
+        days = ((p.get("usage") or {}).get("days")) or 0
+        out.append(issue(
+            "asset_attention|%s" % p["room"], "asset_attention",
+            "medium" if p["band"] == "high" else "low", "operations",
+            "Inspect the AC: %s (attention %d of 100)"
+            % (_short(p["room"]), p["score"]),
+            "A camera measured %s. Service work follows run hours, and a "
+            "unit that seldom rests wears sooner." % "; ".join(
+                shown for _n, pts, shown, _w in p.get("factors") or []
+                if pts),
+            "Check its filters and coils, and whether it has to run this "
+            "long (the Assets tab has every factor).", "Facilities", evid,
+            ("medium", "rule-based from its measured run; no service history "
+             "exists"),
+            where={"floor": p.get("floor"), "room": p["room"]},
+            period=("last %d whole days" % days) if days else None))
+    return out
+
+
 def hot_rooms(rooms, now):
     """People in, the unit read off for a while (the room's grade 'Cool')."""
     out = []
@@ -652,15 +682,16 @@ def gather(rooms, beat_age, now, recorder_of=None, kw_on=None, rate=67.0,
            days=None, alerts=None, daily=None, meter_names=None,
            meter_latest=None, local_hour=0, recs=None, meeting_rows=None,
            verdict=None, seats_of=None, label=None, night=None,
-           attendance_h=None, people=True):
+           attendance_h=None, people=True, assets=None):
     """Every rule over what the dashboard gathered, one issue per key. With
     the loop silent, nothing is said about now (no waste now, no hot room):
-    what the cameras last saw is not now."""
+    what the cameras last saw is not now. assets: asset_intel.ac_profiles."""
     out = monitoring(beat_age, rooms, recorder_of or {}, now)
     if beat_age is not None and beat_age <= STALE_MIN:
         out += energy_now(rooms, kw_on or {}, rate, now)
         out += hot_rooms(rooms, now)
     out += energy_recurring(days, alerts)
+    out += assets_to_inspect(assets)
     out += meters(daily, meter_names, meter_latest, now, local_hour)
     out += workplace(recs, meeting_rows, verdict, seats_of, label)
     out += data_quality(days, night, attendance_h, people)

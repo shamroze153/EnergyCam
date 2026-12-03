@@ -7972,6 +7972,11 @@ def fm_issues(df, now):
                 attendance_h = max(0.0, (now - t).total_seconds() / 3600.0)
         except Exception:                                   # noqa: BLE001
             pass
+    # the ACs to inspect (the Assets tab's attention score)
+    try:
+        assets_ = asset_profiles(df, now, days)
+    except Exception:                                       # noqa: BLE001
+        assets_ = None
     issues = fm.gather(
         rooms, beat_age, now, recorder_of=recorder_of, kw_on=kw_on,
         rate=rate, days=days, alerts=alerts, daily=daily, meter_names=names,
@@ -7980,7 +7985,7 @@ def fm_issues(df, now):
         verdict=mr.verdict if meeting_rows else None,
         seats_of=mr.seats_of if meeting_rows else None,
         label=mr.label if meeting_rows else None, night=night,
-        attendance_h=attendance_h, people=not ENERGY_ONLY)
+        attendance_h=attendance_h, people=not ENERGY_ONLY, assets=assets_)
     # since yesterday: the AC seen cooling empty rooms, today so far against
     # yesterday up to the same clock (the Today page's own figures)
     waste = {}
@@ -8097,6 +8102,144 @@ def show_facility_manager(df, now):
             stretch(st.dataframe, pd.DataFrame(list(reversed(log)))[
                 ["at", "by", "from", "to", "assignee", "note"]],
                 hide_index=True)
+
+
+ASSETS_VIEW = "Assets"
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_unit_book(path="ac_units.yaml"):
+    """ac_units.yaml's units by room (asset_intel.unit_book), read as YAML
+    -- not through ac_detect, which brings in OpenCV (not on the hosted
+    page)."""
+    import asset_intel as ai
+    try:
+        data = (yaml.safe_load(open(path, encoding="utf-8")) or {}).get(
+            "rooms") or {}
+    except OSError:
+        data = {}
+    return ai.unit_book(data)
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def cached_asset_register(campus_):
+    """The 3D's asset register for a campus (maintenance.register): its
+    rows, and {room: [AC asset IDs]}."""
+    import maintenance
+    rows = maintenance.register(campus_)
+    ids = {}
+    for r in rows:
+        if r.get("asset_type") == "Air conditioner":
+            ids.setdefault(r["room"], []).append(r["asset_id"])
+    return rows, ids
+
+
+def asset_profiles(df, now, days=None):
+    """Every AC room of this campus as an asset profile with its attention
+    score (asset_intel.ac_profiles) -- from rooms.yaml, ac_units.yaml, the
+    ledger's last whole days and the latest pass."""
+    import asset_intel as ai
+    local = now.tz_convert(PKT)
+    if days is None:
+        try:
+            days = week_ledgers(local, campus)
+        except psycopg2.Error:
+            days = []
+    cfg = load_rooms_config()
+    rooms_ = cfg[cfg["campus"] == campus].to_dict("records")
+    live = {}
+    for _, r in df.iterrows():
+        u = r.get("ac_units_on", None)
+        live[r["room"]] = {
+            "ac_state": r.get("ac_state") if r.get("ac_state") in ("on", "off")
+            else None,
+            "units_on": int(u) if u is not None and pd.notna(u) else None}
+    try:
+        _, ids = cached_asset_register(campus)
+    except Exception:                                       # noqa: BLE001
+        ids = {}
+    return ai.ac_profiles(
+        rooms_, cached_unit_book(), days,
+        float(assumptions.get("ac_duty", 1) or 1),
+        float(assumptions.get("tariff_rs_per_kwh", 67) or 67), live, ids)
+
+
+def energy_assets(df):
+    """The solar array (rooms.yaml's assumptions) and this campus's meters
+    (label, what they cover, sanctioned load; never an account number), with
+    each meter's usual day from its readings."""
+    out = []
+    if campus == "140-H" and assumptions.get("solar_kw"):
+        out.append({"name": "Solar array", "value": "%g kW" % float(
+            assumptions["solar_kw"]), "note": "since %s, in full from %s; "
+            "behind the ground floor + basement meter" % (
+                assumptions.get("solar_since", "?"),
+                assumptions.get("solar_full_from", "?"))})
+    try:
+        meters, readings, _ = load_meters()
+    except psycopg2.Error:
+        return out
+    codes = set(df["meter"].dropna()) if "meter" in df.columns else set()
+    import meters_view
+    daily = meters_view.daily_units(readings) if len(readings) else None
+    for _, m in meters.iterrows():
+        if m["code"] not in codes:
+            continue
+        usual = None
+        if daily is not None and len(daily):
+            d = daily[(daily["meter"] == m["code"]) & (daily["hours"] >= 12)]
+            if len(d):
+                usual = float((d["units"] / d["hours"] * 24.0).tail(14)
+                              .median())
+        bits = [str(m.get("covers") or "")]
+        if pd.notna(m.get("sanctioned_kw")):
+            bits.append("sanctioned %g kW" % float(m["sanctioned_kw"]))
+        if bool(m.get("behind_solar")):
+            bits.append("behind the solar array")
+        out.append({"name": "Meter: %s" % m.get("label", m["code"]),
+                    "note": "; ".join(b for b in bits if b),
+                    "value": ("about %s units a day" % format(
+                        int(round(usual)), ",")) if usual else "no usual yet"})
+    return out
+
+
+def show_assets(df, now):
+    """Assets (3 Dec, the product master prompt's Phase 2): every AC room as
+    an asset -- its units, what a camera reads of them, its measured use and
+    an attention score with its factors -- the energy assets, and the 3D's
+    full register with the maintenance fields Odoo will fill (never made
+    up)."""
+    import asset_intel as ai
+    with st.spinner("Reading the air conditioners' last days ..."):
+        profiles = asset_profiles(df, now)
+    try:
+        reg_rows, _ = cached_asset_register(campus)
+    except Exception:                                       # noqa: BLE001
+        reg_rows = []
+    s = ai.summary(profiles, reg_rows)
+    st.markdown(ai.page(mode, profiles, s, campus, when, energy_assets(df)),
+                unsafe_allow_html=True)
+    if not reg_rows:
+        return
+    st.markdown("#### The register: every asset in the 3D")
+    st.caption("Its IDs are the 3D's. The maintenance fields stay empty "
+               "until Odoo is connected: nothing here is made up.")
+    frame = pd.DataFrame(reg_rows)
+    kinds = ["All"] + sorted(frame["asset_type"].unique())
+    pick = st.selectbox("Type", kinds, key="asset_type_pick")
+    if pick != "All":
+        frame = frame[frame["asset_type"] == pick]
+    shown = frame[["asset_id", "asset", "asset_type", "count", "room",
+                   "floor", "source", "maintenance_source"]].rename(columns={
+                       "asset_id": "Asset ID", "asset": "Asset",
+                       "asset_type": "Type", "count": "Count", "room": "Room",
+                       "floor": "Floor", "source": "Listed from",
+                       "maintenance_source": "Maintenance"})
+    stretch(st.dataframe, shown, hide_index=True)
+    st.download_button("Download the register (CSV)",
+                       frame.to_csv(index=False).encode("utf-8"),
+                       file_name="assets_%s.csv" % str(campus).replace(
+                           "/", "-"), mime="text/csv")
 
 
 MANAGEMENT_VIEW = "Management Preview"
@@ -8781,11 +8924,14 @@ PROGRESS_CAMPUSES = {"140-H": ("140-H", "141-D"), "141-C/D": ("141", "140-H")}
 # "AI Facility Manager" (3 Dec, the product master prompt's Phase 1): the
 # campus's issues ranked, with their evidence, history and status -- second,
 # beside Today (which says what to do now; this says what to fix and why).
+# "Assets" (3 Dec, Phase 2): each AC room as an asset with an attention
+# score of shown factors, the energy assets and the 3D's register -- after
+# Savings & peak, with the energy pages.
 PRIMARY = ["Today", FM_VIEW] + (
     ["Management Preview"] if campus in PROGRESS_CAMPUSES else []) + (
     ["3D"] if campus in PROGRESS_CAMPUSES else []) + [
     "Monitor", "Overview", "Who comes when", "Rooms", "Desks", "Empty time",
-    "Energy", "Savings & peak"] + (
+    "Energy", "Savings & peak", ASSETS_VIEW] + (
         ["Progress"] if campus in PROGRESS_CAMPUSES else [])
 SECONDARY = ["One room", "Camera health", "Look at the rooms",
              "Numbers & history"]
@@ -8991,6 +9137,11 @@ if view == "Today":
 
 if view == FM_VIEW:
     guarded("The AI Facility Manager", show_facility_manager, df, now)
+    _BOOT.empty()
+    st.stop()
+
+if view == ASSETS_VIEW:
+    guarded("The assets", show_assets, df, now)
     _BOOT.empty()
     st.stop()
 

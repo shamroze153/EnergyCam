@@ -196,6 +196,10 @@ def room_day(events, row, start, end, alive, read, rates, window, beats,
     per = float(per) if per is not None and per == per and per else None
     over_rs = over_kwh = over_min = 0.0
     over = []
+    # 3 Dec (assets): how long the room was watched, and how long its unit's
+    # state was read -- a unit a camera could not read is "not read", never
+    # "off", so a run-hours figure is said against these
+    watched_min = ac_read_min = 0.0
     if not row.get("alerts", True):
         basis = ALWAYS
         for x, y in _alive_parts(start, end, alive):
@@ -203,6 +207,14 @@ def room_day(events, row, start, end, alive, read, rates, window, beats,
     else:
         basis = READ if read >= count else (PART if read else ASSUMED)
         spans = _intervals(events, row["room"], start, end)
+        for a, b, status, _p, ac, _u in spans:
+            if status not in ("occupied", "empty"):
+                continue
+            for x, y in _alive_parts(a, b, alive):
+                m = (y - x).total_seconds() / 60.0
+                watched_min += m
+                if ac in ("on", "off"):
+                    ac_read_min += m
         if read:
             # Measured: the minutes a camera saw the unit running, at the
             # number of units it saw running (one where that was not yet
@@ -282,7 +294,12 @@ def room_day(events, row, start, end, alive, read, rates, window, beats,
             "peak_waste_rs": acc.peak_waste_rs,
             "hourly": acc.hours, "hourly_read": acc.hours_read,
             "over_rs": over_rs, "over_kwh": over_kwh, "over_h": over_min / 60.0,
-            "over": over, "people_per_unit": per}
+            "over": over, "people_per_unit": per,
+            # None where the room is cooled on purpose (alert: never): its
+            # AC is taken to run whenever the loop does, not watched.
+            # (ledger() sets watched_h itself: the loop's hours, all rooms)
+            "room_seen_h": None if basis == ALWAYS else watched_min / 60.0,
+            "ac_read_h": None if basis == ALWAYS else ac_read_min / 60.0}
 
 
 def units_needed(people, per, count):

@@ -62,7 +62,19 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_ac_plan.py`, `test_seating.py`, `test_savings.py`, `test_progress.py`,
 `test_places.py`, `test_faces.py`, `test_follow.py`, `test_management.py`,
 `test_meeting_rooms.py`, `test_floor_intel.py`, `test_proof.py`,
-`test_facility_manager.py`.
+`test_facility_manager.py`, `test_assets.py`.
+
+Assets (3 Dec night, Phase 2; `docs/assets.md`): the "Assets" tab after
+Savings & peak. `asset_intel.py` (pure): each AC room's profile (units,
+tons, the units a camera reads by their ac_units.yaml label, use over the
+last whole days, the 3D's IDs) and an attention score of four shown
+factors (run hours, night share, days never off, empty hours) -- scored
+only where a camera reads the unit, 3+ days, its state read 12+ h a day;
+never a failure prediction; age / service history / sensors unavailable.
+The ledger rows carry `room_seen_h` and `ac_read_h` (watched / unit read)
+since 3 Dec (`watched_h` was already the loop's hours). The Facility
+Manager lists medium/high scores as "Inspect the AC". Meters on the page:
+label, covers, sanctioned kW -- never an account or serial number.
 
 AI Facility Manager (3 Dec night, the product master prompt's Phase 1;
 `docs/facility_manager.md`, the assessment `docs/assessment_2026-12-03.md`):

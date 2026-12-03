@@ -145,4 +145,6 @@ across days, so an issue seen again is the same issue with one more day.
   assignee is refused; "reviewed" is saved with its log line; the register
   was put back.
 * The phone width (375 px) has no sideways scroll.
-* Cold load 37 s (every cache empty); warm 6.7 s.
+* Cold load 37-40 s (every cache empty, the meeting rooms' 21 days and the
+  3D's intelligence included; shared with the Desks and 3D tabs); warm
+  5-7 s.
