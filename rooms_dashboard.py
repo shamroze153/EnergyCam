@@ -108,9 +108,7 @@ def boot_screen(mode, campus=None, delay=.3):
         "DISRUPT WORKPLACE</div>"
         "<div style='font-size:1.25rem;font-weight:700;color:%(text)s;"
         "margin:16px 0 6px'>%(where)s</div>"
-        "<div style='font-size:.86rem;line-height:1.5'>You are about to see"
-        " live data from every camera &mdash; who is in, which ACs run, and"
-        " what it costs.</div>"
+        "<div style='font-size:.86rem;line-height:1.5'>%(punch)s</div>"
         "<div style='position:relative;height:1.4em;margin:18px 0 14px;"
         "font-size:.82rem'>%(stack)s</div>"
         "<div style='height:4px;border-radius:4px;overflow:hidden;"
@@ -118,7 +116,29 @@ def boot_screen(mode, campus=None, delay=.3):
         "border-radius:4px;background:linear-gradient(90deg,#3987e5,#2a9d63,"
         "#e8a21a);animation:ecslide 1.15s ease-in-out infinite'></div></div>"
         "</div></div>" % dict(p, where=where, stack=stack,
-                              delay="%g" % delay))
+                              punch=punch_line(), delay="%g" % delay))
+
+
+# 3 Dec (Shamroze: "jb b kch kholo same opening line ati ... punch line
+# change honi chayye"): a different line each time the page opens
+PUNCH_LINES = (
+    "Every room, every few minutes &mdash; from the cameras already on the "
+    "walls. No badges, no sensors.",
+    "Who is in, which ACs run, and what it costs &mdash; live.",
+    "An AC cooling an empty room is money walking out. Let&rsquo;s catch it.",
+    "Measured, not guessed: what no camera sees is said, never assumed.",
+    "Your campus at a glance &mdash; people, space and power, room by room.",
+    "Meeting rooms as they are really used, not as they were booked.",
+    "Smarter space, cooler rupees.",
+    "The office, counted quietly: rooms and teams, never a ranking of people.",
+    "Today&rsquo;s office, live &mdash; and where tomorrow&rsquo;s savings "
+    "are hiding.",
+)
+
+
+def punch_line():
+    import random
+    return random.choice(PUNCH_LINES)
 
 
 def opening_note(mode, what):

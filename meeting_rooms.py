@@ -55,17 +55,17 @@ UNSEEN = {
 
 
 def is_meeting(name, dept=None, private=None):
-    """A meeting room (or a training room): rooms.yaml's dept "Meeting
-    rooms", or a name that says so -- never a lobby or corridor, never a
-    room with private hours (the 141 gym is never on this page)."""
+    """A meeting room: only the camera rooms matched to the meeting rooms on
+    the Life list (SEATS) -- 3 Dec, Shamroze: "jo bhja h woi daldo"; the
+    Room 32 "Meeting Room" camera shows a work room. Never a room with
+    private hours (the 141 gym is never on this page)."""
     name = str(name or "")
     # a frame's empty cell is NaN, which is truthy: only a real value counts
     has_private = (private is not None and private == private
                    and str(private).strip() not in ("", "[]", "None"))
     if has_private or any(n in name for n in NOT):
         return False
-    return str(dept or "").strip().lower() == "meeting rooms" or \
-        any(n in name for n in NAMED)
+    return name in SEATS
 
 
 def _runs(values, merge=MERGE_MIN):
