@@ -7860,6 +7860,245 @@ def show_today(df, now):
         pass
 
 
+FM_VIEW = "AI Facility Manager"
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def room_recorders(path="rooms.yaml"):
+    """{room: (the recorders of all its cameras)} from rooms.yaml
+    (facility_manager.recorders_by_room) -- a room with a camera on a
+    second recorder still answers when one is down."""
+    import facility_manager as fm
+    return fm.recorders_by_room(yaml.safe_load(open(path, encoding="utf-8")))
+
+
+def fm_issues(df, now):
+    """The AI Facility Manager's issues for this campus, and what the page
+    says round them (facility_manager.gather over what the other pages
+    already work out). Each source is tried on its own: one that fails
+    leaves its issues out, never the page."""
+    import analysis_view as av
+    import campus_view
+    import energy_rooms as er
+    import energy_view as ev
+    import facility_manager as fm
+    import floors_view
+    import live_ac
+    local = now.tz_convert(PKT)
+    win = av.peak_window(assumptions)
+    hour = local.hour + local.minute / 60.0
+    rate = float(assumptions.get("peak_rs_per_kwh" if win[0] <= hour < win[1]
+                                 else "tariff_rs_per_kwh", 67) or 67)
+    duty = float(assumptions.get("ac_duty", 1) or 1)
+    read = campus_view.calibrated_counts()
+    items = live_ac.rows(df, read)
+    kw_on = {r["room"]: r["kw"] * duty for r in items if r["state"] == "on"}
+
+    def shut(v):                       # numpy's bool too; NaN is not private
+        return v is not None and v == v and bool(v)
+    rooms = []
+    for _, r in df.iterrows():
+        rooms.append({
+            "room": r["room"], "status": r.get("status"),
+            "level": r.get("level"), "private": shut(r.get("private_now")),
+            # run_started: when the room's present state began, whatever it
+            "since": r.get("occupied_since"),
+            "floor": floors_view.floor_of(r), "has_unit": bool(
+                r.get("has_unit")), "alerts": r.get("alerts", True),
+            "ac_state": r.get("ac_state") if r.get("ac_state") in ("on", "off")
+            else None, "empty_since": r.get("empty_since"),
+            "occupied_since": r.get("occupied_since"),
+            "people": r.get("people")})
+    try:
+        recorder_of = room_recorders()
+    except (OSError, yaml.YAMLError):
+        recorder_of = dict(zip(df["room"], df["recorder"])) \
+            if "recorder" in df.columns else {}
+    days = []
+    try:
+        days = week_ledgers(local, campus)
+    except psycopg2.Error:
+        pass
+    whole = [d for d, _, so_far in days if not so_far]
+    alerts = fm.alert_minutes("alerts_log.csv", whole[0].isoformat()) \
+        if whole else {}
+    daily = names = latest = None
+    try:
+        meters, readings, _ = load_meters()
+        codes = set(df["meter"].dropna()) if "meter" in df.columns else set()
+        mine = [c for c in meters["code"] if c in codes] if len(meters) else []
+        if mine:
+            import meters_view
+            daily = meters_view.daily_units(
+                readings[readings["meter"].isin(mine)])
+            names = dict(zip(meters["code"], meters["label"])) \
+                if "label" in meters.columns else {}
+            latest = {}
+            for c in mine:
+                got = ev.last_reading(readings, c)
+                latest[c] = got[1] if got else None
+    except psycopg2.Error:
+        pass
+    recs = None
+    try:
+        intel = twin_intel(df, now, campus)
+        recs = (intel or {}).get("recs")
+    except Exception:                                       # noqa: BLE001
+        recs = None
+    meeting_rows = None
+    try:
+        import meeting_rooms as mr
+        got = cached_meeting_rooms(local.date().isoformat(), campus)
+        meeting_rows = (got or {}).get("rows")
+    except Exception:                                       # noqa: BLE001
+        mr = None
+    night = None
+    try:
+        import json as _json
+        with open(os.path.join("people", "night_jobs_last.json"),
+                  encoding="utf-8") as fh:
+            night = _json.load(fh)
+    except (OSError, ValueError):
+        pass
+    attendance_h = None
+    if not ENERGY_ONLY:
+        try:
+            got = cached_presence(local.strftime("%Y-%m-%d %H:")
+                                  + "%02d" % (local.minute // 5 * 5),
+                                  local.strftime("%Y-%m-%d")).get(campus)
+            if got and got.get("as_of") is not None:
+                t = pd.Timestamp(got["as_of"])
+                t = t.tz_localize(PKT) if t.tzinfo is None else t
+                attendance_h = max(0.0, (now - t).total_seconds() / 3600.0)
+        except Exception:                                   # noqa: BLE001
+            pass
+    issues = fm.gather(
+        rooms, beat_age, now, recorder_of=recorder_of, kw_on=kw_on,
+        rate=rate, days=days, alerts=alerts, daily=daily, meter_names=names,
+        meter_latest=latest, local_hour=local.hour, recs=recs,
+        meeting_rows=meeting_rows,
+        verdict=mr.verdict if meeting_rows else None,
+        seats_of=mr.seats_of if meeting_rows else None,
+        label=mr.label if meeting_rows else None, night=night,
+        attendance_h=attendance_h, people=not ENERGY_ONLY)
+    # since yesterday: the AC seen cooling empty rooms, today so far against
+    # yesterday up to the same clock (the Today page's own figures)
+    waste = {}
+    try:
+        midnight = local.normalize()
+        to = _to_5min(local)
+
+        def _iso(t):
+            return pd.Timestamp(t).tz_convert("UTC").isoformat()
+        waste["waste_today"] = er.totals(cached_ledger(
+            _iso(midnight), _iso(to), campus)).get("seen_waste_rs")
+        waste["waste_yday"] = er.totals(cached_ledger(
+            _iso(midnight - pd.Timedelta(days=1)),
+            _iso(to - pd.Timedelta(days=1)), campus)).get("seen_waste_rs")
+    except Exception:                                       # noqa: BLE001
+        pass
+    judged = [r for r in rooms if not r["private"]]
+    answering = sum(1 for r in judged if r["status"] in ("occupied", "empty"))
+    unseen_units, _ = load_unwatched().get(campus, (0, 0.0))
+    read_n = sum(n for room_name, n in read.items()
+                 if room_name in set(df["room"]))
+    all_n = int(df.loc[df["has_unit"], "ac_count"].sum()) + unseen_units
+    fresh = {"last_pass_min": beat_age,
+             "answering": (answering, len(judged)) if healthy else None,
+             "ac_read": (read_n, all_n) if all_n else None}
+    return (issues, fm.health(rooms, days, beat_age, fresh["ac_read"]),
+            waste, fresh)
+
+
+def show_facility_manager(df, now):
+    """AI Facility Manager (3 Dec, the product master prompt's Phase 1):
+    the campus's issues ranked, each with its evidence, source, confidence
+    and whose job it is; the costs; the building's health by dimension;
+    what changed since yesterday. On the office laptop each issue's history
+    and status live in issues/register.json (issue_register): management
+    marks it reviewed, assigned, resolved or dismissed behind the
+    management password. The hosted page reads only: it shows every issue
+    and says where the statuses are kept."""
+    import facility_manager as fm
+    import issue_register as ir
+    import progress_data
+    local = now.tz_convert(PKT)
+    day = local.strftime("%Y-%m-%d")
+    with st.spinner("Looking through the campus ..."):
+        issues, health, waste, fresh = fm_issues(df, now)
+    hosted = not os.path.exists(progress_data.CONFIG)
+    states, cmp_ = None, {}
+    if not hosted:
+        try:
+            reg = ir.load()
+            if ir.observe(reg, issues, day):
+                ir.save(reg)
+            states = {i["key"]: ir.view(reg, i["key"], day) for i in issues}
+            cmp_ = ir.compare(reg, [i["key"] for i in issues], day) or {}
+        except OSError:
+            states = None
+    cmp_ = dict(cmp_ or {}, **waste)
+    b = fm.build(issues, states=states, compare=cmp_, health_=health,
+                 freshness=fresh)
+    st.markdown(fm.page(mode, b, campus, when, hosted=hosted),
+                unsafe_allow_html=True)
+    if hosted or not issues:
+        return
+    # management's decision on one issue at a time, saved only on the
+    # button (Shamroze, 24 Nov: one item at a time, never a grid)
+    with st.expander("Update an issue (management)"):
+        wanted = _setting("MANAGEMENT_PASSWORD") or \
+            _setting("PROGRESS_PASSWORD")
+        if not wanted:
+            st.caption("No management password is set: statuses are locked.")
+            return
+        if not (st.session_state.get("mgmt_in")
+                or st.session_state.get("progress_in")):
+            if password_door(mode, "fm_door", "Update an issue",
+                             "Management marks an issue reviewed, assigned, "
+                             "resolved or dismissed. The management "
+                             "password.", wanted, button="Open"):
+                st.session_state["mgmt_in"] = True
+                st.rerun()
+            return
+        titles = {i["key"]: "%s  [%s]" % (i["title"], i["state"]["status"])
+                  for i in b["issues"]}
+        key = st.selectbox("Issue", list(titles), format_func=titles.get,
+                           key="fm_issue")
+        reg = ir.load()
+        e = ir.view(reg, key, day) or {}
+        with st.form("fm_status", border=False, enter_to_submit=False):
+            status = st.radio("Status", ir.STATUSES, horizontal=True,
+                              index=ir.STATUSES.index(e.get("status", "open")),
+                              key="fm_status_pick")
+            assignee = st.text_input("Assigned to (for 'assigned')",
+                                     value=e.get("assignee", ""),
+                                     key="fm_assignee")
+            note = st.text_area("Note", value="", key="fm_note",
+                                placeholder="What was done or decided")
+            by = st.text_input("Your name, for the record", value="",
+                               key="fm_by")
+            saved = st.form_submit_button("Save", type="primary")
+        if saved:
+            if status == "assigned" and not assignee.strip():
+                st.error("Say who it is assigned to.")
+            else:
+                reg = ir.load()
+                if key in reg.get("issues", {}):
+                    ir.set_status(reg, key, status, note=note,
+                                  assignee=assignee, by=by,
+                                  at=local.strftime("%Y-%m-%d %H:%M"))
+                    ir.save(reg)
+                    st.success("Saved: %s." % status)
+                    st.rerun()
+        log = e.get("log") or []
+        if log:
+            st.caption("This issue's record (newest first)")
+            stretch(st.dataframe, pd.DataFrame(list(reversed(log)))[
+                ["at", "by", "from", "to", "assignee", "note"]],
+                hide_index=True)
+
+
 MANAGEMENT_VIEW = "Management Preview"
 
 
@@ -8539,7 +8778,10 @@ PROGRESS_CAMPUSES = {"140-H": ("140-H", "141-D"), "141-C/D": ("141", "140-H")}
 # "Today" (1 Dec, Shamroze with ChatGPT's brief as the benchmark: "as a CEO
 # tum kuch faisle nahi le paoge ... aasan"): what needs somebody now, on one
 # screen -- the first tab, and the tab a campus opens on.
-PRIMARY = ["Today"] + (
+# "AI Facility Manager" (3 Dec, the product master prompt's Phase 1): the
+# campus's issues ranked, with their evidence, history and status -- second,
+# beside Today (which says what to do now; this says what to fix and why).
+PRIMARY = ["Today", FM_VIEW] + (
     ["Management Preview"] if campus in PROGRESS_CAMPUSES else []) + (
     ["3D"] if campus in PROGRESS_CAMPUSES else []) + [
     "Monitor", "Overview", "Who comes when", "Rooms", "Desks", "Empty time",
@@ -8744,6 +8986,11 @@ if view == "Overview":
 
 if view == "Today":
     guarded("Today", show_today, df, now)
+    _BOOT.empty()
+    st.stop()
+
+if view == FM_VIEW:
+    guarded("The AI Facility Manager", show_facility_manager, df, now)
     _BOOT.empty()
     st.stop()
 

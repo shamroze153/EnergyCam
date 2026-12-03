@@ -136,4 +136,6 @@ people/
 *attendance*.csv
 audit_run.*
 watchdog_state.json
+# the AI Facility Manager's register: statuses, notes, who was assigned
+issues/
 !static/tex/**

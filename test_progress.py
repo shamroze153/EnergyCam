@@ -513,10 +513,11 @@ def check_twin():
     # 27 Nov night: the Management Preview first (both campuses), then 3D;
     # 1 Dec (Shamroze: "C/D ki bhi banani shuru kardo"): 3D on 141 too
     # 1 Dec: "Today" (what needs somebody now) first, and a campus opens on it
-    check("Today, then Management Preview, then 3D, first in both campuses' "
-          "rows, and the page opens on Today",
-          ('PRIMARY = ["Today"] + (\n    ["Management Preview"] if campus in '
-           'PROGRESS_CAMPUSES' in dash,
+    # 3 Dec: the AI Facility Manager second, beside Today
+    check("Today, the AI Facility Manager, then Management Preview, then 3D, "
+          "first in both campuses' rows, and the page opens on Today",
+          ('PRIMARY = ["Today", FM_VIEW] + (\n    ["Management Preview"] if '
+           'campus in PROGRESS_CAMPUSES' in dash,
            '["3D"] if campus in PROGRESS_CAMPUSES else [])' in dash,
            'st.session_state["view"] = "Today"' in dash),
           (True, True, True))

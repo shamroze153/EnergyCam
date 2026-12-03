@@ -61,7 +61,23 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_live_ac.py`, `test_floors.py`, `test_energy_rooms.py`, `test_seats.py`,
 `test_ac_plan.py`, `test_seating.py`, `test_savings.py`, `test_progress.py`,
 `test_places.py`, `test_faces.py`, `test_follow.py`, `test_management.py`,
-`test_meeting_rooms.py`, `test_floor_intel.py`, `test_proof.py`.
+`test_meeting_rooms.py`, `test_floor_intel.py`, `test_proof.py`,
+`test_facility_manager.py`.
+
+AI Facility Manager (3 Dec night, the product master prompt's Phase 1;
+`docs/facility_manager.md`, the assessment `docs/assessment_2026-12-03.md`):
+the tab second in both rows. `facility_manager.py` (pure rules: loop
+silent, recorder down, rooms silent, AC waste now / recurring, hot room,
+meters unread / anomaly, space and meeting rooms from floor_intel and
+meeting_rooms, unread AC, night jobs, attendance age) ranks issues with
+evidence lines tagged CAMERA / HISTORY / METER / ESTIMATE / SHEET / SYSTEM,
+confidence and owner; health by dimension, never an overall score.
+`issue_register.py`: statuses (open / reviewed / assigned / resolved /
+dismissed) and an audit log in `issues/register.json` -- laptop only,
+git-ignored, set behind the management password; the hosted page reads
+only (sharing needs a table + grant: Shamroze's call). History counts only
+the days the page was opened. Next phases: assets, 3D control centre,
+action centre / Odoo, simulator, reports.
 
 Proof and accuracy (3 Dec evening): `proof.py` -- before and after the
 alerts (3 Dec 10:02): how long an empty room's AC, seen running, stays on;

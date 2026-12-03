@@ -9,7 +9,18 @@
 
 ## 00. State on 2 Dec, midday (newest -- read this first)
 
-**3 Dec, night (newest):** a lean audit (5 code areas, every serious finding checked by an independent skeptic)
+**3 Dec, late night (newest): the product master prompt.** Shamroze sent "DIGITAL WORKPLACE -- PRODUCT
+EVOLUTION & IMPLEMENTATION MASTER PROMPT" (six phases: AI Facility Manager; assets; 3D control centre;
+action centre / Odoo; scenario simulator; reports -- evolve the existing app, never a new one, never a
+made-up figure). The assessment is `docs/assessment_2026-12-03.md`. **Phase 1 is done**: the "AI
+Facility Manager" tab (second in both rows; `facility_manager.py`, `issue_register.py`,
+`docs/facility_manager.md`, `test_facility_manager.py`). On real data it ranks Admin Room's AC (Rs 3,407 a
+month, 6 of 6 days) and "Recorder xvr3: none of its 8 rooms answering since 2 Dec 10:36" at the top.
+Statuses live on the laptop (`issues/register.json`, git-ignored); the hosted page reads only. Next:
+Phase 2 (asset intelligence from `maintenance.register`, `ac_units.yaml` and the ledger's run hours --
+no maintenance history exists until Odoo access), then 3-6 in the prompt's order.
+
+**3 Dec, night:** a lean audit (5 code areas, every serious finding checked by an independent skeptic)
 ran; its plan and the rest of the work are in `people/session_handoff/queue_2026-12-03.md` (local, git-ignored --
 start there). Done and pushed: a recorder off the network is set aside by one TCP check (`room_loop.port_open`,
 `recorder_down`; never a login), its desks' passes are "not watched", never "away" (`room_loop.note_unread` ->
