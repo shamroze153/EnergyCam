@@ -1817,3 +1817,8 @@ changed. xvr3 still off the network; passes ~235-250 s.
 **3 Dec, 09:00** -- round: 1 MISSED (Lobby 1), 6 GHOST (141 Admin Room, 141 Lobby, Ablution Area, Genset Area, P1 Parking,
 Pantry) -- the morning's arrivals in passing places, the loop a pass behind; nothing changed. Office-hours passes now
 ~276 s (2 Dec, with xvr3's 8 s opens: ~530 s).
+
+**3 Dec, 11:00** -- round: 2 MISSED (141 Reception Meeting Room, UPS Room), 8 GHOST (passing places and outdoors, Atrium
+Glass again). 141 Room 32 Meeting Room's camera (cd_nvr1 ch16) shows a work room of about fifteen chairs, not one of
+Life's four-chair meeting rooms: its chairs taken out of meeting_rooms.SEATS (no size verdict). Loop runs with --alerts
+since 10:02.
