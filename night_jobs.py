@@ -16,9 +16,9 @@ runs:
                                     punches; doubtful machine names taken
                                     back; new pairs; the gate's faces
   4. desk_assign --apply            the one-to-one assignment, 1.0+ only
-  5. entrance_backfill <today>      the gate's lunch and evening, from the
-                                    recording, for tomorrow's faces
-  6. gate_match                     desks by the gate's votes
+  5. gate_match                     desks by the gate's votes
+  6. entrance_backfill <yesterday>  the gate's lunch and evening, from the
+     <today>                        recording, for tomorrow's faces
 
 Nothing here is new judgment: every step is a tool that was run by hand
 and measured. Logged to people/night_jobs.log; how each step ended to
@@ -63,10 +63,33 @@ def steps(day):
         ("places from the recordings, 141-C/D",
          [py, "places_replay.py", day, "09:30", "21:00", "--campus", "141",
           "--skip", "cd_nvr3", "--one", "cd_nvr2"], 3 * 3600),
-        ("the gate's lunch and evening",
-         [py, "entrance_backfill.py", day, "--workers", "2"], 5 * 3600),
+        # 3 Dec: the votes before the backfill -- cheap, from votes already
+        # gathered; behind the backfill's five hours it was skipped nightly
         ("desks by the gate's votes", [py, "gate_match.py"], 30 * 60),
+        # yesterday too: a stretch the morning cut short resumes (the
+        # backfill skips every stretch already read)
+        ("the gate's lunch and evening",
+         [py, "entrance_backfill.py", _day_before(day), day, "--workers",
+          "2"], 5 * 3600),
     ]
+
+
+def _day_before(day):
+    from datetime import timedelta
+    return (datetime.strptime(day, "%Y-%m-%d") - timedelta(days=1)).strftime(
+        "%Y-%m-%d")
+
+
+def seconds_to_morning(now):
+    """Seconds from `now` to the next MORNING: no step runs past it (3 Dec:
+    the gate's backfill ran until 11:03 on 2 Dec, its limit five hours from
+    its start, and the day's passes shared the recorders with it)."""
+    from datetime import timedelta
+    h, m = (int(x) for x in MORNING.split(":"))
+    at = now.replace(hour=h, minute=m, second=0, microsecond=0)
+    if at <= now:
+        at += timedelta(days=1)
+    return (at - now).total_seconds()
 
 
 def _say(text, log=None):
@@ -120,11 +143,15 @@ def run(day, run_step=None, clock=datetime.now, path=LAST, log_path=LOG):
     with open(log_path, "a", encoding="utf-8") as log:
         _say("night of %s: %d steps" % (day, len(steps(day))), log)
         for name, argv, limit in steps(day):
-            if too_late(clock(), started):
+            left = seconds_to_morning(clock())
+            if too_late(clock(), started) or left <= 60:
                 state["steps"].append({"step": name, "result": "left for "
                                        "the next night (morning)"})
                 _say("%s: left for the next night" % name, log)
                 continue
+            # no step runs past the morning, whatever its own limit
+            clipped = left < limit
+            limit = int(min(limit, left))
             t0 = time.time()
             try:
                 if run_step is not None:
@@ -134,7 +161,9 @@ def run(day, run_step=None, clock=datetime.now, path=LAST, log_path=LOG):
                                           stderr=log, timeout=limit).returncode
                 result = "ok" if code == 0 else "failed (exit %s)" % code
             except subprocess.TimeoutExpired:
-                result = "stopped at its time limit (%d min)" % (limit // 60)
+                result = ("stopped at morning (resumes next night)" if clipped
+                          else "stopped at its time limit (%d min)"
+                          % (limit // 60))
             except OSError as e:
                 result = "could not start (%s)" % type(e).__name__
             took = round(time.time() - t0)

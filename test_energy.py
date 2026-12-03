@@ -73,6 +73,36 @@ def check_reading_form():
           ev.last_reading(r, "a"))
     check("a meter with no number yet has none",
           ev.last_reading(r, "b") is None, ev.last_reading(r, "b"))
+    # 3 Dec (Q3): a typo saved at 12:00 (1,234,560 for 123,456) is corrected
+    # by typing 12:00 again -- checked against the reading before it -- and
+    # an extra digit is held for a second Enter, never refused.
+    typo = pd.DataFrame([
+        {"meter": "a", "taken": pd.Timestamp("2026-12-01 07:00", tz="UTC"),
+         "reading": 123300.0},
+        {"meter": "a", "taken": pd.Timestamp("2026-12-02 07:00", tz="UTC"),
+         "reading": 1234560.0}])
+    t2 = pd.Timestamp("2026-12-02 07:00", tz="UTC")
+    fix = ev.reading_check(123456, ev.reading_before(typo, "a", t2), t2,
+                           usual=150)
+    check("the typo's own time typed again is checked against the reading "
+          "before it, and saves", (fix["level"], int(fix["units"])),
+          ("ok", 156))
+    check("the latest reading is still the typo (what the old check used)",
+          ev.reading_check(123456, ev.last_reading(typo, "a"), t2)["level"],
+          "low")
+    jump = ev.reading_check(1234560, (123300.0, t2 - pd.Timedelta(days=1)),
+                            t2, usual=150)
+    check("an extra digit is a jump to hold for a second Enter; a usual day "
+          "is not; a short span counts as half a day",
+          (ev.reading_jump(jump, 150), ev.reading_jump(fix, 150),
+           ev.reading_jump({"units": 300, "hours": 2}, 150),
+           ev.reading_jump({"units": 200, "hours": 2}, 150),
+           ev.reading_jump(jump, None)), (True, False, True, False, False))
+    src = open("rooms_dashboard.py", encoding="utf-8").read()
+    check("the form holds a jump until the same number is sent again, and a "
+          "usual reading still saves on one Enter",
+          'st.session_state.get("r_confirm") != jumps' in src
+          and "if not sent or wrong or held or not anything" in src, True)
 
 
 def check_by_date():

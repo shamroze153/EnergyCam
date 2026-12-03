@@ -3396,6 +3396,28 @@ def check_night_jobs():
            nj.too_late(_dt(2026, 12, 2, 7, 0), _dt(2026, 12, 1, 23, 30)),
            nj.too_late(_dt(2026, 12, 2, 8, 40), _dt(2026, 12, 1, 23, 30))),
           (False, False, True))
+    # 3 Dec (Q4): no step runs past the morning, whatever its own limit;
+    # the gate's votes before its backfill; the backfill takes yesterday too
+    limits = []
+    t6 = [_dt(2026, 12, 2, 6, 40)]
+
+    def late_step(argv, limit):
+        limits.append((argv[1], limit))
+        return 0
+    nj.run("2026-12-01", run_step=late_step, clock=lambda: t6[0],
+           path=path, log_path=log_path)
+    check("night: at 06:40 a step's limit is cut to the morning (6600 s)",
+          (max(l for _, l in limits), limits[0][1]), (6600, 6600))
+    order = [a[1] for _, a, _ in nj.steps("2026-12-02")]
+    back = [a for _, a, _ in nj.steps("2026-12-02")
+            if "entrance_backfill.py" in a][0]
+    check("night: the gate's votes before its backfill, which reads "
+          "yesterday and today",
+          (order.index("gate_match.py") < order.index("entrance_backfill.py"),
+           back[2:4]), (True, ["2026-12-01", "2026-12-02"]))
+    check("night: seconds to the morning",
+          (nj.seconds_to_morning(_dt(2026, 12, 2, 6, 40)),
+           nj.seconds_to_morning(_dt(2026, 12, 1, 23, 30))), (6600.0, 32400.0))
     import numpy as _np
     S = _np.array([[3.0, 1.0, 0.0], [2.9, 0.1, 0.0], [0.1, 0.2, 0.1]])
     check("assignment: one to one, best total, a desk may take nobody",

@@ -1410,6 +1410,36 @@ def last_reading(readings, code):
     return float(row["reading"]), pd.Timestamp(row["taken"])
 
 
+def reading_before(readings, code, at):
+    """(reading, taken) of a meter's latest reading strictly before `at`,
+    or None -- what a number typed for `at` is checked against (3 Dec: the
+    form checked against the latest reading, so a typo saved for 10:00
+    could not be corrected by typing 10:00 again -- the typo was "the last
+    reading" -- and every later right number read lower and was refused)."""
+    if readings is None or not len(readings):
+        return None
+    r = readings[readings["meter"] == code].dropna(subset=["reading"])
+    if not len(r):
+        return None
+    t = pd.to_datetime(r["taken"], utc=True)
+    r = r[t < pd.Timestamp(at)]
+    if not len(r):
+        return None
+    row = r.sort_values("taken").iloc[-1]
+    return float(row["reading"]), pd.Timestamp(row["taken"])
+
+
+def reading_jump(check, usual):
+    """Whether a checked reading is far more than the meter could use in
+    the time -- over 3x its usual day for the span, half a day at least --
+    the extra digit that, once saved, makes every later right number read
+    lower (3 Dec). Held for a second Enter, never refused."""
+    if not usual or check.get("units") is None or check.get("hours") is None:
+        return False
+    span_days = max(float(check["hours"]), 12.0) / 24.0
+    return float(check["units"]) > 3.0 * float(usual) * span_days
+
+
 def reading_check(value, last, at, usual=None):
     """What a number typed on the readings form says against the meter's
     last reading, said before it is saved (Shamroze, 18 Nov: "the reading

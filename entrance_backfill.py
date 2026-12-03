@@ -72,6 +72,25 @@ def touches_private(windows, start, end):
 
 
 def done_before(path=DONE):
+    """The stretches read to their end: their keys ("2026-12-02_1300")."""
+    return {k for k in _marks(path) if "+" not in k}
+
+
+def read_so_far(path=DONE):
+    """{key: seconds} of stretches read part of the way ("<key>+<s>"): the
+    next run starts there, so no passage is written twice."""
+    out = {}
+    for k in _marks(path):
+        if "+" in k:
+            key, s = k.rsplit("+", 1)
+            try:
+                out[key] = max(out.get(key, 0), int(s))
+            except ValueError:
+                pass
+    return out
+
+
+def _marks(path):
     if not os.path.exists(path):
         return set()
     return set(open(path, encoding="utf-8").read().split())
@@ -113,7 +132,7 @@ def read_chunk(rec, channel, start, end, user, password, nets_for, out=None,
         on_open()
     t0, last, misses = time.time(), 0.0, 0
     length = (end - start).total_seconds()
-    drift, by_stream = 0.0, 0
+    drift, by_stream, reached = 0.0, 0, 0.0
     # a stream decoded more slowly than it is sent takes longer than its
     # length: read on until the picture's own time reaches the end, within
     # a wall-clock limit
@@ -127,7 +146,9 @@ def read_chunk(rec, channel, start, end, user, password, nets_for, out=None,
         misses = 0
         wall = time.time() - t0
         secs = stream_seconds(cap.get(cv2.CAP_PROP_POS_MSEC), wall)
+        reached = max(reached, min(secs, length))
         if secs > length:
+            reached = length
             break
         if time.time() - last < ew.LOOK:
             continue
@@ -146,8 +167,21 @@ def read_chunk(rec, channel, start, end, user, password, nets_for, out=None,
     cap.release()
     STATS[(start.strftime("%Y-%m-%d"), start.strftime("%H%M"))] = {
         "drift": round(drift, 1), "clock": "stream" if by_stream else "wall",
-        "minutes": round((time.time() - t0) / 60.0, 1)}
+        "minutes": round((time.time() - t0) / 60.0, 1),
+        "covered": round(reached / length, 3) if length else 1.0}
     return w.passages
+
+
+COVERED = 0.9            # of a stretch read before it counts as read
+
+
+def read_through(day, start):
+    """Whether the stretch from `start` was played back to (nearly) its end
+    (3 Dec: a playback that died after 100 failed grabs -- a few seconds --
+    was marked read for good and never tried again). A stretch with no
+    record of how far it got (a stand-in reader) counts as read."""
+    st = STATS.get((day, start.strftime("%H%M")))
+    return st is None or st.get("covered", 1.0) >= COVERED
 
 
 def run(days, recorders, user, password, channel=5, workers=WORKERS,
@@ -165,9 +199,12 @@ def run(days, recorders, user, password, channel=5, workers=WORKERS,
     tag = "" if recorder == "nvr1" else "%s.%d_" % (recorder, channel)
     # 3 Dec (rule 6): never a stretch inside a private room's hours
     private = ew.private_windows(recorder, channel)
+    part = read_so_far(DONE)
+
+    def key(d, a):
+        return "%s%s_%s" % (tag, d, a.strftime("%H%M"))
     todo = [(d, a, b) for d in days for a, b in chunks(d)
-            if "%s%s_%s" % (tag, d, a.strftime("%H%M")) not in done
-            and not touches_private(private, a, b)]
+            if key(d, a) not in done and not touches_private(private, a, b)]
     lock = threading.Lock()
     total = [0]
     opened = threading.Event()        # one stretch has opened: the rest may
@@ -187,24 +224,36 @@ def run(days, recorders, user, password, channel=5, workers=WORKERS,
                 if not todo:
                     return
                 d, a, b = todo.pop(0)
-            n = read_chunk(rec, channel, a, b, user, password, nets, out,
+            # a stretch read part of the way before resumes where it stopped
+            skip = part.get(key(d, a), 0)
+            s = a + timedelta(seconds=skip)
+            n = read_chunk(rec, channel, s, b, user, password, nets, out,
                            on_open=opened.set)
             with lock:
+                whole = n >= 0 and read_through(d, s)
+                st = STATS.get((d, s.strftime("%H%M")), {})
                 if n >= 0:
                     total[0] += n
+                mark = key(d, a) if whole else (
+                    "%s+%d" % (key(d, a), skip + int(st.get("covered", 0)
+                                                    * (b - s).total_seconds()))
+                    if n >= 0 else None)
+                if mark:
                     os.makedirs(os.path.dirname(DONE), exist_ok=True)
                     with open(DONE, "a", encoding="utf-8") as fh:
-                        fh.write("%s%s_%s\n" % (tag, d, a.strftime("%H%M")))
-                else:
+                        fh.write(mark + "\n")
+                if n < 0:
                     refused.set()     # a refused login is never retried
-                st = STATS.get((d, a.strftime("%H%M")), {})
-                print(">> %s %s-%s: %s%s" % (
+                print(">> %s %s-%s: %s%s%s" % (
                     d, a.strftime("%H:%M"), b.strftime("%H:%M"),
                     ("%d passage(s)" % n) if n >= 0 else
                     "no playback -- stopping, no other stretch is tried",
                     (" (clock %s, behind by up to %.0f s, %.0f min)"
                      % (st["clock"], st["drift"], st["minutes"]))
-                    if st else ""), flush=True)
+                    if st else "",
+                    (" -- read %d%% of it, left for the next night"
+                     % round(100 * st.get("covered", 0)))
+                    if n >= 0 and not whole else ""), flush=True)
     threads = [threading.Thread(target=worker, args=(i == 0,), daemon=True)
                for i in range(workers)]
     for t in threads:

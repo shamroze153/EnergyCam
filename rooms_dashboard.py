@@ -2605,7 +2605,16 @@ def _reading_form(now, meters, readings, solar):
                         if last else "the number on the meter",
                         help="The whole number on the meter's face%s." % (
                             ", serial %s" % serial if serial else ""))
-                    check = ev.reading_check(value, last, at, usual.get(code))
+                    # checked against the reading before the time it was
+                    # read: typing a typo's own time again corrects it
+                    before = ev.reading_before(readings, code, at)
+                    check = ev.reading_check(value, before, at,
+                                             usual.get(code))
+                    check["jump"] = ev.reading_jump(check, usual.get(code))
+                    # and no higher than a reading taken after that time
+                    fit, why = ev.reading_fits(value, at, readings, code)
+                    if fit == "high":
+                        check.update(level="low", text=why, jump=False)
                     head = ("Last: <b>%s</b> \u00b7 %s" % (
                         format(int(last[0]), ","),
                         last[1].tz_convert(PKT).strftime("%a %d %b, %I:%M %p")
@@ -2650,13 +2659,29 @@ def _reading_form(now, meters, readings, solar):
             except TypeError:
                 sent = st.form_submit_button("Save readings  ↵", type="primary",
                                              use_container_width=True)
+        # 3 Dec: a number far above what the meter could use in the time
+        # (an extra digit) is saved only on a second Enter with the same
+        # number -- once saved it made every later right reading "lower";
+        # a usual reading still goes on one Enter
+        jumps = {c: typed[c] for c, k in checks.items()
+                 if k.get("jump") and typed.get(c) is not None}
+        held = sent and jumps and st.session_state.get("r_confirm") != jumps
         if sent and wrong:
-            st.error("A reading lower than the last is not saved: check it "
-                     "on the meter.")
+            st.error("A reading that does not fit the meter's other readings "
+                     "is not saved (a meter only goes up): check it on the "
+                     "meter.")
+        elif held:
+            st.session_state["r_confirm"] = jumps
+            st.warning("%s: far more than the meter uses in that time. Check "
+                       "the digits -- if it is right, press Enter again." %
+                       "; ".join("%s %s (%s)" % (
+                           METER_NAMES.get(c, (c,))[0], format(int(v), ","),
+                           checks[c]["text"]) for c, v in jumps.items()))
         elif sent and not anything:
             st.warning("Type a meter's number first.")
-    if not sent or wrong or not anything:
+    if not sent or wrong or held or not anything:
         return
+    st.session_state.pop("r_confirm", None)
     wrote = []
     try:
         for code, value in typed.items():

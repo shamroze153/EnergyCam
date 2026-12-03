@@ -93,6 +93,37 @@ def check_backfill():
               "each marked", (len(calls), n, len(open(eb.DONE).read()
                                                  .split())),
               (want, 2 * want, want))
+        # 3 Dec (Q8): a playback that dies a tenth of the way in is not
+        # marked read; the next run starts where it stopped (no passage
+        # written twice), and marks it once it reaches the end
+        os.remove(eb.DONE)
+        starts = []
+
+        def dies(rec, ch, a, b, user, password, nets, out=None,
+                 on_open=None):
+            if on_open:
+                on_open()
+            starts.append(a)
+            eb.STATS[(a.strftime("%Y-%m-%d"), a.strftime("%H%M"))] = {
+                "drift": 0, "clock": "stream", "minutes": 1,
+                "covered": 0.1 if len(starts) == 1 else 1.0}
+            return 1
+        eb.read_chunk = dies
+        first = eb.chunks(DAY)[0]
+        real_chunks = eb.chunks
+        eb.chunks = lambda d, windows=None, minutes=eb.CHUNK_MIN: \
+            real_chunks(d, [("13:00", "13:50")])
+        eb.run([DAY], {"nvr1": {"host": "h"}}, "u", "p", workers=1)
+        after_one = (sorted(eb.done_before(eb.DONE)), eb.read_so_far(eb.DONE))
+        eb.run([DAY], {"nvr1": {"host": "h"}}, "u", "p", workers=1)
+        eb.chunks = real_chunks
+        check("a stretch read 10% is left with its place; the next run "
+              "starts there and then marks it read",
+              (after_one, starts[1].strftime("%H:%M"),
+               sorted(eb.done_before(eb.DONE))),
+              (([], {"%s_1300" % DAY: 300}), "13:05", ["%s_1300" % DAY]))
+        check("(the day's first stretch is lunch's)", first[0].strftime(
+            "%H:%M"), "13:00")
     finally:
         eb.read_chunk, eb.DONE = real_read, real_done
         shutil.rmtree(folder)
