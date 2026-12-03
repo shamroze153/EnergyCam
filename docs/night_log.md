@@ -1826,3 +1826,10 @@ since 10:02.
 **3 Dec, 13:00** -- round: 1 MISSED (140-H Reception), 13 GHOST -- lunch and the Zuhr prayer: people on the move
 through entries, cafe gate, mosque, parking, the loop a pass behind; nothing changed. 3D Floor Intelligence and its
 data checks pushed this morning (371f094, 9e728eb).
+
+
+**3 Dec, 15:10** -- speed and phone pass (Shamroze: "3d slow h usko fast krdo ... UI UX"). 3D tab 11.4 s -> 2-4 s
+(its day from the shared ledger cache, history kept six hours, lighter phone textures, three.js minified); every tab
+faster (front door 8.4 -> 3.0 s, Today 4.0 -> 0.9 s warm, headless): two days for the campus summary instead of a
+month, cached beats, Energy's windows and AC timings' minutes in one pass -- each checked equal to the old on random
+data. Phones: one row of tabs; Overview has jump chips. `profile_view.py` finds a slow tab. 76182ae, 251b329.

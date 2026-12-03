@@ -73,6 +73,13 @@ Roadmap: `docs/roadmap_2026-12.md`.
 3D Floor Intelligence (3 Dec, `floor_intel.py` + the 3D side panel's nine
 views: floor, room, seating, space, what-if, replay, energy, health,
 briefing): `docs/floor_intelligence.md`.
+Speed (3 Dec): a slow tab is found with `python profile_view.py ["<tab>"
+[campus]]` (headless, cold and warm). Finished days are cached six hours
+keyed by the day (history, beats, ledgers, AC timings, the 3D's history),
+today a minute or five; only the front door / Overview / Numbers read the
+month (`month_rows`); the campus summary reads two days
+(`two_days_events`). rooms.yaml is parsed with libyaml (`_fast_safe_load`).
+Phones: tabs are one scrolling row; 512-px 3D textures (`*_diff_512.webp`).
 
 Management Preview (27-28 Nov night, ChatGPT's "Office Intelligence" brief
 and its three mock-ups, Shamroze: "exact aisa dashboard"): the first tab on
