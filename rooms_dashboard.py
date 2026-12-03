@@ -4155,7 +4155,11 @@ def cached_meeting_rooms(day_iso, campus):
                                        s0 + pd.Timedelta(days=1), seen), s0),
                 hours) for s0 in starts] for n in names}
     return {"rows": [(n, overview.short(n), mr.figures(per[n])) for n in names],
-            "together": mr.together(per), "days": len(starts)}
+            "together": mr.together(per), "days": len(starts),
+            # 3 Dec evening, Envoy's Rooms: when they are busy, and the
+            # campus's meetings in one line
+            "heat": mr.heat(per, [s0.weekday() for s0 in starts]),
+            "summary": mr.summary(per)}
 
 
 def show_meeting_rooms(mode, today, campus):
@@ -4172,9 +4176,21 @@ def show_meeting_rooms(mode, today, campus):
     live = live_people()
     free = ([overview.short(n) for n, _, _ in got["rows"] if live.get(n) == 0]
             if healthy else None)
+    # each room now, from the loop's latest pass -- only while it reports
+    board = None
+    if healthy:
+        now_rows = {}
+        for _, r in everything.iterrows():
+            since = (r.get("occupied_since") if r.get("status") == "occupied"
+                     else r.get("empty_since"))
+            now_rows[r["room"]] = {
+                "status": r.get("status"), "people": r.get("people"),
+                "since": None if since is None or pd.isna(since) else since}
+        board = mr.now_board(now_rows, [n for n, _, _ in got["rows"]])
     st.markdown(mr.page(got["rows"], got["together"], free,
                         ac_timing_colours(mode), got["days"],
-                        mr.UNSEEN.get(campus)),
+                        mr.UNSEEN.get(campus), board=board,
+                        heat_=got.get("heat"), summ=got.get("summary")),
                 unsafe_allow_html=True)
 
 

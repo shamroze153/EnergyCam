@@ -116,6 +116,54 @@ def main():
     check("no name of a person can be on it (rooms only)",
           "employee" in html.lower(), False)
 
+    # 3 Dec evening (Shamroze: "ESA hi bnado ... jese envoy me h ... jtne
+    # arahe hyn wohi"): the booking list's names, each room now, when the
+    # rooms are busy, the campus's meetings in one line
+    check("the booking list's names for the camera rooms; Tree of Success "
+          "in no camera",
+          (mr.label("140-H Board Room"), mr.label("141-D MR01 (2nd floor)"),
+           mr.label("Creative Room"),
+           [n for n, _, _ in mr.UNSEEN["141-C/D"]]),
+          ("Reception Room", "Meeting Space 1", "Creative Room",
+           ["Tree Room", "Tree of Success Room"]))
+    check("every named camera room is a meeting room with its chairs",
+          all(n in mr.SEATS for n in mr.LIFE_NAMES), True)
+    # Monday: A busy 11-12 (6 people); Tuesday: nothing
+    hA = mr.heat({"A": [(day([(11, 12, 6)]), HOURS), (day([]), HOURS)]},
+                 [0, 1])
+    check("busy times: Monday 11:00 full, Monday 10:00 and Tuesday 11:00 "
+          "empty; office hours 10-20",
+          (hA["cells"][(0, 11)], hA["cells"][(0, 10)], hA["cells"][(1, 11)],
+           hA["hours"]), (100.0, 0.0, 0.0, (10, 20)))
+    s = mr.summary({"141 MR 01 (1st floor)": [(day([(11, 12, 2), (15, 16, 6)]),
+                                               HOURS)] * 2})
+    check("the campus's meetings: two a day, an hour each, a 6-chair room "
+          "filled 2/6 then 6/6, one in two small in a big room",
+          (s["meetings_a_day"], s["median_min"], round(s["fill"]),
+           s["small_in_big"]), (2.0, 60, 67, 50.0))
+    import pandas as pd
+    t = pd.Timestamp("2026-12-03 09:05", tz="UTC")          # 14:05 Karachi
+    board = mr.now_board({"140-H Board Room": {"status": "occupied",
+                                               "people": 3, "since": t},
+                          "Basement Meeting Room": {"status": "empty",
+                                                    "people": 0, "since": t}},
+                         ["Basement Meeting Room", "140-H Board Room", "X"])
+    check("right now: in use first, then free, then not read",
+          [(mr.label(n), s_) for n, s_, _, _ in board],
+          [("Reception Room", "in use"), ("Basement Meeting Room", "free"),
+           ("X", "not read")])
+    col = {"text": "#000", "muted": "#555", "faint": "#999", "line": "#ddd",
+           "on": "#06c", "ran": "#c80", "surface": "#fff"}
+    full = mr.page([("140-H Board Room", "Board Room", mr.figures(busy))],
+                   None, None, col, 10, mr.UNSEEN["140-H"], board=board,
+                   heat_=hA, summ=s)
+    check("the page: the headline, each room now with its chairs and since "
+          "when, the busy times, the booking-list name, no-shows said",
+          ("meetings a day in" in full, "3 people of 10 chairs" in full,
+           "since 2:05 pm" in full, "When the meeting rooms are busy" in full,
+           "Reception Room" in full, "no-show" in full),
+          (True, True, True, True, True, True))
+
     print()
     if FAILURES:
         print("%d failed" % len(FAILURES))

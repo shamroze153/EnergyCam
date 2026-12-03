@@ -44,14 +44,36 @@ SEATS = {
     # table, about fifteen chairs -- none of Life's four-chair rooms
 }
 
+# The names on the booking list (Life, Shamroze's screenshot of 3 Dec
+# evening: ten rooms, 4 at 140-H, 6 at 141-D), for the camera rooms that
+# are those rooms. 141-D's two 4-chair camera rooms on the second floor
+# taken as Meeting Space 1 and 2 by their size (Shamroze: "apne hisaab se
+# ... jtne arahe hyn wohi"); the third 4-chair room, Tree of Success, then
+# has no camera.
+LIFE_NAMES = {
+    "Basement Meeting Room": "Basement Meeting Room",
+    "140-H Board Room": "Reception Room",
+    "141 MR 01 (1st floor)": "Meeting Room 1",
+    "141 MR 02 (1st floor)": "Meeting Room 2",
+    "141-D MR01 (2nd floor)": "Meeting Space 1",
+    "141-D MR02 (2nd floor)": "Meeting Space 2",
+}
+
 # On the booking list but in no camera (3 Dec): said so, never guessed
 UNSEEN = {
     "140-H": [("ECHO-1", 2, "first floor, a booth"),
               ("Glass Room", 6, "ground floor")],
     # Shamroze, 3 Dec: the corner room of 141-D, not the Reception Meeting
     # Room; probably in no camera
-    "141-C/D": [("Tree Room", 8, "141-D ground floor, the corner room")],
+    "141-C/D": [("Tree Room", 8, "141-D ground floor, the corner room"),
+                ("Tree of Success Room", 4, "141-D")],
 }
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def label(name):
+    """The booking list's name for a camera room, else its own."""
+    return LIFE_NAMES.get(name) or name
 
 
 def is_meeting(name, dept=None, private=None):
@@ -183,9 +205,191 @@ def together(per_room_days):
     return round(total / float(minutes), 1), top, len(names)
 
 
+def heat(per_room_days, weekdays):
+    """When the meeting rooms are busy, Envoy's "peak times": {(weekday,
+    hour): share of the rooms' watched minutes that hour with somebody in,
+    %} over the days given -- weekdays[k] the weekday (0 Monday) of day k --
+    and the office hours (from, to) of the first day. None without data."""
+    names = list(per_room_days)
+    if not names:
+        return None
+    busy, seen = {}, {}
+    ndays = min(len(v) for v in per_room_days.values())
+    h0, h1 = per_room_days[names[0]][0][1] if ndays else (10, 20)
+    for k in range(ndays):
+        wd = weekdays[k]
+        for nm in names:
+            minutes, (a, b) = per_room_days[nm][k]
+            for i in range(int(a * 60), int(b * 60)):
+                v = minutes[i]
+                if v is None:
+                    continue
+                key = (wd, i // 60)
+                seen[key] = seen.get(key, 0) + 1
+                if v:
+                    busy[key] = busy.get(key, 0) + 1
+    if not seen:
+        return None
+    return {"cells": {k: 100.0 * busy.get(k, 0) / n for k, n in seen.items()},
+            "hours": (int(h0), int(-(-h1 // 1)))}
+
+
+def summary(per_room_days, seats=None):
+    """The campus's meetings in one line, Envoy's headline figures: {rooms,
+    meetings_a_day, median_min, fill, small_in_big} -- meetings a day over
+    all the rooms; their usual length; on average how much of a room's
+    chairs a meeting fills (rooms with known chairs); the share of meetings
+    of two or fewer people in a room of six chairs or more. None without a
+    watched day."""
+    seats = seats if seats is not None else SEATS
+    lengths, fills, small, sized, days = [], [], 0, 0, 0
+    for name, days_ in per_room_days.items():
+        chairs = seats.get(name)
+        for minutes, (h0, h1) in days_:
+            span = list(minutes[int(h0 * 60):int(h1 * 60)])
+            if not span or sum(1 for v in span if v is not None) \
+                    < LEAST_WATCHED * len(span):
+                continue
+            days += 1
+            for a, b, most in _runs(span):
+                if b - a <= BRIEF_MIN and most <= BRIEF_PEOPLE:
+                    continue
+                lengths.append(b - a)
+                if chairs:
+                    fills.append(min(1.0, most / float(chairs)))
+                    sized += 1
+                    if chairs >= 6 and most <= 2:
+                        small += 1
+    if not days:
+        return None
+    rooms = len(per_room_days)
+    return {"rooms": rooms,
+            # room-days over rooms: the days the campus was watched
+            "meetings_a_day": len(lengths) / (days / float(rooms)),
+            "median_min": median(lengths) if lengths else None,
+            "fill": 100.0 * sum(fills) / len(fills) if fills else None,
+            "small_in_big": 100.0 * small / sized if sized else None}
+
+
+def now_board(live, names):
+    """[(name, state, people, since)] for the rooms now -- state "in use",
+    "free" or "not read"; live: {room: {"status", "people", "since"}} from
+    the loop's latest pass (since: a Timestamp or None)."""
+    out = []
+    for n in names:
+        r = live.get(n) or {}
+        st_ = r.get("status")
+        if st_ == "occupied":
+            out.append((n, "in use", int(r.get("people") or 0), r.get("since")))
+        elif st_ == "empty":
+            out.append((n, "free", 0, r.get("since")))
+        else:
+            out.append((n, "not read", None, None))
+    order = {"in use": 0, "free": 1, "not read": 2}
+    return sorted(out, key=lambda x: (order[x[1]], label(x[0])))
+
+
 def _esc(s):
     return (str(s).replace("&", "&amp;").replace("<", "&lt;")
             .replace(">", "&gt;").replace('"', "&quot;"))
+
+
+def _clock(t):
+    """'2:05 pm' in Karachi time, or ''."""
+    if t is None:
+        return ""
+    try:
+        import pandas as pd
+        t = pd.Timestamp(t)
+        if t.tzinfo is not None:
+            t = t.tz_convert("Asia/Karachi")
+        return t.strftime("%I:%M %p").lstrip("0").lower()
+    except (TypeError, ValueError):
+        return ""
+
+
+def board_html(board, c):
+    """Envoy's room-display board: each room now, in use or free."""
+    if not board:
+        return ""
+    cells = []
+    for name, state, people, since in board:
+        seats = seats_of(name)
+        tone = {"in use": c["ran"], "free": c["on"]}.get(state, c["faint"])
+        what = ("%d %s%s" % (people, "person" if people == 1 else "people",
+                             (" of %d chairs" % seats) if seats else "")
+                if state == "in use" else
+                ("%d chairs" % seats if seats else "") if state == "free"
+                else "the camera did not answer")
+        when = _clock(since)
+        cells.append(
+            '<div style="flex:1 1 150px;min-width:140px;border:1px solid %s;'
+            'border-left:4px solid %s;border-radius:10px;padding:8px 10px;'
+            'background:%s"><div style="font-weight:700;font-size:.86rem;'
+            'color:%s">%s</div><div style="font-size:.76rem;color:%s;'
+            'margin-top:2px"><b style="color:%s">%s</b>%s%s</div></div>'
+            % (c["line"], tone, c["surface"], c["text"], _esc(label(name)),
+               c["muted"], tone, state.capitalize(),
+               (" &middot; " + _esc(what)) if what else "",
+               (" &middot; since %s" % when) if when else ""))
+    return ('<div style="font-size:.82rem;font-weight:700;color:%s;margin:4px '
+            '0 6px">Right now</div><div style="display:flex;flex-wrap:wrap;'
+            'gap:8px;margin-bottom:14px">%s</div>' % (c["text"], "".join(cells)))
+
+
+def heat_html(h, c):
+    """Weekday x hour, the share of the rooms in use, as a grid of cells."""
+    if not h:
+        return ""
+    h0, h1 = h["hours"]
+    days = sorted({wd for wd, _ in h["cells"]})
+    head = "".join('<th style="font-weight:500;color:%s;padding:2px 0;'
+                   'font-size:.68rem;min-width:28px">%s</th>'
+                   % (c["muted"], (str(x % 12 or 12) + ("a" if x < 12 else "p")))
+                   for x in range(h0, h1))
+    rows = []
+    for wd in days:
+        tds = []
+        for x in range(h0, h1):
+            v = h["cells"].get((wd, x))
+            if v is None:
+                tds.append('<td style="padding:1px"><div style="height:22px;'
+                           'border-radius:4px;background:%s"></div></td>'
+                           % c["line"])
+                continue
+            a = 0.12 + 0.88 * min(1.0, v / 80.0)
+            tds.append('<td style="padding:1px" title="%s %d:00 -- %d%% in use">'
+                       '<div style="height:22px;border-radius:4px;background:'
+                       'rgba(229,72,77,%.2f);font-size:.62rem;line-height:22px;'
+                       'text-align:center;color:%s">%d</div></td>'
+                       % (WEEKDAYS[wd], x, round(v), a,
+                          "#fff" if a > 0.55 else c["text"], round(v)))
+        rows.append('<tr><td style="font-size:.72rem;color:%s;padding-right:6px">'
+                    '%s</td>%s</tr>' % (c["muted"], WEEKDAYS[wd], "".join(tds)))
+    return ('<div style="font-size:.82rem;font-weight:700;color:%s;margin:16px '
+            '0 2px">When the meeting rooms are busy</div><div style="font-size:'
+            '.74rem;color:%s;margin-bottom:6px">%% of the rooms’ watched '
+            'minutes with somebody in, by weekday and hour.</div><div style='
+            '"overflow-x:auto"><table style="border-collapse:separate;border-'
+            'spacing:0;width:100%%"><tr><th></th>%s</tr>%s</table></div>'
+            % (c["text"], c["muted"], head, "".join(rows)))
+
+
+def summary_html(s, c):
+    """The headline: meetings a day, their usual length, how full."""
+    if not s:
+        return ""
+    bits = ["<b>%.1f</b> meetings a day in %d rooms" % (s["meetings_a_day"],
+                                                        s["rooms"])]
+    if s["median_min"]:
+        bits.append("usually <b>%d min</b>" % round(s["median_min"]))
+    if s["fill"] is not None:
+        bits.append("a meeting fills <b>%d%%</b> of the chairs" % round(s["fill"]))
+    if s["small_in_big"] is not None:
+        bits.append("<b>%d%%</b> are two people or fewer in a room of six "
+                    "chairs or more" % round(s["small_in_big"]))
+    return ('<div style="font-size:.86rem;color:%s;margin-bottom:10px">%s</div>'
+            % (c["text"], " &middot; ".join(bits)))
 
 
 TONE = {"rarely used": "ran", "in demand": "on", "used alone": "ran",
@@ -193,12 +397,17 @@ TONE = {"rarely used": "ran", "in demand": "on", "used alone": "ran",
         "not watched": "faint"}
 
 
-def page(rows, both, free, c, days, unseen=None):
-    """The meeting rooms, as HTML.
+def page(rows, both, free, c, days, unseen=None, board=None, heat_=None,
+         summ=None):
+    """The meeting rooms, as HTML -- Envoy's Rooms from the cameras (3 Dec
+    evening): the headline (summary_html), each room now (board_html), the
+    rooms' cards, when they are busy (heat_html), and the booking list's
+    rooms no camera sees.
 
     rows: [(name, short, figures)]; both: together()'s answer or None;
-    free: short names of meeting rooms with nobody in now; c: the
-    dashboard's colours (text, muted, faint, line, on, ran, surface)."""
+    free: short names of meeting rooms with nobody in now (when there is no
+    board); c: the dashboard's colours (text, muted, faint, line, on, ran,
+    surface); board: now_board()'s rows; heat_: heat(); summ: summary()."""
     if not rows:
         return ""
     head = ('<div style="margin:22px 0 6px;font-size:1.15rem;font-weight:'
@@ -213,20 +422,27 @@ def page(rows, both, free, c, days, unseen=None):
         avg, most, total = both
         top.append("on average <b>%g of %d</b> busy at once in office hours,"
                    " at most <b>%d</b>" % (avg, total, most))
-    if free is not None:
+    if free is not None and not board:
         top.append(("free now: <b>%s</b>" % _esc(", ".join(free))) if free
                    else "none free now")
     strip = ('<div style="font-size:.86rem;color:%s;margin-bottom:12px">%s'
              '</div>' % (c["text"], " &middot; ".join(top))) if top else ""
+    head += summary_html(summ, c) + strip + board_html(board, c)
+    strip = ""
     cards = []
     for name, short, f in sorted(rows, key=lambda r: -(r[2] or {}).get(
             "used_pct", -1)):
         seats = seats_of(name)
         word, why = verdict(f, seats)
+        # the booking list's name first, the camera room's under it
+        title = label(name)
+        # "141-D MR01 (2nd floor)" said "141-D MR01, 2nd floor" in brackets
+        cam = short.replace(" (", ", ").replace(")", "")
+        short = (_esc(title) if title == name else
+                 '%s <span style="font-weight:400;font-size:.72rem;color:%s">'
+                 '(%s)</span>' % (_esc(title), c["muted"], _esc(cam)))
         if seats:
-            short = "%s &middot; %d chairs" % (_esc(short), seats)
-        else:
-            short = _esc(short)
+            short = "%s &middot; %d chairs" % (short, seats)
         tone = c.get(TONE.get(word, "faint"), c["muted"])
         if f:
             pct = max(0.0, min(100.0, f["used_pct"]))
@@ -260,5 +476,9 @@ def page(rows, both, free, c, days, unseen=None):
                 'booking list but in no camera, so not counted: %s.</div>'
                 % (c["muted"], "; ".join("%s (%d chairs, %s)" % (
                     _esc(n), s, _esc(w)) for n, s, w in unseen)))
+    tail += ('<div style="font-size:.74rem;color:%s;margin-top:6px">Bookings '
+             '(the Life app) are not connected: a room booked and never used '
+             '(a no-show) cannot be told yet -- only what the cameras saw.'
+             '</div>' % c["muted"])
     return (head + strip + '<div style="display:flex;flex-wrap:wrap;gap:10px">'
-            + "".join(cards) + "</div>" + tail)
+            + "".join(cards) + "</div>" + heat_html(heat_, c) + tail)
