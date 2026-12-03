@@ -458,8 +458,11 @@ def compose(data):
         meters_html, todo_html,
         '<tr><td style="padding:20px 6px 6px;font-size:11.5px;color:%s;'
         'line-height:1.6">Rooms: counted by the cameras already on the '
-        'buildings; a room whose AC no camera reads is taken to run while '
-        'people are in ("assumed"). A usual day is the average of the days '
+        'buildings. What could have been saved counts only the ACs a camera '
+        'reads -- seen running with nobody in, or more units than the people '
+        'needed; a room whose AC no camera reads is in the spend (taken to '
+        'run while people are in, "assumed") but never in the savings. '
+        'A usual day is the average of the days '
         'the cameras watched nearly whole: %d this week, %d the week before. '
         'The meters fall with the weather and the solar panels too, which is '
         'why the same month a year ago stands beside the last bill. No '

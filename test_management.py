@@ -783,7 +783,33 @@ def check_seats():
           in dash, True)
 
 
+def check_money_compare():
+    # 3 Dec: today against yesterday like for like -- yesterday up to the
+    # same clock, and an hour's cost of camera-read units on both sides
+    led = [{"room": "A", "rs": 300.0, "seen_waste_rs": 40.0,
+            "hourly_read": [0.0] * 10 + [120.0] + [0.0] * 13},
+           {"room": "B", "rs": 900.0, "seen_waste_rs": 0.0,
+            "hourly_read": [0.0] * 24}]            # an assumed room
+    tot = {"rs": 1200.0, "seen_waste_rs": 40.0}
+    m = mv.money_compare(tot, dict(tot), led, [1.2], 100.0, 10)
+    check("money: equal days to the same clock are 0%, never '92% less'",
+          m["vs_yday"], 0.0)
+    check("money: the hour's cost is the read units' on both sides",
+          (m["cost_now"], m["cost_yday"]), (120.0, 120.0))
+    more = led + [{"room": "C", "rs": 500.0, "hourly_read": [0.0] * 24}]
+    check("money: an assumed or always-on room yesterday changes nothing",
+          mv.money_compare(tot, dict(tot), more, [1.2], 100.0, 10)["cost_yday"],
+          120.0)
+    early = mv.money_compare(tot, {"rs": 0.0}, led, [], 100.0, 0)
+    check("money: just after midnight there is no percent",
+          (early["vs_yday"], early["cost_now"]), (None, None))
+    check("money: yesterday's waste is the seen waste to the same clock",
+          mv.money_compare(tot, {"rs": 1.0, "seen_waste_rs": 7.0}, led, [],
+                           100.0, 10)["waste_y"], 7.0)
+
+
 def main():
+    check_money_compare()
     check_twin()
     check_rules()
     check_lab()

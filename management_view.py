@@ -766,6 +766,36 @@ def desk_occupancy(rooms):
     return 100.0 * busy / desks, desks
 
 
+def money_compare(today_tot, yday_part_tot, yday_rows, running_kw, rate,
+                  h_now):
+    """Today against yesterday, like for like (3 Dec).
+
+    today_tot: er.totals of today so far; yday_part_tot: er.totals of
+    yesterday up to the same clock (None when it could not be had);
+    yday_rows: yesterday's whole ledger; running_kw: the kW now (rated x
+    duty) of each unit a camera sees running; rate: Rs a unit now. The cost
+    of an hour compares the same kind of units on both sides -- the ones a
+    camera reads -- so an hour of estimated units yesterday never makes
+    today look 90% cheaper. A side with nothing to compare gives None."""
+    t, y = today_tot or {}, yday_part_tot
+    so_far_t = float(t.get("rs") or 0.0)
+    so_far_y = float(y.get("rs") or 0.0) if y else None
+    waste_t = float(t.get("seen_waste_rs", t.get("waste_rs")) or 0.0)
+    waste_y = float(y.get("seen_waste_rs", y.get("waste_rs")) or 0.0) \
+        if y else None
+    cost_now = sum(running_kw) * float(rate) if running_kw else None
+    cost_yday = None
+    if 0 <= h_now < 24 and yday_rows:
+        got = sum((r.get("hourly_read") or [0.0] * 24)[h_now]
+                  for r in yday_rows)
+        cost_yday = got or None
+    return {"so_far_t": so_far_t, "so_far_y": so_far_y or None,
+            "vs_yday": (100.0 * (so_far_t - so_far_y) / so_far_y)
+            if so_far_y else None,
+            "waste_t": waste_t, "waste_y": waste_y,
+            "cost_now": cost_now, "cost_yday": cost_yday}
+
+
 def discover(live, ledger_today, hourly_today, silent, rate, room_url,
              read_rooms, now_label=""):
     """The day's discoveries -- explainable rules, each with its evidence,

@@ -4413,14 +4413,21 @@ def show_arrivals(df, now):
     # a department with one room busy is "busy", but the empty room next
     # door is still cooling nobody, and that is the money.
     win_rows, at_stake, empty_units_h, room_money = [], 0.0, 0.0, {}
+    # 3 Dec (Shamroze's rule, every page): rupees only for a room whose
+    # units a camera reads; a unit nobody reads is "not read", never money
+    import campus_view as _cv
+    known, unread = _cv.calibrated_counts(), set()
     for room, stories, windows, last in room_rows:
         a = ds.average_days(stories, windows)["window"]
         if a["busy_pct"] is None:
             continue
         units = int(room.get("ac_count") or 0) if room.get("has_unit") else 0
         load = float(room.get("ac_load") or units) if units else 0.0
+        seen = units and known.get(room["room"], 0) >= units
+        if units and not seen:
+            unread.add(room["room"])
         money = (a["empty_min"] / 60.0 * kw * load * rate
-                 if units and room.get("alerts", True) else None)
+                 if seen and room.get("alerts", True) else None)
         if money:
             at_stake += money
             empty_units_h += a["empty_min"] / 60.0 * units
@@ -4442,7 +4449,10 @@ def show_arrivals(df, now):
             ds.clock_minutes(a["left_at"]) if a["left_at"] is not None
             else dash,
             ("Rs %s" % format(int(round(money)), ",")) if money else
-            (muted("no unit") if not units else dash),
+            (muted("no unit") if not units else
+             muted("not read") if any(m in unread for m in
+                                      room.get("members") or [room["room"]])
+             else dash),
         ]))
     win_rows.sort(key=lambda r: (-r[0], -r[1]))
     label = ("%s – %s" % (ds.clock_minutes(w_a * 60),
@@ -4454,8 +4464,8 @@ def show_arrivals(df, now):
         '%s · %s. Busy is the share of the window somebody was there;'
         ' <b>empty</b> is per day; <b>Rs at stake</b> is that empty time'
         ' multiplied by each room\'s units at %.1f kW and Rs %.0f a unit'
-        '%s -- an upper bound, because for most rooms nobody can see'
-        ' whether the unit was actually running.%s</div>'
+        '%s -- only for rooms whose AC a camera reads ("not read": no'
+        ' camera sees the unit, so no rupees are guessed).%s</div>'
         % (hour_pick, MUTED, label,
            win_note or span_text, kw, rate,
            " (the peak rate)" if rate_frac >= 0.999 else
@@ -5520,24 +5530,26 @@ today_start = now.tz_convert(PKT).normalize()
 def front_figures(name):
     """One campus, as the welcome card and the overview tell it."""
     here = everything[everything["campus"] == name]
-    paid = here[here["has_unit"] & here["alerts"]]
     events = month if not month.empty else recent
-    # Working hours only, each room's own units, the 6:30 peak at its own
-    # rate, and minutes a calibrated unit was read off left out -- the same
-    # arithmetic as Analysis. Counted from midnight it charged every room
-    # empty since last night ten hours of a unit nobody knows was on.
-    import analysis_view as av
-    window = av.peak_window(assumptions)
-    off = peak = 0.0
-    for _, r in paid.iterrows():
-        units = float(r.get("ac_load") or r.get("ac_count") or 1)
-        o, p = av.cooled_while_empty(events, [r["room"]], today_start, now,
-                                     window, hours, "working")
-        off, peak = off + o * units, peak + p * units
-    stake = av.money(off, peak, assumptions)[2]
+    # 3 Dec: the same figure as Today's and the Monday mail's -- the AC a
+    # camera saw running in an empty room, today so far (the AC ledger's
+    # seen waste). It was a third formula: every empty room with a unit
+    # taken to be cooling, a unit nobody reads included.
+    stake, note = 0.0, "AC a camera saw running, nobody in · today so far"
+    try:
+        import energy_rooms as er
+        local = now.tz_convert(PKT)
+
+        def _iso(t):
+            return pd.Timestamp(t).tz_convert("UTC").isoformat()
+        stake = er.totals(cached_ledger(_iso(local.normalize()),
+                                        _iso(_to_5min(local)), name)
+                          ).get("seen_waste_rs", 0.0)
+    except Exception:                                       # noqa: BLE001
+        note = "not worked out just now"
     return overview.campus_summary(
         name, here, events, two_days, now, stake=stake,
-        stake_note=stake_caveat(list(paid["room"])), live=healthy)
+        stake_note=note, live=healthy)
 
 
 def attendance_stamp():
@@ -7291,7 +7303,10 @@ def show_today(df, now):
     hour = local.hour + local.minute / 60.0
     rate = float(assumptions.get("peak_rs_per_kwh" if win[0] <= hour < win[1]
                                  else "tariff_rs_per_kwh", 67) or 67)
-    kw_on = {r["room"]: r["kw"] for r in live_ac.rows(
+    # 3 Dec: at the ledger's own rate -- rated kW x ac_duty (the compressor
+    # cycles) -- so "about Rs X an hour" is the AC ledger's rupees, not twice
+    duty = float(assumptions.get("ac_duty", 1) or 1)
+    kw_on = {r["room"]: r["kw"] * duty for r in live_ac.rows(
         df, campus_view.calibrated_counts()) if r["state"] == "on"}
     figures = front_figures(campus)
     meters_today = None
@@ -7503,18 +7518,29 @@ def show_management(df, now):
     today_rs = [round(h[0]) if i <= h_now else None
                 for i, h in enumerate(hourly_t)]
     yday_rs = [round(h[0]) for h in hourly_y]
-    so_far_t = sum(h[0] for h in hourly_t[:h_now + 1])
-    so_far_y = sum(h[0] for h in hourly_y[:h_now + 1])
+    # 3 Dec: like for like. Yesterday up to the same clock (it was its whole
+    # current hour against today's minutes -- "92% less" on two equal days
+    # at 10:05), and an hour's cost of the units a camera reads on both
+    # sides, at the ledger's rated kW x ac_duty.
+    duty = float(assumptions.get("ac_duty", 1) or 1)
+    try:
+        y_part = er.totals(cached_ledger(
+            _iso(midnight - pd.Timedelta(days=1)),
+            _iso(_to_5min(local) - pd.Timedelta(days=1)), campus))
+    except Exception:                                       # noqa: BLE001
+        y_part = None
+    money = mv.money_compare(er.totals(today_rows), y_part, yday_rows,
+                             [r["kw"] * duty for r in running], rate, h_now)
+    so_far_t, so_far_y = money["so_far_t"], money["so_far_y"]
     units_on = sum(r["counted"] for r in running)
     readable = sum(r["seen"] for r in items)
     all_units = int(df.loc[df["has_unit"], "ac_count"].fillna(1).sum()) \
         if "ac_count" in df.columns else 0
-    kw = sum(r["kw"] for r in running)
+    kw = sum(r["kw"] for r in running) * duty
     floor_mark = "&ge;" if any(not r["exact"] for r in running) else ""
     d_people = delta(people_now, hour_ago)
-    # Rs an hour now against what that hour cost yesterday
-    d_cost = delta(kw * rate if running else None,
-                   hourly_y[h_now][0] if h_now < 24 else None, good_up=False)
+    # Rs an hour now against what the same units cost in this hour yesterday
+    d_cost = delta(money["cost_now"], money["cost_yday"], good_up=False)
     kpis = [
         {"icon": "people", "colour": "#60a5fa", "bg": "rgba(96,165,250,.12)",
          "label": "Total People in Office", "value": _n(people_now),
@@ -7536,14 +7562,15 @@ def show_management(df, now):
                                                     ("%.1f" % kw).rstrip("0")
                                                     .rstrip(".")),
          "unit": "kW", "spark": [h[0] / rate for h in hourly_t[:h_now + 1]],
-         "note": "estimated: running units &times; their rating"},
+         "note": "estimated: running units &times; their rating &times; "
+                 "%d%% duty" % round(100 * duty)},
         {"icon": "coins", "colour": "#c084fc", "bg": "rgba(192,132,252,.12)",
          "label": "Estimated Cost / Hr", "value": "Rs %s" % _n(kw * rate),
          "delta": d_cost[0], "dir": d_cost[1],
          "spark": [h[0] for h in hourly_t[:h_now + 1]],
-         "note": "AC only, at Rs %.0f a unit%s &middot; vs this hour "
-                 "yesterday" % (rate, " (peak)" if win[0] <= hour < win[1]
-                                else "")},
+         "note": "units a camera reads, at Rs %.0f a unit%s &middot; vs the "
+                 "same units this hour yesterday" % (
+                     rate, " (peak)" if win[0] <= hour < win[1] else "")},
     ]
     # ---- the work pattern and the teams (the board's people, this campus)
     try:
@@ -7573,7 +7600,7 @@ def show_management(df, now):
     t, y, w7 = er.totals(today_rows), er.totals(yday_rows), \
         er.totals(week_rows)
     eff = 100.0 * (t["rs"] - t["waste_rs"]) / t["rs"] if t["rs"] else None
-    y_so_far_waste = sum(h[1] for h in hourly_y[:h_now + 1])
+    y_so_far_waste = money["waste_y"] or 0.0
     silent = [e["name"] for e in (figures.get("silent") or [])]
     p = {
         "campus": campus, "live": healthy, "live_text": live_text,
@@ -7602,12 +7629,13 @@ def show_management(df, now):
         "work": work, "teams": mv.team_rows(mine),
         "energy": {
             "today": today_rs, "yday": yday_rs, "now_hour": h_now,
-            "vs_yday": (100.0 * (so_far_t - so_far_y) / so_far_y)
-            if so_far_y else None, "diff_rs": so_far_t - so_far_y,
+            "vs_yday": money["vs_yday"],
+            "diff_rs": (so_far_t - so_far_y) if so_far_y else 0.0,
             "note": "Estimated: the hours each unit ran (read by a camera, or"
                     " assumed while people were in where no camera reads it)"
-                    " &times; its rating &times; the tariff. Meters are on "
-                    "the Energy page."},
+                    " &times; its rating &times; %d%% duty &times; the "
+                    "tariff; yesterday up to the same clock. Meters are on "
+                    "the Energy page." % round(100 * duty)},
         "ac": {"efficient": eff, "on": "%s%d" % (floor_mark, units_on),
                "readable": readable, "all_units": all_units,
                "waste_rooms": len(waste_rooms),
@@ -7622,9 +7650,9 @@ def show_management(df, now):
                        t["waste_rs"]),
                       ("Yesterday vs a week before", w7["waste_rs"],
                        y["waste_rs"])],
-            "note": "Rupees of cooling rooms with nobody in (estimated as on"
-                    " Energy Insights). Lower is better; this is not a "
-                    "verified saving until a test confirms it."},
+            "note": "Rupees of ACs a camera saw cooling rooms with nobody in"
+                    " (yesterday up to the same clock). Lower is better; this"
+                    " is not a verified saving until a test confirms it."},
         "trust": [
             (healthy, "The loop", esc_html(live_text)),
             (not silent, "Cameras", "every watched room answering"

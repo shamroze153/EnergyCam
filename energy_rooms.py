@@ -109,10 +109,18 @@ class _Sum:
         # aa rahe hain, unka wasted dikhao"): a unit seen running in an
         # empty room -- never a unit assumed to run.
         self.seen_waste_kwh = self.seen_waste_rs = 0.0
+        # 3 Dec: the same rule on every page and in the Monday mail -- waste
+        # (waste_*, peak_waste_rs, the hours' "nobody in") is the camera-read
+        # units' alone, as seen_waste_*; the old figure with the units taken
+        # to run is kept apart as est_*, for a page that labels it estimated.
+        self.est_waste_kwh = self.est_waste_rs = self.est_peak_waste_rs = 0.0
         # Rupees by the Karachi clock's hour, [all, with nobody in]: which
         # hours the money went in (Shamroze, 16 Nov: "from which hour to
         # which hour, and a chart to keep tracking it").
         self.hours = [[0.0, 0.0] for _ in range(24)]
+        # the camera-read units' rupees by the hour (like for like with a
+        # live reading, which is of read units only)
+        self.hours_read = [0.0] * 24
         # The peak tariff's hours on their own (Shamroze, 18 Nov: "every
         # room's cost in the peak hours, in a tab of its own").
         self.peak_kwh = self.peak_rs = self.peak_waste_rs = 0.0
@@ -129,16 +137,20 @@ class _Sum:
         if measured:
             self.measured_kwh += m / 60.0 * kw
         if status == "empty":
-            self.waste_kwh += m / 60.0 * kw
-            self.waste_rs += money
+            self.est_waste_kwh += m / 60.0 * kw
+            self.est_waste_rs += money
             if measured:
+                self.waste_kwh += m / 60.0 * kw
+                self.waste_rs += money
                 self.seen_waste_kwh += m / 60.0 * kw
                 self.seen_waste_rs += money
         if peak:
             self.peak_kwh += peak / 60.0 * kw
             self.peak_rs += peak / 60.0 * kw * rates[1]
             if status == "empty":
-                self.peak_waste_rs += peak / 60.0 * kw * rates[1]
+                self.est_peak_waste_rs += peak / 60.0 * kw * rates[1]
+                if measured:
+                    self.peak_waste_rs += peak / 60.0 * kw * rates[1]
         a = sx
         while a < sy:
             nxt = min(sy, (a // 3600.0 + 1) * 3600.0)
@@ -146,8 +158,10 @@ class _Sum:
             piece = kw * (o / 60.0 * rates[0] + p / 60.0 * rates[1])
             hour = int((a % av.DAY_SECONDS) // 3600)
             self.hours[hour][0] += piece
-            if status == "empty":
-                self.hours[hour][1] += piece
+            if measured:
+                self.hours_read[hour] += piece
+                if status == "empty":
+                    self.hours[hour][1] += piece
             a = nxt
         return m
 
@@ -240,12 +254,12 @@ def room_day(events, row, start, end, alive, read, rates, window, beats,
                         m = acc.add(x, y, kw, status, rates, window)
                         if not read:
                             on_min += m
-                            if status == "empty":
-                                empty_on_min += m
                         else:
                             part_on_min += m
-                            if status == "empty":
-                                part_empty_min += m
+                        # 3 Dec: "with nobody in" is what a camera saw; a
+                        # unit only taken to run is never counted there
+                        if status == "empty":
+                            part_empty_min += m
     tons = row.get("tons_total")
     return {"room": row["room"], "floor": _text(row.get("floor")),
             "building": building(row), "campus": _text(row.get("campus")),
@@ -261,9 +275,12 @@ def room_day(events, row, start, end, alive, read, rates, window, beats,
             "waste_rs": acc.waste_rs, "measured_kwh": acc.measured_kwh,
             "seen_waste_kwh": acc.seen_waste_kwh,
             "seen_waste_rs": acc.seen_waste_rs,
+            "est_waste_kwh": acc.est_waste_kwh,
+            "est_waste_rs": acc.est_waste_rs,
+            "est_peak_waste_rs": acc.est_peak_waste_rs,
             "peak_kwh": acc.peak_kwh, "peak_rs": acc.peak_rs,
             "peak_waste_rs": acc.peak_waste_rs,
-            "hourly": acc.hours,
+            "hourly": acc.hours, "hourly_read": acc.hours_read,
             "over_rs": over_rs, "over_kwh": over_kwh, "over_h": over_min / 60.0,
             "over": over, "people_per_unit": per}
 
@@ -493,12 +510,17 @@ def average(days):
                                                 measured_kwh=0.0,
                                                 seen_waste_kwh=0.0,
                                                 seen_waste_rs=0.0,
+                                                est_waste_kwh=0.0,
+                                                est_waste_rs=0.0,
+                                                est_peak_waste_rs=0.0,
+                                                assumed_empty_on_h=0.0,
                                                 peak_kwh=0.0, peak_rs=0.0,
                                                 peak_waste_rs=0.0))
             for f in ("on_h", "empty_on_h", "kwh", "rs", "waste_kwh",
                       "waste_rs", "measured_kwh", "seen_waste_kwh",
-                      "seen_waste_rs", "peak_kwh", "peak_rs",
-                      "peak_waste_rs"):
+                      "seen_waste_rs", "est_waste_kwh", "est_waste_rs",
+                      "est_peak_waste_rs", "assumed_empty_on_h",
+                      "peak_kwh", "peak_rs", "peak_waste_rs"):
                 k[f] += r.get(f, 0.0) / n
     out = list(keep.values())
     out.sort(key=lambda r: (-r["rs"], r["room"]))
@@ -507,7 +529,8 @@ def average(days):
 
 def totals(rows):
     keys = ("kwh", "rs", "waste_kwh", "waste_rs", "measured_kwh",
-            "seen_waste_kwh", "seen_waste_rs",
+            "seen_waste_kwh", "seen_waste_rs", "est_waste_kwh",
+            "est_waste_rs", "est_peak_waste_rs", "assumed_empty_on_h",
             "empty_on_h", "over_rs", "over_kwh", "peak_kwh", "peak_rs",
             "peak_waste_rs")
     out = {k: sum(r.get(k, 0.0) for r in rows) for k in keys}

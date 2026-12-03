@@ -171,8 +171,15 @@ def main():
                     None)
     check("assumed: on from settling in to the last leaving",
           round(r["on_h"], 2), 9.5)
-    check("assumed: the empty lunch hour is what could have been off",
-          round(r["empty_on_h"], 2), 1.0)
+    # 3 Dec: waste is what a camera saw -- a unit only taken to run is
+    # never "on with nobody in"; its empty hour is kept apart, estimated
+    check("assumed: the empty lunch hour is not counted as waste",
+          (round(r["empty_on_h"], 2), round(r["waste_rs"], 2),
+           round(r["seen_waste_rs"], 2)), (0.0, 0.0, 0.0))
+    check("  but kept apart as an estimate",
+          (round(r["assumed_empty_on_h"], 2), r["est_waste_rs"] > 0), (1.0, True))
+    check("  and no hour has 'nobody in' rupees",
+          sum(h[1] for h in r["hourly"]), 0.0)
     check("assumed: every unit at its rated kW", round(r["kwh"], 2),
           round(9.5 * 2.4, 2))
     check("assumed: badge", er.badge(r), "assumed")
@@ -399,8 +406,11 @@ def main():
           round(sum(r["waste_rs"] for r in two), 2),
           round(sum(r["waste_rs"] for r in rows) / 2, 2))
     html = er.empty_page("dark", rows, {"campus": "140-H"}, "Wed 12 Nov")
-    check("the empty page lists the room that sat empty with its AC on",
-          "141-C Cafe" in html and "HR" in html, True)
+    check("the empty page lists the room a camera saw empty with its AC on",
+          "141-C Cafe" in html, True)
+    check("  and the waste on it is the camera-read units' only",
+          round(sum(r["waste_rs"] for r in rows), 2),
+          round(sum(r["seen_waste_rs"] for r in rows), 2))
     check("a room's link goes to its own campus",
           "campus=141&amp;room=141-C+Cafe" in html, True)
     # The Energy tab at 141 splits its rupees by building too.
