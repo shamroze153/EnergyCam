@@ -666,6 +666,48 @@ color:#7d8b9b}
 justify-content:center;color:#9fb0c3;font-size:13px;padding:20px;
 text-align:center;z-index:6}
 .load{display:flex;background:#0d1117}
+/* 3 Dec: the intelligence views (twin_rooms.js intelPanel) */
+.modes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-2px 0 10px;
+position:sticky;top:-14px;background:#121821;padding:6px 0;z-index:2}
+.modes::-webkit-scrollbar{display:none}
+.modes button{font:600 12px/1 inherit;padding:8px 11px;border-radius:99px;border:1px solid #2a3442;
+background:#1a2230;color:#cfd8e3;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.modes button.on{background:#3b82f6;color:#fff;border-color:transparent}
+.card{background:#161e2a;border:1px solid #222c38;border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.ct{font-size:13.5px;font-weight:800;margin-bottom:6px;color:#e8edf2}
+.kv{display:flex;align-items:baseline;gap:6px;padding:4px 0;border-bottom:1px solid #1f2834;font-size:12.5px}
+.kv>span:first-child{flex:1;color:#9fb0c3}.kv b{font-weight:700;color:#e8edf2;text-align:right}
+.kv small{color:#7d8b9b;font-weight:500}
+.tg{font:700 9.5px/1 inherit;letter-spacing:.04em;text-transform:uppercase;padding:3px 5px;border-radius:5px;
+flex:0 0 auto}
+.tg-live{background:#12372b;color:#34d399}.tg-history{background:#1a2b47;color:#60a5fa}
+.tg-estimate{background:#3a2c0e;color:#f2b631}.tg-sheet{background:#2a2438;color:#c4b5fd}
+.na{color:#7d8b9b;font-weight:500;font-style:italic}
+.warn{background:#3b1414;color:#fca5a5;border-radius:8px;padding:6px 8px;margin:6px 0;font-size:12.5px;font-weight:700}
+.btn{font:600 12.5px/1 inherit;padding:9px 12px;border-radius:9px;border:1px solid #2a3442;background:#1f2a38;
+color:#e8edf2;cursor:pointer;margin:0 0 10px}
+.tb{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.tb th{text-align:left;color:#7d8b9b;font-weight:600;padding:4px 3px;border-bottom:1px solid #2a3442}
+.tb td{padding:5px 3px;border-bottom:1px solid #1f2834}
+.tb tr[data-r]{cursor:pointer}.tb tr[data-r]:hover{background:#1b2431}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.lg{font-size:11.5px;color:#9fb0c3;margin:8px 0 4px}
+.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 8px;vertical-align:-1px}
+.lg i:first-child{margin-left:0}
+.rec{border-left:3px solid #3b82f6;padding:6px 8px;margin:0 0 8px;background:#121821;border-radius:6px;font-size:12.5px;
+line-height:1.5}
+.k{text-transform:uppercase;font-size:10.5px;letter-spacing:.05em}
+.k-under-used{color:#60a5fa}.k-near-capacity,.k-shortage{color:#f97316}.k-excess-seats{color:#34d399}.k-relocate{color:#c4b5fd}
+.sim{background:#2a2438;color:#c4b5fd;font:800 10.5px/1.3 inherit;letter-spacing:.05em;border-radius:6px;padding:6px 8px;
+margin-bottom:8px}
+#side label{display:block;font-size:12.5px;color:#cfd8e3;margin:6px 0}
+#side input[type=number],#side select{background:#0d1117;color:#e8edf2;border:1px solid #2a3442;border-radius:6px;
+padding:4px 6px;font:inherit;font-size:12.5px;max-width:150px}
+#side input[type=number]{width:64px}
+.spk{width:100%;height:34px;display:block;margin-top:2px}
+.spkx{display:flex;justify-content:space-between}
+.brief{font-size:13.5px;line-height:1.6;color:#e8edf2}
+.rpt{display:flex;align-items:center;gap:8px;margin:6px 0}
 </style>
 <script type="importmap">__IMPORTS__</script>
 </head><body>

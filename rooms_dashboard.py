@@ -6107,6 +6107,101 @@ def twin_rooms_data(df, now, campus_="140-H"):
     return trm.scene(live, ac_today, occ, now_h, tariff, campus=campus_)
 
 
+@st.cache_data(ttl=1800, show_spinner=False)
+def cached_room_history(day_iso, campus):
+    """[(date, {room: 1440 minutes})] over the last working days, for every
+    loop room the campus's 3D places are made of (floor_intel). Cached half
+    an hour: the history does not move inside a day."""
+    import day_story as ds
+    import floor_intel as fi
+    import twin_rooms as trm
+    names = sorted({n for p in trm.campus_rooms(campus)
+                    for n in fi.members(p)})
+    month = load_history(days=21)
+    if month.empty or not names:
+        return []
+    starts = past_workdays(pd.Timestamp(day_iso).date(), month)
+    if not starts:
+        return []
+    seen = load_beats(starts[0] - pd.Timedelta(minutes=15),
+                      starts[-1] + pd.Timedelta(days=1, minutes=15))
+    mine = month[month["room"].isin(names)]
+    by_room = {n: r.sort_values("timestamp") for n, r in mine.groupby("room")}
+    none = month.iloc[0:0]
+    return [(s0.date(), {n: ds.by_minute(ds.spells(
+        by_room.get(n, none), s0, s0 + pd.Timedelta(days=1), seen), s0)
+        for n in names}) for s0 in starts]
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_replay(day_iso, campus):
+    """The recorded state of the campus's places through one day, every 15
+    minutes (floor_intel.replay): Building Replay. Gaps stay gaps."""
+    import day_story as ds
+    import floor_intel as fi
+    import twin_rooms as trm
+    start = pd.Timestamp(day_iso).tz_localize(PKT)
+    a, b = start.tz_convert("UTC"), (start + pd.Timedelta(days=1)) \
+        .tz_convert("UTC")
+    events = load_events_between(a, b)
+    beats = load_beats(a - pd.Timedelta(minutes=15),
+                       b + pd.Timedelta(minutes=15))
+    return fi.replay(trm.campus_rooms(campus), events, beats, start, ds)
+
+
+def twin_intel(df, now, campus_):
+    """floor_intel.build for the 3D: live (the latest pass), the history,
+    HR's seats, the AC ledger's week, the desks the cameras find (this
+    laptop) -- or None if any part fails (the 3D still draws)."""
+    import campus_view
+    import floor_intel as fi
+    import seating
+    import twin_rooms as trm
+    local = now.tz_convert(PKT)
+    live = {}
+    for _, r in (df.iterrows() if df is not None and len(df) else []):
+        p = r.get("people")
+        live[r["room"]] = {
+            "status": r.get("status"),
+            "people": int(p) if p is not None and pd.notna(p) else None,
+            "ac": r.get("ac_state") if r.get("ac_state") in ("on", "off")
+            else None,
+            "units_on": int(r.get("ac_units_on"))
+            if pd.notna(r.get("ac_units_on", None)) else None}
+    read = campus_view.calibrated_counts()
+    units = {}
+    for _, r in load_rooms_config().iterrows():
+        if r.get("has_unit"):
+            units[r["room"]] = (int(r.get("ac_count") or 1),
+                                int(read.get(r["room"], 0)))
+    desks = people_at = None
+    if not str(campus_).startswith("141"):
+        try:
+            stamp = os.path.getmtime("twin_cameras.yaml") \
+                if os.path.exists("twin_cameras.yaml") else None
+            desks = twin_desks_at(local.strftime("%Y-%m-%d"), stamp) \
+                if twin_cloud_stamp() else None
+            people_at = twin_people_at(now) if desks else None
+        except Exception:                                   # noqa: BLE001
+            desks = people_at = None
+    out = fi.build(trm.campus_rooms(campus_), live,
+                   cached_room_history(local.date().isoformat(), campus_),
+                   fi.seats_by_room(seating.load()["spaces"]),
+                   week_ledgers(local, campus_), work_hours(),
+                   campus=campus_, desks=desks, people_at=people_at,
+                   units=units, now=local.strftime("%Y-%m-%d %H:%M"))
+    # the office staff who came in over the last weeks (attendance machines):
+    # the What-if's "new employees" are counted at the busiest moment as
+    # today's staff are
+    try:
+        dw = cached_dept_hours(local.strftime("%Y-%m-%d %H"), "weekdays") \
+            .get(campus_)
+        out["headcount"] = (dw or {}).get("campus", {}).get("people")
+    except Exception:                                       # noqa: BLE001
+        out["headcount"] = None
+    return out
+
+
 def show_twin(df=None, now=None, campus_="140-H"):
     """The "3D" tab: 140-H floor by floor, live -- or, since 30 Nov
     (Shamroze's FM-Twin of 141-C: "ye hai asal 3D ... nakli nahi, asli
@@ -6130,6 +6225,25 @@ def show_twin(df=None, now=None, campus_="140-H"):
             ua = ""
         phone = twin_real.is_phone(ua)
         data = twin_rooms_data(df, now, campus_)
+        # 3 Dec: the 3D's intelligence views (floor_intel) and Building
+        # Replay's day, picked here
+        local = now.tz_convert(PKT)
+        try:
+            data["intel"] = twin_intel(df, now, campus_)
+        except Exception as e:                              # noqa: BLE001
+            data["intel"] = None
+            st.caption("Floor intelligence could not be worked out (%s)."
+                       % type(e).__name__)
+        try:
+            day = st.date_input(
+                "Building Replay day", value=local.date(),
+                max_value=local.date(),
+                min_value=local.date() - pd.Timedelta(days=20),
+                key="replay_day")
+            data["replay"] = dict(cached_replay(day.isoformat(), campus_),
+                                  day=day.isoformat())
+        except Exception:                                   # noqa: BLE001
+            data["replay"] = None
         h = 980 if phone else 640
         components.html(trm.page(data, h, 400), height=h + 8)
         return

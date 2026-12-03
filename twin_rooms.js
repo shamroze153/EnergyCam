@@ -309,6 +309,7 @@ function figure(sitting, k) {
 }
 function person(x, z, sitting, parent, ry, k) {
   const m = new THREE.Mesh(figure(!!sitting, k || 0), figMat);
+  m.userData.person = true;          // the live people: hidden in Building Replay
   m.position.set(x, 0, z); m.rotation.y = ry || 0; m.castShadow = m.receiveShadow = true;
   (parent || root).add(m); return m;
 }
@@ -1118,6 +1119,10 @@ function why(a) {
   return 'estimated: ' + a.count + ' × ' + a.watts + ' W for ' + (a.hours || 0).toFixed(1) + ' h (' + ({people: 'while people were in', day: 'office hours', night: 'after dark', all: 'round the clock'}[a.basis] || a.basis) + ')';
 }
 function panel() {
+  if (typeof intelPanel === 'function' && mode !== 'live') { intelPanel(); return; }
+  livePanel();
+}
+function livePanel() {
   const show = D.rooms.filter(inView);
   const many = view === 'both' || view.startsWith('floor:');
   const title = view === 'both' ? (D.campus || '140-H') + ' · whole campus' : view.startsWith('floor:') ? (D.campus || '140-H') + ' · ' + ({'-1': 'Basement', 0: 'Ground floor', 1: 'First floor', 2: is141 ? 'Second floor' : 'Cafe floor', 3: 'Roof'})[view.slice(6)] : view;
@@ -1138,7 +1143,8 @@ function panel() {
   }
   h += '<div class="mut" style="margin-top:12px">Drawn from the rooms’ own cameras; sizes from the plan, not yet measured. ' +
     'AC by the cameras; other things estimated from their watts. Asset IDs are the plan’s until the FM register’s codes are added.</div>';
-  side.innerHTML = h;
+  side.innerHTML = modeBar() + h;
+  wireModes();
   side.querySelectorAll('.a').forEach(el => el.onclick = () => select(el.dataset.id));
 }
 // 1 Dec: only the old and the new selection are touched. The base glow was
@@ -1163,7 +1169,7 @@ const is141 = String(D.campus || '').startsWith('141');
 const FLOORS = [[-1, 'Basement'], [0, 'Ground'], [1, 'First'], [2, is141 ? 'Second' : 'Cafe floor'], [3, 'Roof']].filter(([l]) => D.rooms.some(r => (r.level || 0) === l));
 const levelOf = v => v === 'both' ? null : v.startsWith('floor:') ? +v.slice(6) : (rooms[v] ? (rooms[v].level || 0) : 0);
 function inView(r) { return view === 'both' || (view.startsWith('floor:') ? (r.level || 0) === +view.slice(6) : r.name === view); }
-function show(v) { view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); bakeVisible(); drawBar(); panel(); frame(); R.shadowMap.needsUpdate = true; }
+function show(v) { view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); bakeVisible(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; }
 function frame() {
   // from the front, through the glass (as his FM-Twin looks in)
   if (view === 'both' || view.startsWith('floor:')) {
@@ -1240,9 +1246,311 @@ cv.addEventListener('pointerup', e => {
   const hit = ray.intersectObjects(picks.filter(o => o.visible && (!o.parent || o.parent.visible)), false)[0];
   if (!hit) return;
   let o = hit.object; while (o && !o.userData.asset && !o.userData.room) o = o.parent;
+  // 3 Dec: in the intelligence views a click on a room opens its panel
+  if (mode !== 'live' && o && o.userData.room) { selRoom = o.userData.room; panel(); return; }
   if (o && o.userData.asset) select(o.userData.asset);
   else if (o && o.userData.room && (view === 'both' || view.startsWith('floor:'))) show(o.userData.room);
 });
+
+// =================================================== 3 Dec: intelligence
+// Shamroze's brief: a manager enters the building, picks a floor and at once
+// sees the people, the seats installed and needed, the under-used rooms, the
+// ACs and what they cost, when the space is used, where seating and energy
+// can be saved and what to do next. All from D.intel (floor_intel.py) and
+// D.replay; each figure labelled live / history / estimate / sheet /
+// simulation, and "Data unavailable" where there is none. A room the cameras
+// did not read is "not watched", never empty. Rooms and floors, never a person.
+const I = D.intel || null, RP = D.replay || null;
+const MODES = [['live', 'Live view'], ['floor', 'Floor intelligence'], ['seats', 'Seating occupancy'],
+  ['space', 'Space optimization'], ['whatif', 'What-if simulator'], ['replay', 'Building replay'],
+  ['energy', 'Energy waste map'], ['health', 'Building health'], ['brief', 'Briefing']];
+let mode = 'live', selRoom = null, rpStep = null, rpTimer = null, wi = {add: 0, occ: 0, k: 0, from: '', to: '', close: '', cpct: 0, conv: ''};
+const NA = '<span class="na">Data unavailable</span>';
+const num = (v, d) => v == null ? NA : (d ? (+v).toFixed(d) : Math.round(v).toLocaleString('en'));
+const pc = v => v == null ? NA : Math.round(v) + '%';
+const rup = v => v == null ? NA : 'Rs ' + Math.round(v).toLocaleString('en');
+const hh = h => h == null ? NA : ((h % 12) || 12) + (h < 12 ? ' am' : ' pm');
+const tg = t => '<span class="tg tg-' + t + '">' + t + '</span>';
+const kv = (k, v, t) => '<div class="kv"><span>' + k + '</span><b>' + v + '</b>' + (t ? tg(t) : '') + '</div>';
+const card = (title, body) => '<div class="card"><div class="ct">' + title + '</div>' + body + '</div>';
+function modeBar() {
+  return '<div class="modes">' + MODES.map(([k, t]) => '<button data-m="' + k + '" class="' + (mode === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>';
+}
+function wireModes() {
+  side.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMode(b.dataset.m));
+}
+function setMode(m) {
+  mode = m; selRoom = null;
+  if (rpTimer) { clearInterval(rpTimer); rpTimer = null; }
+  if (m === 'replay' && RP && rpStep == null) rpStep = Math.max(0, RP.steps.indexOf(nowStep()));
+  panel(); paint();
+}
+function nowStep() { const h = Math.floor(D.now_h || 12), q = Math.floor(((D.now_h || 12) % 1) * 4) * 15;
+  return String(h).padStart(2, '0') + ':' + String(q).padStart(2, '0'); }
+function curLevel() { return view === 'both' ? null : levelOf(view); }
+function floorOf(level) { return I && level != null ? I.floors[String(level)] : null; }
+function foot() {
+  if (!I) return '';
+  const p = I.period ? I.days + ' working days, ' + I.period[0] + ' to ' + I.period[1] : 'no days watched yet';
+  return '<div class="mut" style="margin-top:10px"><b>live</b> the cameras’ last pass &middot; <b>history</b> ' + esc(p) +
+    ', office hours &middot; <b>estimate</b> the AC ledger (rated kW &times; duty where no camera reads a unit; not a meter reading) &middot; <b>sheet</b> HR’s seating sheet. Updated ' + esc(I.as_of || '') + '.</div>';
+}
+function spark(vals, lab) {
+  if (!vals || !vals.some(v => v != null)) return '';
+  const top = Math.max(...vals.filter(v => v != null), 0.01), w = 100 / vals.length;
+  const bars = vals.map((v, i) => v == null ? '<rect x="' + (i * w + 0.5) + '" y="27" width="' + (w - 1) + '" height="3" fill="#3a4554"/>' :
+    '<rect x="' + (i * w + 0.5) + '" y="' + (30 - 28 * v / top).toFixed(1) + '" width="' + (w - 1) + '" height="' + (28 * v / top).toFixed(1) + '" fill="#60a5fa" rx="0.6"/>').join('');
+  const h0 = I ? I.work[0] : 10;
+  return '<div class="mut" style="margin-top:6px">' + (lab || 'Average people, hour by hour') + ' ' + tg('history') + '</div><svg viewBox="0 0 100 31" preserveAspectRatio="none" class="spk" role="img" aria-label="' + esc(lab || 'hourly') + '">' + bars +
+    '</svg><div class="mut spkx"><span>' + hh(h0) + '</span><span>' + hh(h0 + vals.length - 1) + '</span></div>';
+}
+function floorCard(f) {
+  if (!f) return card('Floor', NA);
+  return card(esc(f.name) + ' &middot; overview',
+    kv('Rooms', num(f.rooms)) + kv('Watched now', num(f.watched_now) + ' of ' + f.rooms, 'live') +
+    kv('Seats installed', num(f.seats), 'sheet') + kv('Seats needed (busiest 4 days in 5 +15%)', num(f.seats_needed), 'history') +
+    kv('Seats occupied now', num(f.occupied_seats), 'live') + kv('Seats empty now', num(f.empty_seats), 'live') +
+    (f.unwatched_seats ? kv('Seats not watched now (not empty)', num(f.unwatched_seats), 'live') : '') +
+    kv('People now', num(f.people), 'live') + kv('Peak recorded, usual day', num(f.peak), 'history') + kv('Most recorded', num(f.top), 'history') +
+    kv('Average people', num(f.avg, 1), 'history') + kv('Desk occupancy, average', pc(f.occupancy_pct), 'history') +
+    kv('Desk occupancy, busiest', pc(f.peak_pct), 'history') +
+    kv('AC units', num(f.ac_units) + ' <small>(' + f.ac_read + ' read by camera)</small>') + kv('AC seen running now', num(f.ac_on_seen), 'live') +
+    kv('AC hours today', num(f.ac_h_today, 1), 'estimate') + kv('AC energy today', f.kwh_today == null ? NA : num(f.kwh_today, 1) + ' kWh', 'estimate') +
+    kv('AC cost today', rup(f.rs_today), 'estimate') + kv('AC cost, average day', rup(f.rs_day), 'estimate') +
+    kv('AC cost, a month at this pace', rup(f.month_rs), 'estimate') +
+    kv('Rooms with AC running empty now', f.waste_now && f.waste_now.length ? esc(f.waste_now.join(', ')) : 'none seen', 'live') +
+    kv('Busiest hour', hh(f.busiest_h), 'history') + kv('Quietest hour', hh(f.quietest_h), 'history') + spark(f.hourly));
+}
+function roomCard(name) {
+  const r = I && I.rooms[name];
+  if (!r) return card(esc(name), NA);
+  const h = r.hist, e = r.energy || {}, t = e.today, w = e.week;
+  const est = x => x && x.basis === 'read' ? 'live' : 'estimate';
+  const pctNow = r.seats && r.occupied_seats != null ? 100 * r.occupied_seats / r.seats : null;
+  let s = kv('Floor', esc(r.floor)) + kv('Status now', r.status === 'not watched' ? '<span class="na">not watched</span>' : esc(r.status), 'live') +
+    kv('People now', num(r.people), 'live') + kv('Seats installed', r.seats == null ? NA : r.seats + (r.shared ? ' <small>(shared space)</small>' : ''), 'sheet') +
+    kv('Occupancy now', pc(pctNow), 'live') + kv('Empty seats now', r.seats != null && r.occupied_seats != null ? num(r.seats - r.occupied_seats) : NA, 'live');
+  s += h ? kv('Peak recorded, usual day', num(h.peak), 'history') + kv('Most recorded', num(h.top), 'history') +
+    kv('Average people', num(h.avg, 1), 'history') + kv('In use (share of the day)', pc(100 * h.busy), 'history') +
+    kv('Busiest / quietest hour', hh(h.busiest_h) + ' / ' + hh(h.quietest_h), 'history') +
+    kv('Seats needed vs installed', r.need == null ? NA : r.need + ' needed of ' + r.seats, 'history') + spark(h.hourly) +
+    '<div class="mut">' + esc(h.days + ' working days, ' + h.period[0] + ' to ' + h.period[1]) + '</div>' : kv('History', NA);
+  let a = '';
+  if (r.ac_units) {
+    a = kv('AC units', r.ac_units + ' <small>(' + r.ac_read + ' read by camera)</small>') +
+      kv('Running now', r.ac_read ? (r.ac_on_seen ? r.ac_on_seen + ' seen on' : 'seen off') : '<span class="na">not read by a camera</span>', 'live') +
+      (r.waste_now ? '<div class="warn">AC running with nobody in, now</div>' : '') +
+      kv('Hours today', t ? num(t.hours != null ? t.hours : t.on_h, 1) + (t.assumed_on_h ? ' <small>(read units ' + num(t.on_h, 1) + ' h; unread units assumed ' + num(t.assumed_on_h, 1) + ' h)</small>' : '') : NA, est(t)) +
+      kv('Energy today', t ? num(t.kwh, 1) + ' kWh' : NA, est(t)) +
+      kv('Cost today', t ? rup(t.rs) : NA, est(t)) + kv('Peak hours (18:30–22:30) today', t ? rup(t.peak_rs) : NA, est(t)) +
+      kv('Running with nobody in today', t ? rup(t.seen_waste_rs) : NA, 'live') +
+      kv('Average day (' + (w ? w.days : 0) + ' days)', w ? num(w.hours, 1) + ' h &middot; ' + num(w.kwh, 1) + ' kWh &middot; ' + rup(w.rs) : NA, est(w)) +
+      kv('A month at this pace', w ? rup(w.month_rs) + ' &middot; ' + num(w.hours * 30, 0) + ' h' : NA, 'estimate');
+  } else a = '<div class="mut">No AC unit on record for this room.</div>';
+  let d = '';
+  if (r.desks) { const c = k => r.desks.filter(x => x[2] === k).length;
+    d = card('Desks the cameras find', kv('Occupied', c('occupied'), 'live') + kv('Empty', c('empty'), 'live') + kv('Not watched', c('unwatched'), 'live')); }
+  return card(esc(name.replace('140-H ', '')), s) + card('AC intelligence', a) + d +
+    '<button class="btn" id="goroom">Fly to this room</button>';
+}
+function wireRoom() { const b = document.getElementById('goroom'); if (b) b.onclick = () => show(selRoom); }
+function roomsOf(level) { return D.rooms.filter(r => level == null || (r.level || 0) === level); }
+function seatsPanel(level) {
+  const rs_ = roomsOf(level).map(r => [r.name, I.rooms[r.name]]).filter(([, x]) => x && x.seats);
+  let occ = 0, seats = 0, unw = 0;
+  const rows = rs_.map(([n, x]) => { seats += x.seats; if (x.status === 'not watched') unw += x.seats; else occ += x.occupied_seats || 0;
+    const c = x.status === 'not watched' ? '#f2b631' : x.occupied_seats ? '#22c55e' : '#9aa4b1';
+    return '<tr data-r="' + esc(n) + '"><td><i class="dot" style="background:' + c + '"></i>' + esc(n.replace('140-H ', '')) + '</td><td>' +
+      (x.status === 'not watched' ? 'not watched' : (x.occupied_seats || 0) + ' / ' + x.seats) + '</td><td>' + (x.status === 'not watched' ? '' : pc(100 * (x.occupied_seats || 0) / x.seats)) + '</td></tr>'; }).join('');
+  const f = floorOf(level);
+  return card('Seating occupancy' + (f ? ' &middot; ' + esc(f.name) : ' &middot; whole campus'),
+    kv('Seats', num(seats), 'sheet') + kv('Occupied now', num(occ), 'live') + kv('Empty now', num(seats - occ - unw), 'live') +
+    kv('Not watched now', num(unw), 'live') + kv('Use now', seats - unw ? pc(100 * occ / (seats - unw)) : NA, 'live') +
+    (f ? kv('Peak seating demand (4 days in 5)', num(f.desk_peak), 'history') + kv('Floor desk use, busiest', pc(f.peak_pct), 'history') : '') +
+    '<table class="tb"><tr><th>Room</th><th>Occupied</th><th>Use</th></tr>' + rows + '</table>' +
+    '<div class="lg"><i style="background:#22c55e"></i>occupied <i style="background:#9aa4b1"></i>empty <i style="background:#f2b631"></i>not watched</div>' +
+    '<div class="mut">' + (I.desks_mapped ? I.desks_mapped + ' rooms show each desk the cameras find (discs on the desks).' :
+      'Desk positions are mapped only on the office laptop (the cameras’ desk finding); here each room is shaded by its seats in use.') +
+    ' Seats come from HR’s sheet; a room not watched is never counted empty.</div>');
+}
+function spacePanel(level) {
+  const f = floorOf(level), recs = (I.recs || []).filter(r => !f || r.floor === f.name);
+  const body = recs.length ? recs.map(r => '<div class="rec"><div><b class="k k-' + r.kind.replace(/ /g, '-') + '">' + esc(r.kind) + '</b> ' +
+    esc(r.room ? r.room.replace('140-H ', '') + ' (' + r.floor + ')' : r.floor) + ' ' + tg('history') + '</div>' +
+    '<div><b>Now:</b> ' + esc(r.situation) + '</div><div><b>Evidence:</b> ' + esc(r.evidence) + '</div>' +
+    '<div><b>Demand:</b> ' + (r.demand == null ? NA : r.demand + ' seats') + '</div><div><b>Suggested:</b> ' + esc(r.action) + '</div>' +
+    '<div><b>Benefit:</b> ' + esc(r.benefit) + '</div><div><b>Confidence:</b> ' + esc(r.confidence) + '</div></div>').join('') :
+    '<div class="mut">Nothing to suggest' + (f ? ' on this floor' : '') + ' from the days watched.</div>';
+  return card('Space optimization' + (f ? ' &middot; ' + esc(f.name) : ''), body +
+    '<div class="mut">Suggestions only: nothing is changed. Whether a layout is possible (sizes, routes, fire exits, furniture) is not verified. Use the What-if simulator to try a move.</div>');
+}
+function simulate() {
+  const fl = Object.values(I.floors).filter(f => f.seats);
+  const total = fl.reduce((s, f) => s + (f.seats_needed || 0), 0);
+  const peak = fl.reduce((s, f) => s + (f.desk_peak || 0), 0), share = I.headcount ? Math.min(1, peak / I.headcount) : 1;
+  return fl.map(f => {
+    let seats = f.seats, need = f.seats_needed;
+    if (need == null) return {f, seats, need: null};
+    need = need * (1 + (+wi.occ || 0) / 100) + (total ? (+wi.add || 0) * share * (f.seats_needed / total) : 0);
+    if (wi.from === f.name) seats -= +wi.k || 0;
+    if (wi.to === f.name) seats += +wi.k || 0;
+    let saved = null;
+    if (wi.close === f.name && wi.cpct) { seats -= Math.round(f.seats * wi.cpct / 100); saved = f.rs_day != null ? f.rs_day * wi.cpct / 100 : null; }
+    if (wi.conv) { const r = I.rooms[wi.conv]; if (r && r.floor === f.name && r.seats) seats -= r.seats; }
+    return {f, seats, need: Math.ceil(need), saved};
+  });
+}
+function simTable() {
+  const rows = simulate().map(({f, seats, need, saved}) => '<tr><td>' + esc(f.name) + '</td><td>' + f.seats + ' &rarr; <b>' + seats + '</b></td><td>' +
+    (f.seats_needed == null ? NA : f.seats_needed + ' &rarr; <b>' + need + '</b>') + '</td><td>' +
+    (need == null ? '' : (seats - need >= 0 ? '<span style="color:#34d399">' + (seats - need) + ' spare</span>' : '<span style="color:#f87171">' + (need - seats) + ' short</span>')) +
+    '</td><td>' + (need == null || !seats ? '' : pc(100 * need / seats)) + '</td></tr>' +
+    (saved != null ? '<tr><td colspan="5" class="mut">AC on the closed part: about ' + rup(saved) + ' a day less (estimate, from its average day)</td></tr>' : '')).join('');
+  return '<table class="tb"><tr><th>Floor</th><th>Seats</th><th>Needed</th><th>Spare</th><th>Use</th></tr>' + rows + '</table>';
+}
+function whatifPanel() {
+  const fl = Object.values(I.floors).filter(f => f.seats);
+  const opt = (sel) => '<option value=""></option>' + fl.map(f => '<option' + (sel === f.name ? ' selected' : '') + '>' + esc(f.name) + '</option>').join('');
+  const rooms_ = Object.entries(I.rooms).filter(([, r]) => r.seats).map(([n]) => n);
+  return card('What-if simulator', '<div class="sim">SIMULATION &mdash; not an observation</div>' +
+    '<label>New employees join <input type="number" id="w_add" min="0" max="500" value="' + wi.add + '"></label>' +
+    '<label>Occupancy rises by % <input type="number" id="w_occ" min="-90" max="200" value="' + wi.occ + '"></label>' +
+    '<label>Move <input type="number" id="w_k" min="0" max="500" value="' + wi.k + '"> seats from <select id="w_from">' + opt(wi.from) + '</select> to <select id="w_to">' + opt(wi.to) + '</select></label>' +
+    '<label>Close <input type="number" id="w_cpct" min="0" max="100" value="' + wi.cpct + '">% of <select id="w_close">' + opt(wi.close) + '</select></label>' +
+    '<label>Turn into a meeting room (its desks go) <select id="w_conv"><option value=""></option>' + rooms_.map(n => '<option' + (wi.conv === n ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></label>' +
+    '<div id="wires">' + simTable() + '</div>' +
+    '<div class="mut">Needed = the busiest moment 4 days in 5 +15%, scaled by the change. New people are spread like today’s demand' +
+    (I.headcount ? ', each one at the busiest moment as today’s ' + Math.round(100 * Math.min(1, fl.reduce((s, f) => s + (f.desk_peak || 0), 0) / I.headcount)) + '%' : ' (headcount not known: each counted at the busiest moment)') +
+    '. Energy is shown only for closing part of a floor. Layout feasibility is not checked.</div>');
+}
+function wireWhatif() {
+  // only the result is redrawn: the form keeps its focus while typing
+  const redo = () => { const t = document.getElementById('wires'); if (t) t.innerHTML = simTable(); };
+  ['add', 'occ', 'k', 'cpct'].forEach(k => { const el = document.getElementById('w_' + k); if (el) el.oninput = () => { wi[k] = el.value; redo(); }; });
+  ['from', 'to', 'close', 'conv'].forEach(k => { const el = document.getElementById('w_' + k); if (el) el.onchange = () => { wi[k] = el.value; redo(); }; });
+}
+function rpCell(name, i) {
+  const s = RP && RP.rooms[name]; if (!s) return null;
+  const c = s.split(';')[i]; if (!c) return null; const [st, p, a] = c.split(','); return {st, p: +p || 0, a};
+}
+function replayPanel(level) {
+  if (!RP || !RP.steps) return card('Building replay', NA);
+  const i = rpStep == null ? 0 : rpStep, gap = RP.gaps.indexOf(i) >= 0;
+  let ppl = 0, occ = 0, unw = 0, ac = 0, n = 0;
+  roomsOf(level).forEach(r => { const c = rpCell(r.name, i); if (!c) return; n++;
+    if (c.st === 'u') unw++; else { ppl += c.p; if (c.st === 'o') occ++; } if (c.a === '1') ac++; });
+  return card('Building replay &middot; ' + esc(RP.day), '<div class="sim">RECORDED &mdash; what the cameras wrote down, every 15 minutes</div>' +
+    '<input type="range" id="rp" min="0" max="' + (RP.steps.length - 1) + '" value="' + i + '" style="width:100%">' +
+    '<div class="rpt"><button class="btn" id="rpplay">' + (rpTimer ? 'Pause' : 'Play') + '</button> <b>' + RP.steps[i] + '</b>' +
+    (gap ? ' <span class="na">not watched at this time</span>' : '') + '</div>' +
+    kv('People counted', gap ? NA : ppl, 'history') + kv('Places in use', gap ? NA : occ + ' of ' + (n - unw), 'history') +
+    kv('Places not watched', unw, 'history') + kv('ACs seen running', ac, 'history') +
+    '<div class="lg"><i style="background:#22c55e"></i>in use <i style="background:#9aa4b1"></i>empty <i style="background:#f2b631"></i>not watched</div>' +
+    '<div class="mut">Pick another day above the 3D. Gaps are never filled in. The live people are hidden while replaying.</div>');
+}
+function wireReplay() {
+  const el = document.getElementById('rp'); if (el) el.oninput = () => { rpStep = +el.value; intelPanel(); paint(); };
+  const b = document.getElementById('rpplay'); if (b) b.onclick = () => {
+    if (rpTimer) { clearInterval(rpTimer); rpTimer = null; }
+    else rpTimer = setInterval(() => { rpStep = (rpStep + 1) % RP.steps.length; intelPanel(); paint(); }, 700);
+    intelPanel(); };
+}
+function energyPanel(level) {
+  const fl = Object.values(I.floors);
+  const frow = fl.map(f => '<tr><td>' + esc(f.name) + '</td><td>' + rup(f.rs_today) + '</td><td>' + rup(f.rs_day) + '</td><td>' + rup(f.waste_rs_today) + '</td></tr>').join('');
+  const rooms_ = roomsOf(level).map(r => [r.name, I.rooms[r.name]]).filter(([, x]) => x && x.energy && (x.energy.week || x.energy.today))
+    .map(([n, x]) => [n, x, (x.energy.week || x.energy.today)]).sort((a, b) => b[2].rs - a[2].rs).slice(0, 10);
+  const rrow = rooms_.map(([n, x, e]) => '<tr data-r="' + esc(n) + '"><td>' + esc(n.replace('140-H ', '')) + (x.waste_now ? ' <b style="color:#f87171">&#9679;</b>' : '') + '</td><td>' + rup(e.rs) + '</td><td>' + num(e.hours != null ? e.hours : e.on_h, 1) + ' h</td><td>' + rup(e.peak_rs) + '</td><td>' + (e.basis === 'read' ? tg('live') : tg('estimate')) + '</td></tr>').join('');
+  return card('Energy waste map', '<table class="tb"><tr><th>Floor</th><th>Today</th><th>Avg day</th><th>Seen waste today</th></tr>' + frow + '</table>' +
+    '<div class="mut" style="margin:8px 0 2px">Rooms by AC cost, average day</div><table class="tb"><tr><th>Room</th><th>Rs</th><th>On</th><th>Peak</th><th></th></tr>' + rrow + '</table>' +
+    '<div class="lg"><i style="background:#fde68a"></i>lower <i style="background:#ef4444"></i>higher AC cost <i style="background:#dc2626;outline:2px solid #fff"></i>running empty now</div>' +
+    '<div class="mut">AC ledger estimates (rated kW &times; duty where no camera reads a unit) — not meter readings; the meters are on the Energy page. Waste counts only ACs a camera saw running with nobody in. Peak tariff 18:30–22:30.</div>');
+}
+function healthPanel(level) {
+  const lv = level == null ? Object.keys(I.health) : [String(level)];
+  return lv.map(k => { const h = I.health[k], f = I.floors[k];
+    const dim = (t, d) => kv(t, d ? (d.value + d.unit + (d.band ? ' <small>(' + d.band + ')</small>' : '')) : NA) + (d ? '<div class="mut">' + esc(d.how) + '</div>' : '');
+    return card(esc(f.name) + ' &middot; health', dim('Space utilization', h.utilization) + dim('Energy efficiency', h.energy) +
+      kv('Maintenance status', NA) + '<div class="mut">' + esc(h.maintenance_note) + '</div>' + dim('Data health / coverage', h.data)); }).join('') +
+    '<div class="mut">Four dimensions, each from its own data; no single score is made up from them.</div>';
+}
+function briefPanel(level) {
+  const t = I.brief[level == null ? 'campus' : String(level)] || '';
+  return card('Building intelligence briefing' + (level == null ? ' &middot; campus' : ' &middot; ' + esc(floorOf(level).name)),
+    '<div class="brief">' + esc(t) + '</div><div class="mut">Written from the figures on these pages only; nothing is added. Pick a floor for its own briefing.</div>');
+}
+function intelPanel() {
+  if (!I) { side.innerHTML = modeBar() + card('Intelligence', NA + '<div class="mut">The figures could not be worked out just now.</div>'); wireModes(); return; }
+  const level = curLevel();
+  let h = modeBar();
+  if (selRoom && mode !== 'whatif' && mode !== 'replay') h += roomCard(selRoom);
+  if (mode === 'floor') h += level == null ? Object.values(I.floors).map(f => card(esc(f.name), kv('People now', num(f.people), 'live') +
+      kv('Seats', num(f.seats) + ' &middot; needed ' + (f.seats_needed == null ? '–' : f.seats_needed), 'sheet') + kv('AC cost today', rup(f.rs_today), 'estimate'))).join('') +
+      '<div class="mut">Pick a floor in the bar for its full overview; click a room for its own.</div>' : floorCard(floorOf(level));
+  else if (mode === 'seats') h += seatsPanel(level);
+  else if (mode === 'space') h += spacePanel(level);
+  else if (mode === 'whatif') h += whatifPanel();
+  else if (mode === 'replay') h += replayPanel(level);
+  else if (mode === 'energy') h += energyPanel(level);
+  else if (mode === 'health') h += healthPanel(level);
+  else if (mode === 'brief') h += briefPanel(level);
+  side.innerHTML = h + foot();
+  wireModes(); wireRoom(); if (mode === 'whatif') wireWhatif(); if (mode === 'replay') wireReplay();
+  side.querySelectorAll('tr[data-r]').forEach(tr => tr.onclick = () => { selRoom = tr.dataset.r; intelPanel(); });
+}
+// the room shades and desk discs of the map views
+const ovl = {}, deskM = {};
+function overlayFor(name) {
+  const g = groups[name], r = rooms[name];
+  if (!g || !built[name] || !(r.w > 0)) return null;
+  let o = ovl[name];
+  if (!o || o.parent !== g) {
+    o = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false}));
+    o.rotation.x = -Math.PI / 2; o.position.set(r.w / 2, 0.04, r.d / 2); o.renderOrder = 2; o.userData.noAO = true; g.add(o); ovl[name] = o;
+  }
+  return o;
+}
+const ECOL = [new THREE.Color(0xfde68a), new THREE.Color(0xef4444)];
+let eMax = null;
+function colourFor(name) {
+  const x = I && I.rooms[name];
+  if (mode === 'seats') { if (!x || !x.seats) return null;
+    if (x.status === 'not watched') return [0xf2b631, 0.45];
+    const r = x.occupied_seats ? x.occupied_seats / x.seats : 0; return r ? [0x22c55e, 0.25 + 0.45 * Math.min(1, r)] : [0x9aa4b1, 0.4]; }
+  if (mode === 'energy') { if (!x || !x.energy) return null; const e = x.energy.week || x.energy.today; if (!e || !e.rs) return null;
+    if (x.waste_now) return [0xdc2626, 0.6];
+    if (eMax == null) eMax = Math.max(1, ...Object.values(I.rooms).map(y => y.energy ? ((y.energy.week || y.energy.today || {}).rs || 0) : 0));
+    return ['#' + ECOL[0].clone().lerp(ECOL[1], Math.min(1, e.rs / eMax)).getHexString(), 0.55]; }
+  if (mode === 'space') { const k = (I.recs || []).find(r => r.room === name); if (!k) return null;
+    return k.kind === 'under-used' ? [0x60a5fa, 0.45] : k.kind === 'near capacity' ? [0xf97316, 0.5] : null; }
+  if (mode === 'replay') { const c = rpCell(name, rpStep || 0); if (!c) return null;
+    return c.st === 'u' ? [0xf2b631, 0.4] : c.st === 'o' ? [0x22c55e, 0.25 + Math.min(0.5, c.p / 12)] : [0x9aa4b1, 0.35]; }
+  return null;
+}
+function deskDiscs(name) {
+  const x = I && I.rooms[name], g = groups[name];
+  if (x && x.desks && g && built[name] && (!deskM[name] || deskM[name].parent !== g)) {
+    const grp = new THREE.Group(); grp.userData.noAO = true;
+    const col = {occupied: 0x22c55e, empty: 0x9aa4b1, unwatched: 0xf2b631};
+    // on the floor where the camera finds the desk's seat: the drawn desks
+    // are furniture laid by kind, the camera's seats are the real places
+    x.desks.forEach(([dx, dz, st]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.03, 20), new THREE.MeshBasicMaterial({color: col[st] || 0xf2b631, transparent: true, opacity: 0.9}));
+      m.position.set(dx, 0.05, dz); m.userData.noAO = true; m.renderOrder = 3; grp.add(m); });
+    g.add(grp); deskM[name] = grp;
+  }
+  if (deskM[name]) deskM[name].visible = mode === 'seats';
+}
+function paint() {
+  if (!I && !RP) return;
+  D.rooms.forEach(r => {
+    if (!built[r.name]) return;
+    const c = colourFor(r.name), o = c ? overlayFor(r.name) : ovl[r.name];
+    if (o) { if (c) { o.material.color.set(c[0]); o.material.opacity = c[1]; o.visible = true; } else o.visible = false; }
+    deskDiscs(r.name);
+    groups[r.name].traverse(p => { if (p.userData.person) p.visible = mode !== 'replay'; });
+  });
+  invalidate(700);
+}
 
 // --------------------------------------------- drawing only when needed
 let dirty = 0;
@@ -1311,6 +1619,7 @@ function rebuildBuilt() {
   for (const arr of [picks, glows]) { const keep = arr.filter(o => !gone.has(o)); arr.length = 0; arr.push(...keep); }
   buildVisible(); bakeVisible(); R.shadowMap.needsUpdate = true;
   if (selected) { const s = selected; selected = null; select(s); }
+  paint();
   invalidate(900);
 }
 await useRealMaterials();
