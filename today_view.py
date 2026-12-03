@@ -222,11 +222,20 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
     waste.sort(key=lambda r: (LEVEL_ORDER[r["level"]], -kw(r), r["room"]))
     hot = [r for r in rows if r.get("level") == "Cool"]
     down = [r for r in rows if r.get("level") == "Fault"]
-    rs_hour = sum(kw(r) for r in waste) * float(rate)
+    # 3 Dec (Q2): the loop silent past STALE_MIN -- what the cameras last
+    # saw is not "now": no "sure", no rupees an hour, no all-answering
+    stale = last_pass_min is not None and last_pass_min > STALE_MIN
+    rs_hour = 0.0 if stale else sum(kw(r) for r in waste) * float(rate)
     todo = []
     # each item says what the brief asks of a priority (1 Dec): since when,
     # how sure, what it costs where known, and whose job it is
     for r in waste:
+        if stale:
+            todo.append(("mid", r["room"], "%s, its AC last seen running"
+                         % (r.get("headline") or "Empty"),
+                         "not sure now: the cameras have not reported for "
+                         "%d min · Facilities" % round(last_pass_min)))
+            continue
         how = [x for x in (
             ("empty since %s" % _since(r.get("empty_since")))
             if _since(r.get("empty_since")) else "",
@@ -269,10 +278,14 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
         health.append((last_pass_min <= STALE_MIN, "cameras read %s"
                        % ("just now" if last_pass_min < 2
                           else "%d min ago" % round(last_pass_min))))
-    health.append((not down, "%d of %d rooms answering%s"
-                   % (len(rows) - len(down), len(rows),
-                      (" (%d private now, not opened)" % len(private))
-                      if private else "")))
+    if stale:
+        health.append((False, "rooms not read for %d min"
+                       % round(last_pass_min)))
+    else:
+        health.append((not down, "%d of %d rooms answering%s"
+                       % (len(rows) - len(down), len(rows),
+                          (" (%d private now, not opened)" % len(private))
+                          if private else "")))
     if meters_today is not None:
         health.append((bool(meters_today), "meters read today"
                        if meters_today else "meters not read today"))
@@ -882,19 +895,21 @@ def headline(s):
     rooms = int(s.get("rooms") or 0)
     fresh = s.get("fresh_min")
     stale = fresh is not None and fresh > STALE_MIN
-    kind = ("crit" if waste else
-            "warn" if hot or down or stale or not rooms else "good")
+    # silent cameras: what they last saw is at most a warning (3 Dec, Q2)
+    kind = ("crit" if waste and not stale else
+            "warn" if waste or hot or down or stale or not rooms else "good")
     word = WORD[kind]
     if not rooms:
         return kind, word, "No room has been read yet."
     issues = []
     if waste:
         more = len(waste) - 1
-        issues.append("%s cooling nobody right now &mdash; %s%s%s" % (
-            _pl(len(waste), "room"), esc(waste[0]["room"]),
-            (" and %d more" % more) if more else "",
+        issues.append("%s %s &mdash; %s%s%s" % (
+            _pl(len(waste), "room"),
+            "last seen cooling nobody" if stale else "cooling nobody right now",
+            esc(waste[0]["room"]), (" and %d more" % more) if more else "",
             (", about %s an hour" % _rs(s["rs_hour"]))
-            if s.get("rs_hour") else ""))
+            if s.get("rs_hour") and not stale else ""))
     if hot:
         issues.append("%s with people in and the AC read off"
                       % _pl(len(hot), "room"))
@@ -957,9 +972,12 @@ def page(mode, s, campus, when):
     rooms = int(s["rooms"])
     # 1 Dec (Today v2): four cards, each with its direction said in words;
     # rupees only for units a camera sees running
+    fresh = s.get("fresh_min")
+    silent = fresh is not None and fresh > STALE_MIN
     c1 = [_sub(t, ("about %s an hour now" % _rs(s["rs_hour"]))
                if s["rs_hour"] else "units a camera sees running"),
-          _pill(t, "crit", "Switch off") if waste
+          _pill(t, "warn", "Last seen running") if waste and silent
+          else _pill(t, "crit", "Switch off") if waste
           else _pill(t, "good", "None seen")]
     for c in seen[:1]:
         c1 += [_sub(t, "%s so far today" % _rs(c["today"]), muted=False),
@@ -978,7 +996,8 @@ def page(mode, s, campus, when):
     c3 = [_sub(t, "a camera reads the unit off"),
           _pill(t, "warn", "Check") if hot else _pill(t, "good", "None")]
     answering = rooms - len(down)
-    c4 = [_pill(t, "warn", "%d not answering" % len(down)) if down
+    c4 = [_pill(t, "warn", "not reporting") if silent else
+          _pill(t, "warn", "%d not answering" % len(down)) if down
           else _pill(t, "good", "All answering"),
           _meter(t, answering, rooms, "%d of %d rooms answering"
                  % (answering, rooms)),

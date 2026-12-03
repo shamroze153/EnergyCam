@@ -736,10 +736,18 @@ def password_door(mode, key, title, note, wanted, whole_page=False,
         if pressed:
             slot.error("Type the password first.")
         return False
-    if hmac.compare_digest(str(typed), str(wanted)):
+    if same_word(typed, wanted):
         return True
     slot.error("That is not the password. Try again.")
     return False
+
+
+def same_word(a, b):
+    """hmac.compare_digest on the words' UTF-8 bytes: on str it raises for
+    anything outside ASCII (3 Dec: a phone's curly quote or an Urdu letter
+    showed a traceback instead of "That is not the password")."""
+    return hmac.compare_digest(str(a).encode("utf-8"),
+                               str(b).encode("utf-8"))
 
 
 def guard():
@@ -780,7 +788,7 @@ def guard():
     # ticket into the address -- derived from the word, so changing the word
     # voids every ticket -- and every link on the page carries it on.
     ticket = st.query_params.get("k")
-    if ticket and hmac.compare_digest(str(ticket), entry_ticket(wanted)):
+    if ticket and same_word(ticket, entry_ticket(wanted)):
         st.session_state["let_in"] = True
         return
 
@@ -844,20 +852,27 @@ def work_hours():
 
 
 def private_now(spec, now):
-    """Whether "15:00,20:00" (a room's private hours) covers now, Karachi.
+    """Whether "15:00,20:00" (a room's private hours) covers now, Karachi;
+    several windows are "15:00,20:00,06:00,07:00" (ledger_data.rooms_frame,
+    3 Dec: only the first pair was read, so a second window -- which
+    room_loop.parse_private allows -- was ignored on the page).
 
     The loop's own rule, room_loop.is_private, without importing the loop
     (and OpenCV with it) into the page.
     """
     if not isinstance(spec, str) or "," not in spec:
         return False
-    try:
-        a, b = (int(t.split(":")[0]) * 60 + int(t.split(":")[1])
-                for t in spec.split(",")[:2])
-    except ValueError:
-        return False
+    times = [t.strip() for t in spec.split(",")]
     m = now.hour * 60 + now.minute
-    return (a <= m < b) if a <= b else (m >= a or m < b)
+    for a_, b_ in zip(times[0::2], times[1::2]):
+        try:
+            a, b = (int(t.split(":")[0]) * 60 + int(t.split(":")[1])
+                    for t in (a_, b_))
+        except ValueError:
+            continue
+        if (a <= m < b) if a <= b else (m >= a or m < b):
+            return True
+    return False
 
 
 @st.cache_data(ttl=900, show_spinner=False)
@@ -7533,8 +7548,11 @@ def show_monitor(df, now):
         "days": whole_days[-8:],
         "status": [
             (healthy, "The loop", live_text),
-            (not silent, "Cameras", "every watched room answering" if not
-             silent else "%d room%s silent: %s" % (
+            # 3 Dec (Q2): a silent loop is never "every room answering"
+            (healthy and not silent, "Cameras",
+             "not reporting: %s" % live_text if not healthy else
+             "every watched room answering" if not silent
+             else "%d room%s silent: %s" % (
                  len(silent), "" if len(silent) == 1 else "s",
                  html.escape(", ".join(e["name"] for e in silent[:3])))),
             (None if not all_units else True, "AC units read by a camera",
@@ -8013,7 +8031,9 @@ def show_management(df, now):
                     " is not a verified saving until a test confirms it."},
         "trust": [
             (healthy, "The loop", esc_html(live_text)),
-            (not silent, "Cameras", "every watched room answering"
+            (healthy and not silent, "Cameras",
+             "not reporting" if not healthy else
+             "every watched room answering"
              if not silent else "%d room%s silent" % (
                  len(silent), "" if len(silent) == 1 else "s")),
             (None if readable < all_units else True,
@@ -8657,7 +8677,8 @@ if view == "Rooms":
             st.markdown(
                 '<div style="font-size:.8rem;color:%s;margin-bottom:6px;">'
                 '%d room%s matching “%s”</div>%s'
-                % (MUTED, len(found), "" if len(found) == 1 else "s", hunt,
+                % (MUTED, len(found), "" if len(found) == 1 else "s",
+                   html.escape(hunt),
                    "".join(linked(status_row(row), row["room"])
                            for _, row in found.iterrows())),
                 unsafe_allow_html=True)

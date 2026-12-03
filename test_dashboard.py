@@ -661,6 +661,35 @@ def main():
         check("entry_ticket is defined", False)
     check("every link carries the ticket", '"k": current_ticket()' in source,
           True)
+    # 3 Dec (Q14): a phone's curly quote or an Urdu letter in the password
+    # box is a wrong word, never a traceback; and a room's second private
+    # window counts on the page as it does in the loop.
+    if "same_word" in namespace:
+        sw = namespace["same_word"]
+        try:
+            got = (sw("pass’word", "password"), sw("é", "e"),
+                   sw("hunter2", "hunter2"), sw("اب", "اب"))
+        except TypeError as e:
+            got = repr(e)
+        check("a word outside ASCII is compared, not a crash", got,
+              (False, False, True, True))
+    else:
+        check("same_word is defined", False)
+    if "private_now" in namespace:
+        pn = namespace["private_now"]
+        at = pd.Timestamp("2026-12-03 06:30", tz="Asia/Karachi")
+        check("a second private window counts; outside both does not",
+              (pn("15:00,20:00,06:00,07:00", at),
+               pn("15:00,20:00", at),
+               pn("15:00,20:00", at.replace(hour=16)),
+               pn("", at)), (True, False, True, False))
+    import ledger_data as _ld
+    check("rooms.yaml private hours as a list of pairs read flat",
+          (_ld._flat_hours([["15:00", "20:00"], ["06:00", "07:00"]]),
+           _ld._flat_hours(["15:00", "20:00"]), _ld._flat_hours(None)),
+          (["15:00", "20:00", "06:00", "07:00"], ["15:00", "20:00"], []))
+    check("the Rooms search echoes what was typed escaped",
+          "html.escape(hunt)" in source, True)
 
     # 12 Nov, Shamroze, One room's strip: one person red, more greener, the
     # count each hour above it, a 12-hour clock every hour below.

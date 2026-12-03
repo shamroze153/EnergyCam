@@ -470,6 +470,22 @@ def main():
     same("today: page drawn, an estimate said, no picture",
           ("Do now" in page_, "an estimate" in page_, "<img" in page_),
           (True, True, False))
+    # 3 Dec (Q2): cameras silent for two hours -- what they last saw is not
+    # "now": no 'high' item, no "sure", no rupees, never "All answering"
+    quiet_rows = [r for r in rows_ if r["room"] != "Dark"]
+    old = tv.summary(quiet_rows, 67.0, kw_on={"Seen": 2.4}, last_pass_min=120)
+    old_page = tv.page("light", old, "140-H", "x")
+    same("today: silent cameras -- no 'sure', no rupees, at most a warning",
+         (any(t[0] == "high" for t in old["todo"]),
+          any("sure:" in t[3] for t in old["todo"]), old["rs_hour"],
+          tv.headline(old)[0], "last seen" in tv.headline(old)[2],
+          "All answering" in old_page, "not reporting" in old_page,
+          any("not read for 120 min" in t for _, t in old["health"])),
+         (False, False, 0.0, "warn", True, False, True, True))
+    fresh_ = tv.summary(quiet_rows, 67.0, kw_on={"Seen": 2.4},
+                        last_pass_min=3)
+    same("today: the same rooms read 3 min ago are 'sure' and critical",
+         (tv.headline(fresh_)[0], fresh_["todo"][0][0]), ("crit", "high"))
     since = pd.Timestamp("2026-12-01 12:05", tz="UTC")     # 17:05 Karachi
     s2 = tv.summary([dict(room="Seen", status="empty", level="Red",
                           has_unit=True, alerts=True, ac_state="on",

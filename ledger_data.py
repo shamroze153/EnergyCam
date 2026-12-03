@@ -61,6 +61,16 @@ def tons_of(room):
     return float(tons) * unit_count(room) if tons else None
 
 
+def _flat_hours(spec):
+    """rooms.yaml private_hours, ["15:00", "20:00"] or a list of such
+    pairs, as one flat list of times."""
+    if not spec:
+        return []
+    if isinstance(spec[0], (list, tuple)):
+        return [t for pair in spec for t in pair]
+    return list(spec)
+
+
 def rooms_frame(path="rooms.yaml"):
     """Every room in rooms.yaml, one row each, as the page reads them."""
     cfg = yaml.safe_load(open(path, encoding="utf-8"))
@@ -132,7 +142,10 @@ def rooms_frame(path="rooms.yaml"):
             "empty_after": room.get("empty_after_minutes"),
             # Hours its cameras are not opened on purpose (the 141 gym,
             # ladies' hours): "private_now" is worked out per page view.
-            "private_hours": ",".join(room.get("private_hours") or []),
+            # several windows ([[a, b], [c, d]]) flat, as private_now reads
+            # them (3 Dec: a list of pairs made the join fail)
+            "private_hours": ",".join(str(t) for t in _flat_hours(
+                room.get("private_hours"))),
         })
     return pd.DataFrame(rows)
 
