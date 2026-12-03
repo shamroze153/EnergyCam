@@ -2333,6 +2333,31 @@ def check_attendance():
               [(s["eid"], s["days_in"], round(s["usual_in"], 2),
                 round(s["inside_h"], 2), s["late"]) for s in summ],
               [("90042", 1, 9.97, 8.47, 0)])
+        # 3 Dec (Q1): worked out once per export, a copy each time; a file
+        # touched (a new export) works it out again
+        import time
+        real_folder, real_sum = att.FOLDER, att._summary
+        made = []
+
+        def counted(*a, **k):
+            made.append(1)
+            return real_sum(*a, **k)
+        try:
+            att.FOLDER, att._summary = tmp, counted
+            att._summaries.clear()
+            one, two = att.summary(), att.summary()
+            two[0]["eid"] = "changed"
+            three = att.summary()
+            os.utime(os.path.join(tmp, "logs.csv"),
+                     (time.time() + 60, time.time() + 60))
+            att.summary()
+            check("the summary once per export, a copy each time, again "
+                  "when a file changes",
+                  (len(made) == 2, one == summ, three[0]["eid"]),
+                  (True, True, "90042"))
+        finally:
+            att.FOLDER, att._summary = real_folder, real_sum
+            att._summaries.clear()
         import attendance_view as av_
         roster_ = {"90042": {"employee_id": "90042", "name": "Some One",
                              "department": "Testing"}}

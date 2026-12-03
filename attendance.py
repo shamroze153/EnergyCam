@@ -15,6 +15,7 @@ in, last out, time in the building, the times out in between.
         -> {"first_in", "last_out", "inside_min", "outings": [(out, back)],
             "punches"} or None
 """
+import copy
 import glob
 import os
 
@@ -176,8 +177,31 @@ def visitors(campus=CAMPUS, data=None, home=HOME_SHARE):
     return sum(1 for v in s.values() if 0 < v < home)
 
 
+_summaries = {}          # (export key, arguments) -> summary rows
+
+
 def summary(campus=CAMPUS, data=None, start=10.0, grace=60, workdays=None,
             home=HOME_SHARE):
+    """_summary, worked out once per export (3 Dec: the loop's publish asked
+    for both campuses every five minutes -- 13 s and 21 s each time -- and
+    nodesk_places again every quarter hour, while the export changes twice
+    a day). Only when the export is read here (data None): load()'s key
+    moves with any file's time. A copy each time, so no caller's change
+    reaches the next."""
+    if data is not None:
+        return _summary(campus, data, start, grace, workdays, home)
+    data = load()
+    key = (_cache["key"], campus, float(start), grace,
+           tuple(workdays) if workdays else None, home)
+    if key not in _summaries:
+        if len(_summaries) > 16:
+            _summaries.clear()
+        _summaries[key] = _summary(campus, data, start, grace, workdays, home)
+    return copy.deepcopy(_summaries[key])
+
+
+def _summary(campus=CAMPUS, data=None, start=10.0, grace=60, workdays=None,
+             home=HOME_SHARE):
     """Every employee OF a campus -- at least `home` of their punches at its
     machines (25 Nov: 84 of 228 through 140-H's machines punch mostly at
     141-D, about 2.5 h a day at 140-H; they are visitors here, not its
