@@ -1848,3 +1848,7 @@ export. Loop restarted 17:22 (--evidence --alerts) for the last two.
 19:12 (a pass behind). 141 Room 5 still GHOST on its own, but ch11's frame shows a head and shoulder at its bottom edge,
 somebody at the monitor desk cut off by the frame (phone and an open laptop on the desk): the page likely right, the
 check's look short of a whole person. Nothing changed; doctor fails only on xvr3.
+
+**3 Dec, 20:58** -- round: 0 MISSED, 7 GHOST at going-home time (140-H Reception, Entry H, Attendance Machine H, RO
+Street, 141-C Outside Area, 141 HFM Workshop, 141 Room 5 -- the last again the person cut off at ch11's bottom edge).
+Nothing changed; doctor fails only on xvr3. An A-to-Z PDF of the app was made for the owner (reports/, git-ignored).
