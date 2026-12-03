@@ -1822,3 +1822,7 @@ Pantry) -- the morning's arrivals in passing places, the loop a pass behind; not
 Glass again). 141 Room 32 Meeting Room's camera (cd_nvr1 ch16) shows a work room of about fifteen chairs, not one of
 Life's four-chair meeting rooms: its chairs taken out of meeting_rooms.SEATS (no size verdict). Loop runs with --alerts
 since 10:02.
+
+**3 Dec, 13:00** -- round: 1 MISSED (140-H Reception), 13 GHOST -- lunch and the Zuhr prayer: people on the move
+through entries, cafe gate, mosque, parking, the loop a pass behind; nothing changed. 3D Floor Intelligence and its
+data checks pushed this morning (371f094, 9e728eb).
