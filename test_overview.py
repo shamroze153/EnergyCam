@@ -576,6 +576,25 @@ def main():
     same("weekdays: the campus row has everyone but the workforce",
           (dw["campus"]["people"], dw["days"]), (10, 10))
     same("weekdays: nothing without punches", tv.dept_weekdays([]), None)
+    # Emergency headcount (3 Dec): people per floor from the latest pass
+    floor = lambda r: r["floor"]                         # noqa: E731
+    hc = tv.headcount([
+        {"room": "A", "floor": "Ground floor", "status": "occupied", "people": 4},
+        {"room": "B", "floor": "Ground floor", "status": "empty", "people": 0},
+        {"room": "C", "floor": "First floor", "status": "occupied",
+         "people": None},
+        {"room": "D", "floor": "First floor", "status": "unknown"},
+        {"room": "Gym", "floor": "Basement", "status": "occupied", "people": 3,
+         "private_now": True}],
+        floor, ["Ground floor", "First floor", "Basement"])
+    same("headcount: people per floor, an occupied room with no count is 1, "
+          "a room not answering and private hours not counted",
+          hc, [("Ground floor", 4, 1, 0), ("First floor", 1, 1, 1),
+               ("Basement", 0, 0, 1)])
+    hh = tv.headcount_html("dark", hc, 3)
+    same("headcount: the total, the pass's age, the rooms not answering",
+          ("now: 5 people" in hh, "3 min ago" in hh, "2 rooms not answering"
+           in hh), (True, True, True))
     calm = tv.summary([dict(room="Busy", status="occupied", level="Green",
                             people=3)], 67.0, people_now=4)
     same("today: nothing to do is said plainly; a better head count wins",

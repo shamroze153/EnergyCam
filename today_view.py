@@ -438,6 +438,62 @@ def dept_hours(rows, roster=None, crew=None, days=DH_DAYS,
         if whole else None
 
 
+def headcount(rows, floor_of, order=None):
+    """Who is on each floor now, for an emergency (3 Dec: beyond Envoy's
+    roll call, which needs everybody to check in on an app). From the
+    cameras' latest pass: per floor the people counted, the rooms they are
+    in, and the rooms not answering -- whose people are not in the figure.
+    Rooms in their private hours count as not answering. Counts only.
+
+    rows: the page's rooms (status, people, private_now, ...);
+    floor_of(row) -> the floor's name. [(floor, people, rooms_with_people,
+    rooms_not_answering)] in `order` (then by name)."""
+    floors = {}
+    for r in rows or []:
+        f = floor_of(r) or "Other"
+        x = floors.setdefault(f, [0, 0, 0])
+        status = r.get("status")
+        if r.get("private_now") or status not in ("occupied", "empty"):
+            x[2] += 1
+            continue
+        n = _num(r.get("people"), 0.0) if status == "occupied" else 0.0
+        if status == "occupied" and n < 1:
+            n = 1.0
+        if n:
+            x[0] += int(n)
+            x[1] += 1
+    rank = {f: i for i, f in enumerate(order or [])}
+    return [(f, a, b, c) for f, (a, b, c) in sorted(
+        floors.items(), key=lambda kv: (rank.get(kv[0], 99), kv[0]))]
+
+
+def headcount_html(mode, counts, age_min=None):
+    """The headcount as a small table, the pass's age said first."""
+    if not counts:
+        return ""
+    t = _t(mode)
+    total = sum(c[1] for c in counts)
+    dark = sum(c[3] for c in counts)
+    rows = "".join(
+        '<tr><td style="padding:4px 8px">%s</td><td style="padding:4px 8px;'
+        'text-align:right;font-weight:700">%d</td><td style="padding:4px 8px;'
+        'color:%s">%s</td></tr>'
+        % (esc(f), p, t["muted"],
+           ("%d room%s with people" % (b, "" if b == 1 else "s"))
+           + (" &middot; %d not answering" % c if c else ""))
+        for f, p, b, c in counts)
+    when = ("the cameras' last pass, %d min ago" % round(age_min)
+            if age_min is not None else "the cameras' last pass")
+    return _card(t, '<div style="font-weight:700;margin-bottom:4px">Floor by '
+                    'floor, now: %d people</div><div style="font-size:12px;'
+                    'color:%s;margin-bottom:6px">From %s. %s</div><table style='
+                    '"border-collapse:collapse;width:100%%;font-size:14px">%s'
+                    '</table>'
+                 % (total, t["muted"], when,
+                    ("%d rooms not answering: their people are not in it."
+                     % dark) if dark else "Every room answered.", rows))
+
+
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri")
 
 

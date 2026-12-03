@@ -7441,6 +7441,16 @@ def show_today(df, now):
     if dh:
         st.markdown(today_view.hours_html(mode, dh, campus),
                     unsafe_allow_html=True)
+    # 3 Dec: for an emergency, the people on each floor now (counts only)
+    try:
+        import floors_view
+        counts = today_view.headcount(df.to_dict("records"),
+                                      floors_view.floor_of, floors_view.ORDER)
+        with st.expander("Emergency: people on each floor now"):
+            st.markdown(today_view.headcount_html(mode, counts, beat_age),
+                        unsafe_allow_html=True)
+    except Exception:                                       # noqa: BLE001
+        pass
 
 
 MANAGEMENT_VIEW = "Management Preview"

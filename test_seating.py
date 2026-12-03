@@ -205,6 +205,18 @@ def main():
     check("style is one line (markdown breaks on a newline in <style>)",
           "\n" in seating.CSS, False)
 
+    # ---- the usual week (3 Dec, Envoy's busiest days and hours) ------------
+    week, best, quiet = seating.usual_week([
+        ("Mon 16", 100, [10, 20, 30]), ("Tue 17", 100, [10, 40, None]),
+        ("Mon 23", 100, [20, 40, 50]), ("Fri 20", 100, [5, 6, 7]),
+        ("Today", 100, [99])])
+    check("the usual week: one row a weekday, today left out",
+          [w[0] for w in week], ["Mon", "Tue", "Fri"])
+    check("  each hour the average of that weekday's days",
+          week[0][2], [15.0, 30.0, 40.0])
+    check("  the busiest weekday and hour, the quietest day",
+          (best[:2], quiet), (("Mon", 2), "Fri"))
+
     # ---- the space plan (3 Dec, Envoy's space forecasting) -----------------
     s5 = seating.summary([{"peak": p, "mean": 1, "busy": .5}
                           for p in (10, 12, 20, 14, 13)])

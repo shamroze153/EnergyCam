@@ -494,6 +494,44 @@ def heat(rows, work, c, ramp):
             % (head, "".join(body), c["muted"], key, c["unwatched"]))
 
 
+WEEK = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def usual_week(rows):
+    """The days' rows (label "Thu 19", seats, hourly values) folded into
+    the usual week (3 Dec, Envoy's busiest days and hours): one row a
+    weekday, each hour the average over that weekday's days that watched
+    it. Today (part of a day) is left out. Returns (rows, busiest, quiet):
+    the rows Mon-Sun where there are any, the busiest (weekday, hour) and
+    the quietest weekday by its average."""
+    sums = {}
+    for label, seats, values in rows or []:
+        day = str(label)[:3]
+        if day not in WEEK:
+            continue
+        s = sums.setdefault(day, {"seats": seats, "v": {}})
+        for i, v in enumerate(values):
+            if v is not None:
+                s["v"].setdefault(i, []).append(v)
+    out, best, means = [], None, {}
+    for day in WEEK:
+        if day not in sums:
+            continue
+        s = sums[day]
+        n = max(s["v"]) + 1 if s["v"] else 0
+        vals = [sum(s["v"][i]) / len(s["v"][i]) if i in s["v"] else None
+                for i in range(n)]
+        out.append((day, s["seats"], vals))
+        seen = [v for v in vals if v is not None]
+        if seen:
+            means[day] = sum(seen) / len(seen)
+            top = max(seen)
+            if best is None or top > best[2]:
+                best = (day, vals.index(top), top)
+    quiet = min(means, key=means.get) if means else None
+    return out, best, quiet
+
+
 def team_bars(pairs, free, c):
     if not pairs:
         return ""
@@ -539,6 +577,19 @@ def campus_block(name, items, heat_rows, campus_fig, work, c, ramp):
              if t["now"] is not None else "no reading", c)))
     out.append(plan_html(space_plan(items, campus_fig), c))
     if heat_rows:
+        week, best, quiet = usual_week(heat_rows)
+        if len(week) >= 3:
+            h = int(work[0]) + best[1] if best else None
+            said = []
+            if best:
+                said.append("busiest: <b>%s around %d %s</b>" % (
+                    best[0], h % 12 or 12, "am" if h < 12 else "pm"))
+            if quiet:
+                said.append("quietest day: <b>%s</b>" % quiet)
+            out.append('<div class="st-sub" style="color:%s;margin-top:10px">'
+                       'The usual week &mdash; %s</div>%s'
+                       % (c["muted"], " &middot; ".join(said),
+                          heat(week, work, c, ramp)))
         out.append('<div class="st-sub" style="color:%s;margin-top:10px">'
                    'How full, hour by hour &mdash; every working day watched'
                    '</div>%s' % (c["muted"], heat(heat_rows, work, c, ramp)))

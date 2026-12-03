@@ -158,7 +158,50 @@ def collect(now, url=None):
     return {"days": days, "sb": savings.scoreboard(days, est, bills,
                                                    av.peak_window(a)),
             "rates": rates, "window": av.peak_window(a), "est": est,
-            "meters": meters, "now": local}
+            "meters": meters, "now": local,
+            "meeting": meeting_week(rooms, events, beats, end)}
+
+
+def meeting_week(rooms, events, beats, end):
+    """{campus: {"rows": [(room, short, figures)]}} over the week's working
+    days before `end` (a local midnight): meeting_rooms' figures from the
+    cameras' events. {} when anything is missing; never raises."""
+    import pandas as pd
+    try:
+        import day_story as ds
+        import meeting_rooms as mr
+        import overview as ov
+        import yaml
+        op = (yaml.safe_load(open(os.path.join(here(), "rooms.yaml"),
+                                  encoding="utf-8")) or {}).get(
+            "hours", {}).get("operations", {}) or {}
+
+        def h(t, d):
+            try:
+                a, b = str(t).split(":")[:2]
+                return int(a) + int(b) / 60.0
+            except (ValueError, AttributeError):
+                return d
+        hours = (h(op.get("start"), 10.0), h(op.get("end"), 20.0))
+        starts = [end - pd.Timedelta(days=k) for k in range(7, 0, -1)]
+        starts = [s for s in starts if s.weekday() < 5]
+        out = {}
+        for camp in sorted(set(rooms["campus"].dropna())):
+            names = [r["room"] for _, r in rooms.iterrows()
+                     if r.get("campus") == camp and mr.is_meeting(
+                         r["room"], r.get("dept"), r.get("private_hours"))]
+            if not names:
+                continue
+            rows = []
+            for n in names:
+                mine = events[events["room"] == n]
+                days = [(ds.by_minute(ds.spells(mine, s0, s0 + pd.Timedelta(
+                    days=1), beats), s0), hours) for s0 in starts]
+                rows.append((n, ov.short(n), mr.figures(days)))
+            out[camp] = {"rows": rows}
+        return out
+    except Exception:                                       # noqa: BLE001
+        return {}
 
 
 # ===================================================================== mail
@@ -391,6 +434,17 @@ def compose(data):
         waste_rooms, "could save",
         lambda name, row: "%s · %s" % (row.get("building") or "",
                                         er.badge(row)), RED)
+    # 3 Dec: the meeting rooms, as Envoy's weekly report has them -- here
+    # from the cameras, not from bookings
+    meeting = meeting_lines(data.get("meeting"))
+    meeting_html = "".join(
+        '<tr><td style="padding:5px 0;font-size:13px;color:%s">%s</td><td '
+        'style="padding:5px 0 5px 8px;font-size:13px;color:%s">%s</td></tr>'
+        % (INK, escape(nm), INK2, escape(txt)) for nm, txt in meeting)
+    if meeting_html:
+        meeting_html = ('<table role="presentation" cellpadding="0" '
+                        'cellspacing="0" style="width:100%%">%s</table>'
+                        % meeting_html)
 
     meters_html = ""
     est = data.get("est")
@@ -442,11 +496,10 @@ def compose(data):
         'width:100%;max-width:660px">',
         '<tr><td style="padding:6px 6px 14px"><div style="font-size:13px;'
         'font-weight:800;letter-spacing:.06em;color:%s">DISRUPT WORKPLACE'
-        '<span style="color:%s;font-weight:600;letter-spacing:0"> · Disrupt'
-        '</span></div><div style="font-size:24px;font-weight:800;color:%s;'
+        '</div><div style="font-size:24px;font-weight:800;color:%s;'
         'margin-top:6px">Weekly report</div><div style="font-size:13.5px;'
         'color:%s;margin-top:2px">%s · both campuses · against the week before'
-        '</div></td></tr>' % (RED, INK3, INK, INK2, escape(span)),
+        '</div></td></tr>' % (RED, INK, INK2, escape(span)),
         hero, board,
         section("Day by day", "the ACs' cost each day, the part that could "
                 "have been saved in amber", days_html),
@@ -455,6 +508,9 @@ def compose(data):
                    rs(rates[1]), rs(rates[0])), peak_html),
         section("Where it could have been saved", "cooling nobody, and more "
                 "units than the people needed", waste_html),
+        section("Meeting rooms", "how much of the office day each was really"
+                " in use, from the cameras -- not from bookings",
+                meeting_html) if meeting_html else "",
         meters_html, todo_html,
         '<tr><td style="padding:20px 6px 6px;font-size:11.5px;color:%s;'
         'line-height:1.6">Rooms: counted by the cameras already on the '
@@ -492,10 +548,33 @@ def compose(data):
     lines += ["", "Could have been saved, room by room (7 days):"]
     lines += ["  %-34s %s" % (ov.short(nm), strip(rs(v)))
               for nm, v, _ in waste_rooms]
+    if meeting:
+        lines += ["", "Meeting rooms, from the cameras (7 days):"]
+        lines += ["  %-34s %s" % (nm, strip(txt)) for nm, txt in meeting]
     if todo:
         lines += ["", "Worth doing this week:"]
         lines += ["  - " + strip(t) for t in todo]
     return subject, html_, "\n".join(lines) + "\n"
+
+
+def meeting_lines(meet):
+    """[(room, words)] for the mail: each campus's meeting rooms, busiest
+    first, from meeting_rooms' figures over the week (counts only)."""
+    import meeting_rooms as mr
+    out = []
+    for camp in sorted(meet or {}):
+        for name, short, f in sorted(
+                (meet[camp] or {}).get("rows") or [],
+                key=lambda r: -(r[2] or {}).get("used_pct", -1)):
+            if not f:
+                continue
+            word, _ = mr.verdict(f, mr.seats_of(name))
+            out.append(("%s (%s)" % (short, camp),
+                        "%d%% in use, %.1f meetings a day%s -- %s" % (
+                            round(f["used_pct"]), f["meetings_a_day"],
+                            (", usually %g people" % f["group"])
+                            if f["group"] is not None else "", word)))
+    return out
 
 
 def pd_day(day):
