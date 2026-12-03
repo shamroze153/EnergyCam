@@ -1833,3 +1833,7 @@ data checks pushed this morning (371f094, 9e728eb).
 faster (front door 8.4 -> 3.0 s, Today 4.0 -> 0.9 s warm, headless): two days for the campus summary instead of a
 month, cached beats, Energy's windows and AC timings' minutes in one pass -- each checked equal to the old on random
 data. Phones: one row of tabs; Overview has jump chips. `profile_view.py` finds a slow tab. 76182ae, 251b329.
+
+**3 Dec, 15:07** -- round: 0 MISSED, 8 GHOST (141 Outside NVR 3, ablution areas, cafe hand washing, 141-C Corridor,
+RO Street, 140-H Commons -- people passing, the loop a pass behind; Creative Room: desks empty, the one person beyond
+the glass inside its ignore box, as before). Doctor fails only on xvr3 (still no answer on 554). Nothing changed.
