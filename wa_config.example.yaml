@@ -1,0 +1,31 @@
+# The WhatsApp operations bot's settings. Copy to whatsapp/config.yaml on
+# the office laptop (whatsapp/ is git-ignored: group names and people's
+# names stay there, never in the repository).
+
+# The groups whose exports are read: operational groups only, never a
+# personal chat. Names exactly as WhatsApp shows them.
+groups:
+  - Facilities Operations Group
+  - Electrical Team Group
+  - AC Maintenance Group
+  - Generator Operations Group
+
+# What an iPhone export calls "You" (the person who exported it).
+me: Your Name
+
+# Where exports are looked for (the folder and one level down).
+export_folders:
+  - "~/Downloads"
+
+# dry-run: drafts only. Nothing is sent until a connector exists and the
+# owner sets this to live.
+mode: dry-run
+paused: false                  # or create whatsapp/PAUSED
+quiet_hours: ["22:00", "08:00"]
+rate_per_hour: 6               # drafts a group may get in an hour
+auto_kinds: [ac_waste]         # the only kinds that may go out by themselves
+roles:                         # where each kind would go
+  fm_ops: Facilities Operations Group
+  generator: Generator Operations Group
+ac_alert:
+  min_empty_minutes: 30

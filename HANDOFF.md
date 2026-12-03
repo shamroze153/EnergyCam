@@ -21,6 +21,13 @@ Statuses live on the laptop (`issues/register.json`, git-ignored); the hosted pa
 AC room's profile and a shown-factor attention score (Admin Room 35, medium: 11 h a day, 3.3 h empty);
 rooms read under 12 h a day are "not scored", never fine. Next: Phase 3 (the 3D control centre: layers
 and the room panel's issues), then 4-6 in the prompt's order.
+**WhatsApp operations bot, first phase (3 Dec, late night)**: Shamroze sent a second prompt (a local
+WhatsApp operations assistant, no paid AI). Built: `wa_chat`, `wa_store`, `wa_outbox`, `wa_xlsx`, `wa_ops`
+(`python wa_ops.py demo | ingest | report | ac-alerts | status`), the laptop-only "WhatsApp Ops" tab and the
+AC maintenance history on Assets; `docs/whatsapp_ops.md`, `test_wa_ops.py`. The 8 facilities groups'
+30 Sep exports are in `whatsapp/ops.sqlite` (git-ignored): 666 complaints, 48 matched to a "done". Dry-run
+only, nothing sent. Waiting on him: a fresh export, the groups list (`whatsapp/config.yaml`), a smaller
+local model or night-only runs (1.4 GB RAM free with the loop), an OCR engine, the live connector choice.
 
 **3 Dec, night:** a lean audit (5 code areas, every serious finding checked by an independent skeptic)
 ran; its plan and the rest of the work are in `people/session_handoff/queue_2026-12-03.md` (local, git-ignored --

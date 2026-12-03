@@ -184,6 +184,7 @@ def summary(profiles, register_rows=None):
         types[r.get("asset_type") or "Other"] = types.get(
             r.get("asset_type") or "Other", 0) + int(r.get("count") or 1)
     return {"rooms": len(profiles),
+            "history_rooms": sum(1 for p in profiles if p.get("history")),
             "units": sum(p["units"] for p in profiles),
             "read": sum(p["read"] for p in profiles),
             "scored": sum(1 for p in profiles if p["score"] is not None),
@@ -267,6 +268,21 @@ def card(t, p):
         bits.append("over the last %d whole days" % u["days"])
         body.append('<div style="font-size:12px;color:%s;margin-top:6px">%s'
                     '</div>' % (t["muted"], _esc(" · ".join(bits))))
+    hist = p.get("history") or []
+    if hist:
+        n_c = sum(1 for e in hist if e["kind"] == "complaint")
+        n_j = len(hist) - n_c
+        body.append(
+            '<div style="font-size:12.5px;margin-top:8px"><b>Maintenance '
+            'history</b> <span style="color:%s">from the facilities WhatsApp '
+            'groups, as reported: %d complaint%s, %d job%s done</span>%s</div>'
+            % (t["muted"], n_c, "" if n_c == 1 else "s", n_j,
+               "" if n_j == 1 else "s", "".join(
+                   '<div style="margin-top:3px">%s &middot; %s%s &middot; %s'
+                   '</div>' % (e["ts"].strftime("%d %b %Y"), _esc(e["kind"]),
+                               (" " + _esc(e["cid"])) if e.get("cid") else "",
+                               _esc(str(e["text"])[:110]))
+                   for e in hist[:3])))
     if p["ids"]:
         body.append('<div style="font-size:11.5px;color:%s;margin-top:4px">'
                     'In the 3D: %s</div>' % (t["muted"],
@@ -290,13 +306,17 @@ def page(mode, profiles, s, campus, when, energy_assets=None):
                        s["rooms"], "" if s["rooms"] == 1 else "s", need,
                        "s" if need == 1 else "") if s["scored"] else
                    "%d AC rooms: none can be scored yet" % s["rooms"])))
+    hist = (" Maintenance history: for %d room%s, from the facilities "
+            "WhatsApp groups as reported; Odoo not connected; nothing made "
+            "up." % (s["history_rooms"], "" if s.get("history_rooms") == 1
+                     else "s")) if s.get("history_rooms") else \
+        " Maintenance history: not connected (Odoo), never made up."
     out.append('<div style="font-size:14.5px;color:%s;margin:0 0 8px">%s'
                '</div>' % (t["t2"], _esc(
                    "%d units; a camera reads %d of them, and %d room%s can be "
-                   "scored. %d assets in the 3D's register. Maintenance "
-                   "history: not connected (Odoo), never made up."
+                   "scored. %d assets in the 3D's register."
                    % (s["units"], s["read"], s["scored"],
-                      "" if s["scored"] == 1 else "s", s["assets"]))))
+                      "" if s["scored"] == 1 else "s", s["assets"]) + hist)))
 
     def title(text, sub=""):
         return ('<div style="display:flex;gap:10px;align-items:baseline;'

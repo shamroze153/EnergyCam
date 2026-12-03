@@ -62,7 +62,24 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_ac_plan.py`, `test_seating.py`, `test_savings.py`, `test_progress.py`,
 `test_places.py`, `test_faces.py`, `test_follow.py`, `test_management.py`,
 `test_meeting_rooms.py`, `test_floor_intel.py`, `test_proof.py`,
-`test_facility_manager.py`, `test_assets.py`.
+`test_facility_manager.py`, `test_assets.py`, `test_wa_ops.py`.
+
+WhatsApp operations bot, first phase (3 Dec night; `docs/whatsapp_ops.md`):
+the facilities groups' exported chats (WhatsApp's own "Export chat", the
+.txt or .zip in Downloads) read by `wa_chat` (Android and iPhone formats;
+rules for Roman Urdu/Urdu/English; the laptop's Ollama `qwen2.5:7b` only
+where the rules are unsure, its reply kept only where grounded in the
+words), kept in `whatsapp/ops.sqlite` by `wa_store` (an export adds only
+what is new; complaints DW-00001.., a resolution closes a complaint only
+when exactly one at the same place fits, else a person decides; generator
+runs, diesel, meter readings flagged when they jump), the Excel register
+(`wa_ops report`, `wa_xlsx`), and an outbox of drafts (`wa_outbox`: pause,
+one per incident, quiet hours, rate, approval kinds; dry-run -- NOTHING is
+sent, no connector exists). The "WhatsApp Ops" tab and the Assets AC
+history are laptop only. `whatsapp/` and `*.sqlite` are git-ignored (names).
+Never put a group name, a person or a message in the repo. A live
+connector (unofficial = against WhatsApp's terms), a smaller local model
+and an OCR engine wait on Shamroze (downloads / risk).
 
 Assets (3 Dec night, Phase 2; `docs/assets.md`): the "Assets" tab after
 Savings & peak. `asset_intel.py` (pure): each AC room's profile (units,

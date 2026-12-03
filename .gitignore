@@ -138,4 +138,7 @@ audit_run.*
 watchdog_state.json
 # the AI Facility Manager's register: statuses, notes, who was assigned
 issues/
+# the WhatsApp operations bot: the groups' messages, names, reports, config
+whatsapp/
+*.sqlite
 !static/tex/**

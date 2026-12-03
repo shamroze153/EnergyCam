@@ -8105,6 +8105,122 @@ def show_facility_manager(df, now):
 
 
 ASSETS_VIEW = "Assets"
+# The WhatsApp operations register (3 Dec night): the groups' exports read
+# into whatsapp/ops.sqlite on the office laptop -- names in it, so never on
+# the hosted page, and the tab is only where the file is.
+WA_VIEW = "WhatsApp Ops"
+WA_DB = os.path.join("whatsapp", "ops.sqlite")
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_wa(stamp):
+    """The register worked out (wa_store.derive), once per change of the
+    database file (stamp: its time of change)."""
+    import wa_store as ws
+    con = ws.connect(WA_DB)
+    try:
+        return ws.derive(con)
+    finally:
+        con.close()
+
+
+def wa_derived():
+    if not os.path.exists(WA_DB):
+        return None
+    try:
+        return cached_wa(os.path.getmtime(WA_DB))
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
+def show_wa_ops(df, now):
+    """WhatsApp Ops (3 Dec night, the local operations bot's first phase):
+    the facilities groups' complaints, jobs done, generator, diesel and
+    readings as a register -- read from their exports, understood on this
+    laptop, nothing sent. A person settles what the rules could not, one
+    message at a time, behind the management password."""
+    import wa_chat as wc
+    import wa_ops
+    import wa_outbox as wo
+    import wa_store as ws
+    d = wa_derived()
+    if d is None:
+        st.info("The WhatsApp operations register lives on the office "
+                "laptop.")
+        return
+    cfg = wa_ops.load_config()
+    con = ws.connect(WA_DB)
+    try:
+        newest = con.execute("SELECT max(ts) FROM messages").fetchone()[0]
+        box = con.execute("SELECT status, count(*) FROM outbox GROUP BY "
+                          "status").fetchall()
+    finally:
+        con.close()
+    health = {"newest": newest[:16] if newest else None,
+              "mode": cfg.get("mode"), "paused": wo.paused(cfg),
+              "groups": cfg.get("groups"),
+              "model": "%s, %s" % (wc.MODEL, "answering" if
+                                   wc.llm_available(timeout=1)
+                                   else "not answering"),
+              "outbox": ", ".join("%s %d" % tuple(r) for r in box)}
+    st.markdown(wa_ops.page(mode, d, health, campus, when),
+                unsafe_allow_html=True)
+    import io
+    buf = io.BytesIO()
+    wa_ops.report(d, buf, cfg.get("groups"))
+    st.download_button("Download the Excel register", buf.getvalue(),
+                       file_name="FM_register_%s.xlsx"
+                       % now.tz_convert(PKT).strftime("%Y-%m-%d"),
+                       mime="application/vnd.openxmlformats-officedocument."
+                            "spreadsheetml.sheet")
+    if not d["review"]:
+        return
+    with st.expander("For a person: %d message%s the rules could not "
+                     "settle" % (len(d["review"]), "" if len(d["review"]) == 1
+                                 else "s")):
+        wanted = _setting("MANAGEMENT_PASSWORD") or \
+            _setting("PROGRESS_PASSWORD")
+        if not wanted:
+            st.caption("No management password is set: decisions are "
+                       "locked.")
+            return
+        if not (st.session_state.get("mgmt_in")
+                or st.session_state.get("progress_in")):
+            if password_door(mode, "wa_door", "Settle a message",
+                             "A person decides what a message is when the "
+                             "rules cannot. The management password.",
+                             wanted, button="Open"):
+                st.session_state["mgmt_in"] = True
+                st.rerun()
+            return
+        r = d["review"][0]
+        st.markdown("**%s** &middot; %s &middot; %s" % (
+            r["ts"].strftime("%d %b %H:%M"), html.escape(r["grp"] or ""),
+            html.escape(r["sender"] or "")))
+        st.markdown("> %s" % html.escape(r["text"]).replace("\n", "  \n> "))
+        st.caption("Why it waits: %s" % r["reason"])
+        options = ["It closes %s" % c for c in r["candidates"]] + [
+            "A new complaint", "Not operational", "Ignore"]
+        with st.form("wa_decide", border=False, enter_to_submit=False):
+            pick = st.radio("What is it?", options, key="wa_pick")
+            by = st.text_input("Your name, for the record", key="wa_by")
+            saved = st.form_submit_button("Save", type="primary")
+        if saved:
+            con = ws.connect(WA_DB)
+            try:
+                if pick.startswith("It closes "):
+                    ws.decide(con, r["msg_id"], "resolution",
+                              pick.replace("It closes ", ""), by)
+                elif pick == "A new complaint":
+                    ws.decide(con, r["msg_id"], "complaint", None, by)
+                elif pick == "Not operational":
+                    ws.decide(con, r["msg_id"], "general", None, by)
+                else:
+                    ws.decide(con, r["msg_id"], "ignore", None, by)
+            finally:
+                con.close()
+            st.success("Saved.")
+            st.rerun()
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -8158,10 +8274,21 @@ def asset_profiles(df, now, days=None):
         _, ids = cached_asset_register(campus)
     except Exception:                                       # noqa: BLE001
         ids = {}
-    return ai.ac_profiles(
+    profiles = ai.ac_profiles(
         rooms_, cached_unit_book(), days,
         float(assumptions.get("ac_duty", 1) or 1),
         float(assumptions.get("tariff_rs_per_kwh", 67) or 67), live, ids)
+    # the AC's maintenance history, as the facilities groups reported it
+    # (WhatsApp Ops, laptop only: never on the hosted page)
+    d = wa_derived()
+    if d:
+        import wa_ops
+        hist = wa_ops.room_history(d, cfg[["room", "campus", "floor"]]
+                                   .to_dict("records"))
+        for p in profiles:
+            p["history"] = [e for e in hist.get(p["room"], [])
+                            if e["category"] in ("HVAC", None)]
+    return profiles
 
 
 def energy_assets(df):
@@ -8932,6 +9059,7 @@ PRIMARY = ["Today", FM_VIEW] + (
     ["3D"] if campus in PROGRESS_CAMPUSES else []) + [
     "Monitor", "Overview", "Who comes when", "Rooms", "Desks", "Empty time",
     "Energy", "Savings & peak", ASSETS_VIEW] + (
+        [WA_VIEW] if os.path.exists(WA_DB) else []) + (
         ["Progress"] if campus in PROGRESS_CAMPUSES else [])
 SECONDARY = ["One room", "Camera health", "Look at the rooms",
              "Numbers & history"]
@@ -9142,6 +9270,11 @@ if view == FM_VIEW:
 
 if view == ASSETS_VIEW:
     guarded("The assets", show_assets, df, now)
+    _BOOT.empty()
+    st.stop()
+
+if view == WA_VIEW:
+    guarded("WhatsApp Ops", show_wa_ops, df, now)
     _BOOT.empty()
     st.stop()
 
