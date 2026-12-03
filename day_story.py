@@ -26,6 +26,7 @@ was not running is not counted as empty or as busy: given the heartbeats,
 unwatched time is set aside, so "busy 60%" means 60% of the time anybody
 was looking.
 """
+from bisect import bisect_right
 from datetime import timedelta
 
 import pandas as pd
@@ -122,17 +123,22 @@ def spells(events, start, end, beats=None):
         raw.insert(0, ["unknown", 0, start, raw[0][2] if raw else end])
 
     # Lay the watched stretches over it: outside them, nobody was looking.
+    # The stretches are in order and apart, so each piece starts at the first
+    # stretch ending after it (3 Dec: every piece walked every stretch of the
+    # day -- most of a cold Who comes when).
     seen = watched(beats, start, end)
+    ends = [wb for _, wb in seen]
     out = []
     for status, people, a, b in raw:
         cursor = a
-        for wa, wb in seen:
-            if wb <= cursor or wa >= b:
-                continue
+        k = bisect_right(ends, cursor)
+        while k < len(seen) and seen[k][0] < b:
+            wa, wb = seen[k]
             if wa > cursor:
                 out.append(["unknown", 0, cursor, wa])
             out.append([status, people, max(cursor, wa), min(b, wb)])
             cursor = min(b, wb)
+            k += 1
         if cursor < b:
             out.append(["unknown", 0, cursor, b])
     return [tuple(s) for s in out]
@@ -336,8 +342,8 @@ def by_minute(day, start):
             continue
         i = max(0, int((a - start).total_seconds() // 60))
         j = min(1440, int(-(-(b - start).total_seconds() // 60)))
-        for k in range(i, j):
-            out[k] = people if status == "occupied" else 0
+        if j > i:
+            out[i:j] = [people if status == "occupied" else 0] * (j - i)
     return out
 
 

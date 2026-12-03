@@ -64,12 +64,48 @@ def watched(beats, start, end):
     # Beats come from the database in order: go straight to this window's
     # rather than walk a fortnight of them for each day (18 Nov: a second
     # of the Energy tab's meters, eight days at a time).
-    if all(beats[k] <= beats[k + 1] for k in range(len(beats) - 1)):
+    if _in_order(beats):
         near = beats[bisect_right(beats, low):bisect_left(beats, high)]
-    else:
-        near = [b for b in beats if low < b < high]
+        # 3 Dec: one span a beat, built and merged, was 18 ms a day (a
+        # minute's beat, 1,440 a day): beats in order join while the gap
+        # between two is at most 2 x VOUCH, so only each run's ends are
+        # worked out. The same spans as merge() gives.
+        out, first, last = [], None, None
+        for b in near:
+            if first is None:
+                first = last = b
+            elif b - last <= 2 * VOUCH:
+                last = b
+            else:
+                out.append((max(start, first - VOUCH), min(end, last + VOUCH)))
+                first = last = b
+        if first is not None:
+            out.append((max(start, first - VOUCH), min(end, last + VOUCH)))
+        return [(a, b) for a, b in out if b > a]
+    near = [b for b in beats if low < b < high]
     spans = [(max(start, b - VOUCH), min(end, b + VOUCH)) for b in near]
     return [(a, b) for a, b in merge(spans) if b > a]
+
+
+# (id, length, first, last) of beat lists already found in order, with the
+# list itself so a reused id cannot pass: the check walked every beat of a
+# fortnight for each day asked about.
+_ORDERED = {}
+
+
+def _in_order(beats):
+    if not len(beats):
+        return True
+    key = (id(beats), len(beats), beats[0], beats[-1])
+    hit = _ORDERED.get(key)
+    if hit is not None and hit is beats:
+        return True
+    ok = all(beats[k] <= beats[k + 1] for k in range(len(beats) - 1))
+    if ok:
+        if len(_ORDERED) > 64:
+            _ORDERED.clear()
+        _ORDERED[key] = beats
+    return ok
 
 
 def windows_for(day, hours, now, which=WORKING):

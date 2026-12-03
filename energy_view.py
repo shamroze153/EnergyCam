@@ -600,11 +600,8 @@ def suspicious(readings, meters):
 
 def cooled_in_windows(history, rooms, windows, peak):
     """Empty-with-a-unit hours inside each window, from the events."""
-    out = []
-    for start, end in windows:
-        off, on_peak = av.cooled_while_empty(history, rooms, start, end, peak)
-        out.append((off + on_peak) / 60.0)
-    return out
+    return [(off + on_peak) / 60.0 for off, on_peak in
+            av.cooled_while_empty_windows(history, rooms, windows, peak)]
 
 
 def person_hours_in_windows(history, rooms, windows, alive=None):

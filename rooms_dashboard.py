@@ -3140,6 +3140,20 @@ def stretch(widget, *args, **kwargs):
         return widget(*args, use_container_width=True, **kwargs)
 
 
+def anchor(name):
+    """An empty mark a jump chip scrolls to (jump_chips)."""
+    return '<div id="%s" style="scroll-margin-top:12px"></div>' % name
+
+
+def jump_chips(mode, parts):
+    """A row of chips, each going straight to a part of a long page
+    (anchor); styled by app_chrome's .ec-jump. One row that scrolls
+    sideways on a phone."""
+    return '<div class="ec-jump">%s</div>' % "".join(
+        '<a href="#%s" target="_self">%s</a>' % (a, html.escape(label))
+        for a, label in parts)
+
+
 def app_chrome(mode):
     """Streamlit's own surfaces, set to the page's palette.
 
@@ -3186,8 +3200,9 @@ def app_chrome(mode):
         "div[data-testid='stElementContainer']:has(> div[data-testid='stEmpty']),"
         " div[data-testid='stElementContainer']:has(div[data-testid="
         "'stMarkdownContainer'] > style:only-child) { display: none !important; }"
-        ".st-key-rooms_refresh { position: absolute !important; width: 0"
-        " !important; height: 0 !important; overflow: hidden !important; }"
+        ".st-key-rooms_refresh, .st-key-nav_scroll { position: absolute"
+        " !important; width: 0 !important; height: 0 !important;"
+        " overflow: hidden !important; }"
         # Every text colour Streamlit sets, set to the palette's -- except
         # inside the front pages (.ec), which carry their own greys and lose
         # them to a rule this broad.
@@ -3304,16 +3319,76 @@ def app_chrome(mode):
         " .stApp [data-testid='stRadio'] label:has(input:not(:checked))"
         " > div:first-of-type > div > div { background: transparent"
         " !important; }"
+        # 3 Dec (UI pass): on a phone the twelve tabs wrapped into four
+        # rows -- half the first screen before any figure. One row that
+        # scrolls sideways, faded at its end so it reads as "more this way".
+        # the jump chips of a long page (jump_chips)
+        " .ec-jump { display: flex; gap: 6px; overflow-x: auto;"
+        " scrollbar-width: none; margin: 2px 0 6px; padding-bottom: 2px; }"
+        " .ec-jump::-webkit-scrollbar { display: none; }"
+        " .ec-jump a { flex: 0 0 auto; padding: 6px 12px;"
+        " border-radius: 999px; border: 1px solid %(line)s;"
+        " background: %(surface)s; color: %(text)s !important;"
+        " font-size: 12.5px; font-weight: 600;"
+        " text-decoration: none !important; white-space: nowrap; }"
+        " .ec-jump a:hover { background: %(sunken)s; }"
+        " @media (max-width: 640px) {"
+        " .st-key-nav_primary [role='radiogroup'] { flex-wrap: nowrap"
+        " !important; overflow-x: auto; scrollbar-width: none;"
+        " -webkit-overflow-scrolling: touch;"
+        " -webkit-mask-image: linear-gradient(90deg, #000 88%%,"
+        " transparent); mask-image: linear-gradient(90deg, #000 88%%,"
+        " transparent); }"
+        " .st-key-nav_primary [role='radiogroup']::-webkit-scrollbar"
+        " { display: none; }"
+        " .st-key-nav_primary [role='radiogroup'] button"
+        " { flex: 0 0 auto; }"
+        " div[data-testid='stMainBlockContainer'], .block-container"
+        " { padding-top: .6rem; } }"
         "</style>" % t)
 
 
-def load_beats(start, end):
-    """Every heartbeat in a window: when the loop was running."""
+def _beats_query(start, end):
     conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE, connect_timeout=10)
     try:
         return ledger_data.beats_between(conn, start, end)
     finally:
         conn.close()
+
+
+@st.cache_data(ttl=6 * 3600, show_spinner=False, max_entries=32)
+def _beats_past(start_iso, end_iso):
+    """The beats of finished days: they do not change, so six hours."""
+    return _beats_query(pd.Timestamp(start_iso), pd.Timestamp(end_iso))
+
+
+@st.cache_data(ttl=60, show_spinner=False, max_entries=8)
+def _beats_today(start_iso, end_iso):
+    """Today's beats, a minute old at most."""
+    return _beats_query(pd.Timestamp(start_iso), pd.Timestamp(end_iso))
+
+
+def load_beats(start, end):
+    """Every heartbeat in a window: when the loop was running.
+
+    3 Dec: every page asked the database for its window again on every run
+    (a month of beats for Energy, 1.5 s). The finished days are kept six
+    hours from the window's own day (load_history's split), today's a
+    minute, and the window is cut out of them -- the same beats."""
+    start, end = pd.Timestamp(start), pd.Timestamp(end)
+    start = start.tz_localize("UTC") if start.tzinfo is None else start
+    end = end.tz_localize("UTC") if end.tzinfo is None else end
+    split = (pd.Timestamp.now(tz=PKT).normalize() - HISTORY_SPLIT
+             ).tz_convert("UTC")
+    out = []
+    if start < split:
+        lo = start.tz_convert("UTC").floor("D")
+        out += _beats_past(lo.isoformat(), split.isoformat())
+    if end > split:
+        until = pd.Timestamp.now(tz="UTC").floor("min") + pd.Timedelta(
+            minutes=1)
+        out += _beats_today(split.isoformat(), until.isoformat())
+    return [b for b in out if start <= b < end]
 
 
 @st.cache_data(ttl=60, show_spinner=False)
@@ -3542,7 +3617,7 @@ def _ledger(start_iso, end_iso, campus=None):
 def past_workdays(today, month, n=10):
     """The last n working days before today that the history reaches back
     to, as local midnights, oldest first."""
-    first_day = min(t.date() for t in to_local(month["timestamp"]))
+    first_day = to_local(month["timestamp"]).min().date()
     op_days = [d.strip().lower()[:3] for d in
                (load_hours() or {}).get("operations", {}).get(
                    "days", ["mon", "tue", "wed", "thu", "fri"])]
@@ -3554,7 +3629,7 @@ def past_workdays(today, month, n=10):
     return [pd.Timestamp(x).tz_localize(PKT) for x in sorted(past)]
 
 
-@st.cache_data(ttl=1800, show_spinner=False)
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
 def cached_ac_timings(day_iso):
     """Recommended AC timings for every room with a unit, both campuses.
 
@@ -3562,7 +3637,8 @@ def cached_ac_timings(day_iso):
     by half hour (ac_plan.plan), and for a room a camera reads, what its
     units were seen doing (ac_plan.ran). Shared by Who comes when and the
     front page's "Recommended AC timings" (Shamroze, 13 Nov), and cached for
-    half an hour: it walks every room through ten days.
+    six hours, keyed by the day: it walks every room through ten finished
+    days (3 Dec: half an hour made Who comes when a 45 s page twice an hour).
     """
     import ac_plan
     import campus_view
@@ -4277,7 +4353,7 @@ def show_arrivals(df, now):
     if month.empty:
         st.info("No history yet.")
         return
-    first_day = min(t.date() for t in to_local(month["timestamp"]))
+    first_day = to_local(month["timestamp"]).min().date()
 
     assumptions = load_assumptions()
     pk_a, pk_b = av.peak_window(assumptions)
@@ -4751,10 +4827,12 @@ def show_arrivals(df, now):
     # before that, and the page says so rather than naming the restart.
     came_on = [s["first_in"] for room, _, _, (_, _, _, s) in rows
                if s.get("unseen") and room.get("work", True)]
+    # each room's 24 hours worked out once (3 Dec: once for every hour, 24
+    # times over -- 1.5 s of the page)
+    per_room = [ds.hourly(day, st_) for _, _, _, (st_, _, day, _) in rows]
     totals = []
     for i in range(24):
-        hour = [ds.hourly(day, st_)[i] for _, _, _, (st_, _, day, _) in rows]
-        hour = [h for h in hour if h is not None]
+        hour = [h[i] for h in per_room if h[i] is not None]
         totals.append(sum(hour) if hour else None)
     busiest = max(range(24), key=lambda i: totals[i] or 0)
     if came_on:
@@ -5628,11 +5706,40 @@ def beats_two_days():
     return _ONCE["beats"]
 
 
+@st.cache_data(ttl=6 * 3600, show_spinner=False, max_entries=4)
+def cached_events_past(start_iso, end_iso):
+    """load_events_between over a finished stretch: six hours."""
+    return load_events_between(pd.Timestamp(start_iso), pd.Timestamp(end_iso))
+
+
+def two_days_events():
+    """Every change since yesterday's local midnight, with each room's state
+    then -- all the front pages' campus summary reads (yesterday and today).
+    3 Dec: it was given the whole month, and walked each room's 28 days for
+    each of the two days: 1.3-3.9 s of the front door, Today, Overview and
+    Monitor. Yesterday is kept six hours; today is the five-minute window
+    the other pages read (load_events_between); the rows both carry -- the
+    state at midnight -- are taken once."""
+    if "two_days" not in _ONCE:
+        mid = now.tz_convert(PKT).normalize().tz_convert("UTC")
+        try:
+            past = cached_events_past((mid - pd.Timedelta(days=1)).isoformat(),
+                                      mid.isoformat())
+            today = load_events_between(mid, _to_5min(now).tz_convert("UTC"))
+            both = pd.concat([p for p in (past, today) if len(p)] or
+                             [past], ignore_index=True)
+            _ONCE["two_days"] = both.drop_duplicates().sort_values(
+                ["room", "timestamp"], kind="stable").reset_index(drop=True)
+        except psycopg2.Error:
+            _ONCE["two_days"] = recent
+    return _ONCE["two_days"]
+
+
 def front_figures(name):
     """One campus, as the welcome card and the overview tell it."""
     here = everything[everything["campus"] == name]
-    month = month_rows()
-    events = month if not month.empty else recent
+    events = two_days_events()
+    events = events if len(events) else recent
     # 3 Dec: the same figure as Today's and the Monday mail's -- the AC a
     # camera saw running in an empty room, today so far (the AC ledger's
     # seen waste). It was a third formula: every empty room with a unit
@@ -8384,6 +8491,17 @@ with more_col:
             stretch(st.button, target, key="go_" + target, on_click=_go,
                     args=(target,),
                     type="primary" if target == current else "secondary")
+# On a phone the tabs are one row that scrolls (app_chrome): a tab opened
+# by a link (?view=Savings & peak) is brought into the row's view.
+with st.container(key="nav_scroll"):
+    import streamlit.components.v1 as components
+    components.html(
+        "<script>(function(){var d=window.parent.document;function go(){"
+        "var g=d.querySelector('.st-key-nav_primary [role=radiogroup]');"
+        "if(!g||g.scrollWidth<=g.clientWidth)return;var b=g.querySelector("
+        "'button[aria-checked=true]');if(!b)return;g.scrollLeft=Math.max(0,"
+        "b.offsetLeft-(g.clientWidth-b.offsetWidth)/2);}"
+        "setTimeout(go,60);setTimeout(go,500);})();</script>", height=0)
 # A left sidebar of every section, Envoy's way (17 Nov). The tabs above
 # stay: on a phone the sidebar folds away and they are the way round.
 with st.sidebar:
@@ -8462,6 +8580,14 @@ if view == "Overview":
         pass
     st.markdown(overview.walk_button(mode, len(walk), LINK_BASE),
                 unsafe_allow_html=True)
+    # 3 Dec (UI pass): the page is four long parts -- 13,000 px on a phone,
+    # the people at the very bottom. A row of chips goes straight to each.
+    st.markdown(jump_chips(mode, [("ov-ac", "AC right now"),
+                                  ("ov-week", "Every room, every day"),
+                                  ("ov-floors", "Floor by floor"),
+                                  ("ov-people", "In the office now")]),
+                unsafe_allow_html=True)
+    st.markdown(anchor("ov-ac"), unsafe_allow_html=True)
     st.markdown(live_ac.page(
         mode, live_items, rate_now,
         at_peak, int(df.loc[df["has_unit"], "ac_count"].sum()) + unseen_units,
@@ -8472,6 +8598,7 @@ if view == "Overview":
     try:
         import energy_rooms as er_w
         week_l = week_ledgers(local, campus)
+        st.markdown(anchor("ov-week"), unsafe_allow_html=True)
         st.markdown(er_w.rooms_week(mode, week_l, LINK_BASE),
                     unsafe_allow_html=True)
         # And where more units ran than the people in needed (17 Nov).
@@ -8483,9 +8610,11 @@ if view == "Overview":
     # people and its AC, and the hours it usually keeps.
     usual, days_used = load_usual(tuple(sorted(df["room"])),
                                   local.normalize().strftime("%Y-%m-%d"))
+    st.markdown(anchor("ov-floors"), unsafe_allow_html=True)
     st.markdown(floors_view.page(mode, floors_view.tiles(df, usual, now),
                                  LINK_BASE, days_used),
                 unsafe_allow_html=True)
+    st.markdown(anchor("ov-people"), unsafe_allow_html=True)
     st.markdown(overview.campus_body(figures, mode, LINK_BASE, tariff=win),
                 unsafe_allow_html=True)
     _BOOT.empty()

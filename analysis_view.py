@@ -145,6 +145,41 @@ def cooled_while_empty(recent, rooms, since, until, window, hours=None,
     return off_total, peak_total
 
 
+def cooled_while_empty_windows(recent, rooms, windows, window):
+    """cooled_while_empty(recent, rooms, since, until, window) for each
+    (since, until) of windows, as [(off, peak)] -- the same figures, with
+    the rows split by room once and each window reading only the rows that
+    reach into it. 3 Dec: the Energy tab's 23 windows each walked the
+    whole month of every room's rows (3 s of the tab)."""
+    from bisect import bisect_left, bisect_right
+    wanted = set(rooms)
+    per_room = []
+    for room, rows in recent[recent["room"].isin(wanted)].groupby("room"):
+        rows = rows.sort_values("timestamp")
+        per_room.append((list(rows["timestamp"]), list(rows["status"]),
+                         list(rows["ac_state"]) if "ac_state" in rows.columns
+                         else [None] * len(rows)))
+    out = []
+    for since, until in windows:
+        off_total = peak_total = 0.0
+        for stamps, states, acs in per_room:
+            n = len(stamps)
+            lo = max(0, bisect_right(stamps, since) - 1)
+            hi = bisect_left(stamps, until)
+            for i in range(lo, hi):
+                if states[i] != "empty" or acs[i] == "off":
+                    continue
+                nxt = stamps[i + 1] if i + 1 < n else until
+                began, ended = max(stamps[i], since), min(nxt, until)
+                if ended <= began:
+                    continue
+                off, peak = split_peak(began, ended, window)
+                off_total += off
+                peak_total += peak
+        out.append((off_total, peak_total))
+    return out
+
+
 def money(off_minutes, peak_minutes, assumptions):
     """Rupees, at the marginal rate for each kind of hour.
 

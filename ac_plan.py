@@ -152,11 +152,16 @@ def units_minutes(stamps, values, start, alive):
         hi = min(1440, int(-(-(b - start).total_seconds() // 60)))
         for m in range(lo, hi):
             out[m] = values[i]
-    for m in range(1440):
-        at = start + MINUTE * m
-        if not any(a <= at < b for a, b in alive):
-            out[m] = None
-    return out
+    # the minutes the loop ran, marked in one pass over the stretches (3 Dec:
+    # every minute was compared with every stretch -- 6 s of a cold page):
+    # minute m is live when a <= start + m < b
+    live = [False] * 1440
+    for a, b in alive:
+        lo = max(0, math.ceil((a - start).total_seconds() / 60.0))
+        hi = min(1440, math.ceil((b - start).total_seconds() / 60.0))
+        for m in range(lo, hi):
+            live[m] = True
+    return [v if ok else None for v, ok in zip(out, live)]
 
 
 def ran(units_by_day):
