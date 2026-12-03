@@ -560,7 +560,8 @@ def check_real():
           ("__" not in html.replace("__proto__", "").replace(
               "window.__twin", ""),
            '"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/'
-           'three.module.js"' in html, '"Office"' in html), (True, True, True))
+           'three.module.min.js"' in html, '"Office"' in html),
+          (True, True, True))
     sneaky = tiny_plan()
     sneaky["rooms"][0]["name"] = "</script><img src=x>"
     check("a room's name cannot end the script",

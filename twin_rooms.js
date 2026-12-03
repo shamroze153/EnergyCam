@@ -1625,7 +1625,10 @@ async function useRealMaterials() {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 6; res(t);
   }, undefined, () => res(null)));
   const names = ['large_floor_tiles_02', 'white_plaster_02', 'white_oak_veneer', 'concrete_floor_02', 'asphalt_02', 'rectangular_paving'];
-  const all = Promise.all(names.flatMap(n => [one(n + '_diff', true), one(n + '_nor', false)]));
+  // 3 Dec: a phone takes 512-px colour maps (376 KB in all against 1.47 MB),
+  // so the real look usually comes inside the wait instead of after it
+  const diff = phone ? '_diff_512' : '_diff';
+  const all = Promise.all(names.flatMap(n => [one(n + diff, true), one(n + '_nor', false)]));
   const got = await Promise.race([all, new Promise(r => setTimeout(() => r(null), phone ? 3500 : 2500))]);
   // 3 Dec (Shamroze: "kabhi real lagti hai, ab achanak cartoonish"): a set
   // that came after the wait was never put on, so a slow visit -- a phone's

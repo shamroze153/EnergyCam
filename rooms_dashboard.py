@@ -202,6 +202,14 @@ warnings.filterwarnings(
 import yaml  # noqa: E402
 from streamlit_autorefresh import st_autorefresh  # noqa: E402
 
+# 3 Dec: rooms.yaml (111 KB) is read by a dozen helpers on every page, each
+# with yaml.safe_load. PyYAML's wheels carry the C parser (libyaml): 0.02 s
+# a read against 0.16 s, the same SafeLoader rules and so the same data.
+if getattr(yaml, "__with_libyaml__", False):
+    def _fast_safe_load(stream):
+        return yaml.load(stream, Loader=yaml.CSafeLoader)  # noqa: S506
+    yaml.safe_load = _fast_safe_load
+
 
 def _fresh_modules(here=None, modules=None, state=None):
     """Load this project's own modules as they are on disk now.
@@ -5194,6 +5202,7 @@ def show_numbers(df, cooled, recent, now):
     claim as a saving.
     """
     assumptions = load_assumptions()
+    month = month_rows()
     day_start = now - pd.Timedelta(hours=DETAIL_HOURS)
 
     # Rooms whose cooling is a choice. The server rooms have units and are
@@ -5548,8 +5557,12 @@ when = "%s · %s" % (now.tz_convert(PKT).strftime("%A %d %B"),
 # Every room graded once, on every campus: the welcome page needs both, and
 # grading is the same arithmetic the alerts use, so no page can disagree with
 # them about which rooms want a walk.
+# recent split by room once (3 Dec): each room's run and strip were found
+# by scanning every room's rows, twice a room, about a second a page
+_RECENT_BY_ROOM = {r: g for r, g in recent.groupby("room", sort=False)}
+_NO_ROWS = recent.iloc[0:0]
 everything["occupied_since"] = everything["room"].apply(
-    lambda r: run_started(recent, r, now))
+    lambda r: run_started(_RECENT_BY_ROOM.get(r, _NO_ROWS), r, now))
 graded = everything.apply(lambda r: grade(r, now, hours), axis=1)
 everything["level"] = [g[0] for g in graded]
 everything["headline"] = [g[1] for g in graded]
@@ -5558,7 +5571,7 @@ everything["age"] = everything["timestamp"].apply(
     lambda t: "never" if minutes_since(t, now) is None
     else "%s ago" % spell(minutes_since(t, now)))
 everything["slots"] = everything["room"].apply(
-    lambda r: slot_states(recent, r, now))
+    lambda r: slot_states(_RECENT_BY_ROOM.get(r, _NO_ROWS), r, now))
 everything = everything.sort_values(
     by=["level", "room"],
     key=lambda c: c.map(RANK) if c.name == "level" else c)
@@ -5589,20 +5602,36 @@ def stake_caveat(rooms_in_figure):
     return "working hours · upper bound, not a bill"
 
 
-try:
-    month = load_history()
-except psycopg2.Error:
-    month = pd.DataFrame()
-try:
-    two_days = load_beats_since(50)
-except psycopg2.Error:
-    two_days = None
-today_start = now.tz_convert(PKT).normalize()
+# A month of rows and two days of beats, read once a run and only by the
+# pages that use them -- the front door, Overview and Numbers (3 Dec: every
+# tab read them, about 1.3 s, the 3D and Today included).
+_ONCE = {}
+
+
+def month_rows():
+    """load_history(), or an empty frame when the database is away."""
+    if "month" not in _ONCE:
+        try:
+            _ONCE["month"] = load_history()
+        except psycopg2.Error:
+            _ONCE["month"] = pd.DataFrame()
+    return _ONCE["month"]
+
+
+def beats_two_days():
+    """load_beats_since(50), or None when the database is away."""
+    if "beats" not in _ONCE:
+        try:
+            _ONCE["beats"] = load_beats_since(50)
+        except psycopg2.Error:
+            _ONCE["beats"] = None
+    return _ONCE["beats"]
 
 
 def front_figures(name):
     """One campus, as the welcome card and the overview tell it."""
     here = everything[everything["campus"] == name]
+    month = month_rows()
     events = month if not month.empty else recent
     # 3 Dec: the same figure as Today's and the Monday mail's -- the AC a
     # camera saw running in an empty room, today so far (the AC ledger's
@@ -5621,7 +5650,7 @@ def front_figures(name):
     except Exception:                                       # noqa: BLE001
         note = "not worked out just now"
     return overview.campus_summary(
-        name, here, events, two_days, now, stake=stake,
+        name, here, events, beats_two_days(), now, stake=stake,
         stake_note=note, live=healthy)
 
 
@@ -6039,27 +6068,42 @@ def twin_cloud_stamp():
     return max(times) if times else None
 
 
+@st.cache_data(ttl=300, show_spinner=False)
+def cached_twin_today(start_iso, end_iso, campus):
+    """Each 3D place's hours in use today, and the AC ledger's rows for
+    today (the same cached ledger every other page reads), kept five
+    minutes. 3 Dec: the 3D re-read the day's events and worked out every
+    room's AC on each open -- about 6 s every time."""
+    import twin_rooms as trm
+    start, end = pd.Timestamp(start_iso), pd.Timestamp(end_iso)
+    try:
+        events = load_events_between(start, end)
+    except psycopg2.Error:
+        return {}, {}
+    occ = {}
+    for spec in trm.campus_rooms(campus):
+        names = spec.get("members") or [spec["name"]]
+        occ[spec["name"]] = max([trm.occupied_hours(events, m, start, end)
+                                 for m in names] or [0.0])
+    try:
+        ac = {r["room"]: r for r in cached_ledger(start_iso, end_iso, campus)}
+    except psycopg2.Error:
+        ac = {}
+    return occ, ac
+
+
 def twin_rooms_data(df, now, campus_="140-H"):
     """The detailed rooms' data (twin_rooms.scene): each room's people and
-    AC now, the hours it was in use today and its AC's own reckoning for
-    today (energy_rooms.room_day, as One room has it)."""
-    import analysis_view as av
-    import campus_view
-    import empty_view as evw
-    import energy_rooms as er
+    AC now (the latest pass), the hours it was in use today and its AC's
+    own reckoning for today (the day's AC ledger, cached_twin_today)."""
     import twin_rooms as trm
     a = load_assumptions()
     tariff = float(a.get("tariff_rs_per_kwh", 67) or 67)
-    rates = (tariff, float(a.get("peak_rs_per_kwh", 81) or 81))
     midnight = now.tz_convert(PKT).normalize().tz_convert("UTC")
     end = _to_5min(now)
-    try:
-        events = load_events_between(midnight, end)
-        beats = load_beats(midnight - evw.VOUCH, end + evw.VOUCH)
-        alive = evw.watched(beats, midnight, now)
-    except psycopg2.Error:
-        events = beats = alive = None
-    live, ac_today, occ = {}, {}, {}
+    occ, ac_today = cached_twin_today(midnight.isoformat(), end.isoformat(),
+                                      campus_)
+    live = {}
 
     def people_of(row):
         status, people = row.get("status"), row.get("people")
@@ -6078,9 +6122,6 @@ def twin_rooms_data(df, now, campus_="140-H"):
             live[name] = {"people": sum(known) if known else None,
                           "status": "occupied" if any(known) else
                           ("empty" if known else "unknown"), "ac": "none"}
-            if events is not None:
-                occ[name] = max([trm.occupied_hours(events, m, midnight, now)
-                                 for m in spec["members"]] or [0.0])
             continue
         rows = df[df["room"] == name] if df is not None and len(df) else []
         if not len(rows):
@@ -6090,28 +6131,17 @@ def twin_rooms_data(df, now, campus_="140-H"):
             "status": row.get("status"), "people": people_of(row),
             "ac": row.get("ac_state") if row.get("ac_state") in ("on", "off")
             else "unknown"}
-        if events is None:
-            continue
-        occ[name] = trm.occupied_hours(events, name, midnight, now)
-        if row.get("has_unit"):
-            try:
-                read = campus_view.calibrated_counts().get(name, 0)
-                ac_today[name] = er.room_day(
-                    events[events["room"] == name], row, midnight, now, alive,
-                    read, rates, av.peak_window(a), beats,
-                    float(a.get("ac_duty", 1.0) or 1.0))
-            except Exception:                               # noqa: BLE001
-                pass
     local = now.tz_convert(PKT)
     now_h = (local - local.normalize()).total_seconds() / 3600.0
     return trm.scene(live, ac_today, occ, now_h, tariff, campus=campus_)
 
 
-@st.cache_data(ttl=1800, show_spinner=False)
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
 def cached_room_history(day_iso, campus):
     """[(date, {room: 1440 minutes})] over the last working days, for every
-    loop room the campus's 3D places are made of (floor_intel). Cached half
-    an hour: the history does not move inside a day."""
+    loop room the campus's 3D places are made of (floor_intel). Cached six
+    hours, keyed by the day: the past working days do not move inside it
+    (3 Dec: half an hour made every other 3D open a 10 s one)."""
     import day_story as ds
     import floor_intel as fi
     import twin_rooms as trm
@@ -6133,10 +6163,10 @@ def cached_room_history(day_iso, campus):
         for n in names}) for s0 in starts]
 
 
-@st.cache_data(ttl=1800, show_spinner=False)
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
 def cached_profiles(day_iso, campus):
     """floor_intel.profiles over the history: every room's and floor's
-    usual day (the slow part of the 3D's intelligence), kept half an hour."""
+    usual day (the slow part of the 3D's intelligence), kept six hours."""
     import floor_intel as fi
     import seating
     import twin_rooms as trm
@@ -6247,14 +6277,20 @@ def show_twin(df=None, now=None, campus_="140-H"):
         # Replay's day, picked here
         local = now.tz_convert(PKT)
         try:
-            data["intel"] = twin_intel(df, now, campus_)
+            # the first open after six hours reads two weeks of history
+            # (about 10 s); every other open is under a second
+            with st.spinner("Reading the floors' last two weeks ..."):
+                data["intel"] = twin_intel(df, now, campus_)
         except Exception as e:                              # noqa: BLE001
             data["intel"] = None
             st.caption("Floor intelligence could not be worked out (%s)."
                        % type(e).__name__)
+        # the 3D first and Replay's day under it (3 Dec: on a phone the date
+        # box above pushed the building half a screen down)
+        holder = st.container()
         try:
             day = st.date_input(
-                "Building Replay day", value=local.date(),
+                "Replay day (for the 3D's Replay view)", value=local.date(),
                 max_value=local.date(),
                 min_value=local.date() - pd.Timedelta(days=20),
                 key="replay_day")
@@ -6263,7 +6299,8 @@ def show_twin(df=None, now=None, campus_="140-H"):
         except Exception:                                   # noqa: BLE001
             data["replay"] = None
         h = 980 if phone else 640
-        components.html(trm.page(data, h, 400), height=h + 8)
+        with holder:
+            components.html(trm.page(data, h, 400), height=h + 8)
         return
     show_twin_building()
 
@@ -8479,18 +8516,6 @@ if view == "Management Preview":
     st.stop()
 
 cooled = df[df["has_unit"]]
-# Rooms whose cooling is a choice. The server rooms have units and sit empty
-# nearly always, and their empty hours are what keeps the equipment alive, so
-# counting them here would put money against something nobody should switch
-# off.
-discretionary = cooled[cooled["alerts"]]
-at_stake = money(
-    wasted_minutes(recent, discretionary["room"],
-                   now - pd.Timedelta(hours=DETAIL_HOURS), now),
-    assumptions)[1]
-stake_note = stake_caveat(list(discretionary["room"]))
-saved, span, enough = against_baseline(month, discretionary["room"], now,
-                                       assumptions)
 acting = df[df["level"].isin(["Red", "Amber"])]
 
 if view == "Rooms":

@@ -25,7 +25,9 @@ import twin_view
 
 THREE_VERSION = "0.160.0"
 IMPORTS = {
-    "three": "https://cdn.jsdelivr.net/npm/three@%s/build/three.module.js"
+    # 3 Dec: the minified build (655 KB against 1,243 KB): half the script a
+    # phone downloads and parses before the first frame
+    "three": "https://cdn.jsdelivr.net/npm/three@%s/build/three.module.min.js"
     % THREE_VERSION,
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@%s/examples/jsm/"
     % THREE_VERSION,
