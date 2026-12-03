@@ -17,6 +17,15 @@ start there). Done and pushed: a recorder off the network is set aside by one TC
 materials on when they arrive late (the "sometimes real, sometimes cartoonish" look). Loop restarted 3 Dec 02:21.
 xvr3 is still off the network (a person must check it).
 
+**3 Dec, morning:** the product is **Disrupt Workplace** (Shamroze's name; code keeps its names) and the goal is
+"above Envoy, international level". Done: waste only for camera-read ACs on every page and in the Monday mail
+(`energy_rooms` waste_* = seen; est_* = the all-units estimate); Management like for like (`money_compare`);
+3D phones get smooth edges and real sun shadows, the sun from the side fitted to the place shown; meeting rooms
+(`meeting_rooms.py`), space plan (`seating.space_plan`) and team weekday patterns (`today_view.dept_weekdays`,
+Management Preview); the mail falls back to port 587. Next, in `docs/roadmap_2026-12.md` and the local queue:
+check the 7 Dec mail went (`weekly_report.log`), busiest weekday x hour heatmap, a "Desks & rooms" section in the
+Monday mail, "How we measure" page with accuracy badges (A1/C2), CO2e with a cited factor (C3), sites in config (C5).
+
 **What runs by itself now (no Claude needed):**
 * The camera loop (`room_loop.py`, one loop) -- and from it, every night at 23:30, `night_jobs.py`:
   faces to numbers (desk_ada embed / pics / refs), the desk check (desk_match --nightly), the

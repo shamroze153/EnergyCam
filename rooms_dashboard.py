@@ -105,7 +105,7 @@ def boot_screen(mode, campus=None, delay=.3):
         "<div style='width:min(440px,86vw);text-align:center;color:%(muted)s'>"
         "<div style='font-size:.74rem;letter-spacing:.34em;font-weight:800;"
         "color:%(text)s;animation:ecpulse 2.4s ease-in-out infinite'>"
-        "ENERGYCAM</div>"
+        "DISRUPT WORKPLACE</div>"
         "<div style='font-size:1.25rem;font-weight:700;color:%(text)s;"
         "margin:16px 0 6px'>%(where)s</div>"
         "<div style='font-size:.86rem;line-height:1.5'>You are about to see"
@@ -146,7 +146,7 @@ def opening_note(mode, what):
            what))
 
 
-st.set_page_config(page_title="EnergyCam", layout="wide", page_icon="🏢")
+st.set_page_config(page_title="Disrupt Workplace", layout="wide", page_icon="🏢")
 # Only a visit's first run: the half-minute refresh and a click on a tab
 # rerun with the old page still on screen, and need no curtain.
 _BOOT = st.empty()
@@ -667,7 +667,7 @@ def door_eye_css(card):
            _EYE.format(slash="%3Cpath d='M3 3l18 18'/%3E"), show, hide))
 
 
-def door_head(title, note, brand="ENERGYCAM"):
+def door_head(title, note, brand="DISRUPT WORKPLACE"):
     """The card's top: a lock, the name, what is behind the door."""
     return ("<div class='door-head'><div class='door-lock'>%s</div>"
             "<div class='door-brand'>%s</div><div class='door-title'>%s</div>"
@@ -2025,7 +2025,7 @@ def header_band(campus, df, beat_age, mode="", money_html=""):
               flex-wrap:wrap;gap:10px;">
     <div>
       <span style="color:#6E7B82;font-size:.64rem;letter-spacing:.22em;">
-        ENERGYCAM</span>
+        DISRUPT WORKPLACE</span>
       <div style="color:#F2F4F5;font-size:1.72rem;font-weight:760;
                   line-height:1.1;">%s</div>
     </div>
@@ -3970,6 +3970,58 @@ def show_seating(mode, today, campus=None):
         unsafe_allow_html=True)
 
 
+@st.cache_data(ttl=1800, show_spinner=False)
+def cached_meeting_rooms(day_iso, campus):
+    """A campus's meeting rooms over the last ten working days, minute by
+    minute in office hours (meeting_rooms.py): how much each was really in
+    use, by how many, and how many at once. 3 Dec, Envoy's room analytics
+    from the cameras instead of bookings. Cached half an hour."""
+    import day_story as ds
+    import meeting_rooms as mr
+    cfg = load_rooms_config()
+    names = [r["room"] for _, r in cfg.iterrows()
+             if r.get("campus") == campus and mr.is_meeting(
+                 r["room"], r.get("dept"), r.get("private_hours"))]
+    if not names:
+        return None
+    month = load_history(days=21)
+    if month.empty:
+        return None
+    starts = past_workdays(pd.Timestamp(day_iso).date(), month)
+    if not starts:
+        return None
+    hours = work_hours()
+    seen = load_beats(starts[0] - pd.Timedelta(minutes=15),
+                      starts[-1] + pd.Timedelta(days=1, minutes=15))
+    mine = month[month["room"].isin(names)]
+    by_room = {n: r.sort_values("timestamp") for n, r in mine.groupby("room")}
+    none = month.iloc[0:0]
+    per = {n: [(ds.by_minute(ds.spells(by_room.get(n, none), s0,
+                                       s0 + pd.Timedelta(days=1), seen), s0),
+                hours) for s0 in starts] for n in names}
+    return {"rows": [(n, overview.short(n), mr.figures(per[n])) for n in names],
+            "together": mr.together(per), "days": len(starts)}
+
+
+def show_meeting_rooms(mode, today, campus):
+    """The Desks tab's second part: the campus's meeting rooms."""
+    import meeting_rooms as mr
+    if not campus:
+        return
+    try:
+        got = cached_meeting_rooms(today.isoformat(), campus)
+    except psycopg2.Error:
+        return
+    if not got:
+        return
+    live = live_people()
+    free = ([overview.short(n) for n, _, _ in got["rows"] if live.get(n) == 0]
+            if healthy else None)
+    st.markdown(mr.page(got["rows"], got["together"], free,
+                        ac_timing_colours(mode), got["days"]),
+                unsafe_allow_html=True)
+
+
 def _to_5min(t):
     """Now, to the five minutes before: so a cache can hold for a while."""
     return pd.Timestamp(t).floor("5min")
@@ -5616,15 +5668,19 @@ def cached_presence(bucket, day):
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def cached_dept_hours(bucket):
+def cached_dept_hours(bucket, what="hours"):
     """{campus name: today_view.dept_hours(...)} -- when each department's
     office staff come and go, for planning maintenance (1 Dec, Shamroze).
+    what="weekdays": today_view.dept_weekdays instead -- each department's
+    share in on each weekday (3 Dec, Envoy's attendance analytics).
     The laptop reads its export; the hosted page the rows the laptop sent.
-    {} without them; never raises. Clock times and counts only."""
+    {} without them; never raises. Clock times, counts and shares only."""
     import json as _json
     import productivity_view as prv
     import progress_data
     import today_view
+    fn = today_view.dept_weekdays if what == "weekdays" else \
+        today_view.dept_hours
     try:
         if os.path.exists(progress_data.CONFIG):
             import attendance
@@ -5632,8 +5688,8 @@ def cached_dept_hours(bucket):
             roster = {attendance.code(r["employee_id"]): r
                       for r in desks_data.load_roster()}
             stamp = attendance_stamp()
-            return {name: today_view.dept_hours(cached_summary(stamp, prefix),
-                                                roster, prv.crew_group)
+            return {name: fn(cached_summary(stamp, prefix), roster,
+                             prv.crew_group)
                     for name, prefix in (("140-H", "140-H"),
                                          ("141-C/D", "141"))}
         conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
@@ -5653,8 +5709,7 @@ def cached_dept_hours(bucket):
             p = got.get(code)
             if isinstance(p, str):
                 p = _json.loads(p)
-            out[name] = today_view.dept_hours((p or {}).get("rows"), None,
-                                              prv.crew_group)
+            out[name] = fn((p or {}).get("rows"), None, prv.crew_group)
         return out
     except Exception:                                       # noqa: BLE001
         return {}
@@ -7627,6 +7682,8 @@ def show_management(df, now):
         "kpis": kpis,
         "twin": mv.twin_payload(rooms),
         "work": work, "teams": mv.team_rows(mine),
+        "patterns": cached_dept_hours(local.strftime("%Y-%m-%d %H"),
+                                      "weekdays").get(campus),
         "energy": {
             "today": today_rs, "yday": yday_rs, "now_hour": h_now,
             "vs_yday": money["vs_yday"],
@@ -7753,6 +7810,8 @@ def show_management(df, now):
         e.markdown(mv.rooms_table(p), unsafe_allow_html=True)
         f.markdown(mv.savings(p), unsafe_allow_html=True)
         g.markdown(mv.trust(p), unsafe_allow_html=True)
+        if p.get("patterns"):
+            st.markdown(mv.patterns(p), unsafe_allow_html=True)
         st.markdown(mv.lab(p), unsafe_allow_html=True)
         st.markdown(mv.actions(p), unsafe_allow_html=True)
     if st.button("Lock Management Preview", key="mgmt_lock"):
@@ -8134,7 +8193,7 @@ with more_col:
 # A left sidebar of every section, Envoy's way (17 Nov). The tabs above
 # stay: on a phone the sidebar folds away and they are the way round.
 with st.sidebar:
-    st.markdown("**EnergyCam** · Disrupt")
+    st.markdown("**Disrupt Workplace**")
     st.caption("Campus")
     st.markdown("".join(
         '<a href="%s" target="_self" style="display:block;padding:8px 10px;'
@@ -8245,6 +8304,10 @@ if view == "Today":
 
 if view == "Desks":
     show_seating(mode, now.tz_convert(PKT).date(), campus)
+    try:
+        show_meeting_rooms(mode, now.tz_convert(PKT).date(), campus)
+    except Exception as e:                                  # noqa: BLE001
+        st.caption("Meeting rooms could not be drawn (%s)." % type(e).__name__)
     _BOOT.empty()
     st.stop()
 

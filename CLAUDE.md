@@ -58,7 +58,16 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_meters.py`, `test_analysis.py`, `test_alerts.py`, `test_empty.py`,
 `test_live_ac.py`, `test_floors.py`, `test_energy_rooms.py`, `test_seats.py`,
 `test_ac_plan.py`, `test_seating.py`, `test_savings.py`, `test_progress.py`,
-`test_places.py`, `test_faces.py`, `test_follow.py`, `test_management.py`.
+`test_places.py`, `test_faces.py`, `test_follow.py`, `test_management.py`,
+`test_meeting_rooms.py`.
+
+3 Dec: waste and "could have saved" count only ACs a camera reads, on every
+page and in the Monday mail (`energy_rooms`: waste_* = seen_waste_*; the
+all-units estimate is est_*). A recorder off the network is set aside by
+one TCP check, never a login (`room_loop.recorder_down`); a pass that
+could not read a desk's camera is "not watched" (`seats/unread/`).
+Meeting rooms from the cameras (`meeting_rooms.py`, the Desks tab).
+Roadmap: `docs/roadmap_2026-12.md`.
 
 Management Preview (27-28 Nov night, ChatGPT's "Office Intelligence" brief
 and its three mock-ups, Shamroze: "exact aisa dashboard"): the first tab on

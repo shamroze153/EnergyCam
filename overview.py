@@ -778,7 +778,7 @@ def topbar(mark, live_text, healthy, when, base, theme, extra=""):
     # the address: "Dark" sent theme=None, the default, and the page stayed
     # light (found 19 Nov).
     return ('<div class="ec-top"><div class="ec-brand"><span class="mark">%s'
-            '</span><span class="prod">ENERGYCAM</span></div>%s'
+            '</span><span class="prod">WORKPLACE</span></div>%s'
             '<span class="sp"></span><span class="ec-live%s"><span class="d">'
             '</span>%s</span><span class="ec-when">%s</span>'
             '<a target="_self" class="ec-theme" href="%s">%s</a></div>'

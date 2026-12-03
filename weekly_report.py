@@ -280,7 +280,7 @@ def compose(data):
     span = savings.week_text(this)
     save_week = sum(savings.save_rs(er.totals(d[1])) for d in this)
     s, p = sb["save"], sb["peak"]
-    subject = "EnergyCam weekly report, %s: %s could have been saved" % (
+    subject = "Disrupt Workplace weekly report, %s: %s could have been saved" % (
         span.replace("–", "-"), "Rs " + format(int(round(save_week)), ","))
 
     hero = (
@@ -431,7 +431,7 @@ def compose(data):
     html_ = "".join([
         '<!doctype html><html><head><meta charset="utf-8"><meta name="'
         'viewport" content="width=device-width,initial-scale=1"><title>'
-        'EnergyCam weekly report</title></head>',
+        'Disrupt Workplace weekly report</title></head>',
         '<body style="margin:0;padding:0;background:%s;font-family:-apple-'
         "system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:%s\">" %
         (PAPER, INK),
@@ -441,7 +441,7 @@ def compose(data):
         '<table role="presentation" cellpadding="0" cellspacing="0" style="'
         'width:100%;max-width:660px">',
         '<tr><td style="padding:6px 6px 14px"><div style="font-size:13px;'
-        'font-weight:800;letter-spacing:.06em;color:%s">ENERGYCAM'
+        'font-weight:800;letter-spacing:.06em;color:%s">DISRUPT WORKPLACE'
         '<span style="color:%s;font-weight:600;letter-spacing:0"> · Disrupt'
         '</span></div><div style="font-size:24px;font-weight:800;color:%s;'
         'margin-top:6px">Weekly report</div><div style="font-size:13.5px;'
@@ -466,11 +466,11 @@ def compose(data):
         'the cameras watched nearly whole: %d this week, %d the week before. '
         'The meters fall with the weather and the solar panels too, which is '
         'why the same month a year ago stands beside the last bill. No '
-        'picture leaves the building.<br>Sent by EnergyCam every Monday '
+        'picture leaves the building.<br>Sent by Disrupt Workplace every Monday '
         'morning.</td></tr>' % (INK3, whole_days, s["days_before"]),
         "</table></td></tr></table></body></html>"])
 
-    lines = ["EnergyCam weekly report, %s" % span, "",
+    lines = ["Disrupt Workplace weekly report, %s" % span, "",
              "Could have been saved this week: %s" % strip(rs(save_week))]
     if s["now"] is not None:
         lines.append("A usual day %s%s; a month at this pace %s." % (
@@ -516,17 +516,40 @@ def deliver(subject, html_, text, to, host="smtp.gmail.com", port=465):
     if not sender or not password:
         raise RuntimeError("SENDER_EMAIL and APP_PASSWORD are not in .env")
     message = EmailMessage()
-    message["From"] = "EnergyCam <%s>" % sender
+    message["From"] = "Disrupt Workplace <%s>" % sender
     message["To"] = ", ".join(to)
     message["Subject"] = subject
     message["Date"] = formatdate(localtime=True)
     message.set_content(text)
     message.add_alternative(html_, subtype="html")
-    with smtplib.SMTP_SSL(host, port, context=ssl.create_default_context(),
-                          timeout=30) as server:
+    # 3 Dec: the 30 Nov mail failed both tries with SMTPServerDisconnected.
+    # A connection the server (or the Wi-Fi) drops is tried once more the
+    # other way Gmail takes mail -- port 587 with STARTTLS. A refused login
+    # is not retried: it would only fail again.
+    last = None
+    for p in (port, 587 if port != 587 else 465):
+        try:
+            _send(message, sender, password, host, p)
+            return len(to)
+        except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError,
+                ConnectionError, TimeoutError, ssl.SSLError) as e:
+            last = e
+    raise last
+
+
+def _send(message, sender, password, host, port):
+    if port == 465:
+        with smtplib.SMTP_SSL(host, port, context=ssl.create_default_context(),
+                              timeout=60) as server:
+            server.login(sender, password)
+            server.send_message(message)
+        return
+    with smtplib.SMTP(host, port, timeout=60) as server:
+        server.ehlo()
+        server.starttls(context=ssl.create_default_context())
+        server.ehlo()
         server.login(sender, password)
         server.send_message(message)
-    return len(to)
 
 
 def main(argv=None):

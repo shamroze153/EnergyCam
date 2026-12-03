@@ -438,6 +438,85 @@ def dept_hours(rows, roster=None, crew=None, days=DH_DAYS,
         if whole else None
 
 
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri")
+
+
+def dept_weekdays(rows, roster=None, crew=None, days=20, least=DH_MIN_PEOPLE,
+                  in_by=11.0):
+    """Envoy's attendance analytics, teams only (3 Dec, "envoy se uper").
+    From the attendance machines' days over the last `days` working days:
+    per department of `least`+ office staff (the workforce left out), the
+    share of its people in on each weekday, the usual days a week, and the
+    share of days in by `in_by` (11:00, the flexible-hours line). Counts and
+    shares only, never a person; a day the export did not cover is not in
+    it, and a day with under a third of the busiest day's people (a holiday)
+    is left out.
+
+    {"days", "weeks", "campus": row, "depts": [row]}, a row being {"name",
+    "people", "by_day": [5 shares or None], "days_week", "in_by"}; None
+    without data."""
+    import datetime as _dt
+    roster = roster or {}
+    per_day = {}
+    for r in rows or []:
+        for d, s in (r.get("days") or {}).items():
+            if _hour((s or {}).get("first_in")) is not None:
+                per_day[d] = per_day.get(d, 0) + 1
+    if not per_day:
+        return None
+    peak = max(per_day.values())
+
+    def weekday(d):
+        try:
+            return _dt.date.fromisoformat(str(d)[:10]).weekday()
+        except ValueError:
+            return 9
+    work = [d for d in sorted(d for d, n in per_day.items() if n >= peak / 3.0)
+            if weekday(d) < 5][-days:]
+    if not work:
+        return None
+    pools = {}
+
+    def add(name, eid, d, h):
+        p = pools.setdefault(name, {"who": {}, "days": {}, "early": 0,
+                                    "seen": 0})
+        p["who"][eid] = p["who"].get(eid, 0) + 1
+        p["days"][d] = p["days"].get(d, 0) + 1
+        p["seen"] += 1
+        p["early"] += 1 if h <= in_by else 0
+    for r in rows or []:
+        who = roster.get(r.get("eid")) or r
+        if crew is not None and crew(who.get("designation")):
+            continue
+        dept = who.get("department") or "Department not listed"
+        for d in work:
+            h = _hour(((r.get("days") or {}).get(d) or {}).get("first_in"))
+            if h is None:
+                continue
+            add(dept, r.get("eid"), d, h)
+            add("", r.get("eid"), d, h)
+    weeks = len(work) / 5.0
+
+    def row(name, p):
+        n = len(p["who"])
+        if not n:
+            return None
+        by_day = []
+        for k in range(5):
+            mine = [d for d in work if weekday(d) == k]
+            by_day.append(sum(p["days"].get(d, 0) for d in mine)
+                          / float(n * len(mine)) if mine else None)
+        per_week = sorted(v / weeks for v in p["who"].values())
+        return {"name": name, "people": n, "by_day": by_day,
+                "days_week": per_week[len(per_week) // 2],
+                "in_by": p["early"] / float(p["seen"]) if p["seen"] else None}
+    whole = row("", pools.pop("", {"who": {}}))
+    depts = [row(n, p) for n, p in pools.items() if len(p["who"]) >= least]
+    depts = sorted((d for d in depts if d), key=lambda d: d["name"])
+    return {"days": len(work), "weeks": weeks, "campus": whole,
+            "depts": depts} if whole else None
+
+
 def _clock(h, step=None, up=False):
     """10.25 -> '10:15'; rounded down (or up) to `step` minutes."""
     if h is None:

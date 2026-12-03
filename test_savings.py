@@ -45,7 +45,74 @@ def day(n, rows, so_far=False):
     return (pd.Timestamp(2026, 11, n).date(), rows, so_far)
 
 
+def check_mail_fallback():
+    # 3 Dec: the 30 Nov mail failed twice, SMTPServerDisconnected. A dropped
+    # connection on 465 is tried once on 587 (STARTTLS); a refused login is
+    # never retried. No network: smtplib's classes are stand-ins here.
+    import os
+    import smtplib
+    tried = []
+
+    class Dropped:
+        def __init__(self, host, port, **k):
+            tried.append(port)
+            raise smtplib.SMTPServerDisconnected("dropped")
+
+    class Fine:
+        def __init__(self, host, port, **k):
+            tried.append(port)
+            self.sent = None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def ehlo(self):
+            pass
+
+        def starttls(self, **k):
+            pass
+
+        def login(self, u, p):
+            pass
+
+        def send_message(self, m):
+            pass
+
+    class Refused(Fine):
+        def login(self, u, p):
+            raise smtplib.SMTPAuthenticationError(535, b"no")
+
+    real = smtplib.SMTP_SSL, smtplib.SMTP
+    env = {k: os.environ.get(k) for k in ("SENDER_EMAIL", "APP_PASSWORD")}
+    os.environ.update(SENDER_EMAIL="a@example.com", APP_PASSWORD="x")
+    try:
+        smtplib.SMTP_SSL, smtplib.SMTP = Dropped, Fine
+        check("mail: a dropped 465 goes out on 587",
+              (wr.deliver("s", "<p>h</p>", "t", ["b@example.com"]), tried),
+              (1, [465, 587]))
+        del tried[:]
+        smtplib.SMTP_SSL, smtplib.SMTP = Refused, Fine
+        try:
+            wr.deliver("s", "<p>h</p>", "t", ["b@example.com"])
+            got = "sent"
+        except smtplib.SMTPAuthenticationError:
+            got = "refused"
+        check("mail: a refused login is not tried again", (got, tried),
+              ("refused", [465]))
+    finally:
+        smtplib.SMTP_SSL, smtplib.SMTP = real
+        for k, v in env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
 def main():
+    check_mail_fallback()
     # ---- the peak hours in the ledger (energy_rooms) ------------------
     # One 1.2 kW unit on 18:00-20:00 with people in, then 20:00-21:00 with
     # nobody in: 1.5 h of the first and all of the second are peak hours.
@@ -203,7 +270,7 @@ def main():
             "rates": RATES, "window": WINDOW, "est": est, "meters": meters}
     subject, html, text = wr.compose(data)
     check("subject: the week and what could have been saved",
-          subject, "EnergyCam weekly report, Sun 8 - Sat 14 Nov: Rs 1,400 "
+          subject, "Disrupt Workplace weekly report, Sun 8 - Sat 14 Nov: Rs 1,400 "
           "could have been saved")
     check("mail: no SVG, no style sheet, no script -- mail-safe",
           ("<svg" in html, "<style" in html, "<script" in html),

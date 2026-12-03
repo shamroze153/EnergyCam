@@ -205,6 +205,35 @@ def main():
     check("style is one line (markdown breaks on a newline in <style>)",
           "\n" in seating.CSS, False)
 
+    # ---- the space plan (3 Dec, Envoy's space forecasting) -----------------
+    s5 = seating.summary([{"peak": p, "mean": 1, "busy": .5}
+                          for p in (10, 12, 20, 14, 13)])
+    check("the busiest moment 4 days in 5 reach", s5["p80"], 14)
+    sp = [{"name": "A", "rooms": ["a"], "seats": 40, "allocated": 30,
+           "free": 10, "summary": {"days": 5, "peak": 6, "top": 8,
+                                   "mean": 3, "busy": .4}},
+          {"name": "B", "rooms": ["b"], "seats": 10, "allocated": 10,
+           "free": 0, "summary": {"days": 5, "peak": 14, "top": 15,
+                                  "mean": 9, "busy": .8}},
+          {"name": "C", "rooms": [], "seats": 30, "allocated": 30,
+           "free": 0, "summary": None}]
+    plan = seating.space_plan(sp, {"days": 5, "peak": 18, "p80": 20,
+                                   "top": 23, "mean": 12, "busy": .6})
+    check("desks needed: the 4-in-5 busiest moment plus 15%",
+          (plan["need"], plan["desks"], plan["spare"]), (23, 50, 27))
+    check("  a hardly used room could take another use",
+          [n for n, _, _ in plan["repurpose"]], ["A"])
+    check("  a room with more people than desks is named",
+          [n for n, _, _ in plan["short"]], ["B"])
+    check("  a room no camera sees is never in it",
+          "C" in [n for n, _, _ in plan["repurpose"] + plan["short"]], False)
+    check("nothing watched: no plan", seating.space_plan(sp, None), None)
+    box = seating.plan_html(plan, c)
+    check("the plan box says it and how", ("SPACE PLAN" in box,
+                                          "23 desks needed" in box,
+                                          "27 more people" in box),
+          (True, True, True))
+
     print("\n%s" % ("all checks passed" if not FAILURES
                     else "%d FAILED" % len(FAILURES)))
     return 1 if FAILURES else 0

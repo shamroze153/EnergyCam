@@ -77,7 +77,7 @@ def send(subject, body):
 
 
 def send_alert(silence):
-    send("EnergyCam has stopped reporting",
+    send("Disrupt Workplace has stopped reporting",
          "Nothing has been recorded for %s.\n\n"
          "While it is down no room's state is being written, so these hours"
          " will simply be missing from the record rather than showing as"
@@ -89,7 +89,7 @@ def send_alert(silence):
 
 
 def send_recovery(gap):
-    send("EnergyCam is reporting again",
+    send("Disrupt Workplace is reporting again",
          "It is back. The gap was %s, and nothing was recorded during it.\n\n"
          "The dashboard draws nothing for those hours rather than drawing"
          " them as empty rooms, so no figure is wrong because of this -- it"

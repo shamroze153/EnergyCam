@@ -163,11 +163,79 @@ def summary(days):
     days = [d for d in days if d]
     if not days:
         return None
+    peaks = sorted(d["peak"] for d in days)
     return {"days": len(days),
-            "peak": median([d["peak"] for d in days]),
-            "top": max(d["peak"] for d in days),
+            "peak": median(peaks),
+            "top": peaks[-1],
+            # the busiest moment four days in five reach: what desks must hold
+            "p80": peaks[max(0, -(-len(peaks) * 4 // 5) - 1)],
             "mean": sum(d["mean"] for d in days) / len(days),
             "busy": sum(d["busy"] for d in days) / len(days)}
+
+
+NEED_BUFFER = 0.15      # desks needed: the 4-days-in-5 busiest moment + 15%
+
+
+def space_plan(items, fig):
+    """Envoy's "space forecasting" from the cameras (3 Dec): how many desks
+    the rooms the cameras see need, against the desks there are -- and the
+    rooms that could be given another use, or need more desks.
+
+    items: the campus's spaces (seating_items); fig: the campus's summary
+    (the watched spaces together). None until there is something watched.
+    Rooms no camera sees are left out, never guessed."""
+    t = campus_totals(items)
+    if not fig or not t["watched_seats"] or not fig.get("days"):
+        return None
+    base = fig.get("p80", fig["peak"])
+    need = int(-(-base * (1 + NEED_BUFFER) // 1))
+    watched = [i for i in items if i["rooms"] and i.get("summary")]
+
+    def kind(i):
+        return verdict(i["summary"], i["seats"])[0]
+    low = sorted((i for i in watched if kind(i) in ("low", "empty")
+                  and i["seats"] >= 4), key=lambda i: -i["seats"])
+    over = sorted((i for i in watched if kind(i) == "over"),
+                  key=lambda i: -(i["summary"]["peak"] - i["seats"]))
+    return {"desks": t["watched_seats"], "need": need,
+            "spare": t["watched_seats"] - need, "busy": base,
+            "days": fig["days"],
+            "repurpose": [(i["name"], i["seats"], i["summary"]["peak"])
+                          for i in low[:3]],
+            "short": [(i["name"], i["seats"], i["summary"]["peak"])
+                      for i in over[:3]]}
+
+
+def plan_html(p, c):
+    """The space plan as a box for the top of a campus's desks."""
+    if not p:
+        return ""
+    if p["spare"] >= 0:
+        room = ("room for about <b>%d more people</b> at the busiest moment, "
+                "by the seating sheet's desks" % p["spare"])
+    else:
+        room = ("<b>%d desks short</b> at the busiest moment, by the seating "
+                "sheet's desks" % -p["spare"])
+    lines = ['<b>%d desks needed</b> of the %d the cameras see &middot; %s'
+             % (p["need"], p["desks"], room)]
+    if p["repurpose"]:
+        lines.append("Could take another use: " + "; ".join(
+            "%s (%d desks, usually %s at once)" % (esc(n), s, _n(b))
+            for n, s, b in p["repurpose"]))
+    if p["short"]:
+        lines.append("More people than desks: " + "; ".join(
+            "%s (%d desks, usually %s at once)" % (esc(n), s, _n(b))
+            for n, s, b in p["short"]))
+    return ('<div style="border:1px solid %s;border-radius:12px;padding:10px '
+            '14px;margin:10px 0;background:%s;color:%s;font-size:.86rem;'
+            'line-height:1.55"><div style="font-size:.7rem;letter-spacing:.12em;'
+            'color:%s;font-weight:700;margin-bottom:4px">SPACE PLAN</div>%s'
+            '<div style="font-size:.74rem;color:%s;margin-top:4px">Needed = the '
+            'busiest moment reached on 4 of 5 days (%s people, %d days watched)'
+            ' plus 15%%. Rooms no camera sees are left out; the seating sheet '
+            'is an estimate.</div></div>'
+            % (c["line"], c["surface"], c["text"], c["muted"],
+               "<br>".join(lines), c["muted"], _n(p["busy"]), p["days"]))
 
 
 def verdict(s, seats):
@@ -469,6 +537,7 @@ def campus_block(name, items, heat_rows, campus_fig, work, c, ramp):
              "people in the %d watched rooms (%s)" % (
                  t["watched"], _pct(t["now"] or 0, t["watched_seats"]))
              if t["now"] is not None else "no reading", c)))
+    out.append(plan_html(space_plan(items, campus_fig), c))
     if heat_rows:
         out.append('<div class="st-sub" style="color:%s;margin-top:10px">'
                    'How full, hour by hour &mdash; every working day watched'

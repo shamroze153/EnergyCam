@@ -301,7 +301,7 @@ def scoreboard_page(theme, sb):
         '<div class="en-note">The meters fall with the weather and the solar '
         "panels as well as with anything done in the rooms: November is cooler "
         "than October, which is why the same month a year ago is beside it. "
-        "The part that is EnergyCam's is the red figure -- what was spent "
+        "The part that is Disrupt Workplace's is the red figure -- what was spent "
         "cooling nobody. A usual day counts only days the cameras watched "
         "nearly whole.</div></div>"])
 

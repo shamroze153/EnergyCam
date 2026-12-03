@@ -389,7 +389,7 @@ def header(p, pills=True):
         % (" on" if c["on"] else "", esc(c["url"]), esc(c["name"]))
         for c in p["campuses"]) if pills else ""
     return ('<div class="mp"><div class="mp-top"><div><div class="mp-title">'
-            'EnergyCam &ndash; <span>Office Intelligence Dashboard</span></div>'
+            'Disrupt Workplace &ndash; <span>Office Intelligence</span></div>'
             '<div class="mp-sub">Observe<i>&bull;</i>Understand<i>&bull;</i>'
             'Optimize</div></div><div class="mp-right">%s<div class="mp-when">'
             '%s<div>%s<br><span class="mp-live%s"><i></i>%s</span></div></div>'
@@ -428,7 +428,8 @@ def nav(p):
                  '%s</div><div class="mp-note" style="color:#bbf7d0">%s</div>'
                  '</div>' % (icon("leaf", "#4ade80", 26), esc(g["label"]),
                              g["value"], g["note"]))
-    return ('<div class="mp"><div class="mp-logo"><b>Energy<span>Cam</span></b>'
+    return ('<div class="mp"><div class="mp-logo"><b>Disrupt<span> Workplace'
+            '</span></b>'
             '<small>Smart Office. Smarter Decisions.</small></div>'
             '<div class="mp-nav">%s</div>%s</div>' % (items, green))
 
@@ -567,6 +568,51 @@ def teams(p):
             'last five working days, by department (5+ measured). Team-level '
             'only: no one person is ranked.</div></div></div>'
             % (icon("trophy", "#fbbf24", 22), body))
+
+
+def patterns(p):
+    """Team attendance by weekday (3 Dec, Envoy's attendance analytics, from
+    the attendance machines): each department's share in on each weekday,
+    its usual days a week and the share in by 11:00. Team-level only."""
+    w = p.get("patterns")
+    if not w or not w.get("campus"):
+        return ""
+
+    def cell(v):
+        if v is None:
+            return '<td style="color:#64748b">&ndash;</td>'
+        return ('<td style="background:rgba(56,189,248,%.2f);color:#e2e8f0;'
+                'text-align:center">%d%%</td>' % (0.08 + 0.6 * v, round(100 * v)))
+
+    def line(r, bold=False):
+        name = esc(r["name"]) if r["name"] else "Whole campus"
+        return ('<tr%s><td>%s <small style="color:#8ea3c7">(%d)</small></td>%s'
+                '<td style="text-align:center">%.1f</td><td style="text-align:'
+                'center">%s</td></tr>'
+                % (' style="font-weight:700"' if bold else "", name,
+                   r["people"], "".join(cell(v) for v in r["by_day"]),
+                   r["days_week"], ("%d%%" % round(100 * r["in_by"]))
+                   if r["in_by"] is not None else "&ndash;"))
+    rows = line(w["campus"], True) + "".join(line(r) for r in w["depts"])
+    days = "".join("<th>%s</th>" % d for d in
+                   ("Mon", "Tue", "Wed", "Thu", "Fri"))
+    best = max(range(5), key=lambda k: w["campus"]["by_day"][k] or 0)
+    low = min(range(5), key=lambda k: w["campus"]["by_day"][k]
+              if w["campus"]["by_day"][k] is not None else 9)
+    names = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday")
+    return ('<div class="mp"><div class="mp-card"><div class="mp-h"><div '
+            'class="t">%sWho comes in, by weekday</div><span class="s">%d '
+            'working days</span></div><div class="mp-note" style="margin:0 0 '
+            '8px">Busiest: <b>%s</b>; quietest: <b>%s</b> -- the day for a '
+            'floor\'s maintenance or a smaller office.</div><div style="overflow'
+            ':auto"><table class="mp-tbl"><tr><th>Team</th>%s<th>Days a week'
+            '</th><th>In by 11</th></tr>%s</table></div><div class="mp-note">'
+            'From the attendance machines: the share of each department\'s '
+            'office staff in on each weekday; days the export did not cover and'
+            ' holidays left out; departments of 5+. Team-level only: no one '
+            'person is shown or ranked.</div></div></div>'
+            % (icon("people", "#60a5fa", 22), w["days"], names[best],
+               names[low], days, rows))
 
 
 def rooms_table(p):

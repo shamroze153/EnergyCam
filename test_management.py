@@ -808,8 +808,27 @@ def check_money_compare():
                            100.0, 10)["waste_y"], 7.0)
 
 
+def check_patterns():
+    w = {"days": 10, "weeks": 2.0,
+         "campus": {"name": "", "people": 10, "by_day": [.9, .8, .9, .8, .5],
+                    "days_week": 4.0, "in_by": .7},
+         "depts": [{"name": "Sales", "people": 5,
+                    "by_day": [1.0, 1.0, 1.0, 1.0, 0.0], "days_week": 4.0,
+                    "in_by": .8}]}
+    html = mv.patterns({"patterns": w})
+    check("patterns: the busiest and the quietest weekday",
+          ("Busiest: <b>Monday</b>" in html, "quietest: <b>Friday</b>" in html),
+          (True, True))
+    check("patterns: teams and their shares, never a person",
+          ("Sales" in html, "100%" in html, "no one person" in html),
+          (True, True, True))
+    check("patterns: nothing to draw, nothing drawn",
+          mv.patterns({"patterns": None}), "")
+
+
 def main():
     check_money_compare()
+    check_patterns()
     check_twin()
     check_rules()
     check_lab()

@@ -549,6 +549,33 @@ def main():
            "C0" in hh, "Janitor" in hh), (True, True, False, False))
     same("hours: nothing to say without punches",
           tv.dept_hours([], None, None), None)
+    # Who comes in, by weekday (3 Dec, Envoy's attendance analytics)
+    wk = ["2026-11-%02d" % d for d in (16, 17, 18, 19, 20, 23, 24, 25, 26, 27)]
+    rows_w = []
+    for i in range(5):                     # Sales: in Mon-Thu, never Friday
+        rows_w.append({"eid": "S%d" % i, "department": "Sales",
+                       "designation": "Exec",
+                       "days": {d: punch(d, 10 if i < 4 else 12, 18)
+                                for d in wk if d not in ("2026-11-20",
+                                                         "2026-11-27")}})
+    for i in range(5):                     # Ops: every day
+        rows_w.append({"eid": "O%d" % i, "department": "Ops",
+                       "designation": "Officer",
+                       "days": {d: punch(d, 9, 17) for d in wk}})
+    rows_w.append({"eid": "J", "department": "Workplace",
+                   "designation": "Janitor",
+                   "days": {d: punch(d, 6, 15) for d in wk}})
+    dw = tv.dept_weekdays(rows_w, None, lambda r: r == "Janitor")
+    sales = next(d for d in dw["depts"] if d["name"] == "Sales")
+    same("weekdays: Sales in Mon-Thu, never Friday",
+          [round(v, 2) for v in sales["by_day"]], [1.0, 1.0, 1.0, 1.0, 0.0])
+    same("weekdays: Sales usually 4 days a week, 4 of 5 in by 11",
+          (sales["days_week"], round(sales["in_by"], 2)), (4.0, 0.8))
+    same("weekdays: the workforce left out, teams only",
+          [d["name"] for d in dw["depts"]], ["Ops", "Sales"])
+    same("weekdays: the campus row has everyone but the workforce",
+          (dw["campus"]["people"], dw["days"]), (10, 10))
+    same("weekdays: nothing without punches", tv.dept_weekdays([]), None)
     calm = tv.summary([dict(room="Busy", status="occupied", level="Green",
                             people=3)], 67.0, people_now=4)
     same("today: nothing to do is said plainly; a better head count wins",

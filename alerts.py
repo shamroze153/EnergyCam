@@ -156,7 +156,7 @@ def compose(rooms, now, hours=None):
               " where a unit has not been calibrated its state is unknown"
               " rather than assumed.",
               "",
-              "Sent by EnergyCam. To stop these, run the loop without"
+              "Sent by Disrupt Workplace. To stop these, run the loop without"
               " --alerts."]
     return subject, "\n".join(lines)
 
