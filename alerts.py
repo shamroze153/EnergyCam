@@ -90,21 +90,34 @@ def line_for(room, now):
 
 
 class Alerter:
-    """Decides what is worth saying, and refuses to say it twice."""
+    """Decides what is worth saying, and refuses to say it twice.
+
+    seen_only (3 Dec, Shamroze: waste only for ACs a camera sees): a room
+    is mentioned only when a camera SEES its unit running -- never "please
+    look" for a unit nobody reads. And the loop is closed: a room mentioned
+    stays open until the camera sees its unit off (or people back), and
+    closed() says so, with how long it took."""
 
     def __init__(self, send=True, gather_seconds=GATHER_SECONDS,
-                 min_gap_seconds=MIN_GAP_SECONDS, cooldown=ROOM_COOLDOWN):
+                 min_gap_seconds=MIN_GAP_SECONDS, cooldown=ROOM_COOLDOWN,
+                 seen_only=False):
         self.send = send
         self.gather_seconds = gather_seconds
         self.min_gap_seconds = min_gap_seconds
         self.cooldown = cooldown
+        self.seen_only = seen_only
         self.episode = {}        # room -> the empty_since already mentioned
         self.last_said = {}      # room -> when it was last mentioned
         self.waiting = []        # rooms gathered but not yet sent
         self.first_waited = None
         self.last_sent = None
+        self.open = {}           # room -> when it was mentioned, still on
+        self.done = []           # (room, minutes, how) not yet told
+        self.last_done_sent = None
 
     def worth_saying(self, room, now, hours=None):
+        if self.seen_only and room.ac_state != "on":
+            return False
         if not room.due_for_check(now, hours):
             return False
         if self.episode.get(room.name) == room.empty_since:
@@ -137,8 +150,40 @@ class Alerter:
         for room in ready:
             self.episode[room.name] = room.empty_since
             self.last_said[room.name] = now
+            if room.ac_state == "on":
+                self.open[room.name] = now
         self.last_sent = now
         return ready
+
+    def closed(self, rooms, now, give_up=timedelta(hours=12)):
+        """Rooms told about whose unit the camera now sees OFF, or that
+        people came back to: [(room, minutes since the mail, how)] -- held
+        until min_gap_seconds since the last such mail, then all at once.
+        A room still on after `give_up` is dropped without a word."""
+        by_name = {r.name: r for r in rooms}
+        for name, at in list(self.open.items()):
+            r = by_name.get(name)
+            how = None
+            if r is not None and r.ac_state == "off":
+                how = "switched off"
+            elif r is not None and r.status == "occupied":
+                how = "people came back"
+            elif now - at > give_up:
+                self.open.pop(name, None)
+                continue
+            if how:
+                self.open.pop(name, None)
+                self.done.append((name, (now - at).total_seconds() / 60.0,
+                                  how))
+        if not self.done:
+            return []
+        if self.last_done_sent is not None and \
+                (now - self.last_done_sent).total_seconds() < \
+                self.min_gap_seconds:
+            return []
+        out, self.done = self.done, []
+        self.last_done_sent = now
+        return out
 
 
 def compose(rooms, now, hours=None):
@@ -161,19 +206,65 @@ def compose(rooms, now, hours=None):
     return subject, "\n".join(lines)
 
 
+def compose_closed(done, now):
+    """The loop closed: which rooms' units the camera saw go off (or that
+    people came back to), and how long after the mail."""
+    subject = "Done: %s" % (done[0][0] if len(done) == 1 else
+                            "%d rooms" % len(done))
+    lines = ["%s." % now.strftime("%A %d %B, %H:%M"), ""]
+    lines += ["  - %s — %s, %s after the alert."
+              % (name, how, spell_wait(minutes)) for name, minutes, how in done]
+    lines += ["", "Seen by the cameras. Sent by Disrupt Workplace."]
+    return subject, "\n".join(lines)
+
+
+def log_closed(done, now, path="alerts_log.csv"):
+    """Each closed alert as a line (room, when, minutes to off, how): how
+    fast rooms are switched off, week by week. Never raises."""
+    try:
+        new = not os.path.exists(path)
+        with open(path, "a", encoding="utf-8") as fh:
+            if new:
+                fh.write("closed_at,room,minutes,how\n")
+            for name, minutes, how in done:
+                fh.write('%s,"%s",%.0f,%s\n' % (now.strftime(
+                    "%Y-%m-%d %H:%M"), str(name).replace('"', "'"), minutes,
+                    how))
+    except OSError:
+        pass
+
+
 def deliver(subject, body, to=None, host="smtp.gmail.com", port=465):
-    """Send it. Raises on failure -- the caller decides what that means."""
+    """Send it. Raises on failure -- the caller decides what that means.
+    A connection dropped on 465 is tried once on 587 (STARTTLS), as the
+    Monday mail is; a refused login is not tried again."""
     sender = os.getenv("SENDER_EMAIL")
     password = os.getenv("APP_PASSWORD")
     to = to or recipients()
     message = EmailMessage()
-    message["From"] = sender
+    message["From"] = "Disrupt Workplace <%s>" % sender
     message["To"] = ", ".join(to)
     message["Subject"] = subject
     message["Date"] = formatdate(localtime=True)
     message.set_content(body)
-    with smtplib.SMTP_SSL(host, port, context=ssl.create_default_context(),
-                          timeout=30) as server:
-        server.login(sender, password)
-        server.send_message(message)
-    return len(to)
+    last = None
+    for p in (port, 587 if port != 587 else 465):
+        try:
+            if p == 465:
+                with smtplib.SMTP_SSL(host, p,
+                                      context=ssl.create_default_context(),
+                                      timeout=30) as server:
+                    server.login(sender, password)
+                    server.send_message(message)
+            else:
+                with smtplib.SMTP(host, p, timeout=30) as server:
+                    server.ehlo()
+                    server.starttls(context=ssl.create_default_context())
+                    server.ehlo()
+                    server.login(sender, password)
+                    server.send_message(message)
+            return len(to)
+        except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError,
+                ConnectionError, TimeoutError, ssl.SSLError) as e:
+            last = e
+    raise last

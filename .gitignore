@@ -70,6 +70,8 @@ pack_*/
 pack_*.zip
 cycles.csv
 cycles_before_*.csv
+# each closed AC alert (alerts.log_closed): this machine's own record
+alerts_log.csv
 # Where people were seen in each picture (room_loop.note_seats): numbers,
 # but numbers about people at their desks -- this machine only.
 seats/

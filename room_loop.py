@@ -69,6 +69,7 @@ from ac_detect import load_units, read_room, read_units  # noqa: F401
 from ac_detect import blocks as camera_blocks, read_cameras  # noqa: E402
 from ac_detect import all_units  # noqa: E402
 from alerts import Alerter, compose, configured, deliver, why_not_configured
+from alerts import compose_closed, log_closed
 from concurrent.futures import ThreadPoolExecutor, as_completed  # noqa: E402
 
 from privacy_blur import DETECTOR, anonymize, people_boxes
@@ -2198,7 +2199,9 @@ def main():
                           if r.conf_after_hours else "") if bit))
                   for r in strict)))
 
-    alerter = Alerter(send=args.alerts)
+    # 3 Dec: only a unit a camera SEES running in an empty room, and a second
+    # mail when the camera sees it off -- the loop closed
+    alerter = Alerter(send=args.alerts, seen_only=True)
     if args.alerts:
         if not configured():
             fail_config("--alerts needs %s in .env. SENDER_EMAIL is the"
@@ -2399,6 +2402,18 @@ def main():
                     print(">> would have sent: %s" % subject)
                     for line in body.splitlines()[2:2 + len(worth)]:
                         print("   %s" % line)
+            done = alerter.closed(rooms, now)
+            if done:
+                log_closed(done, now)
+                subject, body = compose_closed(done, now)
+                if args.alerts:
+                    try:
+                        deliver(subject, body)
+                        print(">> sent: %s" % subject)
+                    except Exception as e:                  # noqa: BLE001
+                        print(">> COULD NOT SEND: %s" % safe_error(e))
+                else:
+                    print(">> would have sent: %s" % subject)
 
             if not args.no_db:
                 try:

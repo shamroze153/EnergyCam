@@ -16,9 +16,11 @@ fire-exit plan photos in `twin_scans/` (git-ignored).
 
 ## What runs where
 
-* **The loop** — `room_loop.py`, started with `run_rooms.bat --evidence` in an
+* **The loop** — `room_loop.py`, started with `run_rooms.bat --evidence --alerts` in an
   Anaconda Prompt on this laptop. Reads `rooms.yaml` **once, at start**: after
-  any change to `rooms.yaml`, restart it with `restart_loop.bat --evidence`.
+  any change to `rooms.yaml`, restart it with `restart_loop.bat --evidence --alerts`
+  (3 Dec: --alerts mails Shamroze when a camera sees an AC on in an empty
+  room, and again when it sees it off -- `alerts.Alerter(seen_only=True)`).
   Never start a second loop beside a running one (the rooms would be written
   twice). Each pass is logged to `cycles.csv`.
 * **The dashboard** — `rooms_dashboard.py` (`run_dashboard.bat`), also on
@@ -616,7 +618,7 @@ Each round, every two hours:
 3. Fix what is clearly wrong, as above. Leave what is uncertain for
    Shamroze, with the picture's file name.
 4. Tests, `git status` (no pictures!), commit, push.
-5. If `rooms.yaml` changed: `restart_loop.bat --evidence`.
+5. If `rooms.yaml` changed: `restart_loop.bat --evidence --alerts`.
 6. Add two or three lines to `docs/night_log.md`: the time, what the
    audit found, what was changed. Commit it.
 

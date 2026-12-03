@@ -180,6 +180,39 @@ def main():
     check("a room whose unit no camera sees says so",
           "not in any camera" in body, True)
 
+    # 3 Dec: the loop closed. Only a unit a camera SEES on is mentioned,
+    # and the mail is followed by "done" when the camera sees it off.
+    from alerts import compose_closed
+    a = Alerter(gather_seconds=0, min_gap_seconds=0, seen_only=True)
+    seen = room(name="Seen")
+    unread = room(name="Unread")
+    seen.observe(0, 1, T0, "on", "1 unit(s) read")
+    seen.observe(0, 1, at(60), "on", "1 unit(s) read")
+    unread.observe(0, 1, T0)
+    unread.observe(0, 1, at(60))
+    check("seen only: a unit nobody reads is never mentioned",
+          names(a.consider([seen, unread], at(60))), ["Seen"])
+    check("  and the room stays open until the camera sees it off",
+          a.closed([seen], at(70)), [])
+    seen.observe(0, 1, at(78), "off", "1 unit(s) read")
+    done = a.closed([seen], at(78))
+    check("  the camera sees it off: done, 18 min after the mail",
+          [(n, round(m), how) for n, m, how in done],
+          [("Seen", 18, "switched off")])
+    check("  and only once", a.closed([seen], at(90)), [])
+    subject, body = compose_closed(done, at(78))
+    check("  the second mail says what happened and how fast",
+          (subject, "switched off, 18 min after the alert" in body),
+          ("Done: Seen", True))
+    back = Alerter(gather_seconds=0, min_gap_seconds=0, seen_only=True)
+    busy = room(name="Busy")
+    busy.observe(0, 1, T0, "on", "1 unit(s) read")
+    busy.observe(0, 1, at(60), "on", "1 unit(s) read")
+    back.consider([busy], at(60))
+    busy.observe(3, 1, at(65), "on", "1 unit(s) read")
+    check("  people coming back closes it too",
+          [h for _, _, h in back.closed([busy], at(65))], ["people came back"])
+
     print()
     if FAILURES:
         print("%d FAILURE(S):" % len(FAILURES))
