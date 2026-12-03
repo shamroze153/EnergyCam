@@ -152,6 +152,52 @@ def main():
           (True, "low"))
     check("brief: each sentence starts with a capital",
           ". desk" in out["brief"]["0"], False)
+    pr = out["problems"]["0"]
+    check("problems: AC running empty now is first, with its monthly rupees",
+          (pr[0]["rank"], "Office B" in pr[0]["title"], pr[0]["monthly_rs"]),
+          (1, True, 67 * 30))
+    check("problems: every one has evidence and an action",
+          all(p["evidence"] and p["action"] for p in pr), True)
+    check("problems: no rupees made up for a room nobody reads",
+          [p["monthly_rs"] for p in pr if "Office A" in p["title"]], [None])
+    check("problems: the campus list ranks across floors",
+          out["problems"]["campus"][0]["floor"], "Ground floor")
+    import maintenance as mt
+    reg = mt.register("140-H")
+    check("maintenance register: every asset has its 3D ID, floor and type",
+          all(r["asset_id"].startswith(r["room_id"]) and r["floor"] and
+              r["asset_type"] for r in reg) and len(reg) > 50, True)
+    check("  and no maintenance record is made up: all empty, 'not connected'",
+          {(r["maintenance_status"], r["repair_history"], r["downtime_h"],
+            r["maintenance_source"]) for r in reg},
+          {(None, None, None, "not connected (Odoo)")})
+    check("  asset IDs are unique", len({r["asset_id"] for r in reg}),
+          len(reg))
+    split = fi.seats_by_room([{"name": "Basement desks", "seats": 51,
+                               "rooms": ["Basement A", "Basement B"]}])
+    check("seats: 51 over two rooms adds up to 51, not 52",
+          (split["Basement A"]["seats"] + split["Basement B"]["seats"],
+           split["Basement A"]["shared"]), (51, True))
+    sheet = fi.sheet_by_floor([
+        {"campus": "140-H", "floor": "Ground floor", "seats": 40,
+         "rooms": ["Office A"]},
+        {"campus": "140-H", "floor": "Ground floor", "seats": 18, "rooms": []},
+        {"campus": "141-C/D", "floor": "Ground floor", "seats": 99,
+         "rooms": []}], "140-H")
+    check("sheet: a floor's seats and those no camera sees",
+          sheet, {0: {"seats": 58, "no_camera": 18}})
+    stale = fi.build(PLACES, live, history(), seats, [], WORK, stale_min=42,
+                     sheet=sheet)
+    check("loop silent: nothing shown as live, every room not watched",
+          (stale["rooms"]["Office A"]["status"],
+           stale["floors"]["0"]["people"], stale["stale_min"]),
+          ("not watched", None, 42))
+    check("the floor carries the sheet's seats beside the watched rooms'",
+          (stale["floors"]["0"]["sheet_seats"],
+           stale["floors"]["0"]["seats_no_camera"],
+           stale["floors"]["0"]["seats"]), (58, 18, 50))
+    check("four days watched is too few for a suggestion",
+          fi.build(PLACES, live, history(4), seats, [], WORK)["recs"], [])
     check("too few days: no recommendation",
           fi.build(PLACES, live, history(2), seats, [], WORK)["recs"], [])
     check("no history at all: figures unavailable, not zero",

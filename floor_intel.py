@@ -28,7 +28,7 @@ import seating
 NEED_BUFFER = 0.15        # seats needed: the 4-in-5-days busiest moment +15%
 UNDER = 0.25              # busiest moment under this share of seats: under-used
 FULL = 0.90               # this share or more: approaching capacity
-LEAST_DAYS = 3            # fewer days watched: no recommendation
+LEAST_DAYS = 5            # fewer working days watched: no recommendation
 FLOOR_NAMES = {-1: "Basement", 0: "Ground floor", 1: "First floor",
                2: "Cafe floor", 3: "Roof"}
 FLOOR_NAMES_141 = {0: "Ground floor", 1: "First floor", 2: "Second floor",
@@ -55,12 +55,41 @@ def seats_by_room(spaces):
         rooms = list(s.get("rooms") or [])
         if not rooms:
             continue
-        ov = s.get("override")
-        n = (ov.get("seats") if isinstance(ov, dict) else None) or \
-            s.get("seats") or 0
-        for r in rooms:
-            out[r] = {"seats": int(round(float(n) / len(rooms))),
+        n = sheet_seats(s)
+        # whole seats that add up to the sheet's (3 Dec: 51 over two rooms
+        # came to 52, each rounded up)
+        base, extra = divmod(int(n), len(rooms))
+        for i, r in enumerate(rooms):
+            out[r] = {"seats": base + (1 if i < extra else 0),
                       "space": s.get("name"), "shared": len(rooms) > 1}
+    return out
+
+
+def sheet_seats(space):
+    ov = space.get("override")
+    return int((ov.get("seats") if isinstance(ov, dict) else None) or
+               space.get("seats") or 0)
+
+
+SHEET_FLOORS = {"Basement": -1, "Ground floor": 0, "First floor": 1,
+                "Second floor": 2, "Cafe": 2, "Cafe floor": 2}
+
+
+def sheet_by_floor(spaces, campus):
+    """{level: {"seats", "no_camera"}}: the sheet's seats on each floor of a
+    campus, and those in spaces no camera sees (left out of the 3D's
+    rooms, never guessed into them)."""
+    out = {}
+    for s in spaces or []:
+        if str(s.get("campus")) != str(campus):
+            continue
+        lv = SHEET_FLOORS.get(str(s.get("floor") or "").strip())
+        if lv is None:
+            continue
+        x = out.setdefault(lv, {"seats": 0, "no_camera": 0})
+        x["seats"] += sheet_seats(s)
+        if not s.get("rooms"):
+            x["no_camera"] += sheet_seats(s)
     return out
 
 
@@ -153,8 +182,39 @@ def energy_of(rows_by_day):
 
 
 # ------------------------------------------------------------------ build
+def profiles(places, history, seats, work):
+    """The history's part of build(), which does not move inside a day:
+    {"rooms": {place: profile}, "floors": {level: (all places' profile,
+    desk rooms' profile)}} -- the slow part (every room, every minute of
+    every day watched), so the dashboard keeps it."""
+    rooms, floors = {}, {}
+    for p in places:
+        names = members(p)
+        rooms[p["name"]] = profile(
+            [(d, seating.combined([m[n] for n in names if n in m])
+              if any(n in m for n in names) else [None] * 1440)
+             for d, m in history or []], work)
+        floors.setdefault(p.get("level", 0), []).append(p)
+    out_f = {}
+    for level, ps in floors.items():
+        names = [n for p in ps for n in members(p)]
+        desk_names = [n for p in ps for n in members(p)
+                      if any(x in seats for x in members(p))]
+        fh = profile([(d, seating.combined([m[n] for n in names if n in m]))
+                      for d, m in history or []
+                      if any(n in m for n in names)], work)
+        dh = profile([(d, seating.combined([m[n] for n in desk_names
+                                             if n in m]))
+                      for d, m in history or []
+                      if any(n in m for n in desk_names)], work) \
+            if desk_names else None
+        out_f[level] = (fh, dh)
+    return {"rooms": rooms, "floors": out_f}
+
+
 def build(places, live, history, seats, ledgers, work, campus="140-H",
-          desks=None, people_at=None, units=None, now=None):
+          desks=None, people_at=None, units=None, now=None, sheet=None,
+          stale_min=None, prof=None):
     """Everything the 3D's intelligence views need, for one campus.
 
     places: the 3D's places (twin_rooms.campus_rooms); live: {room:
@@ -164,6 +224,11 @@ def build(places, live, history, seats, ledgers, work, campus="140-H",
     the office hours; desks / people_at: {room: [[x, y]]} on the plan
     (this laptop only, else None); units: {room: (installed, read)}."""
     desks, people_at, units = desks or {}, people_at or {}, units or {}
+    if stale_min is not None:
+        # the loop silent: nothing is live -- every room "not watched", never
+        # the last state carried on as if it were now
+        live, people_at = {}, {}
+    prof = prof or profiles(places, history, seats, work)
     by_led = {}
     for day, rows, so_far in ledgers or []:
         for r in rows or []:
@@ -178,9 +243,7 @@ def build(places, live, history, seats, ledgers, work, campus="140-H",
                      for x in known) if known else None
         status = ("occupied" if people else "empty") if known else \
             "not watched"
-        hist = profile([(d, seating.combined([m[n] for n in names if n in m])
-                         if any(n in m for n in names) else [None] * 1440)
-                        for d, m in history or []], work)
+        hist = prof["rooms"].get(p["name"])
         st = [seats[n] for n in names if n in seats]
         n_seats = sum(s["seats"] for s in st) if st else None
         inst, read = 0, 0
@@ -229,13 +292,19 @@ def build(places, live, history, seats, ledgers, work, campus="140-H",
     out_floors = {}
     for level, ps in sorted(floors.items()):
         out_floors[str(level)] = floor_overview(
-            level, ps, rooms, history, work, campus)
+            level, ps, rooms, prof["floors"].get(level, (None, None)), work,
+            campus)
+        sh = (sheet or {}).get(level)
+        out_floors[str(level)]["sheet_seats"] = sh["seats"] if sh else None
+        out_floors[str(level)]["seats_no_camera"] = sh["no_camera"] if sh \
+            else None
     recs = recommendations(rooms, out_floors)
     out = {"campus": campus, "work": list(work),
            "days": max((r["hist"]["days"] for r in rooms.values()
                         if r["hist"]), default=0),
            "period": _period(rooms), "rooms": rooms, "floors": out_floors,
            "recs": recs, "as_of": str(now) if now is not None else None,
+           "stale_min": stale_min, "least_days": LEAST_DAYS,
            "desks_mapped": sum(1 for r in rooms.values() if r["desks"])}
     out["health"] = {lv: health(f, [rooms[p["name"]] for p in floors[int(lv)]])
                      for lv, f in out_floors.items()}
@@ -244,6 +313,18 @@ def build(places, live, history, seats, ledgers, work, campus="140-H",
                     for lv, f in out_floors.items()}
     out["brief"]["campus"] = briefing(campus_overview(out_floors, campus),
                                       recs, None)
+    out["problems"] = {
+        lv: problems(f, [(p["name"], rooms[p["name"]])
+                         for p in floors[int(lv)]],
+                     [r for r in recs if r["floor"] == f["name"]])
+        for lv, f in out_floors.items()}
+    every = [dict(p, floor=out_floors[lv]["name"])
+             for lv, ps in out["problems"].items() for p in ps
+             if p["kind"] != "data"]
+    every.sort(key=lambda p: (p["rank"] > 2, -(p["monthly_rs"] or 0),
+                              p["rank"]))
+    out["problems"]["campus"] = [dict(p, rank=i) for i, p in
+                                 enumerate(every[:8], 1)]
     return out
 
 
@@ -265,10 +346,11 @@ def _period(rooms):
     return (min(p[0] for p in ps), max(p[1] for p in ps)) if ps else None
 
 
-def floor_overview(level, places, rooms, history, work, campus):
-    """One floor's numbers (see the module's labels)."""
+def floor_overview(level, places, rooms, hists, work, campus):
+    """One floor's numbers (see the module's labels). hists: (all places'
+    profile, desk rooms' profile), from profiles()."""
     mine = [rooms[p["name"]] for p in places]
-    names = [n for p in places for n in members(p)]
+    floor_hist, desk_hist = hists
     watched = [r for r in mine if r["status"] != "not watched"]
     seat_rooms = [r for r in mine if r["seats"]]
     seats = sum(r["seats"] for r in seat_rooms) if seat_rooms else None
@@ -279,17 +361,6 @@ def floor_overview(level, places, rooms, history, work, campus):
     unwatched_seats = sum(r["seats"] for r in seat_rooms
                           if r["status"] == "not watched") if seat_rooms \
         else None
-    floor_hist = profile([(d, seating.combined([m[n] for n in names
-                                                 if n in m]))
-                          for d, m in history or []
-                          if any(n in m for n in names)], work)
-    desk_names = [n for p in places if rooms[p["name"]]["seats"]
-                  for n in members(p)]
-    desk_hist = profile([(d, seating.combined([m[n] for n in desk_names
-                                                if n in m]))
-                         for d, m in history or []
-                         if any(n in m for n in desk_names)], work) \
-        if desk_names else None
     units = sum(r["ac_units"] for r in mine)
     read = sum(r["ac_read"] for r in mine)
     on_seen = sum(r["ac_on_seen"] or 0 for r in mine if r["ac_units"])
@@ -418,7 +489,8 @@ def recommendations(rooms, floors):
             ev += ("; in %d of its desk rooms the cameras find under 60%% of "
                    "the sheet's desks -- part may be out of view" % len(part))
         if gap >= max(4, 0.15 * f["seats"]):
-            spare.append((f, gap))
+            if not part:
+                spare.append((f, gap))      # only a floor fully seen gives
             out.append({"floor": f["name"], "room": None, "kind": "excess seats",
                         "situation": "%d seats installed; about %d needed"
                                      % (f["seats"], f["seats_needed"]),
@@ -429,7 +501,8 @@ def recommendations(rooms, floors):
                         "benefit": "%d seats free at the busiest moment" % gap,
                         "confidence": conf(f["days"], bool(part))})
         elif gap < 0:
-            short.append((f, -gap))
+            if not part:
+                short.append((f, -gap))
             out.append({"floor": f["name"], "room": None, "kind": "shortage",
                         "situation": "%d seats installed; about %d needed"
                                      % (f["seats"], f["seats_needed"]),
@@ -450,7 +523,11 @@ def recommendations(rooms, floors):
                                       "(layout, routes and fire exits not "
                                       "verified)." % (k, g["name"], f["name"]),
                             "benefit": "%s's shortage covered" % f["name"],
-                            "confidence": "low"})
+                            # both floors watched 5+ days and fully seen;
+                            # the layout itself is never verified
+                            "confidence": "medium" if min(f["days"],
+                                                          g["days"]) >= 8
+                            else "low"})
     order = {"shortage": 0, "near capacity": 1, "relocate": 2,
              "excess seats": 3, "under-used": 4}
     return sorted(out, key=lambda r: (order.get(r["kind"], 9), r["floor"],
@@ -488,6 +565,81 @@ def health(f, rooms):
             "maintenance": None, "data": data,
             "maintenance_note": "no maintenance records in the system yet "
                                 "(Odoo tickets are planned)"}
+
+
+# ---------------------------------------------------------------- problems
+def problems(f, rooms, recs):
+    """A floor's problems, the most pressing and costly first: [{rank,
+    title, kind (live / history / estimate / data), monthly_rs (None where
+    no rupees are known), evidence, action}]. Rupees only where the ledger
+    supports them: waste only for units a camera saw running empty."""
+    out = []
+    for name, r in rooms:
+        e = r.get("energy") or {}
+        w, t = e.get("week") or {}, e.get("today") or {}
+        short = name.replace("140-H ", "")
+        if r.get("waste_now"):
+            out.append({"sev": 1, "kind": "live",
+                        "title": "%s: AC running with nobody in, now" % short,
+                        "monthly_rs": (w.get("seen_waste_rs") or 0) * 30
+                        or None,
+                        "evidence": "a camera sees the unit on and the room "
+                                    "empty; Rs %s seen wasted today so far"
+                                    % format(int(round(t.get("seen_waste_rs")
+                                                       or 0)), ","),
+                        "action": "Switch it off now; ask the room's team to "
+                                  "switch off when they leave."})
+        elif (w.get("seen_waste_rs") or 0) >= 20:
+            out.append({"sev": 2, "kind": "history",
+                        "title": "%s: AC seen running with nobody in" % short,
+                        "monthly_rs": w["seen_waste_rs"] * 30,
+                        "evidence": "Rs %s a day on average over %d days "
+                                    "(camera-read units only)"
+                                    % (format(int(round(w["seen_waste_rs"])),
+                                              ","), w.get("days", 0)),
+                        "action": "Agree an off time with the room's team; "
+                                  "the closed-loop email will follow it."})
+    by_room = dict(rooms)
+    for rec in recs:
+        r = by_room.get(rec["room"]) if rec["room"] else None
+        ac = ((r or {}).get("energy") or {}).get("week") or {}
+        if rec["kind"] in ("shortage", "near capacity"):
+            out.append({"sev": 3, "kind": "history",
+                        "title": "%s: %s" % ((rec["room"] or rec["floor"])
+                                             .replace("140-H ", ""),
+                                             rec["kind"]),
+                        "monthly_rs": None, "evidence": rec["evidence"],
+                        "action": rec["action"]})
+        elif rec["kind"] == "under-used":
+            out.append({"sev": 4, "kind": "history",
+                        "title": "%s: under-used" % rec["room"]
+                        .replace("140-H ", ""),
+                        "monthly_rs": None, "ac_month_rs": ac.get("rs", 0) * 30
+                        if ac else None,
+                        "evidence": rec["evidence"] + (
+                            "; its AC costs about Rs %s a month (estimate)"
+                            % format(int(round(ac["rs"] * 30)), ",")
+                            if ac and ac.get("rs") else ""),
+                        "action": rec["action"]})
+        elif rec["kind"] in ("excess seats", "relocate"):
+            out.append({"sev": 5, "kind": "history",
+                        "title": "%s: %s" % (rec["floor"], rec["kind"]),
+                        "monthly_rs": None, "evidence": rec["evidence"],
+                        "action": rec["action"]})
+    if f.get("rooms") and f.get("watched_now") is not None and \
+            f["watched_now"] < f["rooms"]:
+        out.append({"sev": 6, "kind": "data",
+                    "title": "%d place%s not watched now"
+                    % (f["rooms"] - f["watched_now"],
+                       "" if f["rooms"] - f["watched_now"] == 1 else "s"),
+                    "monthly_rs": None,
+                    "evidence": "their cameras did not answer the last pass",
+                    "action": "Check the recorder or camera (Camera health)."})
+    out.sort(key=lambda p: (p["sev"], -(p["monthly_rs"] or 0)))
+    for i, p in enumerate(out, 1):
+        p["rank"] = i
+        p.pop("sev", None)
+    return out
 
 
 # ---------------------------------------------------------------- briefing

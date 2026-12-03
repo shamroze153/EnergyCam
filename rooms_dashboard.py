@@ -6133,6 +6133,19 @@ def cached_room_history(day_iso, campus):
         for n in names}) for s0 in starts]
 
 
+@st.cache_data(ttl=1800, show_spinner=False)
+def cached_profiles(day_iso, campus):
+    """floor_intel.profiles over the history: every room's and floor's
+    usual day (the slow part of the 3D's intelligence), kept half an hour."""
+    import floor_intel as fi
+    import seating
+    import twin_rooms as trm
+    return fi.profiles(trm.campus_rooms(campus),
+                       cached_room_history(day_iso, campus),
+                       fi.seats_by_room(seating.load()["spaces"]),
+                       work_hours())
+
+
 @st.cache_data(ttl=600, show_spinner=False)
 def cached_replay(day_iso, campus):
     """The recorded state of the campus's places through one day, every 15
@@ -6184,12 +6197,17 @@ def twin_intel(df, now, campus_):
             people_at = twin_people_at(now) if desks else None
         except Exception:                                   # noqa: BLE001
             desks = people_at = None
-    out = fi.build(trm.campus_rooms(campus_), live,
-                   cached_room_history(local.date().isoformat(), campus_),
-                   fi.seats_by_room(seating.load()["spaces"]),
+    spaces = seating.load()["spaces"]
+    out = fi.build(trm.campus_rooms(campus_), live, None,
+                   fi.seats_by_room(spaces),
                    week_ledgers(local, campus_), work_hours(),
                    campus=campus_, desks=desks, people_at=people_at,
-                   units=units, now=local.strftime("%Y-%m-%d %H:%M"))
+                   units=units, now=local.strftime("%Y-%m-%d %H:%M"),
+                   sheet=fi.sheet_by_floor(spaces, campus_),
+                   # the loop silent: no figure is shown as live
+                   stale_min=None if healthy else beat_age,
+                   prof=cached_profiles(local.date().isoformat(), campus_))
+    out["last_pass_min"] = beat_age
     # the office staff who came in over the last weeks (attendance machines):
     # the What-if's "new employees" are counted at the busiest moment as
     # today's staff are

@@ -382,7 +382,7 @@ def _kind_141(name):
     if "mr" in n.split() or "mr0" in n or "meeting" in n:
         return "openoffice", {"layout": "meeting", "acs": 1}, 6.0, 4.6
     if any(w in n for w in ("lobby", "corridor", "stairs", "reception roof",
-                            "ablution", "first aid")):
+                            "ablution", "first aid", "entrance")):
         return "generic", "lobby", 8.0, 3.0
     if any(w in n for w in ("street", "outside", "genset", "roof")):
         return "generic", "outside" if "genset" not in n else "plant", 10.0, 6.0
@@ -417,24 +417,36 @@ def campus_141(path="rooms.yaml"):
     rooms = [r for r in cfg.get("rooms") or []
              if str(r.get("recorder") or "").startswith("cd_")
              and r.get("watch") is not False]
-    out, by_level = [], {}
+    # 3 Dec: rooms written with a `cameras:` list (several recorders) were
+    # left out -- the Learning Center, the Main Entrance, 141-D's outside
+    # area -- and with them the Learning Center's AC from the floors' sums.
+    # They come last on their floor, so no room drawn before changes its ID.
+    later = [r for r in cfg.get("rooms") or []
+             if r.get("watch") is not False and not r.get("recorder")
+             and any(str((c or {}).get("recorder") or "").startswith("cd_")
+                     for c in r.get("cameras") or [])]
+    out, by_level, later_by = [], {}, {}
     for r in sorted(rooms, key=lambda r: r["name"]):
         by_level.setdefault(_level_141(r), []).append(r)
-    for level in sorted(by_level):
+    for r in sorted(later, key=lambda r: r["name"]):
+        later_by.setdefault(_level_141(r), []).append(r)
+    for level in sorted(set(by_level) | set(later_by)):
         x = z = row_d = 0.0
         # the reception and lobbies first, so a floor opens on its way in
-        group = sorted(by_level[level], key=lambda r: (
+        group = sorted(by_level.get(level, []), key=lambda r: (
             0 if "reception" in r["name"].lower() or "lobby" in
-            r["name"].lower() else 1, r["name"]))
+            r["name"].lower() else 1, r["name"])) + later_by.get(level, [])
         for i, r in enumerate(group):
             kind, style, w, d = _kind_141(r["name"])
             if x + w > 40.0:
                 x, z, row_d = 0.0, z + row_d + 1.5, 0.0
+            cams = ["%s ch%s" % (r.get("recorder"), c)
+                    for c in r.get("channels") or []] if r.get("recorder") \
+                else ["%s ch%s" % (c.get("recorder"), c.get("channel"))
+                      for c in r.get("cameras") or []]
             spec = {"name": r["name"], "id": "141-L%d-%02d" % (level, i + 1),
                     "x": x, "z": z, "w": w, "d": d, "level": level,
-                    "cams": ["%s ch%s" % (r.get("recorder"), c)
-                             for c in r.get("channels") or []],
-                    "kind": kind}
+                    "cams": cams, "kind": kind}
             if kind == "generic":
                 spec["plan_kind"] = style
             elif style:
