@@ -4277,6 +4277,37 @@ def show_room_energy(df, now):
             so_far=(pick == "Today so far")), unsafe_allow_html=True)
 
 
+def er_tot(rows):
+    """energy_rooms.totals of a day's ledger rows."""
+    import energy_rooms as er
+    return er.totals(rows)
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_proof(campus, bucket):
+    """proof.compare over the month's history: every episode of an AC seen
+    running in an empty room, before and after the alerts, on the rooms a
+    camera reads (alerts on), for one campus or both. Ten minutes."""
+    import campus_view
+    import empty_view as evw
+    import proof
+    now = pd.Timestamp.now(tz="UTC")
+    month = load_history()
+    if month.empty:
+        return proof.compare([], now, now)
+    cfg = load_rooms_config()
+    if campus:
+        cfg = cfg[cfg["campus"] == campus]
+    read = campus_view.calibrated_counts()
+    names = [r["room"] for _, r in cfg.iterrows()
+             if read.get(r["room"]) and r.get("alerts", True)]
+    first = month["timestamp"].min()
+    alive = evw.watched(load_beats(first, now), first, now)
+    eps = proof.episodes(month, names, now, alive)
+    return proof.compare(eps, first, now,
+                         since=proof.first_read(month, names))
+
+
 def show_savings(now):
     """The savings scoreboard and every room's peak hours (Shamroze, 18 Nov:
     "the savings scoreboard" and "the peak hours' cost in a tab of its own,
@@ -4332,6 +4363,18 @@ def show_savings(now):
     sb = savings.scoreboard(days, est if where in (None, "140-H") else None,
                             bills, av.peak_window(a))
     st.markdown(savings.scoreboard_page(mode, sb), unsafe_allow_html=True)
+    # 3 Dec: before and after the alerts -- the proof the page could not
+    # show (proof.py); a failure is one line, never the page
+    try:
+        import proof
+        cmp_ = cached_proof(where, local.strftime("%Y-%m-%d %H:")
+                            + "%02d" % (local.minute // 10 * 10))
+        st.markdown(proof.page(mode, cmp_, proof.money(
+            [(d, er_tot(led), so) for d, led, so in days])),
+            unsafe_allow_html=True)
+    except Exception as e:                                  # noqa: BLE001
+        st.caption("The before-and-after could not be worked out (%s)."
+                   % type(e).__name__)
     # The scoreboard's seven days and today: the same "usual day" twice.
     st.markdown(savings.peak_page(mode, days[-8:], rates, av.peak_window(a),
                                   LINK_BASE, pick), unsafe_allow_html=True)

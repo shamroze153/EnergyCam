@@ -322,6 +322,11 @@ def compose(data):
     this = sb["this"]
     span = savings.week_text(this)
     save_week = sum(savings.save_rs(er.totals(d[1])) for d in this)
+    # 3 Dec: the same kWh as carbon (carbon.py: the IFI grid factor)
+    import carbon
+    save_kwh = sum(er.totals(d[1]).get("seen_waste_kwh", 0.0)
+                   + er.totals(d[1]).get("over_kwh", 0.0) for d in this)
+    co2 = carbon.label(save_kwh)
     s, p = sb["save"], sb["peak"]
     subject = "Disrupt Workplace weekly report, %s: %s could have been saved" % (
         span.replace("–", "-"), "Rs " + format(int(round(save_week)), ","))
@@ -333,9 +338,10 @@ def compose(data):
         'font-weight:700">Could have been saved this week</div><div style="'
         'font-size:40px;font-weight:800;margin-top:4px">%s</div><div style="'
         'font-size:13.5px;margin-top:6px;line-height:1.5;opacity:.95">Cooling '
-        "rooms nobody was in, and more units than the people in needed. %s"
+        "rooms nobody was in, and more units than the people in needed%s. %s"
         "</div></div></td></tr>"
         % (RED, rs(save_week),
+           (" &mdash; %s, %s kWh" % (co2, n(save_kwh))) if co2 else "",
            ("A usual day %s; at this pace <b>%s a month</b>."
             % (rs(s["now"]), rs(s["now"] * 30))) if s["now"] is not None
            else ""))
@@ -521,13 +527,17 @@ def compose(data):
         'A usual day is the average of the days '
         'the cameras watched nearly whole: %d this week, %d the week before. '
         'The meters fall with the weather and the solar panels too, which is '
-        'why the same month a year ago stands beside the last bill. No '
+        'why the same month a year ago stands beside the last bill. CO₂ '
+        'is the kWh at the grid\'s factor (%s), an average, not a '
+        'measurement. No '
         'picture leaves the building.<br>Sent by Disrupt Workplace every Monday '
-        'morning.</td></tr>' % (INK3, whole_days, s["days_before"]),
+        'morning.</td></tr>' % (INK3, whole_days, s["days_before"],
+                                escape(carbon.SOURCE)),
         "</table></td></tr></table></body></html>"])
 
     lines = ["Disrupt Workplace weekly report, %s" % span, "",
-             "Could have been saved this week: %s" % strip(rs(save_week))]
+             "Could have been saved this week: %s%s" % (
+                 strip(rs(save_week)), (" (%s)" % co2) if co2 else "")]
     if s["now"] is not None:
         lines.append("A usual day %s%s; a month at this pace %s." % (
             strip(rs(s["now"])),

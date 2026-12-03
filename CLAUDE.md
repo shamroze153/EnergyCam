@@ -61,7 +61,15 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_live_ac.py`, `test_floors.py`, `test_energy_rooms.py`, `test_seats.py`,
 `test_ac_plan.py`, `test_seating.py`, `test_savings.py`, `test_progress.py`,
 `test_places.py`, `test_faces.py`, `test_follow.py`, `test_management.py`,
-`test_meeting_rooms.py`, `test_floor_intel.py`.
+`test_meeting_rooms.py`, `test_floor_intel.py`, `test_proof.py`.
+
+Proof and accuracy (3 Dec evening): `proof.py` -- before and after the
+alerts (3 Dec 10:02): how long an empty room's AC, seen running, stays on;
+same rooms both sides, per day, "too early" until 5 days after (Savings &
+peak tab, `cached_proof`). `accuracy.py` writes docs/accuracy.md from every
+field_audit_*/verify.txt (page vs a fresh camera look; rerun it after
+audits). `carbon.py`: kWh as CO2 at the IFI grid factor for Pakistan
+(453 g/kWh), in the proof card and the Monday mail.
 
 3 Dec: waste and "could have saved" count only ACs a camera reads, on every
 page and in the Monday mail (`energy_rooms`: waste_* = seen_waste_*; the
