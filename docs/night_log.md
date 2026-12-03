@@ -1806,3 +1806,6 @@ The rest is queued in people/session_handoff/queue_2026-12-03.md (local).
 **3 Dec, 03:05** -- round: 0 MISSED, 2 GHOST (141 Finance Room; 141-D Squat Wolf Room 4 -- its picture shows an empty
 room, the only box is in its ignore zone over a chair with a faint shape beside it; not certain, left for Shamroze:
 frames/verify/ghost_141_D_Squat_Wolf_Room_4_ch08_cd_nvr3_0258.jpg). Nothing changed. Passes ~236 s since the restart.
+
+**3 Dec, 05:00** -- round: 0 MISSED, 4 GHOST (141 Room 22, 141-C Outside Area, AC Outdoor Units, H Backside) -- three
+outdoor spots where the night guards move and one room; none repeated from earlier rounds, nothing changed.
