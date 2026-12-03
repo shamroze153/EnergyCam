@@ -1837,3 +1837,9 @@ data. Phones: one row of tabs; Overview has jump chips. `profile_view.py` finds 
 **3 Dec, 15:07** -- round: 0 MISSED, 8 GHOST (141 Outside NVR 3, ablution areas, cafe hand washing, 141-C Corridor,
 RO Street, 140-H Commons -- people passing, the loop a pass behind; Creative Room: desks empty, the one person beyond
 the glass inside its ignore box, as before). Doctor fails only on xvr3 (still no answer on 554). Nothing changed.
+
+**3 Dec, 16:58** -- round: 2 MISSED (141-C Corridor, P1 Parking -- going home at five), 5 GHOST; the two offices
+(141 Room 20, 141-D Squat Wolf Room 2) showed empty chairs and read MATCH on their own at 17:10 -- a pass behind.
+Pushed since 15:07: rule 6 in the gate's watch and backfill, small teams unnamed, .gitignore, silent cameras never
+"sure", password bytes, meter typo held, night jobs stop at morning, backfill resumes, attendance summary once per
+export. Loop restarted 17:22 (--evidence --alerts) for the last two.
