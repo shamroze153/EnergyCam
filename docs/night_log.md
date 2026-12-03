@@ -1809,3 +1809,7 @@ frames/verify/ghost_141_D_Squat_Wolf_Room_4_ch08_cd_nvr3_0258.jpg). Nothing chan
 
 **3 Dec, 05:00** -- round: 0 MISSED, 4 GHOST (141 Room 22, 141-C Outside Area, AC Outdoor Units, H Backside) -- three
 outdoor spots where the night guards move and one room; none repeated from earlier rounds, nothing changed.
+
+**3 Dec, 07:00** -- round: 1 MISSED (H Backside, outdoors), 6 GHOST (141 Room 26, Room 28, UPS Room, 141-C Corridor,
+141-C Outside Area, Marketing) -- the morning's cleaners moving room to room, the loop a pass behind them; nothing
+changed. xvr3 still off the network; passes ~235-250 s.
