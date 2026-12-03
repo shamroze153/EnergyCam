@@ -646,6 +646,20 @@ cursor:pointer;white-space:nowrap;flex:0 0 auto}
 padding:7px 11px;border-radius:99px;background:rgba(18,24,33,.88);
 border:1px solid #2a3442;color:#9fb0c3}
 .live b{color:#34d399}
+/* 3 Dec (Shamroze: "3d full screen p aya kre"): the 3D and its panel
+   over the whole screen -- the browser's own full screen where it allows
+   one, else (an iPhone) the frame laid over the page (html.fsx) */
+.fs{position:absolute;right:10px;top:54px;z-index:4;font:700 12.5px/1 inherit;
+padding:8px 12px;border-radius:99px;border:1px solid #2a3442;
+background:rgba(18,24,33,.88);color:#e8edf2;cursor:pointer}
+.fs:hover{background:#1f2a38}
+@media (max-width:760px){.fs{padding:8px 11px}.fs .fst{display:none}}
+#shell:fullscreen,#shell:-webkit-full-screen,html.fsx #shell{height:100vh;
+height:100dvh;border-radius:0;width:100vw}
+html.fsx,html.fsx body{height:100%;overflow:hidden;background:#0d1117}
+@media (max-width:760px){#shell:fullscreen #wrap,#shell:-webkit-full-screen #wrap,
+html.fsx #wrap{height:auto;flex:1 1 auto;min-height:0}
+#shell:fullscreen #side,#shell:-webkit-full-screen #side,html.fsx #side{flex:0 0 34vh}}
 .hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);
 z-index:3;font-size:12px;padding:8px 14px;border-radius:12px;
 background:rgba(18,24,33,.88);border:1px solid #2a3442;color:#9fb0c3;
@@ -727,6 +741,7 @@ padding:4px 6px;font:inherit;font-size:12.5px;max-width:150px}
  <div id="wrap">
   <div class="bar" id="bar"></div>
   <div class="live" id="live"></div>
+  <button class="fs" id="fs" type="button" title="Full screen" aria-label="Full screen">&#x26F6;<span class="fst"> Full screen</span></button>
   <!-- 1 Dec: what the glows mean (acHalo's colours in twin_rooms.js); a
        phone's hint wraps to the canvas and says pinch / tap (set in the JS) -->
   <div class="hint"><span id="how">Drag to turn &middot; scroll to zoom &middot; <b>click any glowing asset</b></span><div class="kd"><span><i style="background:#2dd4bf"></i>AC running</span><span><i style="background:#9aa4b1"></i>AC off</span><span><i style="background:#f2b631"></i>AC not read</span></div></div>

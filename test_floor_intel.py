@@ -218,6 +218,20 @@ def main():
     check("replay: 24 hourly steps", len(rp["steps"]), 24)
     check("replay: 10:00 four people, AC on; 12:30 empty, AC on; 14:00 off",
           (cells[10], cells[12], cells[14]), ("o,4,1", "e,0,1", "e,0,0"))
+
+    # 3 Dec (Shamroze: "3d full screen p aya kre"): a full-screen button --
+    # the browser's own where it allows one, else the frame over the page
+    import twin_rooms as trm
+    html = trm.page({"rooms": [], "places": []}, 640, 420, js="/*js*/")
+    js = open("twin_rooms.js", encoding="utf-8").read()
+    check("3D: a full-screen button on the picture, its words hidden on a "
+          "phone", ('id="fs"' in html, '.fs .fst{display:none}' in html,
+                    "html.fsx #shell" in html), (True, True, True))
+    check("3D: the browser's own full screen first, the frame laid over the "
+          "page where there is none (an iPhone), Escape puts it back",
+          ("shell.requestFullscreen" in js, "window.frameElement" in js,
+           "e.key === 'Escape' && pseudo" in js, "fsBusy" in js),
+          (True, True, True, True))
     print()
     if FAILURES:
         print("%d failed" % len(FAILURES))

@@ -1610,6 +1610,62 @@ if (window.ResizeObserver) new ResizeObserver(resize).observe(wrap);
 if (window.IntersectionObserver) new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) invalidate(900); }).observe(wrap);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) invalidate(900); });
 
+// ------------------------------------------------------------ full screen
+// 3 Dec (Shamroze: "3d full screen krne ka option"): the 3D and its panel
+// over the whole screen. The browser's own full screen where it allows one
+// (the page's frame carries allow="fullscreen"); an iPhone has none for a
+// page, so there the frame itself is laid over the whole page instead
+// (window.frameElement: the same origin), and Escape or the button puts it
+// back exactly as it was.
+const fsBtn = document.getElementById('fs'), shell = document.getElementById('shell');
+const host = (() => { try { return window.frameElement; } catch (e) { return null; } })();
+let pseudo = false, hostStyle = null, pageOverflow = '';
+const nativeFs = () => document.fullscreenElement || document.webkitFullscreenElement;
+const isFs = () => !!nativeFs() || pseudo;
+function fsLabel() {
+  if (!fsBtn) return;
+  // the words hidden on a phone (twin_rooms.py .fst), the sign always
+  fsBtn.innerHTML = isFs() ? '&#x2715;<span class="fst"> Exit full screen</span>'
+    : '&#x26F6;<span class="fst"> Full screen</span>';
+  fsBtn.title = isFs() ? 'Exit full screen (Esc)' : 'Full screen';
+  fsBtn.setAttribute('aria-label', fsBtn.title);
+}
+function setPseudo(on) {
+  pseudo = on;
+  document.documentElement.classList.toggle('fsx', on);
+  if (host) {
+    const pd = host.ownerDocument;
+    if (on) {
+      hostStyle = host.style.cssText;
+      host.style.cssText ='position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;' +
+        'z-index:2147483000;border:0;background:#0d1117';
+      pageOverflow = pd.body.style.overflow; pd.body.style.overflow = 'hidden';
+    } else {
+      host.style.cssText = hostStyle || '';
+      pd.body.style.overflow = pageOverflow;
+    }
+  }
+  fsLabel(); resize();
+}
+let fsBusy = false;                 // a second tap while the first is asked
+async function toggleFs() {
+  if (fsBusy) return;
+  fsBusy = true;
+  try {
+    if (pseudo) { setPseudo(false); return; }
+    if (nativeFs()) { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    const req = shell.requestFullscreen || shell.webkitRequestFullscreen;
+    if (req && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+      try { await req.call(shell); return; } catch (e) { /* refused: lay the frame over */ }
+    }
+    setPseudo(true);
+  } finally { fsBusy = false; }
+}
+if (fsBtn) fsBtn.addEventListener('click', toggleFs);
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev =>
+  document.addEventListener(ev, () => { fsLabel(); setTimeout(resize, 60); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && pseudo) setPseudo(false); });
+
 // 1 Dec (Shamroze: "cartoonish lag raha hai ... bilkul real lage ... hang na ho"):
 // real CC0 materials from Poly Haven (static/tex/, served at app/static/tex/)
 // -- porcelain tiles, plaster, white oak, concrete, asphalt, paving -- put on
