@@ -1813,3 +1813,7 @@ outdoor spots where the night guards move and one room; none repeated from earli
 **3 Dec, 07:00** -- round: 1 MISSED (H Backside, outdoors), 6 GHOST (141 Room 26, Room 28, UPS Room, 141-C Corridor,
 141-C Outside Area, Marketing) -- the morning's cleaners moving room to room, the loop a pass behind them; nothing
 changed. xvr3 still off the network; passes ~235-250 s.
+
+**3 Dec, 09:00** -- round: 1 MISSED (Lobby 1), 6 GHOST (141 Admin Room, 141 Lobby, Ablution Area, Genset Area, P1 Parking,
+Pantry) -- the morning's arrivals in passing places, the loop a pass behind; nothing changed. Office-hours passes now
+~276 s (2 Dec, with xvr3's 8 s opens: ~530 s).
