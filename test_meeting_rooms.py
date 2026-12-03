@@ -73,6 +73,18 @@ def main():
     f = mr.figures([(day([(10, 12, 1), (14, 16, 1)]), HOURS)] * 3)
     check("a room used alone", mr.verdict(f)[0], "used alone")
 
+    # chairs known (Life, for reference): the usual group against them
+    six = mr.figures([(day([(11, 12, 2), (15, 16, 2)]), HOURS)] * 5)
+    check("two people in a room of 12 chairs: too big",
+          mr.verdict(six, 12)[0], "too big")
+    check("nine people in a room of 6 chairs: too small",
+          mr.verdict(mr.figures([(day([(11, 12, 9), (15, 16, 9)]), HOURS)]
+                                * 5), 6)[0], "too small")
+    check("no chairs known: nothing said about size",
+          mr.verdict(six)[0], "well used")
+    check("the Basement Meeting Room's 7 chairs (Life)",
+          mr.seats_of("Basement Meeting Room"), 7)
+
     # how many at once
     a = [(day([(11, 12, 4)]), HOURS), (day([(11, 12, 4)]), HOURS)]
     b = [(day([(11.5, 13, 3)]), HOURS), (day([(14, 15, 3)]), HOURS)]

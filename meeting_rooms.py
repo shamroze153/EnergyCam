@@ -23,6 +23,14 @@ DEMAND = 70.0           # used this % or more: in demand
 NAMED = ("Board Room", "Meeting Room", "Learning Center")
 NOT = ("Lobby", "Corridor")
 
+# Chairs per meeting room, for "too big / too small" -- reference only
+# (3 Dec, Shamroze: the Life app's meeting-room list, "life reference ke
+# liye ... ktne or konse meeting room hyn"; the use itself is always the
+# cameras'). A room not here says nothing about its size.
+SEATS = {
+    "Basement Meeting Room": 7,
+}
+
 
 def is_meeting(name, dept=None, private=None):
     """A meeting room (or a training room): rooms.yaml's dept "Meeting
@@ -92,8 +100,8 @@ def figures(days):
             "group_big": big, "solo_h": solo / n}
 
 
-def verdict(f):
-    """(word, why) for one room's figures."""
+def verdict(f, seats=None):
+    """(word, why) for one room's figures; `seats` its chairs, when known."""
     if f is None:
         return "not watched", "the cameras did not watch it enough"
     u = f["used_pct"]
@@ -105,7 +113,20 @@ def verdict(f):
     if f["group"] is not None and f["group"] <= 1.5 and f["meetings_a_day"]:
         return "used alone", ("most stays are one person: a meeting room "
                               "used as a quiet desk")
+    if seats and f["group"] is not None:
+        # half the meetings or more: the usual (median) group against chairs
+        if f["group"] > seats:
+            return "too small", ("usually %g people for %d chairs"
+                                 % (f["group"], seats))
+        if f["group"] <= max(2, seats / 3.0):
+            return "too big", ("usually %g people in %d chairs: a smaller "
+                               "room would do" % (f["group"], seats))
     return "well used", "in use %d%% of the office day" % round(u)
+
+
+def seats_of(name):
+    """Chairs for a room, by its name in rooms.yaml (SEATS), or None."""
+    return SEATS.get(name)
 
 
 def together(per_room_days):
@@ -146,7 +167,8 @@ def _esc(s):
 
 
 TONE = {"rarely used": "ran", "in demand": "on", "used alone": "ran",
-        "well used": "on", "not watched": "faint"}
+        "too big": "ran", "too small": "ran", "well used": "on",
+        "not watched": "faint"}
 
 
 def page(rows, both, free, c, days):
@@ -177,7 +199,12 @@ def page(rows, both, free, c, days):
     cards = []
     for name, short, f in sorted(rows, key=lambda r: -(r[2] or {}).get(
             "used_pct", -1)):
-        word, why = verdict(f)
+        seats = seats_of(name)
+        word, why = verdict(f, seats)
+        if seats:
+            short = "%s &middot; %d chairs" % (_esc(short), seats)
+        else:
+            short = _esc(short)
         tone = c.get(TONE.get(word, "faint"), c["muted"])
         if f:
             pct = max(0.0, min(100.0, f["used_pct"]))
@@ -203,7 +230,7 @@ def page(rows, both, free, c, days):
             '<div style="font-size:.78rem;color:%s;margin-top:2px">'
             '<b style="color:%s">%s</b> &middot; %s</div>%s'
             '<div style="font-size:.78rem;color:%s">%s</div></div>'
-            % (c["surface"], c["line"], c["text"], _esc(short), c["muted"],
+            % (c["surface"], c["line"], c["text"], short, c["muted"],
                tone, _esc(word), _esc(why), bar, c["muted"], facts))
     return (head + strip + '<div style="display:flex;flex-wrap:wrap;gap:10px">'
             + "".join(cards) + "</div>")
