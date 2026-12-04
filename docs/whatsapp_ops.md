@@ -17,7 +17,8 @@ Nothing is sent yet.
 |---|---|---|
 | Read | `wa_chat.read_export` | WhatsApp's own "Export chat" files (.txt or .zip), Android (`24/02/2026, 12:24 pm - Name: text`) and iPhone (`[8/18/26, 1:03:07 PM] Name: text`) formats. Day/month order is detected, multi-line messages are joined, captions are kept, photos are counted, mentions are cleaned. |
 | Understand | `wa_chat.understand` | Rules for Roman Urdu, Urdu and English. Each message gets a kind: complaint, resolution, in progress, instruction, generator start/stop, fuel, meter reading, media or talk. It also gets a trade (HVAC, Electrical, Generator, Plumbing, RO plant, Civil, Housekeeping, Safety, Pest, IT), a campus, floor, room or area, a reading, a quantity and a confidence. Nothing is taken that is not written. |
-| Local model | `wa_chat.llm_understand` | The laptop's Ollama (`qwen2.5:7b`), asked only where the rules are unsure (`ingest --llm`). Its reply is kept only where every value it gives is in the message (`_grounded`). No cloud, no API key. |
+| Local model | `wa_chat.llm_understand` | The laptop's Ollama, asked only where the rules are unsure (`ingest --llm`). The default is `qwen2.5:3b`, pulled on 4 Dec with Shamroze's OK (1.8 GB); `WA_MODEL=qwen2.5:7b` uses the larger one. Its reply is kept only where every value it gives is in the message (`_grounded`). It runs only with memory free for it (`llm-test` checks). No cloud, no API key. |
+| WhatsApp Web | `wa_ops.web_lines`, `ingest-web` | The messages read from WhatsApp Web in Shamroze's own Chrome (Claude in Chrome, his request). The page's own stamp (`data-pre-plain-text`) is turned into export lines, for the authorised groups only. Nothing is typed into a chat, nothing is sent. |
 | Keep | `wa_store` | `whatsapp/ops.sqlite` (local, git-ignored). A new export of a group adds only what came after the last message kept. Where two exports overlap, messages are matched by their words: an Android and an iPhone export of the same group never count twice. |
 | Records | `wa_store.derive` | See the list below this table. |
 | Report | `wa_ops.report`, `wa_xlsx` | `whatsapp/reports/FM_register_<date>.xlsx`, with sheets: Summary, Complaints, Not resolved, Maintenance done, Generator, Diesel, Meter readings, Needs review. Written with the standard library only, and checked by opening it with openpyxl. |
@@ -159,8 +160,8 @@ ban risk, 2026).
 
 1. **A fresh export of the groups.** Without media is enough.
 2. **The groups list.** Confirm or edit it in `whatsapp/config.yaml`.
-3. **The local model.** Download `qwen2.5:3b` (about 1.9 GB, from Ollama's
-   registry), or run the 7B model only at night.
+3. **The local model.** Done 4 Dec: `qwen2.5:3b` is pulled and is the
+   default. It still waits for free memory (about 3 GB) before it runs.
 4. **Reading meter and hour-meter photos.** This needs an OCR engine, a
    download. The choice is RapidOCR (pip, tens of MB) or Tesseract.
 5. **Live connection.** Which way, on which number, and whether the AC alert

@@ -105,6 +105,61 @@ across days, so an issue seen again is the same issue with one more day.
 * **The evidence carries its own data-derived history**, for example "seen
   on 4 of the last 6 whole days" from the ledger.
 
+## Facility Action Centre (Phase 4, 3 Dec night)
+
+The register carries an issue from detection to verification:
+
+    open (detected, recommended) -> approved -> assigned (work order)
+    -> resolved -> verified        (or dismissed; reviewed is a note)
+
+**Approval level** (`issue_register.level`):
+* Critical: a critical issue.
+* High-cost: Rs 5,000 or more a month at stake.
+* Operational: high or medium.
+* Informational: low.
+
+Critical and High-cost cannot get a work order before "approved".
+
+**Work order.** "Assigned" needs somebody to assign it to. It gives:
+* a number (`WO-00001`, kept for ever);
+* a due date by severity: critical 1 day, high 2, medium 5, low 14.
+
+A work order past its due date shows as overdue.
+
+**Verification is the data's** (`issue_register.verify`):
+* A resolved issue the rules have not found again on 3 days the page was
+  opened is verified, logged by "system".
+* Found again (after resolved or verified), it reopens and says so.
+
+**Odoo.** Not connected. `odoo_rows` writes the open work orders in Odoo's
+maintenance-request fields as a CSV download ("not sent"), for an
+administrator to import. No ticket is created or claimed.
+
+**Where it shows.** The AI Facility Manager tab, under the issues: the
+stages as counts, the open work orders with due dates and overdue, how many
+wait for approval, and the CSV. The status form shows the issue's level, its
+work order and due date, and refuses what the rules refuse (with the reason).
+
+## 3D control centre (Phase 3, 3 Dec night)
+
+* **"Issues & assets" view.** The 3D's tenth view. Places are coloured by
+  their worst open issue (critical, high, medium, low), and an AC to inspect
+  (attention medium or high) shows in purple. The side panel lists the
+  floor's places with issues, their AC attention and their WhatsApp jobs.
+* **Room card.** A room's card has a new "Operations" section:
+  * its open issues: severity, why, what to do and whose job;
+  * its AC's attention score and factors;
+  * on the office laptop only, its maintenance history from the facilities
+    WhatsApp groups.
+* **Data.** `rooms_dashboard.twin_ops`. A place made of several loop rooms
+  gathers its members'. On the hosted page there is no history: the messages
+  carry names.
+* **Checked.** On the laptop's page (3 Dec 23:15) through its HTML: Ground
+  floor shows 4 rooms with open issues. Admin Room has high, 3 issues and AC
+  attention 35; Reception has medium and 6 WhatsApp jobs. Not checked: the
+  hidden browser pane does not redraw the 3D, so the colours themselves were
+  not seen.
+
 ## Dependencies (not done, and what each needs)
 
 1. **Statuses on the hosted (phone) page.**

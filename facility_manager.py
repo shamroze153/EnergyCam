@@ -45,7 +45,7 @@ METER_LEAST_DAYS = 5     # periods needed before a meter has a "usual"
 METER_DUE_HOUR = 12      # no reading today by noon: say so
 NOW_HIGH_RS_H = 50.0     # AC seen cooling an empty room: critical above this
 TOP = 5
-OPEN = ("open", "reviewed", "assigned")
+OPEN = ("open", "reviewed", "approved", "assigned")
 
 
 def ev(label, value, source, at=None):
@@ -785,6 +785,62 @@ def build(issues, states=None, compare=None, health_=None, freshness=None,
             "review": review}
 
 
+def action_html(mode, board, day):
+    """The Facility Action Centre (Phase 4): Detection -> Recommendation ->
+    Approval -> Work order -> Resolution -> Verification, as counts, and
+    the work orders open with their due dates. board:
+    issue_register.action_centre()."""
+    import today_view as tv
+    t = tv._t(mode)
+    s = board["stages"]
+    steps = (("Open (detected)", s.get("open", 0) + s.get("reviewed", 0)),
+             ("Approved", s.get("approved", 0)),
+             ("Work orders", s.get("assigned", 0)),
+             ("Resolved", s.get("resolved", 0)),
+             ("Verified", s.get("verified", 0)),
+             ("Dismissed", s.get("dismissed", 0)))
+    chips = "".join(
+        '<div style="flex:1 1 110px;min-width:0;padding:8px 10px;border:1px '
+        'solid %s;border-radius:10px"><div style="font-size:11.5px;color:%s">'
+        '%s</div><div style="font-size:20px;font-weight:720">%d</div></div>'
+        % (t["line"], t["muted"], _esc(k), v) for k, v in steps)
+    rows = "".join(
+        '<tr><td style="padding:5px 6px"><b>%s</b></td><td style="padding:5px '
+        '6px">%s</td><td style="padding:5px 6px">%s</td><td style="padding:5px'
+        ' 6px;white-space:nowrap">%s%s</td><td style="padding:5px 6px">%s</td>'
+        '</tr>' % (_esc(w.get("wo")), _esc(w.get("title")),
+                   _esc(w.get("assignee")), _esc(w.get("due")),
+                   ' <b style="color:%s">overdue</b>' % t["crit"][0]
+                   if w.get("overdue") else "", _esc(w.get("level")))
+        for w in board["work_orders"])
+    table = ('<div style="overflow-x:auto;margin-top:10px"><table style="width:'
+             '100%%;border-collapse:collapse;font-size:13px"><tr style="color:%s;'
+             'font-size:12px"><th style="text-align:left;padding:4px 6px">WO'
+             '</th><th style="text-align:left;padding:4px 6px">Issue</th><th '
+             'style="text-align:left;padding:4px 6px">Assigned to</th><th '
+             'style="text-align:left;padding:4px 6px">Due</th><th style="text-'
+             'align:left;padding:4px 6px">Level</th></tr>%s</table></div>'
+             % (t["muted"], rows)) if rows else (
+        '<div style="font-size:13px;color:%s;margin-top:8px">No work order '
+        'open.</div>' % t["muted"])
+    note = ("%d waiting for approval (Critical or High-cost). %d overdue. "
+            "A resolved issue the rules do not find again on %d checked days "
+            "is verified by the system; found again, it reopens. Odoo is not "
+            "connected: the work orders can be downloaded in its fields, "
+            "nothing is sent." % (board.get("awaiting_approval", 0),
+                                  board.get("overdue", 0), 3))
+    return ('<div style="display:flex;gap:10px;align-items:baseline;flex-wrap:'
+            'wrap;margin:18px 0 8px"><span style="font-size:17px;font-weight:'
+            '720;color:%s">Facility Action Centre</span><span style="font-size:'
+            '12px;color:%s">detection to verification</span></div>%s'
+            % (t["t1"], t["muted"], tv._card(t, '<div style="display:flex;'
+                                             'flex-wrap:wrap;gap:8px">%s</div>'
+                                             '%s<div style="font-size:12px;'
+                                             'color:%s;margin-top:8px">%s</div>'
+                                             % (chips, table, t["muted"],
+                                                _esc(note)))))
+
+
 # ---------------------------------------------------------------------- HTML
 def _esc(s):
     return (str("" if s is None else s).replace("&", "&amp;")
@@ -826,6 +882,13 @@ def _history(state):
             state.get("assignee") else ""
         bits.append("%s%s on %s" % (st.capitalize(), who,
                                     _day(state.get("status_day")) or "?"))
+    if state.get("wo"):
+        bits.append("work order %s, due %s%s" % (
+            state["wo"], _day(state.get("due")) or "?",
+            " -- OVERDUE" if state.get("overdue") else ""))
+    if state.get("level") in ("Critical", "High-cost") and st in (
+            "open", "reviewed"):
+        bits.append("%s: needs approval before a work order" % state["level"])
     if state.get("reopened"):
         bits.append("seen again after it was resolved")
     if state.get("note"):

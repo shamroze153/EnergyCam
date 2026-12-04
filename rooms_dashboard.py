@@ -6471,6 +6471,70 @@ def twin_intel(df, now, campus_):
     return out
 
 
+def twin_ops(df, now, campus_):
+    """The 3D control centre's operations layer (3 Dec, the master prompt's
+    Phase 3): for each 3D place, the AI Facility Manager's open issues about
+    it, its AC's attention score with the factors, and -- on the office
+    laptop only, where the register is -- its maintenance history from the
+    facilities WhatsApp groups. A place made of several loop rooms (the
+    entrance) gathers its members'. JSON-safe (the 3D embeds it)."""
+    import facility_manager as fm
+    import issue_register as ir
+    import progress_data
+    import twin_rooms as trm
+    owner = {}
+    for p in trm.campus_rooms(campus_):
+        for m in (p.get("members") or [p["name"]]):
+            owner.setdefault(m, p["name"])
+    out = {}
+
+    def slot(room):
+        place = owner.get(room)
+        return out.setdefault(place, {"issues": [], "asset": None,
+                                      "history": []}) if place else None
+    hosted = not os.path.exists(progress_data.CONFIG)
+    issues = fm_issues(df, now)[0]
+    states = {}
+    if not hosted:
+        reg = ir.load()
+        day = now.tz_convert(PKT).strftime("%Y-%m-%d")
+        states = {i["key"]: ir.view(reg, i["key"], day) or {} for i in issues}
+    for i in fm.rank(issues):
+        status = (states.get(i["key"]) or {}).get("status", "open")
+        room = (i.get("where") or {}).get("room")
+        s = slot(room) if room and status in fm.OPEN else None
+        if s is not None:
+            s["issues"].append({"sev": i["severity"], "title": i["title"],
+                                "why": i["why"], "action": i["action"],
+                                "owner": i["owner"],
+                                "conf": i["confidence"][0], "status": status})
+    for p in asset_profiles(df, now):
+        s = slot(p["room"])
+        if s is not None:
+            s["asset"] = {"score": p["score"], "band": p["band"],
+                          "no_score": p["no_score"], "units": p["units"],
+                          "read": p["read"],
+                          "factors": [[n, pts, shown] for n, pts, shown, _w
+                                      in p["factors"]]}
+    d = None if hosted else wa_derived()
+    if d:
+        import wa_ops
+        cfg = load_rooms_config()
+        hist = wa_ops.room_history(d, cfg[["room", "campus", "floor"]]
+                                   .to_dict("records"))
+        for room, es in hist.items():
+            s = slot(room)
+            if s is not None:
+                s["history"] = [{"day": e["ts"].strftime("%d %b %Y"),
+                                 "kind": e["kind"], "cid": e.get("cid"),
+                                 "category": e.get("category"),
+                                 "text": str(e["text"])[:140],
+                                 "status": e.get("status")}
+                                for e in es[:6]]
+    return {k: v for k, v in out.items()
+            if v["issues"] or v["asset"] or v["history"]}
+
+
 def show_twin(df=None, now=None, campus_="140-H"):
     """The "3D" tab: 140-H floor by floor, live -- or, since 30 Nov
     (Shamroze's FM-Twin of 141-C: "ye hai asal 3D ... nakli nahi, asli
@@ -6506,6 +6570,14 @@ def show_twin(df=None, now=None, campus_="140-H"):
             data["intel"] = None
             st.caption("Floor intelligence could not be worked out (%s)."
                        % type(e).__name__)
+        # 3 Dec (Phase 3): each place's open issues, AC attention and
+        # maintenance history -- the "Issues & assets" view and room cards
+        try:
+            data["ops"] = twin_ops(df, now, campus_)
+        except Exception as e:                              # noqa: BLE001
+            data["ops"] = None
+            st.caption("The issues and assets layer could not be worked "
+                       "out (%s)." % type(e).__name__)
         # the 3D first and Replay's day under it (3 Dec: on a phone the date
         # box above pushed the building half a screen down)
         holder = st.container()
@@ -8036,7 +8108,10 @@ def show_facility_manager(df, now):
     if not hosted:
         try:
             reg = ir.load()
-            if ir.observe(reg, issues, day):
+            # today's issues recorded; resolved ones the rules have not
+            # found again for VERIFY_DAYS checked days verified (Phase 4)
+            changed = ir.observe(reg, issues, day)
+            if ir.verify(reg, day) or changed:
                 ir.save(reg)
             states = {i["key"]: ir.view(reg, i["key"], day) for i in issues}
             cmp_ = ir.compare(reg, [i["key"] for i in issues], day) or {}
@@ -8049,6 +8124,26 @@ def show_facility_manager(df, now):
                 unsafe_allow_html=True)
     if hosted or not issues:
         return
+    # the Facility Action Centre (Phase 4): the stages, work orders and
+    # their due dates; the open work orders as a file Odoo could import
+    try:
+        reg = ir.load()
+        board = ir.action_centre(reg, day)
+        st.markdown(fm.action_html(mode, board, day), unsafe_allow_html=True)
+        rows = ir.odoo_rows(reg)
+        if rows:
+            import csv as _csv
+            import io
+            buf = io.StringIO()
+            w = _csv.DictWriter(buf, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+            st.download_button("Work orders for Odoo (CSV, not sent)",
+                               buf.getvalue().encode("utf-8"),
+                               file_name="work_orders_%s.csv" % day,
+                               mime="text/csv")
+    except OSError:
+        pass
     # management's decision on one issue at a time, saved only on the
     # button (Shamroze, 24 Nov: one item at a time, never a grid)
     with st.expander("Update an issue (management)"):
@@ -8072,11 +8167,20 @@ def show_facility_manager(df, now):
                            key="fm_issue")
         reg = ir.load()
         e = ir.view(reg, key, day) or {}
+        st.caption("Approval level: %s%s%s" % (
+            e.get("level", "-"),
+            " -- needs 'approved' before a work order"
+            if e.get("level") in ("Critical", "High-cost") and
+            not e.get("approved") else "",
+            (" · work order %s, due %s%s" % (e["wo"], e.get("due"),
+                                             " (overdue)" if e.get("overdue")
+                                             else "")) if e.get("wo") else ""))
         with st.form("fm_status", border=False, enter_to_submit=False):
             status = st.radio("Status", ir.STATUSES, horizontal=True,
                               index=ir.STATUSES.index(e.get("status", "open")),
                               key="fm_status_pick")
-            assignee = st.text_input("Assigned to (for 'assigned')",
+            assignee = st.text_input("Assigned to (for 'assigned': makes "
+                                     "the work order)",
                                      value=e.get("assignee", ""),
                                      key="fm_assignee")
             note = st.text_area("Note", value="", key="fm_note",
@@ -8090,12 +8194,16 @@ def show_facility_manager(df, now):
             else:
                 reg = ir.load()
                 if key in reg.get("issues", {}):
-                    ir.set_status(reg, key, status, note=note,
-                                  assignee=assignee, by=by,
-                                  at=local.strftime("%Y-%m-%d %H:%M"))
-                    ir.save(reg)
-                    st.success("Saved: %s." % status)
-                    st.rerun()
+                    try:
+                        ir.set_status(reg, key, status, note=note,
+                                      assignee=assignee, by=by,
+                                      at=local.strftime("%Y-%m-%d %H:%M"))
+                    except ValueError as err:
+                        st.error(str(err).capitalize() + ".")
+                    else:
+                        ir.save(reg)
+                        st.success("Saved: %s." % status)
+                        st.rerun()
         log = e.get("log") or []
         if log:
             st.caption("This issue's record (newest first)")
@@ -8367,6 +8475,211 @@ def show_assets(df, now):
                        frame.to_csv(index=False).encode("utf-8"),
                        file_name="assets_%s.csv" % str(campus).replace(
                            "/", "-"), mime="text/csv")
+
+
+SIM_VIEW = "Simulator"
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_episodes(campus_, bucket):
+    """Every stretch of the history (28 days) in which a room of the campus
+    was empty with its unit SEEN running (proof.episodes; units a camera
+    reads, alerts on), and the days the history covers. bucket: ten
+    minutes."""
+    import campus_view
+    import empty_view as evw
+    import proof
+    now = pd.Timestamp.now(tz="UTC")
+    month = load_history()
+    if month.empty:
+        return [], 0.0
+    cfg = load_rooms_config()
+    cfg = cfg[cfg["campus"] == campus_]
+    read = campus_view.calibrated_counts()
+    names = [r["room"] for _, r in cfg.iterrows()
+             if read.get(r["room"]) and r.get("alerts", True)]
+    first = month["timestamp"].min()
+    alive = evw.watched(load_beats(first, now), first, now)
+    eps = proof.episodes(month, names, now, alive)
+    days = max(1.0, (now - first).total_seconds() / 86400.0)
+    return [{"room": e["room"], "minutes": float(e["minutes"])}
+            for e in eps], days
+
+
+def show_simulator(df, now):
+    """Scenario Simulator (3 Dec night, the master prompt's Phase 5): an AC
+    policy, a tariff change and workforce growth, each against what was
+    recorded -- always labelled a simulation, never written anywhere."""
+    import simulator as sim
+    local = now.tz_convert(PKT)
+    st.markdown("#### Scenario simulator")
+    st.caption("What would happen if ... -- worked out from this campus's "
+               "own recorded figures. Nothing here is a reading, and nothing "
+               "is saved.")
+    c1, c2, c3 = st.columns(3)
+    off_after = c1.number_input("AC off within (minutes) of a room going "
+                                "empty", 5, 240, 15, step=5, key="sim_off")
+    tariff_pct = c2.number_input("Tariff change (%)", -50, 100, 10, step=5,
+                                 key="sim_tariff")
+    add = c3.number_input("New employees", 0, 1000, 20, step=5,
+                          key="sim_add")
+    with st.spinner("Reading the last weeks ..."):
+        notes = []
+        try:
+            eps, days = cached_episodes(campus, _to_5min(now).strftime(
+                "%Y-%m-%d %H:") + str(local.minute // 10))
+        except psycopg2.Error as e:
+            eps, days = [], 0.0
+            notes.append("The AC policy needs the last weeks' history, which "
+                         "the database did not give just now (%s); reload in "
+                         "a minute." % type(e).__name__)
+        cfg = load_rooms_config()
+        duty = float(assumptions.get("ac_duty", 1) or 1)
+        kw = {r["room"]: float(r.get("unit_kw") or 1.2) * duty
+              for _, r in cfg.iterrows()}
+        rate = float(assumptions.get("tariff_rs_per_kwh", 67) or 67)
+        ac = sim.ac_policy(eps, off_after, kw, rate, days)
+        tf = None
+        try:
+            meters, _readings, bills = load_meters()
+            codes = set(df["meter"].dropna()) if "meter" in df.columns \
+                else set()
+            label = dict(zip(meters["code"], meters["label"])) \
+                if len(meters) else {}
+            latest = []
+            if len(bills):
+                for code, b in bills[bills["meter"].isin(codes)].groupby(
+                        "meter"):
+                    b = b.sort_values("period_end").iloc[-1]
+                    latest.append({"meter": label.get(code, code),
+                                   "period": str(b.get("month") or
+                                                 b["period_end"])[:10],
+                                   "units": b.get("units"),
+                                   "amount_rs": b.get("amount_rs")})
+            tf = sim.tariff(latest, tariff_pct)
+            if tf is None:
+                notes.append("Tariff change: no electricity bill is typed "
+                             "in for this campus's meters.")
+        except psycopg2.Error:
+            tf = None
+        wf = None
+        try:
+            intel = twin_intel(df, now, campus)
+            wf = sim.workforce((intel or {}).get("floors") or {}, add,
+                               (intel or {}).get("headcount"))
+        except Exception:                                   # noqa: BLE001
+            wf = None
+        if wf is None:
+            notes.append("Workforce growth: today's headcount (the "
+                         "attendance machines) is not known here, so no "
+                         "scaling is guessed.")
+    st.markdown(sim.page(mode, ac, tf, wf, {"off_after": off_after,
+                                            "tariff": tariff_pct, "add": add},
+                         notes), unsafe_allow_html=True)
+
+
+REPORTS_VIEW = "Reports"
+
+
+def report_data(df, now, start, end):
+    """One period's figures for reports.build: the meters' units and bills,
+    the AC ledger (periods up to a month), the closed-loop alerts and -- on
+    the office laptop -- the issue register and the WhatsApp register.
+    Each part is tried on its own; one that fails is left out and said."""
+    import csv as _csv
+    import issue_register as ir
+    import meters_view
+    import progress_data
+    import reports
+    out, notes = {"days": reports.days_of(start, end)}, []
+    try:
+        meters, readings, bills = load_meters(days=200)
+        codes = set(df["meter"].dropna()) if "meter" in df.columns else set()
+        label = dict(zip(meters["code"], meters["label"])) if len(meters) \
+            else {}
+        mine = readings[readings["meter"].isin(codes)] if len(readings) \
+            else readings
+        daily = meters_view.daily_units(mine).to_dict("records")
+        for d in daily:
+            d["to"] = pd.Timestamp(d["to"]).tz_convert(PKT)
+        units, mdays = reports.meter_units(daily, start, end)
+        out["meters"] = {label.get(k, k): v for k, v in units.items()}
+        out["meter_days"] = {label.get(k, k): v for k, v in mdays.items()}
+        got = []
+        if len(bills):
+            for _, b in bills[bills["meter"].isin(codes)].iterrows():
+                pe = pd.Timestamp(b["period_end"]).date()
+                if start < pe <= end:
+                    got.append({"meter": label.get(b["meter"], b["meter"]),
+                                "period": str(b.get("month") or pe),
+                                "units": b.get("units"),
+                                "amount_rs": float(b["amount_rs"] or 0)})
+        out["bills"] = got
+    except psycopg2.Error as e:
+        notes.append("Meters not read just now (%s)." % type(e).__name__)
+    n = reports.days_of(start, end)
+    today = now.tz_convert(PKT).normalize().date()
+    whole = min(n, (today - start).days)
+    if n <= reports.LEDGER_MAX_DAYS and whole > 0:
+        try:
+            first = pd.Timestamp(start).tz_localize(PKT)
+            out["ledger"] = reports.ledger_sums(cached_past_days(
+                first.isoformat(), whole, campus, LEDGER_VERSION))
+        except psycopg2.Error as e:
+            notes.append("The AC ledger was not read just now (%s); reload "
+                         "in a minute." % type(e).__name__)
+    if os.path.exists("alerts_log.csv"):
+        try:
+            with open("alerts_log.csv", encoding="utf-8", newline="") as fh:
+                out["alerts"] = reports.alerts_activity(
+                    list(_csv.DictReader(fh)), start, end)
+        except OSError:
+            pass
+    if os.path.exists(progress_data.CONFIG):           # the office laptop
+        if os.path.exists(ir.PATH):
+            out["register"] = reports.register_activity(ir.load(), start,
+                                                        end)
+        out["whatsapp"] = reports.whatsapp_activity(wa_derived(), start, end)
+    return out, notes
+
+
+def show_reports(df, now):
+    """Reports (3 Dec night, the master prompt's Phase 6): a day, a week, a
+    month or a quarter against the period before, as a page, an Excel
+    workbook and a PDF -- every figure with its source."""
+    import io
+    import asset_intel as ai
+    import reports
+    local = now.tz_convert(PKT)
+    kinds = dict(reports.KINDS)
+    kind = st.selectbox("Period", list(kinds), index=1,
+                        format_func=kinds.get, key="report_kind")
+    start, end, label, ps, pe = reports.period(kind, local.date())
+    with st.spinner("Putting the %s together ..." % kinds[kind].lower()):
+        cur, notes = report_data(df, now, start, end)
+        prev, _n = report_data(df, now, ps, pe)
+        try:
+            cur["assets"] = ai.summary(asset_profiles(df, now))
+            cur["health"] = fm_issues(df, now)[1]
+        except Exception:                                   # noqa: BLE001
+            notes.append("Assets and health could not be worked out now.")
+    rep = reports.build(kind, label, cur, prev, campus, notes)
+    st.markdown(reports.html(mode, rep), unsafe_allow_html=True)
+    stem = "Disrupt_%s_%s" % (str(campus).replace("/", "-"),
+                              label.replace(" ", "_"))
+    c1, c2 = st.columns(2)
+    xb = io.BytesIO()
+    reports.xlsx(rep, xb)
+    c1.download_button("Excel", xb.getvalue(), file_name=stem + ".xlsx",
+                       mime="application/vnd.openxmlformats-officedocument."
+                            "spreadsheetml.sheet", key="rep_xlsx")
+    try:
+        pb = io.BytesIO()
+        reports.pdf(rep, pb)
+        c2.download_button("PDF", pb.getvalue(), file_name=stem + ".pdf",
+                           mime="application/pdf", key="rep_pdf")
+    except ImportError:
+        c2.caption("PDF needs reportlab on this machine.")
 
 
 MANAGEMENT_VIEW = "Management Preview"
@@ -9058,7 +9371,7 @@ PRIMARY = ["Today", FM_VIEW] + (
     ["Management Preview"] if campus in PROGRESS_CAMPUSES else []) + (
     ["3D"] if campus in PROGRESS_CAMPUSES else []) + [
     "Monitor", "Overview", "Who comes when", "Rooms", "Desks", "Empty time",
-    "Energy", "Savings & peak", ASSETS_VIEW] + (
+    "Energy", "Savings & peak", ASSETS_VIEW, SIM_VIEW, REPORTS_VIEW] + (
         [WA_VIEW] if os.path.exists(WA_DB) else []) + (
         ["Progress"] if campus in PROGRESS_CAMPUSES else [])
 SECONDARY = ["One room", "Camera health", "Look at the rooms",
@@ -9275,6 +9588,16 @@ if view == ASSETS_VIEW:
 
 if view == WA_VIEW:
     guarded("WhatsApp Ops", show_wa_ops, df, now)
+    _BOOT.empty()
+    st.stop()
+
+if view == SIM_VIEW:
+    guarded("The simulator", show_simulator, df, now)
+    _BOOT.empty()
+    st.stop()
+
+if view == REPORTS_VIEW:
+    guarded("The reports", show_reports, df, now)
     _BOOT.empty()
     st.stop()
 

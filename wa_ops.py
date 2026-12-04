@@ -74,6 +74,50 @@ def exports(cfg):
     return out
 
 
+def web_lines(items):
+    """WhatsApp Web's messages as export lines. Each message on the page
+    carries its own "[10:42 am, 23/09/2026] Name: " (data-pre-plain-text);
+    items: [[pre, text], ...]. Returns Android-export lines
+    ("23/09/2026, 10:42 am - Name: text"), the text's own lines after."""
+    out = []
+    rx = re.compile(r"^\[(\d{1,2}[:.]\d{2}(?:\s?[APap]\.?[Mm]\.?)?),\s*"
+                    r"(\d{1,2}/\d{1,2}/\d{2,4})\]\s*(.*?):\s?$")
+    for pre, text in items:
+        m = rx.match(str(pre or "").strip() + (" " if not str(pre or "")
+                                               .endswith(" ") else ""))
+        if not m:
+            m = rx.match(str(pre or "").strip())
+        if not m:
+            continue
+        clock, day, who = m.groups()
+        body = str(text or "").replace("\r", "")
+        first, _, rest = body.partition("\n")
+        out.append("%s, %s - %s: %s" % (day, clock.replace(".", ":"), who,
+                                        first))
+        out += rest.split("\n") if rest else []
+    return out
+
+
+def ingest_web(path, cfg=None, con=None):
+    """A file of WhatsApp Web messages ({group: [[pre, text], ...]}, made by
+    the page script in docs/whatsapp_ops.md) into the register: only the
+    authorised groups; an export's rules apply (only what is new)."""
+    import json
+    cfg = cfg or load_config()
+    con = con or ws.connect()
+    allowed = set(cfg.get("groups") or [])
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    added = {}
+    for group, items in data.items():
+        if group not in allowed:
+            continue
+        msgs = wc.parse_lines(web_lines(items), group)
+        added.update(ws.ingest(con, msgs, path, me=cfg.get("me"),
+                               groups=allowed))
+    return added
+
+
 def ingest(paths=None, cfg=None, con=None, llm=False):
     cfg = cfg or load_config()
     con = con or ws.connect()
@@ -600,8 +644,11 @@ def main(argv=None):
     if cmd == "demo":
         demo()
     elif cmd == "ingest":
-        added = ingest(args[1:] or None, llm="--llm" in args)
+        added = ingest([a for a in args[1:] if not a.startswith("--")]
+                       or None, llm="--llm" in args)
         print("added:", added)
+    elif cmd == "ingest-web":
+        print("added:", ingest_web(args[1]))
     elif cmd == "report":
         cfg = load_config()
         d = ws.derive(ws.connect())

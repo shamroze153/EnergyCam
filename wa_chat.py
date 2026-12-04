@@ -434,7 +434,9 @@ def _unit(u):
 
 # --------------------------------------------- the local model (Ollama)
 OLLAMA = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
-MODEL = os.getenv("WA_MODEL", "qwen2.5:7b")
+# 4 Dec: the 3B model (1.8 GB) by default -- the 7B needs 5-6 GB, and the
+# camera loop leaves this laptop about 1-1.5 GB free
+MODEL = os.getenv("WA_MODEL", "qwen2.5:3b")
 PROMPT = (
     "You read facilities-management WhatsApp messages from a company in "
     "Karachi. They are in Roman Urdu, Urdu or English. Classify ONE message."

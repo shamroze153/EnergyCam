@@ -1261,9 +1261,23 @@ cv.addEventListener('pointerup', e => {
 // simulation, and "Data unavailable" where there is none. A room the cameras
 // did not read is "not watched", never empty. Rooms and floors, never a person.
 const I = D.intel || null, RP = D.replay || null;
+// 3 Dec (Phase 3, the operational control centre): each place's open issues
+// (the AI Facility Manager's), its AC's attention score (the Assets tab's)
+// and, on the office laptop, its maintenance history from the facilities
+// WhatsApp groups (rooms_dashboard.twin_ops)
+const OPS = D.ops || null;
 const MODES = [['live', 'Live view'], ['floor', 'Floor intelligence'], ['seats', 'Seating occupancy'],
   ['space', 'Space optimization'], ['whatif', 'What-if simulator'], ['replay', 'Building replay'],
-  ['energy', 'Energy waste map'], ['health', 'Building health'], ['brief', 'Briefing']];
+  ['energy', 'Energy waste map'], ['ops', 'Issues & assets'], ['health', 'Building health'], ['brief', 'Briefing']];
+const SEVC = {critical: 0xdc2626, high: 0xf97316, medium: 0xf2b631, low: 0x60a5fa};
+const SEVR = {critical: 0, high: 1, medium: 2, low: 3};
+const SEVBG = {critical: '#991b1b', high: '#9a3412', medium: '#854d0e', low: '#1e40af'};
+function worst(name) {
+  const o = OPS && OPS[name];
+  if (!o || !o.issues || !o.issues.length) return null;
+  return o.issues.reduce((a, b) => SEVR[b.sev] < SEVR[a.sev] ? b : a).sev;
+}
+function sevTag(s) { return '<span class="tg" style="background:' + (SEVBG[s] || '#334155') + ';color:#fff;border-color:transparent">' + esc(s) + '</span>'; }
 let mode = 'live', selRoom = null, rpStep = null, rpTimer = null, wi = {add: 0, occ: 0, k: 0, from: '', to: '', close: '', cpct: 0, conv: ''};
 const NA = '<span class="na">Data unavailable</span>';
 const num = (v, d) => v == null ? NA : (d ? (+v).toFixed(d) : Math.round(v).toLocaleString('en'));
@@ -1359,12 +1373,48 @@ function roomCard(name) {
   // maintenance-ready: the room's assets with their IDs; the maintenance
   // fields wait for Odoo -- never filled in here (maintenance.py)
   const spec = D.rooms.find(x => x.name === name);
+  const hasHist = OPS && OPS[name] && OPS[name].history && OPS[name].history.length;
   const mt = spec && spec.assets && spec.assets.length ? card('Maintenance',
     spec.assets.map(x => '<div class="kv"><span>' + esc(x.name) + (x.count > 1 ? ' &times;' + x.count : '') +
       '<br><small>' + esc(x.id) + '</small></span><b><span class="na">not connected</span></b></div>').join('') +
-    '<div class="mut">Status, complaints, repairs and downtime come from Odoo once it is connected; nothing is shown until then.</div>') : '';
-  return card(esc(name.replace('140-H ', '')), s) + card('AC intelligence', a) + d + mt +
+    '<div class="mut">Each asset’s status, repairs and downtime come from Odoo once it is connected; nothing is made up.' +
+    (hasHist ? ' The room’s history as the facilities WhatsApp groups reported it is under Operations.' : '') + '</div>') : '';
+  return card(esc(name.replace('140-H ', '')), s) + card('AC intelligence', a) + opsCard(name) + d + mt +
     '<button class="btn" id="goroom">Fly to this room</button>';
+}
+// the Operations card of a room: its open issues, its AC's attention and,
+// on the laptop, its maintenance history -- each said where it comes from
+function opsCard(name) {
+  const o = OPS && OPS[name];
+  if (!OPS) return '';
+  let s = '';
+  if (o && o.issues && o.issues.length) s += o.issues.map(i => '<div class="rec"><div>' + sevTag(i.sev) + ' ' + esc(i.title) +
+    '</div><div class="mut">' + esc(i.why) + '</div><div><b>Do:</b> ' + esc(i.action) + ' <small>(' + esc(i.owner) +
+    (i.status !== 'open' ? ', ' + esc(i.status) : '') + ')</small></div></div>').join('');
+  else s += '<div class="mut">No open issue from the AI Facility Manager.</div>';
+  const a = o && o.asset;
+  if (a) s += a.score != null ? kv('AC attention', a.score + ' of 100 <small>(' + esc(a.band) + ')</small>', 'history') +
+      a.factors.filter(f => f[1]).map(f => '<div class="mut">' + esc(f[0]) + ': ' + esc(f[2]) + ' (+' + f[1] + ')</div>').join('') :
+    kv('AC attention', '<span class="na">not scored</span>') + '<div class="mut">' + esc(a.no_score || '') + '</div>';
+  if (o && o.history && o.history.length) s += '<div class="mut" style="margin-top:6px"><b>Maintenance history</b> — the facilities WhatsApp groups, as reported</div>' +
+    o.history.map(h => '<div class="kv"><span>' + esc(h.day) + ' &middot; ' + esc(h.kind) + (h.cid ? ' ' + esc(h.cid) : '') +
+      (h.category ? ' &middot; ' + esc(h.category) : '') + '<br><small>' + esc(h.text) + '</small></span></div>').join('');
+  return card('Operations', s);
+}
+function opsPanel(level) {
+  if (!OPS) return card('Issues & assets', NA);
+  const rs = roomsOf(level).map(r => [r.name, OPS[r.name]]).filter(([n, o]) => o && (worst(n) ||
+    (o.asset && (o.asset.band === 'high' || o.asset.band === 'medium')) || (o.history && o.history.length)));
+  rs.sort((a, b) => ((SEVR[worst(a[0])] ?? 9) - (SEVR[worst(b[0])] ?? 9)) || ((b[1].asset && b[1].asset.score || 0) - (a[1].asset && a[1].asset.score || 0)));
+  const cnt = {}; rs.forEach(([n]) => { const w = worst(n); if (w) cnt[w] = (cnt[w] || 0) + 1; });
+  const rows = rs.map(([n, o]) => '<tr data-r="' + esc(n) + '"><td>' + esc(n.replace('140-H ', '')) + '</td><td>' + (worst(n) ? sevTag(worst(n)) : '–') +
+    '</td><td>' + (o.issues ? o.issues.length : 0) + '</td><td>' + (o.asset && o.asset.score != null ? o.asset.score : '–') + '</td><td>' + (o.history ? o.history.length : 0) + '</td></tr>').join('');
+  return card('Issues & assets' + (level == null ? '' : ' &middot; ' + esc((floorOf(level) || {}).name || '')),
+    kv('Rooms with an open issue', rs.filter(([n]) => worst(n)).length, 'live') +
+    Object.keys(SEVR).filter(k => cnt[k]).map(k => kv(sevTag(k), cnt[k])).join('') +
+    (rows ? '<table class="tb"><tr><th>Room</th><th>Worst</th><th>Issues</th><th>AC</th><th>Jobs</th></tr>' + rows + '</table>' :
+      '<div class="mut">Nothing open here.</div>') +
+    '<div class="mut">Issues are the AI Facility Manager’s (its tab has each one’s evidence and history). AC is the Assets tab’s attention score of measured use, not a failure prediction. Jobs: the facilities WhatsApp groups’ complaints and jobs for the room (office laptop only). Click a room for its card.</div>');
 }
 function wireRoom() { const b = document.getElementById('goroom'); if (b) b.onclick = () => show(selRoom); }
 function roomsOf(level) { return D.rooms.filter(r => level == null || (r.level || 0) === level); }
@@ -1517,6 +1567,7 @@ function intelPanel() {
   else if (mode === 'whatif') h += whatifPanel();
   else if (mode === 'replay') h += replayPanel(level);
   else if (mode === 'energy') h += energyPanel(level);
+  else if (mode === 'ops') h += opsPanel(level);
   else if (mode === 'health') h += healthPanel(level);
   else if (mode === 'brief') h += briefPanel(level);
   side.innerHTML = h + foot();
@@ -1550,6 +1601,9 @@ function colourFor(name) {
     return k.kind === 'under-used' ? [0x60a5fa, 0.45] : k.kind === 'near capacity' ? [0xf97316, 0.5] : null; }
   if (mode === 'replay') { const c = rpCell(name, rpStep || 0); if (!c) return null;
     return c.st === 'u' ? [0xf2b631, 0.4] : c.st === 'o' ? [0x22c55e, 0.25 + Math.min(0.5, c.p / 12)] : [0x9aa4b1, 0.35]; }
+  if (mode === 'ops') { const w = worst(name); if (w) return [SEVC[w], w === 'low' ? 0.38 : 0.58];
+    const a = OPS && OPS[name] && OPS[name].asset;
+    return a && (a.band === 'high' || a.band === 'medium') ? [0xa855f7, 0.45] : null; }
   return null;
 }
 function deskDiscs(name) {
@@ -1571,7 +1625,8 @@ const LEG = {
   seats: [['#22c55e', 'occupied'], ['#9aa4b1', 'empty'], ['#f2b631', 'not watched']],
   replay: [['#22c55e', 'in use'], ['#9aa4b1', 'empty'], ['#f2b631', 'not watched']],
   energy: [['#fde68a', 'lower AC cost'], ['#ef4444', 'higher'], ['#dc2626', 'AC on, nobody in']],
-  space: [['#60a5fa', 'under-used'], ['#f97316', 'near capacity']]};
+  space: [['#60a5fa', 'under-used'], ['#f97316', 'near capacity']],
+  ops: [['#dc2626', 'critical'], ['#f97316', 'high'], ['#f2b631', 'medium'], ['#60a5fa', 'low'], ['#a855f7', 'AC to inspect']]};
 function legend() {
   if (!kd) return;
   kd.innerHTML = LEG[mode] ? LEG[mode].map(([c, t]) => '<span><i style="background:' + c + '"></i>' + t + '</span>').join('') : kdLive;

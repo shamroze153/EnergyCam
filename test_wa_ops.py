@@ -405,6 +405,25 @@ def test_room_history():
            "140-H Reception": ["c"]})
 
 
+def test_web_lines():
+    items = [["[10:42 am, 23/09/2026] Tech One: ", "140-H room 17 AC "
+              "kharab hai\nplease check"],
+             ["[14:05, 24/09/2026] Lead: ", "noted"],
+             ["not a message", "x"]]
+    lines = wa_ops.web_lines(items)
+    check("WhatsApp Web's own stamps become export lines, a message's "
+          "further lines after it; anything else is dropped",
+          lines, ["23/09/2026, 10:42 am - Tech One: 140-H room 17 AC kharab "
+                  "hai", "please check", "24/09/2026, 14:05 - Lead: noted"])
+    ms = wc.parse_lines(lines, "G")
+    check("... and read as an export is",
+          [(m["ts"].strftime("%d/%m %H:%M"), m["sender"], m["text"])
+           for m in ms],
+          [("23/09 10:42", "Tech One", "140-H room 17 AC kharab hai\nplease "
+                                       "check"),
+           ("24/09 14:05", "Lead", "noted")])
+
+
 def test_wiring():
     src = open("rooms_dashboard.py", encoding="utf-8").read()
     check("the tab only where the register is (the laptop)",
@@ -431,6 +450,7 @@ def main():
     test_outbox()
     test_xlsx()
     test_room_history()
+    test_web_lines()
     test_wiring()
     print("\n%d failed" % len(FAILED) if FAILED else "\nall passed")
     return 1 if FAILED else 0

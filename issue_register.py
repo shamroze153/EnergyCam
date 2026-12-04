@@ -21,16 +21,46 @@ to set it aside) but keeps counting its days.
 
 The dashboard's database role reads only, so the hosted page cannot keep
 statuses: it shows the issues without them and says where they are kept.
+
+3 Dec night (the master prompt's Phase 4, the Facility Action Centre): an
+issue goes Detection -> Recommendation (open) -> Approval -> Work order ->
+Assignment (assigned: a WO number and a due date by its severity) ->
+Resolution -> Verification. Its approval level follows what it is:
+Critical (a critical issue), High-cost (Rs 5,000+ a month at stake),
+Operational (high or medium), Informational (low). Critical and High-cost
+need "approved" before a work order. Verification is the data's: a
+resolved issue the rules have not found again on 3 days the page was
+opened since is verified by the system; found again, it reopens. Odoo is
+not connected: odoo_rows() is the file an administrator could import --
+no ticket is ever created or claimed.
 """
+import csv
 import datetime as _dt
 import json
 import os
 import tempfile
 
 PATH = os.path.join("issues", "register.json")
-STATUSES = ("open", "reviewed", "assigned", "resolved", "dismissed")
+STATUSES = ("open", "reviewed", "approved", "assigned", "resolved",
+            "verified", "dismissed")
 KEEP_DAYS = 120          # days of sightings kept per issue
 LOG_KEEP = 200           # log lines kept per issue
+SLA_DAYS = {"critical": 1, "high": 2, "medium": 5, "low": 14}
+HIGH_COST_RS = 5000      # rupees a month at stake: High-cost approval
+VERIFY_DAYS = 3          # checked days without the issue, after resolving
+LEVELS = ("Critical", "High-cost", "Operational", "Informational")
+
+
+def level(e):
+    """The approval level of an issue (a register entry or an issue)."""
+    sev = e.get("severity")
+    if sev == "critical":
+        return "Critical"
+    if (e.get("rs_month") or 0) >= HIGH_COST_RS:
+        return "High-cost"
+    if sev in ("high", "medium"):
+        return "Operational"
+    return "Informational"
 
 
 def empty():
@@ -104,6 +134,8 @@ def observe(reg, issues, day):
             book[key] = {"title": i["title"], "kind": i["kind"],
                          "category": i["category"],
                          "severity": i["severity"], "room": room,
+                         "rs_month": i.get("rs_month"),
+                         "action": i.get("action"), "owner": i.get("owner"),
                          "first_seen": day, "last_seen": day, "days": [day],
                          "status": "open", "status_day": day,
                          "assignee": "", "note": "", "reopened": False,
@@ -111,7 +143,8 @@ def observe(reg, issues, day):
             changed = True
             continue
         for k, v in (("title", i["title"]), ("severity", i["severity"]),
-                     ("room", room)):
+                     ("room", room), ("rs_month", i.get("rs_month")),
+                     ("action", i.get("action")), ("owner", i.get("owner"))):
             if e.get(k) != v:
                 e[k] = v
                 changed = True
@@ -122,13 +155,82 @@ def observe(reg, issues, day):
         if (e.get("last_seen") or "") < day:
             e["last_seen"] = day
             changed = True
-        if e.get("status") == "resolved" and day > (e.get("status_day") or ""):
-            e["log"].append({"at": day, "by": "system", "from": "resolved",
-                             "to": "open", "note": "seen again",
-                             "assignee": ""})
+        if e.get("status") in ("resolved", "verified") and \
+                day > (e.get("status_day") or ""):
+            e["log"].append({"at": day, "by": "system",
+                             "from": e["status"], "to": "open",
+                             "note": "seen again", "assignee": ""})
             e["status"], e["status_day"], e["reopened"] = "open", day, True
             changed = True
     return changed
+
+
+def verify(reg, day):
+    """The data's check of a resolved issue: not found again on
+    VERIFY_DAYS days the page was opened since it was resolved -> verified
+    (by the system, logged). Returns the keys verified now."""
+    day = _day(day)
+    looked = reg.get("looked", [])
+    done = []
+    for key, e in reg.get("issues", {}).items():
+        if e.get("status") != "resolved":
+            continue
+        since = e.get("status_day") or ""
+        after = [d for d in looked if d > since]
+        seen = [d for d in e.get("days", []) if d > since]
+        if len(after) >= VERIFY_DAYS and not seen:
+            e.setdefault("log", []).append({
+                "at": day, "by": "system", "from": "resolved",
+                "to": "verified", "assignee": e.get("assignee", ""),
+                "note": "not found again on %d checked days since" % len(
+                    after)})
+            e["status"], e["status_day"] = "verified", day
+            done.append(key)
+    return done
+
+
+def overdue(e, day):
+    """A work order past its due date, still not resolved."""
+    return bool(e.get("due")) and e.get("status") == "assigned" and \
+        _day(day) > e["due"]
+
+
+def odoo_rows(reg):
+    """The open work orders in Odoo's maintenance-request fields (name,
+    description, request_date, schedule_date, maintenance_type, priority,
+    and the register's own keys) -- for an administrator to import while
+    Odoo is not connected. Nothing is sent anywhere."""
+    prio = {"critical": "3", "high": "2", "medium": "1", "low": "0"}
+    out = []
+    for key, e in sorted(reg.get("issues", {}).items()):
+        if e.get("status") != "assigned" or not e.get("wo"):
+            continue
+        out.append({"name": "%s %s" % (e["wo"], e.get("title", "")),
+                    "description": "%s\nAction: %s\nRoom: %s\nIssue key: %s"
+                    % (e.get("note", ""), e.get("action") or "",
+                       e.get("room") or "", key),
+                    "request_date": e.get("assigned_day") or e.get(
+                        "status_day"),
+                    "schedule_date": e.get("due"),
+                    "maintenance_type": "corrective",
+                    "priority": prio.get(e.get("severity"), "0"),
+                    "x_work_order": e["wo"], "x_assignee": e.get("assignee"),
+                    "x_approval_level": level(e)})
+    return out
+
+
+def write_odoo_csv(reg, path):
+    rows = odoo_rows(reg)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["name", "description",
+                                           "request_date", "schedule_date",
+                                           "maintenance_type", "priority",
+                                           "x_work_order", "x_assignee",
+                                           "x_approval_level"])
+        w.writeheader()
+        w.writerows(rows)
+    return len(rows)
 
 
 def set_status(reg, key, status, note="", assignee="", by="", at=None):
@@ -141,16 +243,34 @@ def set_status(reg, key, status, note="", assignee="", by="", at=None):
     at = at or _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
     note = str(note or "").strip()[:500]
     assignee = str(assignee or "").strip()[:80]
+    if status == "assigned" and level(e) in ("Critical", "High-cost") and \
+            not e.get("approved"):
+        raise ValueError("a %s issue needs approval before a work order"
+                         % level(e))
+    if status == "assigned" and not assignee:
+        raise ValueError("a work order needs somebody to assign it to")
+    if status == "verified" and e.get("status") != "resolved":
+        raise ValueError("only a resolved issue can be verified")
     e.setdefault("log", []).append({
         "at": at, "by": str(by or "").strip()[:80] or "management",
         "from": e.get("status", "open"), "to": status, "note": note,
         "assignee": assignee})
     e["log"] = e["log"][-LOG_KEEP:]
     e["status"], e["status_day"] = status, at[:10]
+    if status == "approved":
+        e["approved"] = at
     if status == "assigned":
         e["assignee"] = assignee
+        if not e.get("wo"):
+            n = sum(1 for x in reg["issues"].values() if x.get("wo")) + 1
+            e["wo"] = "WO-%05d" % n
+        e["assigned_day"] = at[:10]
+        e["due"] = (_dt.date.fromisoformat(at[:10]) + _dt.timedelta(
+            days=SLA_DAYS.get(e.get("severity"), 5))).isoformat()
     elif status in ("open", "dismissed"):
         e["assignee"] = ""          # reviewed / resolved keep who had it
+        if status == "open":
+            e.pop("approved", None)  # back to the start: approve again
     e["note"] = note
     if status != "open":
         e["reopened"] = False
@@ -175,7 +295,30 @@ def view(reg, key, day):
             "status_day": e.get("status_day"),
             "assignee": e.get("assignee", ""), "note": e.get("note", ""),
             "reopened": bool(e.get("reopened")),
+            "level": level(e), "approved": bool(e.get("approved")),
+            "wo": e.get("wo"), "due": e.get("due"),
+            "overdue": overdue(e, day),
             "log": list(e.get("log", []))}
+
+
+def action_centre(reg, day):
+    """The Facility Action Centre's board: each stage's count and the work
+    orders open, oldest due first."""
+    day = _day(day)
+    book = (reg or {}).get("issues", {})
+    stage = {s: 0 for s in STATUSES}
+    for e in book.values():
+        stage[e.get("status", "open")] = stage.get(e.get("status", "open"),
+                                                   0) + 1
+    wos = [dict(e, key=k, level=level(e), overdue=overdue(e, day))
+           for k, e in book.items() if e.get("status") == "assigned"]
+    wos.sort(key=lambda e: (e.get("due") or "9999", e.get("wo") or ""))
+    return {"stages": stage, "work_orders": wos,
+            "overdue": sum(1 for e in wos if e["overdue"]),
+            "awaiting_approval": sum(
+                1 for e in book.values() if e.get("status") in (
+                    "open", "reviewed") and level(e) in (
+                        "Critical", "High-cost") and not e.get("approved"))}
 
 
 def compare(reg, keys_today, day):

@@ -21,6 +21,10 @@ Statuses live on the laptop (`issues/register.json`, git-ignored); the hosted pa
 AC room's profile and a shown-factor attention score (Admin Room 35, medium: 11 h a day, 3.3 h empty);
 rooms read under 12 h a day are "not scored", never fine. Next: Phase 3 (the 3D control centre: layers
 and the room panel's issues), then 4-6 in the prompt's order.
+**Phases 3-5 done (3 Dec, ~23:45)**: the 3D's "Issues & assets" view and room "Operations" card; the
+Facility Action Centre (approval levels, WO numbers, due dates, verification by the data, an Odoo CSV);
+the "Simulator" tab (AC policy, tariff on the bills, workforce growth). Next: Phase 6 (Reports), then the
+WhatsApp bot's next steps (qwen2.5:3b is now pulled; OCR; a read-only connector only with Shamroze's scan).
 **WhatsApp operations bot, first phase (3 Dec, late night)**: Shamroze sent a second prompt (a local
 WhatsApp operations assistant, no paid AI). Built: `wa_chat`, `wa_store`, `wa_outbox`, `wa_xlsx`, `wa_ops`
 (`python wa_ops.py demo | ingest | report | ac-alerts | status`), the laptop-only "WhatsApp Ops" tab and the

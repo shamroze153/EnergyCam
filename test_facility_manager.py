@@ -424,6 +424,82 @@ def test_register():
         shutil.rmtree(d, ignore_errors=True)
 
 
+def test_action_centre():
+    crit = fm.issue("c", "loop_silent", "critical", "monitoring", "Silent",
+                    "w", "Check the laptop", "IT", [], ("certain", "r"))
+    cost = fm.issue("w", "ac_waste_recurring", "high", "energy", "AC again",
+                    "w", "Agree an off time", "Facilities", [], ("high", "r"),
+                    where={"room": "R"}, rs_month=6000)
+    low = fm.issue("l", "unread_ac", "low", "data", "Blind spot", "w",
+                   "Calibrate", "Facilities", [], ("high", "r"))
+    check("approval levels: critical, Rs 5,000+ a month, high or medium, "
+          "low", [ir.level(i) for i in (crit, cost, dict(low, severity=
+                                                          "medium"), low)],
+          ["Critical", "High-cost", "Operational", "Informational"])
+    reg = ir.empty()
+    ir.observe(reg, [crit, cost, low], "2026-12-01")
+    try:
+        ir.set_status(reg, "c", "assigned", assignee="IT", at="2026-12-01 "
+                      "10:00")
+        check("a Critical issue needs approval before a work order", False,
+              True)
+    except ValueError:
+        check("a Critical issue needs approval before a work order", True,
+              True)
+    try:
+        ir.set_status(reg, "l", "assigned", at="2026-12-01 10:00")
+        check("a work order needs somebody to do it", False, True)
+    except ValueError:
+        check("a work order needs somebody to do it", True, True)
+    ir.set_status(reg, "c", "approved", by="M", at="2026-12-01 10:05")
+    e = ir.set_status(reg, "c", "assigned", assignee="IT team",
+                      at="2026-12-01 10:10")
+    ir.set_status(reg, "l", "assigned", assignee="Facilities",
+                  at="2026-12-01 11:00")
+    check("approved, then a work order: numbered, due by its severity (1 "
+          "day critical, 14 low)",
+          (e["wo"], e["due"], reg["issues"]["l"]["wo"],
+           reg["issues"]["l"]["due"]),
+          ("WO-00001", "2026-12-02", "WO-00002", "2026-12-15"))
+    board = ir.action_centre(reg, "2026-12-03")
+    check("the board: stages, work orders oldest due first, overdue, "
+          "waiting for approval",
+          ([w["wo"] for w in board["work_orders"]], board["overdue"],
+           board["awaiting_approval"], board["stages"]["assigned"]),
+          (["WO-00001", "WO-00002"], 1, 1, 2))
+    rows = ir.odoo_rows(reg)
+    check("open work orders in Odoo's fields, never sent",
+          [(r["x_work_order"], r["priority"], r["maintenance_type"])
+           for r in rows],
+          [("WO-00001", "3", "corrective"), ("WO-00002", "0", "corrective")])
+    try:
+        ir.set_status(reg, "l", "verified", at="2026-12-02 09:00")
+        check("only a resolved issue can be verified", False, True)
+    except ValueError:
+        check("only a resolved issue can be verified", True, True)
+    ir.set_status(reg, "l", "resolved", at="2026-12-02 09:00")
+    for d in ("2026-12-03", "2026-12-04"):
+        ir.observe(reg, [crit], d)
+    check("not yet: two checked days without it",
+          ir.verify(reg, "2026-12-04"), [])
+    ir.observe(reg, [crit], "2026-12-05")
+    check("three checked days without it: verified by the system, logged",
+          (ir.verify(reg, "2026-12-05"), reg["issues"]["l"]["status"],
+           reg["issues"]["l"]["log"][-1]["by"]),
+          (["l"], "verified", "system"))
+    ir.observe(reg, [low], "2026-12-06")
+    check("found again after verification: open again, said so",
+          (reg["issues"]["l"]["status"], reg["issues"]["l"]["reopened"]),
+          ("open", True))
+    t = __import__("today_view")._t("light")
+    html = fm.action_html("light", ir.action_centre(reg, "2026-12-06"),
+                          "2026-12-06")
+    check("the Action Centre's page names its stages and the overdue",
+          ("Facility Action Centre" in html, "overdue" in html,
+           "nothing is sent" in html), (True, True, True))
+    del t
+
+
 def test_wiring():
     src = open("rooms_dashboard.py", encoding="utf-8").read()
     check("the tab: second in the row, routed, its page drawn",
@@ -434,6 +510,15 @@ def test_wiring():
            'password_door(mode, "fm_door"' in src), True)
     ignored = open(".gitignore", encoding="utf-8").read().splitlines()
     check("the register stays out of git", "issues/" in ignored, True)
+    js = open("twin_rooms.js", encoding="utf-8").read()
+    check("the 3D control centre: an 'Issues & assets' view, the room's "
+          "Operations card, the data from twin_ops (Phase 3)",
+          ("['ops', 'Issues & assets']" in js, "function opsCard(name)" in js,
+           "def twin_ops(df, now, campus_):" in src,
+           'data["ops"] = twin_ops(df, now, campus_)' in src),
+          (True, True, True, True))
+    check("the hosted 3D never gets the WhatsApp history (names in it)",
+          "d = None if hosted else wa_derived()" in src, True)
     import inspect
     check("the module stays pure (no Streamlit, no database)",
           [m for m in ("streamlit", "psycopg2") if m in
@@ -451,6 +536,7 @@ def main():
     test_build_and_page()
     test_alert_minutes()
     test_register()
+    test_action_centre()
     test_wiring()
     print("\n%d failed" % len(FAILED) if FAILED else "\nall passed")
     return 1 if FAILED else 0

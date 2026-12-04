@@ -169,7 +169,7 @@ def test_book_and_profiles():
 def test_wiring():
     src = open("rooms_dashboard.py", encoding="utf-8").read()
     check("the Assets tab: in the row, routed, drawn",
-          ('"Savings & peak", ASSETS_VIEW]' in src,
+          ('"Savings & peak", ASSETS_VIEW' in src,
            "if view == ASSETS_VIEW:" in src,
            "def show_assets(df, now):" in src), (True, True, True))
     part = src[src.find("def energy_assets"):src.find("def show_assets")]

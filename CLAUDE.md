@@ -62,7 +62,29 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_ac_plan.py`, `test_seating.py`, `test_savings.py`, `test_progress.py`,
 `test_places.py`, `test_faces.py`, `test_follow.py`, `test_management.py`,
 `test_meeting_rooms.py`, `test_floor_intel.py`, `test_proof.py`,
-`test_facility_manager.py`, `test_assets.py`, `test_wa_ops.py`.
+`test_facility_manager.py`, `test_assets.py`, `test_wa_ops.py`,
+`test_simulator.py`, `test_reports.py`.
+
+Reports (3 Dec night, Phase 6; `docs/reports.md`): the "Reports" tab --
+yesterday / 7 days / last month / month so far / last quarter against the
+period before, from the meters and bills, the AC ledger (up to 31 days),
+the alerts, the issue register and (laptop) the WhatsApp register; Excel
+(`wa_xlsx`) and PDF (`reports.pdf`, reportlab -- listed in
+requirements.txt). WhatsApp Web's messages can be loaded too
+(`wa_ops.web_lines` / `ingest-web`): the page script reads
+`data-pre-plain-text` of the authorised groups only; nothing is sent.
+
+Phases 3-5 (3 Dec night): the 3D's tenth view "Issues & assets" and each
+room card's "Operations" (open FM issues, AC attention, laptop-only WhatsApp
+history; `rooms_dashboard.twin_ops`); the Facility Action Centre in
+`issue_register` (statuses open/reviewed/approved/assigned/resolved/
+verified/dismissed; approval levels Critical / High-cost Rs 5,000+ /
+Operational / Informational -- Critical and High-cost need "approved"
+before a work order; WO-00001 numbers, due by severity; `verify` = resolved
+and not found again on 3 checked days; `odoo_rows` = a CSV, never sent);
+the "Simulator" tab (`simulator.py`, `docs/simulator.md`: AC off within N
+min from proof.episodes, tariff on the typed bills, workforce from
+floor_intel -- always under "SIMULATION -- NOT ACTUAL BUILDING DATA").
 
 WhatsApp operations bot, first phase (3 Dec night; `docs/whatsapp_ops.md`):
 the facilities groups' exported chats (WhatsApp's own "Export chat", the
