@@ -191,6 +191,38 @@ def check_requirements():
           ", ".join(heavy))
 
 
+# What Streamlit and its web server import on the host, whether or not this
+# machine has them installed.
+STREAMLIT_IMPORTS = {
+    "watchdog", "tornado", "toml", "altair", "pydeck", "pyarrow", "uvicorn",
+    "starlette", "websockets", "anyio", "h11", "click", "jinja2", "rich",
+    "tenacity", "cachetools", "blinker", "packaging", "protobuf", "requests",
+    "narwhals", "git", "pillow", "PIL", "numpy", "pandas", "yaml", "dotenv",
+    "plotly", "psycopg2", "reportlab", "multipart", "itsdangerous",
+}
+
+
+def check_no_shadowing():
+    """No module of ours may take the name of a package Python can import.
+
+    On 4 Dec the hosted page stayed grey because of a file called
+    watchdog.py. Streamlit's file watcher ran `from watchdog import events`,
+    found our file before the library and failed, so every visit's live
+    connection closed as it opened. The laptop page kept working, so running
+    the code did not find it; comparing the names does.
+    """
+    import importlib.metadata as md
+    taken = set(STREAMLIT_IMPORTS)
+    try:
+        taken |= set(md.packages_distributions())
+    except Exception:                                       # noqa: BLE001
+        pass
+    ours = {f[:-3] for f in os.listdir(".") if f.endswith(".py")}
+    clash = sorted(ours & taken)
+    check("no module here takes an installed package's name", not clash,
+          ", ".join(clash))
+
+
 def check_secrets_for_cloud():
     """Converting the credential that works, rather than minting a new one.
 
@@ -807,6 +839,7 @@ def main():
           ", ".join(missing))
 
     check_requirements()
+    check_no_shadowing()
     check_secrets_for_cloud()
     check_why_unreachable(namespace)
     check_connection_hint(namespace)

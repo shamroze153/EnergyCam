@@ -1457,7 +1457,7 @@ def main():
     import shutil
     import tempfile
     from datetime import datetime as _dtw
-    import watchdog as wd
+    import loop_watchdog as wd
     check("watchdog: a loop passing every few minutes is left alone",
           wd.decide(True, 6, None)[0], "ok")
     check("watchdog: no loop and no pass for 12 min: restart",
@@ -1469,7 +1469,7 @@ def main():
            wd.decide(False, 3, None)[0]), ("ok", "ok", "ok"))
     check("watchdog: it restarts with the loop's flags, through "
           "restart_loop.bat (every loop stopped first)",
-          (wd.FLAGS, "restart_loop.bat" in open("watchdog.py").read()),
+          (wd.FLAGS, "restart_loop.bat" in open("loop_watchdog.py").read()),
           (["--evidence", "--alerts"], True))
     tmpc = tempfile.mkdtemp()
     try:

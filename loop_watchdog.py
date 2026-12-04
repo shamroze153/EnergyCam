@@ -1,7 +1,13 @@
 """Keep the loop alive without anybody: restart it when it is dead or stuck.
 
-    python watchdog.py           check once; restart the loop if it needs it
-    python watchdog.py --check   say what it would do, do nothing
+    python loop_watchdog.py           check once; restart the loop if needed
+    python loop_watchdog.py --check   say what it would do, do nothing
+
+Never name this file watchdog.py. It was called that from 3 Dec until
+4 Dec, and Streamlit's file watcher, running `from watchdog import events`,
+loaded it instead of the watchdog library. Every visit to the hosted page
+then failed as its live connection opened, and the page stayed grey.
+test_dashboard checks that no module here takes an installed package's name.
 
 3 Dec 2026 (the product's reliability was its weakest point after the
 proof: one laptop, and a loop that died with a Claude session on 25 Nov
@@ -10,7 +16,7 @@ be run by Windows' Task Scheduler every ten minutes -- outside any
 session, so it outlives them (memory: start outside the session):
 
     schtasks /Create /SC MINUTE /MO 10 /TN "Disrupt Workplace watchdog"
-        /TR "<the hfm_energy python> C:\\hfm_energy_project\\watchdog.py" /F
+        /TR "<the hfm_energy python> C:\\hfm_energy_project\\loop_watchdog.py" /F
 
 It decides from two things only: whether a python process runs
 room_loop.py, and how old the last row of cycles.csv is (one row a pass,

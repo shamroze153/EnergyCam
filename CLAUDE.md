@@ -140,7 +140,9 @@ audits). `carbon.py`: kWh as CO2 at the IFI grid factor for Pakistan
 `DISRUPT_EDITION=energy` (.env or secrets): the energy-only edition for a
 demo or a competition -- no Progress / Management / camera stills, no
 attendance machines or departments' hours (presence stays private).
-`watchdog.py` restarts a dead or stuck loop through restart_loop.bat with
+`loop_watchdog.py` (never `watchdog.py`: that name hid the watchdog
+library from Streamlit and kept the hosted page grey on 4 Dec) restarts a
+dead or stuck loop through restart_loop.bat with
 --evidence --alerts (`--check` says what it would do); it does nothing
 until Windows' Task Scheduler runs it -- registering that is Shamroze's call.
 
