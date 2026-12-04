@@ -22,3 +22,15 @@ pillow
 # The Reports tab's PDF (reports.pdf); pure Python, small. Pinned (4 Dec):
 # the version the laptop runs, so a redeploy installs what was tested.
 reportlab==4.5.1
+# 4 Dec: Streamlit's web server, pinned to the versions the laptop runs.
+# After this morning's redeploy reinstalled everything, the hosted page's
+# live connection (its WebSocket) closed right after the handshake on every
+# visit while its health answered "ok"; the laptop, on these versions,
+# works. Pure Python, so they install on any host.
+uvicorn==0.52.4
+starlette==1.6.0
+websockets==16.1.1
+anyio==4.14.2
+h11==0.16.0
+python-multipart==0.0.32
+itsdangerous==2.2.0
