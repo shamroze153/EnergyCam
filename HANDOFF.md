@@ -17,6 +17,9 @@ Claude in Chrome was not connected (signed out / another profile); once it is, r
 from WhatsApp Web (`wa_ops.web_lines`, `ingest-web`), or use a fresh phone export; (2) xvr3 still off
 (8 rooms); (3) Shamroze's calls: statuses on the hosted page (table + grant), Odoo access, OCR download,
 the watchdog in Task Scheduler, a live WhatsApp connector (unofficial = against WhatsApp's terms).
+On 4 Dec ~10:05 Shamroze said "filhaal rokdo kaam ... windup kro": the four session schedules (resume
+check, night round, desk naming review, attendance export) were stopped. The camera loop and its 23:30
+night_jobs run on their own. Recreate the schedules (the table below) only when he restarts the work.
 
 **3 Dec, late night: the product master prompt.** Shamroze sent "DIGITAL WORKPLACE -- PRODUCT
 EVOLUTION & IMPLEMENTATION MASTER PROMPT" (six phases: AI Facility Manager; assets; 3D control centre;
