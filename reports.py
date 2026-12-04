@@ -328,7 +328,8 @@ def pdf(rep, out):
         data += [[Paragraph(_plain(w), small), Paragraph(_plain(v), small),
                   Paragraph(_plain(c), small), Paragraph(_plain(src), small)]
                  for w, v, c, src in s["rows"]]
-        tb = Table(data, colWidths=[52 * mm, 50 * mm, 58 * mm, 18 * mm])
+        # 178 mm of A4 inside the margins; "ESTIMATE" fits its column
+        tb = Table(data, colWidths=[52 * mm, 48 * mm, 55 * mm, 23 * mm])
         tb.setStyle(TableStyle([
             ("GRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#cbd2d9")),
             ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eef1f4")),

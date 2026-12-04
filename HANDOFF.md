@@ -1,4 +1,4 @@
-# EnergyCam: handoff -- START HERE (2 Dec 2026, ~13:00)
+# EnergyCam: handoff -- START HERE (updated 4 Dec 2026, morning; section 00's first paragraph)
 
 > **2 Dec 2026, midday: the last session wound up here** (Shamroze: "sab kuch git pe ya folder pe
 > upload kardena, handoff bhi, taake doosre Claude me folder open karun wo samajh jaye aur kaam
@@ -9,7 +9,16 @@
 
 ## 00. State on 2 Dec, midday (newest -- read this first)
 
-**3 Dec, late night (newest): the product master prompt.** Shamroze sent "DIGITAL WORKPLACE -- PRODUCT
+**4 Dec, morning (newest): wound up and audited** (`docs/audit_2026-12-04.md`). All six phases of the
+product master prompt are pushed (AI Facility Manager, Assets, 3D control centre, Action Centre,
+Simulator, Reports) with the WhatsApp operations bot's first phase. 33 test files green; all 20 tabs drew
+without an error on both campuses (40 headless renders). Open, in order: (1) WhatsApp up to today --
+Claude in Chrome was not connected (signed out / another profile); once it is, read the authorised groups
+from WhatsApp Web (`wa_ops.web_lines`, `ingest-web`), or use a fresh phone export; (2) xvr3 still off
+(8 rooms); (3) Shamroze's calls: statuses on the hosted page (table + grant), Odoo access, OCR download,
+the watchdog in Task Scheduler, a live WhatsApp connector (unofficial = against WhatsApp's terms).
+
+**3 Dec, late night: the product master prompt.** Shamroze sent "DIGITAL WORKPLACE -- PRODUCT
 EVOLUTION & IMPLEMENTATION MASTER PROMPT" (six phases: AI Facility Manager; assets; 3D control centre;
 action centre / Odoo; scenario simulator; reports -- evolve the existing app, never a new one, never a
 made-up figure). The assessment is `docs/assessment_2026-12-03.md`. **Phase 1 is done**: the "AI
