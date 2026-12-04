@@ -19,5 +19,6 @@ python-dotenv==1.2.4
 # Streamlit installs it anyway; listed because progress_data shrinks a
 # directory photo to an icon with it (on the laptop; the host only shows it).
 pillow
-# The Reports tab's PDF (reports.pdf); pure Python, small.
-reportlab
+# The Reports tab's PDF (reports.pdf); pure Python, small. Pinned (4 Dec):
+# the version the laptop runs, so a redeploy installs what was tested.
+reportlab==4.5.1
