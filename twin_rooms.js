@@ -322,6 +322,7 @@ function screenOn(m, ax, sg) {
   const p = new THREE.Mesh(new THREE.PlaneGeometry(0.29, 0.26), workMat);
   if (ax === 'x') { p.rotation.y = sg > 0 ? Math.PI / 2 : -Math.PI / 2; p.position.x = sg * 0.017; }
   else { p.rotation.y = sg > 0 ? 0 : Math.PI; p.position.z = sg * 0.017; }
+  if (m.userData.wide) p.scale.set(1.8, 1.2, 1);       // a single 24-inch screen, not one of a pair
   m.add(p);
 }
 
@@ -370,20 +371,33 @@ function buildVisible() {
 // 1 Dec (Shamroze: "reception achha bana tha real color, baqi sab fake"): each
 // room's floor, walls and chairs take the colours measured from its own
 // camera (twin_colors.yaml); the hand-coloured Reception and Board Room keep theirs
+// 5 Dec, the realism pass: the cameras' white balance tints every measured
+// colour -- AutoOS's white walls came out sea-green (#c3d7cc), Marketing's
+// light grey tiles olive-black (#443f1a, its chairs sampled), and the rooms
+// were drawn olive. A painted wall is near-white and these offices' floors
+// light grey porcelain, as the frames show: keep a colour's hue, take most of
+// its tint away and hold its lightness in the range a wall or floor can be.
+function neutral(hex, keep, lo, hi) {
+  const c = new THREE.Color(hex), hsl = {}; c.getHSL(hsl);
+  c.setHSL(hsl.h, hsl.s * keep, Math.min(hi == null ? 1 : hi, Math.max(lo || 0, hsl.l))); return c;
+}
 function colourRoom(r, g) {
   const c = r.colors; if (!c || r.kind === 'reception' || r.kind === 'boardroom') return;
   const made = {}, furn = (c.furniture || []).filter(h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) < 300; });
+  const wallC = c.wall && neutral(c.wall, 0.2, 0.86), floorC = c.floor && neutral(c.floor, 0.25, 0.42, 0.8);
   g.traverse(o => {
     if (!o.isMesh) return;
-    if (o.userData.room === r.name && c.floor) {
+    if (o.userData.room === r.name && floorC) {
       // on a real tile texture the measured colour tints it, lighter (the texture brings its own shade)
-      const col = new THREE.Color(c.floor);
+      const col = floorC.clone();
       if (o.material.userData.real) col.lerp(new THREE.Color(0xffffff), 0.45);
       o.material.color.copy(col); return;
     }
-    if ((o.material === M.wall || o.material === M.beige) && c.wall) o.material = made.w || (made.w = new THREE.MeshStandardMaterial({color: c.wall, roughness: 0.9,
+    // (a little of its own light stands in for the bounce off a white office's ceiling and floor:
+    // without it a back wall in the key light's shadow read dark brown, the cameras' walls are white)
+    if ((o.material === M.wall || o.material === M.beige) && wallC) o.material = made.w || (made.w = new THREE.MeshStandardMaterial({color: wallC, roughness: 0.9, emissive: wallC, emissiveIntensity: 0.18,
       map: M.wall.userData.real ? M.wall.map : null, normalMap: M.wall.userData.real ? M.wall.normalMap : null}));
-    else if (o.material === M.concrete && c.wall) { if (!made.c) { made.c = M.concrete.clone(); made.c.color.set(c.wall); } o.material = made.c; }
+    else if (o.material === M.concrete && c.wall) { if (!made.c) { made.c = M.concrete.clone(); made.c.color.copy(neutral(c.wall, 0.2)); } o.material = made.c; }
     else if (o.material === M.chairOrange && furn[0]) { if (!made.o) made.o = new THREE.MeshStandardMaterial({color: furn[0], roughness: 0.8}); o.material = made.o; }
   });
 }
@@ -736,11 +750,13 @@ function buildOpenOffice(r, g) {
   const blind = new THREE.MeshStandardMaterial({color: 0x8d9296, roughness: 0.95});
   for (let i = 0; own && i < 3; i++) { const z = 1.2 + i * (r.d - 2.4) / 2;
     box(0.04, 1.9, 1.6, blind, 0.09, 1.55, z, g); box(0.1, 0.12, 1.7, M.white, 0.1, 2.55, z, g); }
+  const auto = st0.layout === 'autoos';            // AutoOS, drawn piece by piece from its cameras (autoOS below)
   const frost = new THREE.MeshPhysicalMaterial({color: 0xe8f0f4, roughness: 0.6, transparent: true, opacity: 0.55});
-  plane(r.d, H, frost, r.w - 0.05, H / 2, r.d / 2, -Math.PI / 2, g);
-  glassWall(r.w, 0, 0, 0, g);
+  if (auto) wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
+  else plane(r.d, H, frost, r.w - 0.05, H / 2, r.d / 2, -Math.PI / 2, g);
+  glassWall(r.w, 0, 0, 0, g, auto ? r.w - 1.25 : undefined, auto ? r.w - 0.3 : undefined);
   // the glass board and the poster on the back wall
-  box(1.3, 0.9, 0.02, new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.7}), 2.0, 1.6, r.d - 0.08, g);
+  if (!auto) box(1.3, 0.9, 0.02, new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.7}), 2.0, 1.6, r.d - 0.08, g);
   const poster = tex(256, 192, (c, w, h) => { c.fillStyle = '#2a3f9c'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd34d'; c.font = 'bold 34px Arial';
     c.fillText('WINNERS', 40, 80); c.fillStyle = '#fff'; c.font = 'bold 30px Arial'; c.fillText('Rs 20,000', 40, 130); });
   if (own) plane(0.9, 0.65, new THREE.MeshBasicMaterial({map: poster}), 3.4, 1.25, r.d - 0.07, Math.PI, g);
@@ -752,7 +768,7 @@ function buildOpenOffice(r, g) {
     plane(0.9, H, m, r.w - 0.6 - i * 1.0, H / 2, 0.06, 0, g); });
   // split ACs high on the walls: the back wall first, then over the blinds
   const acSpots = [[r.w * 0.35, r.d - 0.15, 0], [r.w * 0.72, r.d - 0.15, 0], [0.15, r.d * 0.25, Math.PI / 2]];
-  for (let i = 0; i < Math.min(st.acs || 1, 3); i++) { const [x, z, ry] = acSpots[i], k = 'AC-0' + (i + 1);
+  for (let i = 0; !auto && i < Math.min(st.acs || 1, 3); i++) { const [x, z, ry] = acSpots[i], k = 'AC-0' + (i + 1);
     const u = box(1.0, 0.3, 0.22, M.white, x, 2.6, z, g, 0.04); u.rotation.y = ry; asset(u, r, k);
     acHalo(r, k, x + (ry ? 0.3 : 0), 2.6, z - (ry ? 0 : 0.3), g); }
   const screens = new THREE.Group(); g.add(screens);
@@ -809,7 +825,9 @@ function buildOpenOffice(r, g) {
       for (const lx of [-0.3, 0.3]) { const l = cyl(0.012, 0.012, 1.8, M.chrome, lx, 0.9, 0, easel, 6); l.rotation.x = 0.12; }
       box(0.7, 0.95, 0.02, M.white, 0, 1.35, 0.1, easel);
     }
-  } else if (st.layout === 'island') {          // AutoOS: one long double table in the middle
+  } else if (auto) {
+    autoOS(r, g, screens, seats, seatMons);
+  } else if (st.layout === 'island') {          // one long double table in the middle (Room 17)
     const L = r.w - 3.4; run(1.7, r.d / 2 - 0.37, L, 'x', -1); run(1.7, r.d / 2 + 0.37, L, 'x', 1);
     box(1.3, 0.85, 0.02, new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.7}), 4.2, 1.6, r.d - 0.08, g);
     box(0.5, 0.7, 0.6, M.white, r.w - 1.2, 0.35, r.d - 0.5, g);   // the pedestals
@@ -849,6 +867,99 @@ function buildOpenOffice(r, g) {
   people(r, g, seats);
   const lit = Math.min(seatMons.length, seats.length, r.people || 0);   // the counted people's screens are on
   for (let i = 0; i < lit; i++) (seatMons[i] || []).forEach(([m, ax, sg]) => screenOn(m, ax, sg));
+}
+
+// 5 Dec, the realism pass (Shamroze: "real 3d h ab"), from dvr2 ch10 (13:46)
+// and ch14: AutoOS as its cameras show it. One long white double table on
+// black X frames runs from the camera's end to a desk across the far end (a
+// T); black high-back chairs, one white; white cabinets along the back wall,
+// the printer on their far end; the far wall solid, two glass boards on it,
+// a split AC above and its controller; a second split AC high on the back
+// wall by the camera; on the front glass the door at the far end, an oak
+// slat column and a green panel; two white drawer pedestals on casters at
+// the glass. White walls, light grey floor (colourRoom). Eight seats: five at the table, three at the desk.
+function autoOS(r, g, screens, seats, seatMons) {
+  const W = r.w, D = r.d, zc = D * 0.5, half = 0.72;
+  const chairWhite = new THREE.MeshStandardMaterial({color: 0xeeeae0, roughness: 0.6});
+  // the far wall (x = W): two glass boards with the team's scribbles on chrome standoffs, the AC, its controller
+  const scrib = tex(256, 176, (c, w, h) => { c.fillStyle = '#f6f9f8'; c.fillRect(0, 0, w, h); const q = rnd(211);
+    c.strokeStyle = 'rgba(40,55,95,.6)'; c.lineWidth = 1.3;
+    for (let i = 0; i < 34; i++) { const x = 12 + q() * (w - 70), y = 12 + q() * (h - 24); c.beginPath(); c.moveTo(x, y);
+      for (let k = 1; k < 7; k++) c.lineTo(x + k * 7, y + (q() - 0.5) * 5); c.stroke(); }
+    c.strokeRect(150, 30, 70, 44); });
+  const boardM = new THREE.MeshStandardMaterial({map: scrib, roughness: 0.12, metalness: 0.05});
+  for (const z of [D - 1.45, 2.75]) {
+    plane(1.4, 0.95, boardM, W - 0.085, 1.55, z, -Math.PI / 2, g);
+    for (const [dy, dz] of [[0.42, 0.65], [0.42, -0.65], [-0.42, 0.65], [-0.42, -0.65]]) cyl(0.012, 0.012, 0.03, M.chrome, W - 0.08, 1.55 + dy, z + dz, g, 8).rotation.z = Math.PI / 2;
+  }
+  const ac1 = box(1.0, 0.3, 0.22, M.white, W - 0.17, 2.55, D * 0.56, g, 0.04); ac1.rotation.y = Math.PI / 2;
+  asset(ac1, r, 'AC-01'); acHalo(r, 'AC-01', W - 0.47, 2.55, D * 0.56, g);
+  box(0.02, 0.1, 0.15, M.black, W - 0.075, 1.5, D * 0.56, g);
+  const ac2 = box(1.0, 0.3, 0.22, M.white, 1.4, 2.55, D - 0.17, g, 0.04);
+  asset(ac2, r, 'AC-02'); acHalo(r, 'AC-02', 1.4, 2.55, D - 0.47, g);
+  // the white cabinets along the back wall: an oak edge, a door every 0.6 m with a black pull; the printer and a tray on the far end
+  const cz = D - 0.31, x0 = 0.35, x1 = W - 2.0, nDoor = Math.round((x1 - x0) / 0.6), dw = (x1 - x0) / nDoor;
+  box(x1 - x0, 1.3, 0.5, M.white, (x0 + x1) / 2, 0.65, cz, g, 0.01);
+  box(x1 - x0, 0.03, 0.025, M.oak, (x0 + x1) / 2, 1.3, cz - 0.25, g);
+  box(0.025, 1.3, 0.5, M.oak, x0 - 0.012, 0.65, cz, g);
+  for (let i = 0; i < nDoor; i++) { const x = x0 + i * dw;
+    if (i) box(0.008, 1.22, 0.006, M.dark, x, 0.66, cz - 0.252, g);
+    box(0.018, 0.14, 0.02, M.black, x + dw - 0.07, 0.98, cz - 0.26, g); }
+  box(0.46, 0.24, 0.4, M.dark, x1 - 0.35, 1.42, cz, g, 0.02);
+  box(0.4, 0.02, 0.22, M.white, x1 - 0.35, 1.55, cz + 0.02, g);
+  box(0.42, 0.13, 0.32, new THREE.MeshStandardMaterial({color: 0xd98a2b, roughness: 0.7}), x1 - 0.9, 1.37, cz, g);
+  // a seat: the chair, and its one 24-inch screen across the desk, facing it
+  const seat = (x, z, ry, mx, mz, ax, sg, white) => {
+    const cm = white ? chairWhite : M.black;
+    officeChair(x, z, ry, g, cm, cm).traverse(o => { o.castShadow = false; });
+    seats.push([x, z, true]);
+    if (mx == null) { seatMons.push([]); return; }
+    const m = box(ax === 'x' ? 0.03 : 0.56, 0.34, ax === 'x' ? 0.56 : 0.03, M.black, mx, 1.0, mz, screens); m.userData.wide = true;
+    box(0.04, 0.1, 0.04, M.black, mx, 0.81, mz, screens);
+    box(ax === 'x' ? 0.18 : 0.24, 0.015, ax === 'x' ? 0.24 : 0.18, M.black, mx, 0.775, mz, screens);
+    seatMons.push([[m, ax, sg]]);
+  };
+  // the desk across the far end, the T's head: white top and panel ends, drawer pedestals under it (ch14), three seats facing the camera
+  const bx = W - 1.5, bz0 = zc - half, bz1 = D - 0.62, bl = bz1 - bz0;
+  box(0.75, 0.04, bl, M.white, bx, 0.75, (bz0 + bz1) / 2, g);
+  for (const z of [bz0 + 0.03, bz1 - 0.03]) box(0.7, 0.73, 0.03, M.white, bx, 0.365, z, g);
+  box(0.03, 0.6, bl - 0.1, M.white, bx - 0.34, 0.42, (bz0 + bz1) / 2, g);
+  for (const z of [bz1 - 0.35, bz0 + 1.9]) box(0.42, 0.6, 0.42, M.white, bx - 0.1, 0.31, z, g, 0.01);
+  // the long double table: one white top on black X frames, from near the camera to the far desk
+  const tx0 = 2.1, tx1 = bx - 0.375, tl = tx1 - tx0;
+  box(tl, 0.04, half * 2, M.white, (tx0 + tx1) / 2, 0.75, zc, g);
+  for (let i = 0; i < 4; i++) cyl(0.03, 0.03, 0.005, M.dark, tx0 + 0.6 + i * (tl - 1.2) / 3, 0.773, zc + (i % 2 ? 0.2 : -0.2), g, 12).castShadow = false;
+  const xFrame = x => { const fr = new THREE.Group(); fr.position.set(x, 0, zc); g.add(fr); const dd = half * 2 - 0.12;
+    for (const s of [-1, 1]) box(0.045, 0.73, 0.045, M.black, 0, 0.365, s * dd / 2, fr);
+    box(0.045, 0.045, dd, M.black, 0, 0.705, 0, fr); box(0.045, 0.045, dd, M.black, 0, 0.022, 0, fr);
+    const L = Math.hypot(dd, 0.66), a = Math.atan2(0.66, dd);
+    for (const s of [-1, 1]) box(0.03, 0.03, L, M.black, 0, 0.365, 0, fr).rotation.x = s * a; };
+  xFrame(tx0 + 0.12); xFrame((tx0 + tx1) / 2);
+  // its seats as ch10 shows them: three on the glass side, two (one white) on the cabinets' side; a laptop on the near end, two little pots
+  for (const x of [tx1 - 0.7, tx1 - 1.9, tx1 - 3.1]) seat(x, zc - half - 0.55, Math.PI, x, zc - 0.14, 'z', -1);
+  seat(tx1 - 1.3, zc + half + 0.55, 0, tx1 - 1.3, zc + 0.14, 'z', 1, true);
+  seat(tx1 - 2.6, zc + half + 0.55, 0, tx1 - 2.6, zc + 0.14, 'z', 1);
+  for (const z of [bz1 - 0.7, (bz0 + bz1) / 2 + 0.2, bz0 + 0.8]) seat(W - 0.72, z, Math.PI / 2, bx - 0.12, z, 'x', 1);
+  box(0.36, 0.02, 0.26, M.black, tx0 + 0.65, 0.78, zc - 0.3, g, 0.005);
+  for (const [px, col] of [[tx0 + 2.3, 0xff6a1a], [tx0 + 2.55, 0x58c23a]]) {
+    cyl(0.04, 0.035, 0.07, M.white, px, 0.805, zc + 0.05, g, 10);
+    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.06, 1), new THREE.MeshStandardMaterial({color: col, roughness: 0.8})); b.position.set(px, 0.88, zc + 0.05); g.add(b); }
+  // two white drawer pedestals on casters against the front glass, a teal tray on one
+  for (const [px, pz] of [[0.75, 0.4], [1.33, 0.46]]) { const pd = new THREE.Group(); pd.position.set(px, 0, pz); g.add(pd);
+    box(0.5, 0.6, 0.55, M.white, 0, 0.36, 0, pd, 0.01);
+    for (const y of [0.26, 0.46]) box(0.46, 0.006, 0.006, M.dark, 0, y, 0.277, pd);
+    for (const y of [0.2, 0.4, 0.6]) box(0.12, 0.015, 0.02, M.chrome, 0, y, 0.285, pd);
+    for (const [cx_, cz_] of [[-0.2, -0.22], [0.2, -0.22], [-0.2, 0.22], [0.2, 0.22]]) cyl(0.025, 0.025, 0.05, M.black, cx_, 0.03, cz_, pd, 8); }
+  box(0.36, 0.08, 0.26, new THREE.MeshStandardMaterial({color: 0x2fa5b5, roughness: 0.6}), 1.33, 0.7, 0.46, g);
+  // the front glass: the door at the far end with its pull, the oak slat column, the green panel with its notes
+  box(0.02, 0.36, 0.02, M.chrome, W - 1.15, 1.05, 0.05, g);
+  const slats = tex(64, 256, (c, w, h) => { c.fillStyle = '#b07a45'; c.fillRect(0, 0, w, h); const q = rnd(223);
+    for (let i = 0; i < 140; i++) { c.fillStyle = 'rgba(90,55,25,' + (0.1 + q() * 0.15) + ')'; c.fillRect(q() * w, q() * h, 1 + q() * 3, 1); }
+    for (let y = 0; y < h; y += 16) { c.fillStyle = 'rgba(60,34,12,.6)'; c.fillRect(0, y, w, 3); } }, [1, 2]);
+  box(0.36, H, 0.14, new THREE.MeshStandardMaterial({map: slats, roughness: 0.7}), W - 1.45, H / 2, 0.09, g);
+  box(0.95, H, 0.06, new THREE.MeshStandardMaterial({color: 0x1f8f35, roughness: 0.55}), W - 2.12, H / 2, 0.07, g);
+  for (const [nx, ny] of [[-0.2, 1.95], [0.15, 1.8], [-0.05, 1.6]]) plane(0.08, 0.1, M.white, W - 2.12 + nx, ny, 0.102, 0, g);
+  // (the oak slat raft in its ceiling is left out: no ceiling is drawn, and from above it hid the cabinets)
 }
 
 function buildAdmin(r, g) {

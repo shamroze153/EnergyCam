@@ -79,8 +79,8 @@ ROOMS = (
      "w": 4.0, "d": 5.6, "cams": ["dvr2 ch9"], "kind": "admin"},
     {"name": "AutoOS", "id": "140H-GF-28", "x": 19.4, "z": 18.2, "w": 9.6,
      "d": 7.6, "cams": ["dvr2 ch10", "dvr2 ch14"], "kind": "openoffice",
-     "style": {"layout": "island", "acs": 2, "accent": ["#e6c229",
-                                                        "#2f9e4f"]}},
+     # 5 Dec: its own layout, from ch10 / ch14 (twin_rooms.js autoOS)
+     "style": {"layout": "autoos", "acs": 2}},
     {"name": "Creative Room", "id": "140H-GF-29", "x": 7.2, "z": 20.4,
      "w": 11.8, "d": 5.4, "cams": ["dvr2 ch4"], "kind": "openoffice",
      "style": {"layout": "window", "acs": 2, "accent": ["#1f6b3a"]}},
@@ -232,7 +232,8 @@ ASSETS = {
     "AutoOS": [
         ("AC-01", "Split AC (1 ton)", 1, None, "ac"),
         ("AC-02", "Split AC (1 ton)", 1, None, "ac"),
-        ("PC-01", "Desk screens and PCs", 10, 60, "people"),
+        # 5 Dec: eight seats in ch10 / ch14, one screen each
+        ("PC-01", "Desk screens and PCs", 8, 60, "people"),
         ("LT-01", "Ceiling panel lights", 10, 18, "day"),
     ],
     "Creative Room": [
