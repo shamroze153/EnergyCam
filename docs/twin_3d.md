@@ -6,7 +6,7 @@ The 3D tab shows the 140-H building on all four floors. It is drawn from the cam
 
 1. The street and the parking.
 2. The way in: the turnstile.
-3. **The annex.** It is a separate block, not part of the building. It holds the Reception and the Board Room, with the Commons terrace on its roof. Its outline is `ANNEX = [6.6, 1.8, 13.6, 6.9]`.
+3. **The annex.** It is a separate block at the street edge, not part of the building. It holds the Reception and the Board Room, with the Commons terrace on its roof. Its outline is `ANNEX = [2.8, -3.1, 18.0, 6.0]`. The Commons opens to the garden (`opens: "+z"`): its glass rail and canopy face the garden, and its tiled wall and bench back onto the street (his Commons video, 21-25 s).
 4. **The garden** (140H-GF-97). It has lawn, a diamond-laid stone path, and two pools in raised stone walls with plants on their rims, as in his overview video.
 5. **The building**, from its own way in: the Main Lobby (140H-GF-98), where the sofas are, and everything else behind it. Its outline is `BUILDING = [0, 15.5, 34, 26]` on every floor.
 
@@ -36,6 +36,9 @@ A place on the plan has its rect in two places, `ROOMS` and `twin_plan.yaml`, an
 | 140H-GF-96 | Back Passage |
 | 140H-GF-97 | Garden (two pools) |
 | 140H-GF-98 | Main Lobby (the building's way in) |
+| 140H-GF-99 | Courtyard (turf and two trees under the atrium) |
+
+The atrium is cut through the first floor round the courtyard's trees and glazed over on the cafe floor. Its glass roof is the plan place 140H-CF-04 "Atrium Glass", over the courtyard at `ATRIUM = [21.8, 24.8, 5.2, 8.2]` in `twin_rooms.js`. If it moves, change all three: `ROOMS`, `twin_plan.yaml` and `ATRIUM`.
 
 **Which way a room faces.** A room's glass front is at the street side by default. When it opens elsewhere, set `"opens"`:
 
@@ -45,7 +48,22 @@ A place on the plan has its rect in two places, `ROOMS` and `twin_plan.yaml`, an
 
 The room is then turned: `w` and `d` stay its footprint on the plan, and its builder draws it in its own frame. A room view looks in through that front.
 
-**The building itself.** Each floor has a concrete slab over the 34 x 26 m outline. The annex has its own slab on the ground and first floors, and its roof is the Commons' floor. "Whole building" shows the floors as glassy sheets with their edge lines and corner columns (`showShells` in `twin_rooms.js`). If the building or the annex moves, change `BUILDING` / `ANNEX` there and the floor outlines in `twin_plan.yaml`.
+**The building itself** (5 Dec night, from his videos; the structure block in `twin_rooms.js`):
+
+* Each floor has a slab, with a ceiling under it, over the 34 x 26 m outline. The floor between the drawn places has its own finish: grey microcement in the basement, dark planks on the ground floor, warm wood tiles on the first floor, cream tiles on the cafe floor.
+* The main block's walls are white, with fine horizontal grooves and white-framed windows. The basement has high windows. On the ground floor, the way in from the garden and the Lobby Area's door are openings, and the back wall has two doors (the washroom's and the emergency exit's). The cafe floor has a parapet, with a brown timber slat screen to the street.
+* The annex has red brick at its ends and the Reception's glass to the street and the garden. Its roof is the Commons' floor, with a dark fascia, glass rails and the black steel stair down to the garden.
+* Places on an upper floor that lie outside the building (the AC outdoor units, the solar array) stand on steel frames.
+
+**The views.**
+
+* A floor shows its own slab and walls. The walls on the camera's side are hidden as you turn, so the rooms stay in sight. Under an upper floor, the storeys below stand as a plain block on the ground, so nothing floats: the Commons stands on the Reception.
+* "Whole building" stacks every floor.
+* "Outside view" shows the building whole: walls all round, the ground, roofs, and solar panels on the Prompt Cafe and the Mosque.
+
+Every floor and "Outside view" is fitted to the frame (`fitFrame`): every place's corners stay inside it, the near edge included. To check the fit, run `window.__rooms.fit()` in the page. It gives where the shown places' floor corners land, from -1 to 1.
+
+If the building or the annex moves, change `BUILDING` / `ANNEX` in `twin_rooms.js` and the floor outlines in `twin_plan.yaml`.
 
 ## The ground floor, as Shamroze walked it (5 Dec)
 
@@ -59,7 +77,15 @@ He entered by the turnstile. The Reception is in the middle of the annex, with t
 
 **Commons** is the terrace on the annex's roof, on the first floor, over the Reception and the Board Room. It is not part of the building.
 
-**Not yet settled.** His walk did not name Cyber Security (now front-left) or Old Finance (now in the back row). Their spots are guesses.
+**His layout saves (5 Dec night).** He placed the rooms on the layout page, and these changes followed:
+
+* Cyber Security and Old Finance moved to the first floor. Before the data centre comes a small Meeting Pod, then Old Finance, then Cyber Security.
+* Door sides: AutoOS and Creative open to the left (`-x`), and the IT Head's room opens to the right (`+x`).
+* The first floor's sitting area is poufs, opening to the back.
+* The washroom is just behind the back wall (z 41.75).
+* The Mosque was moved 0.3 m left (x 26.3) to keep it inside the cafe floor's outline.
+
+**Not yet settled.** Some spaces are drawn as floor finish only, with no room invented. On the ground floor these are the front between x 17 and 24 (z 15.5 to 20.8), the left-middle and the back strip. The back strip could be Marketing if he makes it bigger. It is also not yet known whether the Reception's glass faces the garden or the street.
 
 ## Correcting a room after his voice note
 

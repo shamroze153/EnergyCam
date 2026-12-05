@@ -329,6 +329,9 @@ function screenOn(m, ax, sg) {
 // ------------------------------------------------------------ the rooms
 const cx = 13.4, cz = 5.3;     // the two rooms' middle on the plan
 const LEVEL = 3.6;             // floor to floor, m
+// 5 Dec night (his overview video): the courtyard's void, open through the
+// first floor and glazed over on the cafe floor (Atrium Glass) -- on the plan
+const ATRIUM = [21.8, 24.8, 5.2, 8.2];
 const rooms = {}, groups = {};
 // 5 Dec (Shamroze's walk of the ground floor: AutoOS and Creative on the
 // lobby's right, the left lane's rooms on its sides): a room may open to the
@@ -368,6 +371,7 @@ function buildRoom(r) {
   const g = groups[r.name];
   r = local(r);                     // a room turned to the side is built in its own frame
   if (r.kind === 'entrance') { buildEntrance(r, g); return; }
+  if (r.kind === 'skylight') { buildSkylight(r, g); return; }      // glass over a hole: no floor
   const floorMat = r.kind === 'boardroom' ? M.carpet.clone() : M.floor.clone();
   floorMat.map = floorMat.map.clone(); floorMat.map.needsUpdate = true;
   const unit = floorMat.userData.unit || (r.kind === 'boardroom' ? 1.0 : 0.8);   // metres a texture covers
@@ -378,7 +382,7 @@ function buildRoom(r) {
   ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
     datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS, poufs: buildPoufs, coffee: buildCoffee, inverter: buildInverter,
     cafestairs: buildCafeStairs, shoerack: buildShoeRack, ablution: buildAblution, cafegate: buildCafeGate, genset: buildGenset, advisor: buildAdvisor, gcr: buildGCR, lane: buildLane, washroom: buildWashroom, garden: buildGarden, hall: buildHall,
-    generic: buildGeneric}[r.kind] || buildGeneric)(r, g);
+    courtyard: buildCourtyard, generic: buildGeneric}[r.kind] || buildGeneric)(r, g);
   colourRoom(r, g);
 }
 function buildVisible() {
@@ -1572,48 +1576,79 @@ function buildCoffee(r, g) {
   downlights(r, g, 4, 2, 'LT-01');
   people(r, g, [[ax, r.d - 1.3, false], [ax + 2.3, r.d - 0.9, true]]);
 }
+// dark grey timber-look planks, staggered (the ground floor's ways, his videos)
+function plankTex(w, d) {
+  return tex(256, 256, (c, W, Hh) => { const q = rnd(131); for (let y = 0; y < Hh; y += 32) for (let x = -(y / 32 % 2) * 96; x < W; x += 192) {
+    const v = 62 + q() * 18; c.fillStyle = 'rgb(' + v + ',' + (v - 3) + ',' + (v - 6) + ')'; c.fillRect(x + 1, y + 1, 190, 30); } }, [w / 2.4, d / 2.4]);
+}
 function buildCorridor(r, g) {
-  // the ground floor's inner courtyard, as Shamroze's walk-through videos of
-  // 5 Dec show it (no camera of ours sees it whole): dark grey timber-look
-  // planks round a patch of artificial grass, two real tree trunks standing
-  // to the ceiling, cast-iron park benches with red-brown slats, a half-log
-  // bench and a small putting green on the grass, the purple slatted booth
-  // with its round seat and the pink neon "DEFY THE ODDS", the snack vending
-  // machine at the far end, white columns on the lobby side, oak slat panels
-  // between the offices' glass doors. Positions by eye from the videos.
-  const planks = tex(256, 256, (c, w, h) => { const q = rnd(131); for (let y = 0; y < h; y += 32) for (let x = -(y / 32 % 2) * 96; x < w; x += 192) {
-    const v = 62 + q() * 18; c.fillStyle = 'rgb(' + v + ',' + (v - 3) + ',' + (v - 6) + ')'; c.fillRect(x + 1, y + 1, 190, 30); } }, [r.w / 2.4, r.d / 2.4]);
-  const fl = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: planks, roughness: 0.55}), r.w / 2, 0.004, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
-  const turf = tex(256, 256, (c, w, h) => { c.fillStyle = '#2f6e25'; c.fillRect(0, 0, w, h); const q = rnd(137);
-    for (let i = 0; i < 6000; i++) { c.strokeStyle = 'rgba(' + (38 + q() * 34) + ',' + (100 + q() * 46) + ',' + (30 + q() * 22) + ',.7)'; c.beginPath(); const x = q() * w, y = q() * h; c.moveTo(x, y); c.lineTo(x + (q() - 0.5) * 2, y - 3 - q() * 3); c.stroke(); } }, [11 / 1.2, 1.8 / 1.2]);
-  const tx0 = 6.0, tx1 = 17.0, tz0 = 0.55, tz1 = 2.35;
-  const tf = box(tx1 - tx0, 0.02, tz1 - tz0, new THREE.MeshStandardMaterial({map: turf, roughness: 1}), (tx0 + tx1) / 2, 0.01, (tz0 + tz1) / 2, g); tf.castShadow = false;
+  // 5 Dec night, his second layout: the ground floor's corridor from the
+  // lobbies to the courtyard (xvr3 ch10, ch14) -- the same dark timber-look
+  // planks, the offices' glass doors on the far side with oak slat panels
+  // between them, two white columns on the lobby side, the water dispenser
+  // at the lane's end, downlights. The courtyard's things are in the courtyard.
+  const fl = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: plankTex(r.w, r.d), roughness: 0.55}), r.w / 2, 0.004, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
+  wall(r.w, 0, r.d, 0, M.wall, g);
+  const n = Math.max(2, Math.round(r.w / 3.3)), step = (r.w - 1.6) / (n - 1);
+  for (let i = 0; i < n; i++) { const x = 0.8 + i * step;
+    plane(1.0, 2.1, M.glass, x, 1.05, r.d - 0.075, Math.PI, g); box(1.05, 0.05, 0.08, M.frame, x, 2.12, r.d - 0.08, g);
+    if (i < n - 1) plane(Math.min(0.9, step - 1.3), H, M.oak, x + step / 2, H / 2, r.d - 0.07, Math.PI, g); }
+  for (const x of [r.w * 0.36, r.w * 0.72]) box(0.32, H, 0.32, M.wall, x, H / 2, 0.18, g);
+  const wd = new THREE.Group(); g.add(wd); box(0.32, 1.0, 0.32, M.black, 0.4, 0.5, r.d - 0.4, wd); cyl(0.14, 0.14, 0.45, new THREE.MeshPhysicalMaterial({color: 0x9cc9ff, transparent: true, opacity: 0.6}), 0.4, 1.23, r.d - 0.4, wd);
+  asset(wd, r, 'WD-01'); halo(0.7, 1.1, r.d - 0.4, 0xfff6e0, 0.5, g);
+  downlights(r, g, 10, 5, 'LT-01'); people(r, g, [[r.w * 0.3, 1.3, false], [r.w * 0.8, 1.6, false]]);
+}
+function buildCourtyard(r, g) {
+  // 5 Dec night (his overview video 42-95 s, the basement one 12-19 s): the
+  // ground floor's inner courtyard, between the lobbies and AutoOS's and
+  // Creative's glass, open through the first floor to the skylight on the
+  // cafe floor -- dark grey timber-look planks round a bed of artificial
+  // grass under the void, two trees rising into it, cast-iron park benches
+  // with red-brown slats, a half-log bench and a putting green on the grass,
+  // the purple slatted booth with its round seat and the pink neon "DEFY THE
+  // ODDS", the snack vending machine at the far end, white columns round the
+  // void. No camera of ours sees it whole: placed by eye from the videos.
+  // (The booth's sign and the machine stay the corridor's assets, as before.)
+  const vx0 = ATRIUM[0] - r.x, vz0 = ATRIUM[1] - r.z, vx1 = vx0 + ATRIUM[2], vz1 = vz0 + ATRIUM[3];
+  const fl = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: plankTex(r.w, r.d), roughness: 0.55}), r.w / 2, 0.004, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
+  const tx0 = vx0 + 0.3, tx1 = vx1 - 0.3, tz0 = vz0 + 0.4, tz1 = vz1 - 0.4, tcx = (tx0 + tx1) / 2, tcz = (tz0 + tz1) / 2;
+  const tf = box(tx1 - tx0, 0.04, tz1 - tz0, turfMat(tx1 - tx0, tz1 - tz0), tcx, 0.02, tcz, g); tf.castShadow = false;
+  for (const [w, d, x, z] of [[tx1 - tx0 + 0.16, 0.08, tcx, tz0 - 0.04], [tx1 - tx0 + 0.16, 0.08, tcx, tz1 + 0.04], [0.08, tz1 - tz0, tx0 - 0.04, tcz], [0.08, tz1 - tz0, tx1 + 0.04, tcz]])
+    box(w, 0.1, d, M.white, x, 0.05, z, g);
   // the putting green: a lighter mat with its cup
-  box(1.5, 0.012, 0.5, new THREE.MeshStandardMaterial({color: 0x6fbf4a, roughness: 0.9}), 13.6, 0.026, 0.95, g).castShadow = false;
-  const cup = new THREE.Mesh(new THREE.CircleGeometry(0.05, 16), M.black); cup.rotation.x = -Math.PI / 2; cup.position.set(14.1, 0.033, 0.95); g.add(cup);
-  // the two tree trunks, bark grey-brown, a little out of true
+  box(1.6, 0.012, 0.55, new THREE.MeshStandardMaterial({color: 0x6fbf4a, roughness: 0.9}), tcx, 0.046, tz0 + 1.0, g).castShadow = false;
+  const cup = new THREE.Mesh(new THREE.CircleGeometry(0.05, 16), M.black); cup.rotation.x = -Math.PI / 2; cup.position.set(tcx + 0.55, 0.053, tz0 + 1.0); g.add(cup);
+  // the two trees, grey-brown bark, a little out of true, up into the void
   const bark = tex(128, 256, (c, w, h) => { c.fillStyle = '#6b5a4a'; c.fillRect(0, 0, w, h); const q = rnd(139);
     for (let i = 0; i < 260; i++) { const v = 70 + q() * 70; c.fillStyle = 'rgba(' + v + ',' + (v - 10) + ',' + (v - 22) + ',.55)'; c.fillRect(q() * w, q() * h, 2 + q() * 5, 12 + q() * 40); } });
-  const barkM = new THREE.MeshStandardMaterial({map: bark, roughness: 1});
-  for (const [x, z, rr, lean] of [[8.6, 1.5, 0.2, 0.03], [15.6, 1.7, 0.17, -0.04]]) {
-    const t = cyl(rr * 0.85, rr * 1.15, H, barkM, x, H / 2, z, g, 14); t.rotation.z = lean;
-    const stub = cyl(0.07, 0.09, 0.5, barkM, x + 0.2, 1.9, z, g, 8); stub.rotation.z = -0.9; }
-  // cast-iron park benches with red-brown slats
+  const barkM = new THREE.MeshStandardMaterial({map: bark, roughness: 1}), TALL = LEVEL + 2.4;
+  for (const [x, z, rr, lean, seed] of [[vx0 + 1.4, vz0 + 2.0, 0.17, 0.03, 1511], [vx1 - 1.5, vz1 - 2.2, 0.15, -0.04, 1523]]) {
+    const t = cyl(rr * 0.8, rr * 1.2, TALL, barkM, x, TALL / 2, z, g, 14); t.rotation.z = lean;
+    const q = rnd(seed);
+    for (let i = 0; i < 4; i++) { const br = new THREE.Group(); br.position.set(x, 2.4 + i * 0.9, z); br.rotation.y = i * 1.9 + q(); g.add(br);
+      const b = cyl(0.035, 0.065, 1.2, barkM, 0.42, 0.4, 0, br, 8); b.rotation.z = -0.95; }
+    for (let i = 0; i < 7; i++) { const c = clump(0.5 + q() * 0.35, seed + i); c.position.set(x + (q() - 0.5) * 1.9, TALL - 1.7 + q() * 1.8, z + (q() - 0.5) * 1.9); g.add(c); }
+  }
+  // cast-iron park benches with red-brown slats, facing the grass
   const slat = new THREE.MeshStandardMaterial({color: 0x8a4a2e, roughness: 0.75}), iron = new THREE.MeshStandardMaterial({color: 0xcfd2d4, roughness: 0.35, metalness: 0.7});
   const seats = [];
-  for (const [x, z, ry] of [[6.9, 0.95, 0.5], [7.4, 2.0, Math.PI - 0.3], [10.8, 0.95, 0.1]]) {
+  for (const [x, z, ry] of [[tx0 - 0.75, tcz - 1.7, Math.PI / 2], [tx0 - 0.75, tcz + 1.9, Math.PI / 2], [tx1 + 0.75, tcz - 1.9, -Math.PI / 2]]) {
     const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = ry; g.add(b); b.userData.seatRy = ry + Math.PI;
     for (let i = 0; i < 3; i++) box(1.4, 0.03, 0.11, slat, 0, 0.44, -0.15 + i * 0.13, b);
     for (let i = 0; i < 2; i++) { const s = box(1.4, 0.1, 0.03, slat, 0, 0.62 + i * 0.14, -0.24, b); s.rotation.x = -0.18; }
     for (const ex of [-0.68, 0.68]) { box(0.05, 0.44, 0.5, iron, ex, 0.22, 0, b); box(0.05, 0.4, 0.05, iron, ex, 0.62, -0.25, b); box(0.05, 0.05, 0.4, iron, ex, 0.62, 0, b); }
     seats.push([x, z, true]); }
   // the half-log bench on the grass
-  const log = cyl(0.22, 0.22, 1.4, new THREE.MeshStandardMaterial({color: 0x9a6a45, roughness: 0.85}), 12.2, 0.2, 1.9, g, 16); log.rotation.z = Math.PI / 2; log.scale.set(1, 1, 0.9);
-  box(1.38, 0.02, 0.36, new THREE.MeshStandardMaterial({color: 0xc08a5a, roughness: 0.8}), 12.2, 0.41, 1.9, g);
-  // the purple booth: slatted, a round seat in its face, the neon above
+  const log = cyl(0.22, 0.22, 1.4, new THREE.MeshStandardMaterial({color: 0x9a6a45, roughness: 0.85}), tcx, 0.2, tz1 - 1.3, g, 16); log.rotation.z = Math.PI / 2; log.scale.set(1, 1, 0.9);
+  box(1.38, 0.02, 0.36, new THREE.MeshStandardMaterial({color: 0xc08a5a, roughness: 0.8}), tcx, 0.41, tz1 - 1.3, g);
+  // white columns round the void, up to the first floor's slab; planters at two corners
+  for (const [x, z] of [[vx0 - 0.35, vz0 - 0.35], [vx1 + 0.35, vz0 - 0.35], [vx0 - 0.35, vz1 + 0.35], [vx1 + 0.35, vz1 + 0.35], [vx0 - 0.35, (vz0 + vz1) / 2], [vx1 + 0.35, (vz0 + vz1) / 2]])
+    cyl(0.17, 0.17, H, M.wall, x, H / 2, z, g, 18);
+  for (const [x, z] of [[vx0 - 0.9, vz0 - 0.9], [vx1 + 0.9, vz1 + 0.9]]) { cyl(0.3, 0.24, 0.6, M.white, x, 0.3, z, g, 18); const c = clump(0.42, 1531 + Math.round(x)); c.position.set(x, 1.05, z); c.scale.y = 1.5; g.add(c); }
+  // the purple booth: slatted, a round seat in its face, the neon above it
+  const lob = rooms['H Ground Floor Lobby'];
   const pslat = tex(128, 256, (c, w, h) => { c.fillStyle = '#6a2a9a'; c.fillRect(0, 0, w, h); c.fillStyle = '#4e1d74'; for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 3, h); });
-  // (5 Dec, his walk: the kiosk stands in the lobby between AutoOS's door and Creative's)
-  const booth = new THREE.Group(); booth.position.set(Math.min(21.2, r.w - 2.0), 0, 1.45); g.add(booth);
+  const booth = new THREE.Group(); booth.position.set(0.95, 0, Math.min(r.d - 2.0, vz1 - 1.0)); booth.rotation.y = Math.PI; g.add(booth);
   box(1.3, 2.5, 1.7, new THREE.MeshStandardMaterial({map: pslat, roughness: 0.7}), 0, 1.25, 0, booth);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(0.62, 32), new THREE.MeshStandardMaterial({color: 0x2a0f40, roughness: 0.9})); hole.rotation.y = -Math.PI / 2; hole.position.set(-0.66, 1.0, 0); booth.add(hole);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 8, 40), new THREE.MeshStandardMaterial({color: 0x9b6fd0, roughness: 0.5})); rim.rotation.y = -Math.PI / 2; rim.position.set(-0.67, 1.0, 0); booth.add(rim);
@@ -1622,7 +1657,7 @@ function buildCorridor(r, g) {
   const sign = new THREE.Group(); booth.add(sign);
   const np = plane(1.1, 0.55, new THREE.MeshBasicMaterial({map: neon, transparent: true, depthWrite: false}), -0.67, 2.05, 0, -Math.PI / 2, sign); np.castShadow = false;
   np.scale.x = -1;                      // the scene is mirrored on x once (root): unmirror the words
-  halo(-0.9, 2.05, 0, 0xff4fd8, 1.1, sign); asset(sign, r, 'LT-02');
+  halo(-0.9, 2.05, 0, 0xff4fd8, 1.1, sign); if (lob) asset(sign, lob, 'LT-02');
   // the snack vending machine at the far end, its lit glass front
   const goods = tex(128, 256, (c, w, h) => { c.fillStyle = '#dfe8f2'; c.fillRect(0, 0, w, h); const q = rnd(149); const cols = ['#d23b3b', '#f2b631', '#2f7fd8', '#3aa655', '#f07a2a'];
     for (let y = 14; y < h - 30; y += 34) { c.fillStyle = '#9aa7b4'; c.fillRect(0, y + 22, w, 3); for (let x = 6; x < w - 10; x += 20) { c.fillStyle = cols[Math.floor(q() * cols.length)]; c.fillRect(x, y, 14, 22); } } });
@@ -1630,15 +1665,37 @@ function buildCorridor(r, g) {
   box(0.8, 1.85, 0.85, new THREE.MeshStandardMaterial({color: 0x1f3f8a, roughness: 0.5}), 0, 0.925, 0, vm, 0.03);
   const vf = plane(0.55, 1.2, new THREE.MeshStandardMaterial({map: goods, emissive: 0xffffff, emissiveMap: goods, emissiveIntensity: 0.55, roughness: 0.2}), -0.41, 1.15, -0.08, -Math.PI / 2, vm); vf.castShadow = false;
   box(0.02, 0.5, 0.18, M.black, -0.41, 1.05, 0.3, vm);
-  asset(vm, r, 'VM-01'); halo(-0.7, 1.2, r.d - 0.6, 0xdfe8ff, 0.6, g);
-  // the offices' glass doors on the far side, oak slat panels between them
-  wall(r.w, 0, r.d, 0, M.wall, g);
-  for (let i = 0; i < 6; i++) { const x = 1.5 + i * (r.w - 3) / 5; plane(1.0, 2.1, M.glass, x, 1.05, r.d - 0.075, Math.PI, g); box(1.05, 0.05, 0.08, M.frame, x, 2.12, r.d - 0.08, g);
-    if (i < 5) plane(0.9, H, M.oak, x + (r.w - 3) / 10, H / 2, r.d - 0.07, Math.PI, g); }
-  for (let i = 0; i < 4; i++) box(0.35, H, 0.35, M.wall, 4 + i * 5, H / 2, 0.2, g);
-  const wd = new THREE.Group(); g.add(wd); box(0.32, 1.0, 0.32, M.black, 0.4, 0.5, r.d - 0.4, wd); cyl(0.14, 0.14, 0.45, new THREE.MeshPhysicalMaterial({color: 0x9cc9ff, transparent: true, opacity: 0.6}), 0.4, 1.23, r.d - 0.4, wd);
-  asset(wd, r, 'WD-01'); halo(0.7, 1.1, r.d - 0.4, 0xfff6e0, 0.5, g);
-  downlights(r, g, 10, 10, 'LT-01'); people(r, g, [[4.0, 1.5, false]].concat(seats, [[19.6, 1.3, false], [2.5, 1.2, false]]));
+  if (lob) asset(vm, lob, 'VM-01'); halo(r.w - 1.0, 1.2, r.d - 0.6, 0xdfe8ff, 0.6, g);
+  // its lights under the first floor's edge
+  const lt = new THREE.Group(); g.add(lt);
+  for (const [x, z] of [[vx0 - 1.6, vz0 - 1.6], [vx1 + 0.8, vz1 + 0.8]]) { cyl(0.07, 0.07, 0.02, M.shelfLight, x, H - 0.01, z, lt); halo(x, H - 0.05, z, 0xfff6e0, 0.55, lt); }
+  asset(lt, r, 'LT-01');
+  people(r, g, seats.concat([[tcx + 1.2, tz0 + 1.6, false], [1.6, 4.6, false], [r.w - 1.6, r.d - 2.2, false]]));
+}
+function buildSkylight(r, g) {
+  // 5 Dec night: the glass roof over the courtyard's void on the cafe floor
+  // (nvr4 ch9; his overview video looks up through it) -- a white upstand
+  // round the opening and a ridged glass roof on dark aluminium bars; the
+  // courtyard shows through it
+  const fr = new THREE.MeshStandardMaterial({color: 0x3b4046, roughness: 0.45, metalness: 0.6});
+  const gl = new THREE.MeshPhysicalMaterial({color: 0xd9e8ef, roughness: 0.04, metalness: 0.05, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false});
+  const K = 0.25, KH = 0.45, RH = 1.25, w = r.w, d = r.d;
+  for (const [bw, bd, x, z] of [[w, K, w / 2, K / 2], [w, K, w / 2, d - K / 2], [K, d - 2 * K, K / 2, d / 2], [K, d - 2 * K, w - K / 2, d / 2]]) {
+    const k = box(bw, KH + 0.015, bd, M.white, x, (KH - 0.015) / 2, z, g); k.userData.noAO = true; }
+  const run = w / 2 - K, rise = RH - KH, sl = Math.hypot(run, rise), ang = Math.atan2(rise, run), len = d - 2 * K;
+  for (const s of [-1, 1]) {
+    const side = new THREE.Group(); side.position.set(w / 2 + s * (run / 2), (KH + RH) / 2, d / 2); side.rotation.z = -s * ang; g.add(side);
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(sl, len), gl); pane.rotation.x = -Math.PI / 2; pane.userData.room = r.name; pane.userData.noAO = true; side.add(pane); picks.push(pane);
+    const bars = Math.max(2, Math.round(len / 0.9));
+    for (let i = 0; i <= bars; i++) { const b = box(sl, 0.05, 0.045, fr, 0, 0.03, -len / 2 + len * i / bars, side); b.userData.noAO = true; }
+  }
+  for (const [y, x] of [[RH, w / 2], [KH, K], [KH, w - K]]) { const b = box(0.06, 0.06, len, fr, x, y + 0.02, d / 2, g); b.userData.noAO = true; }
+  // the glass gables at each end
+  const tri = new THREE.Shape([new THREE.Vector2(K, KH), new THREE.Vector2(w / 2, RH), new THREE.Vector2(w - K, KH)]);
+  for (const z of [K, d - K]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(tri), gl); m.position.z = z; m.userData.noAO = true; g.add(m); }
+  const lt = new THREE.Group(); g.add(lt);
+  for (const z of [d * 0.3, d * 0.7]) halo(w / 2, RH - 0.1, z, 0xfff6e0, 0.5, lt);
+  asset(lt, r, 'LT-01');
 }
 function stoneGrass(r, g, seed) {
   // dark slate squares laid with grass in the joints (the garden paths, his videos)
@@ -1860,7 +1917,8 @@ function buildGarden(r, g) {
   const lawn = M.lawn.clone(); lawn.map = M.lawn.map.clone(); lawn.map.repeat.set(r.w / 2, r.d / 2); lawn.map.needsUpdate = true;
   const f = plane(r.w, r.d, lawn, r.w / 2, 0.005, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2; f.castShadow = false;
   // the path: grey slate squares set on the diagonal, grass in the joints
-  const px = 14.0, pw = 1.8;
+  // (everything placed as a share of the garden's width, drawn first 29.4 m)
+  const W = r.w, px = W * 0.476, pw = 1.8;
   const dia = tex(256, 256, (c, w, h) => { c.fillStyle = '#5d7a3a'; c.fillRect(0, 0, w, h); const q = rnd(977);
     c.save(); c.translate(w / 2, h / 2); c.rotate(Math.PI / 4); for (let y = -h; y < h; y += 58) for (let x = -w; x < w; x += 58) { const v = 120 + q() * 40;
       c.fillStyle = 'rgb(' + v + ',' + (v + 3) + ',' + (v + 8) + ')'; c.fillRect(x + 4, y + 4, 50, 50); } c.restore(); }, [pw / 1.2, r.d / 1.2]);
@@ -1871,8 +1929,8 @@ function buildGarden(r, g) {
   const stoneM = new THREE.MeshStandardMaterial({map: stone, roughness: 0.95});
   const water = new THREE.MeshStandardMaterial({color: 0x1f4a52, roughness: 0.04, metalness: 0.35, emissive: 0x0b2a33, emissiveIntensity: 0.4});
   const pebble = new THREE.MeshStandardMaterial({color: 0xe8e2d6, roughness: 0.7});
-  for (const [x0, x1] of [[2.4, 10.6], [18.0, 26.2]]) {
-    const z0 = 1.2, z1 = r.d - 1.5, wl = 0.35, hw = 0.6, cxp = (x0 + x1) / 2, czp = (z0 + z1) / 2;
+  for (const [x0, x1] of [[W * 0.082, W * 0.36], [W * 0.612, W * 0.891]]) {
+    const z1 = r.d - 1.5, z0 = Math.max(1.2, z1 - 3.7), wl = 0.35, hw = 0.6, cxp = (x0 + x1) / 2, czp = (z0 + z1) / 2;
     for (const [w, d, x, z] of [[x1 - x0, wl, cxp, z0 + wl / 2], [x1 - x0, wl, cxp, z1 - wl / 2], [wl, z1 - z0, x0 + wl / 2, czp], [wl, z1 - z0, x1 - wl / 2, czp]])
       box(w, hw, d, stoneM, x, hw / 2, z, g);
     const wp = plane(x1 - x0 - 2 * wl, z1 - z0 - 2 * wl, water, cxp, hw - 0.12, czp, 0, g); wp.rotation.x = -Math.PI / 2; wp.castShadow = false;
@@ -1881,8 +1939,10 @@ function buildGarden(r, g) {
       const c = clump(0.16 + q() * 0.1, 985 + i + Math.round(x0)); c.position.set(x, hw + 0.15, z); c.scale.y = 1.3; g.add(c); }
     for (let i = 0; i < 14; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.05 + q() * 0.04, 8, 6), pebble); p.scale.y = 0.6; p.position.set(x0 + q() * (x1 - x0), hw + 0.02, q() < 0.5 ? z0 + 0.12 : z1 - 0.12); g.add(p); }
   }
-  for (const [x, z] of [[1.2, 0.9], [12.0, r.d - 0.8], [16.3, 0.9], [27.8, r.d - 0.9], [28.4, 1.4]]) tree(x, z, 2.8, g, true);
-  bushes(0.3, r.d - 0.6, 11.0, 0.5, g, 6); bushes(17.2, r.d - 0.6, 11.8, 0.5, g, 6);
+  const palms = [[W * 0.04, 0.9], [W * 0.408, r.d - 0.8], [W * 0.554, 0.9], [W * 0.946, r.d - 0.9], [W * 0.966, 1.4]];
+  if (r.d > 9) palms.push([W * 0.2, r.d * 0.32], [W * 0.78, r.d * 0.36]);   // a deep lawn: two more on its front half
+  for (const [x, z] of palms) tree(x, z, 2.8, g, true);
+  bushes(0.3, r.d - 0.6, W * 0.374, 0.5, g, 6); bushes(W * 0.585, r.d - 0.6, W * 0.401, 0.5, g, 6);
   people(r, g, [[px, r.d / 2, false], [px + 0.4, 1.6, false]]);
 }
 // the building's own way in from the garden: the lobby "where the sofas are"
@@ -1982,8 +2042,10 @@ function buildBoard(r, g) {
   for (const dz of [-1.35, 1.35]) box(0.05, 0.34, 0.11, M.black, 0.09, 1.7, 2.8 + dz, tv, 0.02);
   box(0.09, 0.07, 0.2, M.dark, 0.1, 0.95, 2.8, tv);
   asset(tv, r, 'TV-01'); halo(0.3, 1.6, 2.8, 0xfff6e0, 0.8, g);
-  // back: glass onto the garden
-  plane(r.w + 4, 3.2, M.garden, r.w / 2, 1.5, r.d + 1.6, Math.PI, g);
+  // back: glass onto the garden (its picture only in the room's own view:
+  // on a floor or the whole building the real garden is there -- 5 Dec night)
+  const bd = plane(r.w + 4, 3.2, M.garden, r.w / 2, 1.5, r.d + 1.6, Math.PI, g);
+  bd.userData.noAO = true; bd.userData.backdrop = r.name; backdropList.push(bd); bd.visible = view === r.name;
   glassWall(r.w, r.w, r.d, Math.PI, g);
   for (let i = 0; i < 5; i++) { const p = new THREE.Group(); g.add(p);
     cyl(0.18, 0.15, 0.4, M.white, 0.8 + i * 1.2, 0.2, r.d + 0.5, p);
@@ -2067,6 +2129,8 @@ const icon = k => ({AC: '&#10052;', TV: '&#128250;', LT: '&#128161;', DR: '&#128
 // opens on the first place (the entrance), not on all of them at once: with
 // twenty places drawn together a phone would labour on the first frame
 let view = D.rooms.length > 3 ? D.rooms[0].name : 'both', selected = null;
+// "Whole building" and (5 Dec night) "Outside": every place at once
+const wide = v => v === 'both' || v === 'outside';
 function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 function why(a) {
   if (a.basis === 'ac') return a.rs == null ? 'no AC figures yet today' : 'the cameras: on ' + (a.on_h || 0).toFixed(1) + ' h today, shared over the room’s units';
@@ -2078,8 +2142,8 @@ function panel() {
 }
 function livePanel() {
   const show = D.rooms.filter(inView);
-  const many = view === 'both' || view.startsWith('floor:');
-  const title = view === 'both' ? (D.campus || '140-H') + ' · whole campus' : view.startsWith('floor:') ? (D.campus || '140-H') + ' · ' + ({'-1': 'Basement', 0: 'Ground floor', 1: 'First floor', 2: is141 ? 'Second floor' : 'Cafe floor', 3: 'Roof'})[view.slice(6)] : view;
+  const many = wide(view) || view.startsWith('floor:');
+  const title = view === 'both' ? (D.campus || '140-H') + ' · whole campus' : view === 'outside' ? (D.campus || '140-H') + ' · outside' : view.startsWith('floor:') ? (D.campus || '140-H') + ' · ' + ({'-1': 'Basement', 0: 'Ground floor', 1: 'First floor', 2: is141 ? 'Second floor' : 'Cafe floor', 3: 'Roof'})[view.slice(6)] : view;
   const rs = show.reduce((s, r) => s + r.rs, 0), kwh = show.reduce((s, r) => s + r.kwh, 0);
   let h = '<div style="font-size:16px;font-weight:800">' + esc(title) + '</div>' +
     '<div class="mut">' + (many ? show.length + ' places — click any asset' : 'assets — click for detail') + '</div>' +
@@ -2121,50 +2185,381 @@ const bar = document.getElementById('bar');
 // floor shows all its places together, and under it that floor's places
 const is141 = String(D.campus || '').startsWith('141');
 const FLOORS = [[-1, 'Basement'], [0, 'Ground'], [1, 'First'], [2, is141 ? 'Second' : 'Cafe floor'], [3, 'Roof']].filter(([l]) => D.rooms.some(r => (r.level || 0) === l));
-const levelOf = v => v === 'both' ? null : v.startsWith('floor:') ? +v.slice(6) : (rooms[v] ? (rooms[v].level || 0) : 0);
-function inView(r) { return view === 'both' || (view.startsWith('floor:') ? (r.level || 0) === +view.slice(6) : r.name === view); }
-// 5 Dec evening (Shamroze: "whole building ko structure b dedo"): the building
-// itself, 140-H's 34 x 26 m outline (twin_plan.yaml) on every floor -- a floor
-// shows its concrete slab under its rooms (the gaps between the drawn places
-// are floor, not sky); "Whole building" stacks every floor as a glassy sheet
-// with its edge and corner columns, so the floors below still show through
-// (5 Dec, later: the Reception and Board Room are an annex of their own at the
-// way in, the Commons on its roof; the garden; then the building, 15.5 m back)
-const BUILDING = [0, 15.5, 34, 26], ANNEX = [6.6, 1.8, 13.6, 6.9];
-const shells = {};
-if (!is141) FLOORS.forEach(([l]) => {
-  const s = new THREE.Group(), y = l * LEVEL; root.add(s); s.visible = false;
-  const o = {s, solid: [], sheet: [], edge: [], cols: []};
-  for (const [X, Z, W0, D0] of l === 0 || l === 1 ? [BUILDING, ANNEX] : [BUILDING]) {
-    const roof = l === 1 && X === ANNEX[0];                  // the annex's roof is the Commons' floor
-    const solid = box(W0, 0.3, D0, new THREE.MeshStandardMaterial({color: 0xbab7b0, roughness: 0.92}), X + W0 / 2 - cx, y - 0.165, Z + D0 / 2 - cz, s);
-    solid.receiveShadow = true; solid.castShadow = false; solid.userData.noAO = true; o.solid.push(solid);
-    const sheet = box(W0, 0.12, D0, new THREE.MeshStandardMaterial({color: 0xd9dde2, roughness: 0.4, transparent: true, opacity: 0.22, depthWrite: false}), X + W0 / 2 - cx, y - 0.08, Z + D0 / 2 - cz, s);
-    sheet.castShadow = false; sheet.userData.noAO = true; o.sheet.push(sheet);
-    if (roof) continue;                                      // an open terrace: no walls' edge, no columns
-    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W0, H + 0.3, D0)), new THREE.LineBasicMaterial({color: 0x8fa0b2, transparent: true, opacity: 0.55}));
-    edge.position.set(X + W0 / 2 - cx, y + (H + 0.3) / 2 - 0.3, Z + D0 / 2 - cz); s.add(edge); o.edge.push(edge);
-    for (const [x, z] of [[0.2, 0.2], [W0 - 0.2, 0.2], [0.2, D0 - 0.2], [W0 - 0.2, D0 - 0.2]].concat(W0 > 20 ? [[W0 / 2, D0 - 0.2]] : [])) {
-      const c = box(0.4, LEVEL, 0.4, M.white, X + x - cx, y + LEVEL / 2 - 0.3, Z + z - cz, s); c.castShadow = false; o.cols.push(c); }
+const levelOf = v => wide(v) ? null : v.startsWith('floor:') ? +v.slice(6) : (rooms[v] ? (rooms[v].level || 0) : 0);
+function inView(r) { return wide(view) || (view.startsWith('floor:') ? (r.level || 0) === +view.slice(6) : r.name === view); }
+// 5 Dec night (Shamroze: "पूरी बिल्डिंग का स्ट्रक्चर बनाओ ... बहुत ज़्यादा
+// रियलिस्टिक"; "रिसेप्शन के ऊपर वाले फ्लोर पे कॉमन से ... मुझे कहीं नज़र नहीं
+// आया"): 140-H as a building, from his videos. Slabs with a ceiling under
+// each floor; the main block's white walls (fine horizontal grooves, as at
+// 28 s of his Commons video) with white-framed windows, high windows in the
+// basement, the way in from the garden set back under the first floor; the
+// cafe floor's parapet with its brown timber slat screen to the street; the
+// atrium cut through the first floor round the courtyard's trees and glazed
+// over on the cafe floor; the Reception's annex in front, red brick at its
+// ends, its roof the Commons' floor with a dark fascia, glass rails and the
+// black steel stair down to the garden (his video at 5 s). A floor shows its
+// own slab and walls -- the walls on the camera's side cut away, so the rooms
+// stay in sight -- and the storeys under it as a plain block, so nothing
+// floats: the Commons stands on its annex. "Whole building" stacks every
+// floor; "Outside" is the building whole: walls all round, the ground, roofs
+// and solar panels on the cafe floor's rooms. Built the first time shown.
+const BUILDING = [0, 15.5, 34, 26], ANNEX = [2.8, -3.1, 18.0, 6.0];
+const WT = 0.25, CEIL = LEVEL - H;        // wall thickness; slab and ceiling under each floor
+const SM = {};
+{
+  const noisy = (c, w, h, base, n, a, seed) => { c.fillStyle = base; c.fillRect(0, 0, w, h); const q = rnd(seed);
+    for (let i = 0; i < n; i++) { c.fillStyle = (q() < 0.5 ? 'rgba(0,0,0,' : 'rgba(255,255,255,') + (q() * a) + ')'; c.fillRect(q() * w, q() * h, 1 + q() * 3, 1 + q() * 3); } };
+  const T2 = (draw, U) => tex(256, 256, draw, [1 / U, 1 / U]);        // a texture laid in metres
+  const std = (o) => new THREE.MeshStandardMaterial(o);
+  SM.render = std({map: T2((c, w, h) => { noisy(c, w, h, '#ebeae5', 2400, 0.045, 1601);
+    for (let y = 0; y < h; y += 32) { c.fillStyle = 'rgba(0,0,0,.065)'; c.fillRect(0, y, w, 2); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(0, y + 2, w, 1); } }, 2.4), roughness: 0.9});
+  SM.band = std({map: T2((c, w, h) => noisy(c, w, h, '#d3d1ca', 2000, 0.06, 1603), 2), roughness: 0.85});
+  SM.ceil = std({color: 0xf1f0ec, roughness: 0.95});
+  SM.glass = new THREE.MeshPhysicalMaterial({color: 0x3b5060, roughness: 0.05, metalness: 0.15, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false});
+  SM.frame = std({color: 0xf0f0ed, roughness: 0.35, metalness: 0.25});
+  SM.dark = std({color: 0x2a2e33, roughness: 0.45, metalness: 0.5});
+  SM.door = std({color: 0x8b9298, roughness: 0.5, metalness: 0.45});
+  SM.cap = std({color: 0xdcdad3, roughness: 0.8});
+  SM.slat = std({color: 0x7b5535, roughness: 0.75}); SM.slat2 = std({color: 0x664428, roughness: 0.8});
+  SM.tread = std({color: 0x3a3e43, roughness: 0.6, metalness: 0.5});
+  SM.steel = std({color: 0x99a0a6, roughness: 0.4, metalness: 0.7});
+  SM.brick = std({map: T2((c, w, h) => { c.fillStyle = '#c4b8a8'; c.fillRect(0, 0, w, h); const q = rnd(1607), ch = h / 12, bw = w / 4;
+    for (let y = 0; y < 12; y++) for (let x = -(y % 2) * bw / 2; x < w; x += bw) { const v = q();
+      c.fillStyle = v < 0.3 ? '#9a4e34' : v < 0.6 ? '#a95a3b' : v < 0.85 ? '#8b472f' : '#b4673f'; c.fillRect(x + 2, y * ch + 2, bw - 4, ch - 3);
+      c.fillStyle = 'rgba(0,0,0,' + q() * 0.12 + ')'; c.fillRect(x + 2, y * ch + 2, bw - 4, ch - 3); } }, 0.92), roughness: 0.95});
+  SM.roof = std({map: T2((c, w, h) => noisy(c, w, h, '#b8b5ad', 3000, 0.07, 1623), 3), roughness: 0.95});
+  SM.ground = std({map: T2((c, w, h) => noisy(c, w, h, '#a29c91', 4000, 0.07, 1621), 6), roughness: 0.95});
+  // the storeys under a floor as one block: per 3.2 m bay and 3.6 m storey a
+  // slab band, white wall and a white-framed window (its own view)
+  SM.ghost = std({map: tex(256, 288, (c, w, h) => { const s = w / 3.2, Y = m => h - m * s;
+    noisy(c, w, h, '#e8e7e2', 1800, 0.04, 1609);
+    c.fillStyle = '#cfcdc6'; c.fillRect(0, Y(0.715), w, 0.715 * s); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, Y(0.715), w, 2);
+    c.fillStyle = '#d9d7d1'; c.fillRect(0.6 * s, Y(1.6), 2.0 * s, 0.05 * s);
+    c.fillStyle = '#f4f4f2'; c.fillRect(0.65 * s, Y(3.15), 1.9 * s, 1.55 * s);
+    const gr = c.createLinearGradient(0.7 * s, Y(3.1), 2.5 * s, Y(1.65)); gr.addColorStop(0, '#5a6f7e'); gr.addColorStop(0.5, '#34444f'); gr.addColorStop(1, '#2a3842');
+    c.fillStyle = gr; c.fillRect(0.705 * s, Y(3.095), 1.79 * s, 1.44 * s);
+    c.fillStyle = '#f4f4f2'; c.fillRect(1.58 * s, Y(3.1), 0.04 * s, 1.45 * s); }, [1 / 3.2, 1 / 3.6]), roughness: 0.8});
+  // the Reception under the Commons, as a block: floor-to-ceiling glass on
+  // dark mullions to the street and the garden (from 0.3 m under the ground)
+  SM.shop = std({map: T2((c, w, h) => { const s = w / 3.2, Y = m => h - m * s;
+    c.fillStyle = '#2f3438'; c.fillRect(0, 0, w, h);
+    const gr = c.createLinearGradient(0, Y(2.9), w * 0.6, Y(0.3)); gr.addColorStop(0, '#5d7383'); gr.addColorStop(0.55, '#33434e'); gr.addColorStop(1, '#27323a');
+    c.fillStyle = gr; c.fillRect(0, Y(2.9), w, 2.6 * s);
+    c.fillStyle = 'rgba(255,236,200,.10)'; c.fillRect(0, Y(1.3), w, 0.95 * s);
+    c.fillStyle = '#23272b'; for (const x of [0.8, 2.4]) c.fillRect((x - 0.03) * s, Y(2.9), 0.06 * s, 2.6 * s);
+    c.fillRect(0, Y(2.55), w, 0.05 * s); c.fillRect(0, Y(0.37), w, 0.07 * s);
+    c.fillStyle = '#3a3e43'; c.fillRect(0, Y(0.3), w, 0.3 * s); }, 3.2), roughness: 0.25, metalness: 0.35});
+  SM.pv = std({map: tex(128, 216, (c, w, h) => { c.fillStyle = '#c9cdd1'; c.fillRect(0, 0, w, h); c.fillStyle = '#18264a'; c.fillRect(4, 4, w - 8, h - 8);
+    c.strokeStyle = 'rgba(120,150,200,.45)'; c.lineWidth = 1;
+    for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(4 + i * (w - 8) / 6, 4); c.lineTo(4 + i * (w - 8) / 6, h - 4); c.stroke(); }
+    for (let i = 1; i < 10; i++) { c.beginPath(); c.moveTo(4, 4 + i * (h - 8) / 10); c.lineTo(w - 4, 4 + i * (h - 8) / 10); c.stroke(); } }), roughness: 0.2, metalness: 0.4});
+  // between the drawn places, each floor's own finish (his videos): the
+  // basement's grey microcement, the ground floor's dark timber-look planks,
+  // the first floor's warm wood-look tiles, the cafe floor's cream terrace tiles
+  const planks = (c, w, h, seed, lo, hi, rows, sh) => { const q = rnd(seed); for (let y = 0; y < h; y += rows) for (let x = -(Math.round(y / rows) % 2) * sh; x < w; x += 2 * sh) {
+    const v = lo + q() * (hi - lo); c.fillStyle = 'rgb(' + v + ',' + (v - (hi > 100 ? 20 : 3)) + ',' + (v - (hi > 100 ? 42 : 6)) + ')'; c.fillRect(x + 1, y + 1, 2 * sh - 2, rows - 2); } };
+  SM.fin = {
+    '-1': std({map: T2((c, w, h) => { noisy(c, w, h, '#8f9194', 3000, 0.06, 1617); const q = rnd(1619);
+      for (let i = 0; i < 40; i++) { c.strokeStyle = 'rgba(255,255,255,' + q() * 0.05 + ')'; c.lineWidth = 6 + q() * 10; c.beginPath(); c.arc(q() * w, q() * h, 30 + q() * 60, q() * 6, q() * 6 + 1.2); c.stroke(); } }, 4), roughness: 0.6}),
+    '0': std({map: T2((c, w, h) => planks(c, w, h, 1611, 62, 80, 32, 96), 2.4), roughness: 0.55}),
+    '1': std({map: T2((c, w, h) => planks(c, w, h, 1613, 118, 144, 21, 64), 1.6), roughness: 0.5}),
+    '2': std({map: T2((c, w, h) => { const q = rnd(1615), t = w / 4; c.fillStyle = '#b9b1a1'; c.fillRect(0, 0, w, h);
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = 214 + q() * 14; c.fillStyle = 'rgb(' + v + ',' + (v - 6) + ',' + (v - 18) + ')'; c.fillRect(x * t + 1.5, y * t + 1.5, t - 3, t - 3); } }, 2.4), roughness: 0.75}),
+  };
+  SM.terrazzo = std({map: T2((c, w, h) => { c.fillStyle = '#d9d6cf'; c.fillRect(0, 0, w, h); const q = rnd(1625);
+    for (let i = 0; i < 2600; i++) { const v = 150 + q() * 90; c.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 10) + ')'; c.fillRect(q() * w, q() * h, 2, 2); } }, 2), roughness: 0.7});
+}
+// UVs in metres from each vertex's place (x along a wall, y up, from y0), so
+// a texture runs on unbroken over the pieces a wall is made of
+function muv(geo, y0) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i) - (y0 || 0), z = p.getZ(i);
+    if (Math.abs(n.getY(i)) > 0.5) uv.setXY(i, x, z); else if (Math.abs(n.getX(i)) > 0.5) uv.setXY(i, z, y); else uv.setXY(i, x, y);
   }
-  shells[l] = o;
-});
-function showShells() {
-  for (const [l, o] of Object.entries(shells)) {
-    const fl = view === 'floor:' + l, all = view === 'both';
-    o.s.visible = fl || all;
-    o.solid.forEach(m => { m.visible = fl; }); o.sheet.forEach(m => { m.visible = all; });
-    o.edge.forEach(m => { m.visible = all; }); o.cols.forEach(m => { m.visible = all; });
+  uv.needsUpdate = true; return geo;
+}
+function sbx(w, h, d, x, y, z) { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; }
+// pieces gathered by material and merged: a wall is a handful of draw calls
+function bucket() {
+  const m = new Map();
+  return {
+    add(mat, geo, y0) { muv(geo, y0); if (!m.has(mat)) m.set(mat, []); m.get(mat).push(geo); },
+    flush(parent) {
+      for (const [mat, list] of m) { const geo = mergeGeometries(list, false); list.forEach(x => x.dispose()); if (!geo) continue;
+        const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = !mat.transparent; mesh.receiveShadow = true; mesh.userData.noAO = true; parent.add(mesh); }
+      m.clear();
+    },
+  };
+}
+// a plan rectangle as a 2-D path for slabs (shape x = plan x - cx, y = -(plan z - cz)), corners rounded by r
+function rectPath(p, x, z, w, d, r) {
+  const X0 = x - cx, X1 = x + w - cx, Y0 = -(z - cz), Y1 = -(z + d - cz);
+  if (!r) { p.moveTo(X0, Y0); p.lineTo(X1, Y0); p.lineTo(X1, Y1); p.lineTo(X0, Y1); p.lineTo(X0, Y0); return p; }
+  p.moveTo(X0 + r, Y0); p.lineTo(X1 - r, Y0); p.quadraticCurveTo(X1, Y0, X1, Y0 - r); p.lineTo(X1, Y1 + r); p.quadraticCurveTo(X1, Y1, X1 - r, Y1);
+  p.lineTo(X0 + r, Y1); p.quadraticCurveTo(X0, Y1, X0, Y1 + r); p.lineTo(X0, Y0 - r); p.quadraticCurveTo(X0, Y0, X0 + r, Y0); return p;
+}
+function slabMesh(parent, [x, z, w, d], holes, top, th) {
+  const s = rectPath(new THREE.Shape(), x, z, w, d);
+  for (const h of holes) s.holes.push(rectPath(new THREE.Path(), h[0], h[1], h[2], h[3], h[4] || 0));
+  const geo = new THREE.ExtrudeGeometry(s, {depth: th, bevelEnabled: false, curveSegments: 6});
+  geo.rotateX(-Math.PI / 2); geo.translate(0, top - th, 0);
+  const m = new THREE.Mesh(geo, [SM.ceil, SM.render]); m.castShadow = m.receiveShadow = true; m.userData.noAO = true; parent.add(m);
+}
+function finishMesh(parent, [x, z, w, d], holes, y, mat) {
+  const s = rectPath(new THREE.Shape(), x, z, w, d);
+  for (const h of holes) s.holes.push(rectPath(new THREE.Path(), h[0], h[1], h[2], h[3], h[4] || 0));
+  const geo = new THREE.ShapeGeometry(s, 6); geo.rotateX(-Math.PI / 2); geo.translate(0, y, 0);
+  const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.userData.noAO = true; parent.add(m);
+}
+// a band standing on a path (the void's glass): its points in shape space
+function ribbon(pts, y0, y1) {
+  const pos = [], uv = [], idx = []; let s = 0;
+  pts.forEach((p, i) => { if (i) s += p.distanceTo(pts[i - 1]); pos.push(p.x, y0, -p.y, p.x, y1, -p.y); uv.push(s, 0, s, y1 - y0); });
+  for (let i = 0; i < pts.length - 1; i++) { const a = 2 * i; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); return geo;
+}
+// ---- walls: one wall in its own frame -- x along it from 0 to len, y up from
+// its floor, z from the outer face (0) in to the inner (WT); segs [a, b, kind, opts]
+function winAt(B, xc, ww, y0, y1) {
+  const F = 0.055, wh = y1 - y0, ym = (y0 + y1) / 2;
+  const p = new THREE.PlaneGeometry(ww - 2 * F, wh - 2 * F); p.translate(xc, ym, 0.1); B.add(SM.glass, p);
+  B.add(SM.frame, sbx(ww, F, 0.07, xc, y0 + F / 2, 0.1)); B.add(SM.frame, sbx(ww, F, 0.07, xc, y1 - F / 2, 0.1));
+  B.add(SM.frame, sbx(F, wh - 2 * F, 0.07, xc - ww / 2 + F / 2, ym, 0.1)); B.add(SM.frame, sbx(F, wh - 2 * F, 0.07, xc + ww / 2 - F / 2, ym, 0.1));
+  if (ww > 1.2) B.add(SM.frame, sbx(0.04, wh - 2 * F, 0.05, xc, ym, 0.1));
+  B.add(SM.cap, sbx(ww + 0.12, 0.04, 0.16, xc, y0 - 0.02, -0.02));
+}
+function doorAt(B, a, b) {
+  const xc = (a + b) / 2, w = b - a;
+  B.add(SM.dark, sbx(0.06, 2.2, 0.1, a + 0.03, 1.1, 0.1)); B.add(SM.dark, sbx(0.06, 2.2, 0.1, b - 0.03, 1.1, 0.1)); B.add(SM.dark, sbx(w, 0.06, 0.1, xc, 2.17, 0.1));
+  B.add(SM.door, sbx(w - 0.12, 2.12, 0.05, xc, 1.07, 0.1)); B.add(SM.steel, sbx(0.14, 0.03, 0.04, b - 0.2, 1.05, 0.06));
+}
+function railAt(B, a, b, y0) {
+  const y1 = y0 + 1.05, p = new THREE.PlaneGeometry(b - a, y1 - y0 - 0.06); p.translate((a + b) / 2, (y0 + y1 - 0.06) / 2, 0.12); B.add(M.glass, p);
+  B.add(SM.dark, sbx(b - a, 0.05, 0.07, (a + b) / 2, y1 - 0.025, 0.12));
+  const n = Math.max(1, Math.round((b - a) / 1.5));
+  for (let i = 0; i <= n; i++) B.add(SM.dark, sbx(0.05, y1 - y0, 0.05, a + (b - a) * i / n, (y0 + y1) / 2, 0.12));
+}
+function slatsAt(B, a, b, y0, y1) {
+  B.add(SM.dark, sbx(b - a, 0.05, 0.05, (a + b) / 2, y0 + 0.025, 0.07)); B.add(SM.dark, sbx(b - a, 0.05, 0.05, (a + b) / 2, y1 - 0.025, 0.07));
+  let k = 0; for (let x = a + 0.06; x < b - 0.03; x += 0.12) B.add(k++ % 3 ? SM.slat : SM.slat2, sbx(0.055, y1 - y0 - 0.1, 0.035, x, (y0 + y1) / 2, 0.04));
+  for (let x = a + 1.2; x < b; x += 2.4) B.add(SM.dark, sbx(0.05, y1 - y0, 0.05, x, (y0 + y1) / 2, 0.11));
+}
+function facade(len, segs, yb, top, band) {
+  const B = bucket(), g = new THREE.Group(), mid = (a, b) => (a + b) / 2;
+  const [b0, b1, bk] = band || [Math.max(yb, -0.35), 0.01, null], bm = bk === 'dark' ? SM.dark : SM.band;
+  const solid = (a, b, y0, y1, m) => { if (b - a > 0.004 && y1 - y0 > 0.004) B.add(m || SM.render, sbx(b - a, y1 - y0, WT, mid(a, b), mid(y0, y1), WT / 2)); };
+  solid(0, len, yb, b0);
+  B.add(bm, sbx(len, b1 - b0, WT + 0.04, len / 2, mid(b0, b1), (WT - 0.04) / 2));      // the floor line, 4 cm proud
+  for (const [a, b, kind, o] of segs) {
+    if (kind === 'open') continue;
+    if (kind === 'solid' || kind === 'brick') { solid(a, b, b1, top, kind === 'brick' ? SM.brick : null); continue; }
+    if (kind === 'gap') { solid(a, b, H, top); continue; }
+    if (kind === 'door') { solid(a, b, 2.2, top); doorAt(B, a, b); continue; }
+    if (kind === 'rail') { railAt(B, a, b, b1); continue; }
+    if (kind === 'parapet') { solid(a, b, b1, 1.1); B.add(SM.cap, sbx(b - a, 0.06, WT + 0.1, mid(a, b), 1.13, WT / 2)); if (o && o.slats) slatsAt(B, a, b, 1.16, 2.75); continue; }
+    // windows: 'win' (sill 0.9, head 2.45) or the basement's 'high' (2.1 to 2.65)
+    const [sill, head, wmax] = kind === 'high' ? [2.1, 2.65, 1.6] : [0.9, 2.45, 1.9];
+    const n = Math.max(1, Math.round((b - a) / 3.2)), bw = (b - a) / n, ww = Math.min(wmax, bw - 0.7);
+    if (ww < 0.6) { solid(a, b, b1, top); continue; }
+    solid(a, b, b1, sill); solid(a, b, head, top);
+    let e = a;
+    for (let i = 0; i < n; i++) { const xc = a + (i + 0.5) * bw; solid(e, xc - ww / 2, sill, head); winAt(B, xc, ww, sill, head); e = xc + ww / 2; }
+    solid(e, b, sill, head);
+  }
+  B.flush(g);
+  return g;
+}
+// the four walls of a block: each side a kind, or {fill, parts: [[from, to, kind]]} in plan metres
+const cutWalls = [];
+function blockWalls(g, l, X, Z, W, D, sides, yb, top, band) {
+  const defs = {
+    front: [X - WT, Z - WT, 0, W + 2 * WT, p => p - (X - WT), [0, -1], [X + W / 2, Z]],
+    back: [X + W + WT, Z + D + WT, Math.PI, W + 2 * WT, p => X + W + WT - p, [0, 1], [X + W / 2, Z + D]],
+    left: [X - WT, Z + D, Math.PI / 2, D, p => Z + D - p, [-1, 0], [X, Z + D / 2]],
+    right: [X + W + WT, Z, -Math.PI / 2, D, p => p - Z, [1, 0], [X + W, Z + D / 2]],
+  };
+  for (const side of Object.keys(sides)) {
+    const [ox, oz, ry, len, toL, n, p] = defs[side], s = sides[side], fill = typeof s === 'string' ? s : s.fill, segs = [];
+    const cuts = (typeof s === 'string' ? [] : s.parts || []).map(([p0, p1, k]) => { const u = toL(p0), v = toL(p1); return [Math.max(0, Math.min(u, v)), Math.min(len, Math.max(u, v)), k]; }).sort((a, b) => a[0] - b[0]);
+    let at = 0;
+    for (const q of cuts) { if (q[0] > at) segs.push([at, q[0], fill, s]); segs.push(q); at = q[1]; }
+    if (at < len) segs.push([at, len, fill, s]);
+    const w = facade(len, segs, yb, top, band);
+    w.position.set(ox - cx, l * LEVEL, oz - cz); w.rotation.y = ry; g.add(w);
+    cutWalls.push({g: w, n, p});
   }
 }
-function show(v) { view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); showShells(); bakeVisible(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; }
+// [underside, top, sides, floor band] by floor: the main block and the annex
+const MAINW = {
+  '-1': [-0.3, H, {front: 'high', back: 'high', left: 'high', right: 'high'}, [-0.3, 0.01, null]],
+  // the way in from the garden (the Main Lobby's glass, 0.6 m back) and the
+  // Lobby Area's door are openings; the back's two doors: the washroom's and
+  // the emergency exit's
+  '0': [-CEIL, H, {front: {fill: 'win', parts: [[6.9, 17.1, 'gap'], [24.0, 28.3, 'gap']]},
+    back: {fill: 'win', parts: [[27.75, 28.65, 'door'], [30.6, 31.7, 'door']]}, left: 'win', right: 'win'}],
+  '1': [-CEIL, H, {front: 'win', back: 'win', left: 'win', right: 'win'}],
+  '2': [-CEIL, 1.16, {front: {fill: 'parapet', slats: true}, back: 'parapet', left: 'parapet', right: 'parapet'}],
+};
+const ANNEXW = {
+  '0': [-0.3, H, {front: 'open', back: 'open', left: 'brick', right: 'brick'}, [-0.3, 0.01, null]],
+  // the Commons' edge: a dark fascia, glass rails at the ends, the stair's landing open
+  '1': [-CEIL, 1.13, {front: 'open', back: 'open', left: 'rail', right: {fill: 'rail', parts: [[ANNEX[1], ANNEX[1] + 1.2, 'open']]}}, [-0.42, 0.08, 'dark']],
+};
+// the glass round the void on the first floor, its steel handrail
+function voidRail(g) {
+  const pts = rectPath(new THREE.Path(), ...ATRIUM, 0.8).getSpacedPoints(96), y0 = LEVEL - 0.015, y1 = LEVEL + 1.05;
+  const gm = new THREE.Mesh(ribbon(pts, y0, y1), M.glass); gm.userData.noAO = true; g.add(gm);
+  const curve = new THREE.CatmullRomCurve3(pts.slice(0, -1).map(p => new THREE.Vector3(p.x, y1 + 0.02, -p.y)), true);
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.025, 6, true), M.steel); tube.castShadow = true; tube.userData.noAO = true; g.add(tube);
+}
+// the black steel stair from the Commons down to the garden (his video, 5 s):
+// a landing at the terrace's corner, open treads, stringers, handrails
+function stair(g) {
+  const B = bucket(), w = 1.15, x0 = ANNEX[0] + ANNEX[2] + WT + 0.05, xm = x0 + w / 2 - cx, yt = LEVEL - 0.015, n = 18, rise = yt / n, go = 0.27, zl = ANNEX[1], z0 = zl + 1.2;
+  B.add(SM.tread, sbx(w, 0.06, 1.2, xm, yt - 0.03, zl + 0.6 - cz));
+  for (const pz of [zl + 0.05]) for (const px of [x0 + 0.05, x0 + w - 0.05]) B.add(SM.dark, sbx(0.08, yt - 0.06, 0.08, px - cx, (yt - 0.06) / 2, pz - cz));
+  for (let i = 1; i < n; i++) B.add(SM.tread, sbx(w - 0.12, 0.04, go + 0.03, xm, yt - i * rise, z0 + (i - 0.5) * go - cz));
+  const run = (n - 1) * go + 0.15, len = Math.hypot(run, yt), ang = Math.atan2(yt, run);
+  const along = (dx, dy, h, t, mat) => { const geo = new THREE.BoxGeometry(t, h, len); geo.rotateX(ang); geo.translate(x0 + dx - cx, yt / 2 + dy, z0 + run / 2 - cz); B.add(mat, geo); };
+  along(0.03, -0.12, 0.24, 0.05, SM.dark); along(w - 0.03, -0.12, 0.24, 0.05, SM.dark);
+  along(0, 0.95, 0.045, 0.045, SM.dark); along(w, 0.95, 0.045, 0.045, SM.dark);
+  for (let i = 0; i <= n; i += 3) for (const dx of [0, w]) B.add(SM.dark, sbx(0.035, 0.95, 0.035, x0 + dx - cx, yt - i * rise + 0.475, z0 + i * go - cz));
+  B.add(SM.dark, sbx(0.045, 0.045, 1.2, x0 + w - cx, yt + 1.0, zl + 0.6 - cz)); B.add(SM.dark, sbx(w, 0.045, 0.045, xm, yt + 1.0, zl - cz));
+  for (const [px, pz] of [[x0 + w, zl], [x0 + w, zl + 1.2], [x0, zl]]) B.add(SM.dark, sbx(0.04, 1.0, 0.04, px - cx, yt + 0.5, pz - cz));
+  B.flush(g);
+}
+function buildSlab(l, g) {
+  const top = l * LEVEL - 0.015, th = l < 0 ? 0.285 : CEIL - 0.015, holes = l === 1 ? [[...ATRIUM, 0.8]] : l === 2 ? [ATRIUM] : [];
+  slabMesh(g, BUILDING, holes, top, th);
+  finishMesh(g, BUILDING, holes, l * LEVEL - 0.008, SM.fin[String(l)]);
+  if (l === 0) slabMesh(g, ANNEX, [], top, 0.285);
+  if (l === 1) { slabMesh(g, ANNEX, [], top, th); finishMesh(g, ANNEX, [], l * LEVEL - 0.008, SM.terrazzo); }
+}
+function buildWalls(l, g) {
+  const m = MAINW[l], a = ANNEXW[l];
+  if (m) blockWalls(g, l, ...BUILDING, m[2], m[0], m[1], m[3]);
+  if (a) blockWalls(g, l, ...ANNEX, a[2], a[0], a[1], a[3]);
+  if (l === 1) { voidRail(g); stair(g); }
+}
+// the storeys under floor l as a block, open round the void (and the annex under the Commons)
+function buildGhost(l, g) {
+  const B = bucket(), y0 = -0.3, top = l * LEVEL - CEIL, [ax, az, aw, ad] = ATRIUM, [X, Z, W, D] = BUILDING;
+  for (const [x, z, w, d] of [[X, Z, W, az - Z], [X, az + ad, W, Z + D - az - ad], [X, az, ax - X, ad], [ax + aw, az, X + W - ax - aw, ad]])
+    B.add(SM.ghost, sbx(w, top - y0, d, x + w / 2 - cx, (y0 + top) / 2, z + d / 2 - cz), -CEIL);
+  B.flush(g);
+  // under the Commons, the Reception: glass to the street and the garden, red brick at its ends
+  if (l === 1) { const geo = muv(sbx(ANNEX[2], H - y0, ANNEX[3], ANNEX[0] + ANNEX[2] / 2 - cx, (y0 + H) / 2, ANNEX[1] + ANNEX[3] / 2 - cz), y0);
+    const m = new THREE.Mesh(geo, [SM.brick, SM.brick, SM.ceil, SM.ceil, SM.shop, SM.shop]); m.castShadow = m.receiveShadow = true; m.userData.noAO = true; g.add(m); }
+}
+function buildGround(g) {
+  const p = new THREE.PlaneGeometry(76, 82); p.rotateX(-Math.PI / 2); p.translate(16 - cx, -0.03, 15.5 - cz); muv(p);
+  const m = new THREE.Mesh(p, SM.ground); m.receiveShadow = true; m.userData.noAO = true; g.add(m);
+}
+// "Outside": roofs on the cafe floor's rooms and the two outbuildings, solar
+// panels on the Prompt Cafe's and the Mosque's (his video at 28 s)
+function buildRoofs(g) {
+  const B = bucket(), pv = [], COVER = ['Prompt Cafe', 'Pantry', 'Mosque', 'Ablution Area', 'Cafe Shoe Rack', 'Inverter Room', 'Cafe Stairs', 'Prompt Cafe Gate', 'Cafe Hand Washing', 'Washroom', '140-H Lobby Area'];
+  for (const n of COVER) { const r = rooms[n]; if (!r) continue;
+    const y = (r.level || 0) * LEVEL + H, o = 0.15, xm = r.x + r.w / 2 - cx, zm = r.z + r.d / 2 - cz, W2 = r.w + 2 * o, D2 = r.d + 2 * o;
+    B.add(SM.roof, sbx(W2, 0.22, D2, xm, y + 0.11, zm));
+    for (const s of [-1, 1]) { B.add(SM.cap, sbx(W2, 0.18, 0.12, xm, y + 0.31, zm + s * (D2 / 2 - 0.06))); B.add(SM.cap, sbx(0.12, 0.18, D2 - 0.24, xm + s * (W2 / 2 - 0.06), y + 0.31, zm)); }
+    if (n === 'Prompt Cafe' || n === 'Mosque') for (let z = r.z + 0.9; z < r.z + r.d - 1.0; z += 2.1) {
+      const xs = []; for (let x = r.x + 0.6; x < r.x + r.w - 0.5; x += 1.06) { xs.push(x); pv.push([x - cx, y + 0.55, z - cz]); }
+      if (!xs.length) continue;
+      const a = xs[0] - 0.5, b = xs[xs.length - 1] + 0.5;
+      for (const [dz, h] of [[-0.78, 0.4], [0.78, 0.72]]) { B.add(SM.steel, sbx(b - a, 0.04, 0.05, (a + b) / 2 - cx, y + h, z + dz - cz));
+        for (let x = a + 0.1; x <= b; x += 2.12) B.add(SM.steel, sbx(0.04, h - 0.22, 0.04, x - cx, y + 0.22 + (h - 0.22) / 2, z + dz - cz)); }
+    }
+  }
+  B.flush(g);
+  if (pv.length) {
+    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1.0, 0.04, 1.7), SM.pv, pv.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.21, 0, 0)), one = new THREE.Vector3(1, 1, 1);
+    pv.forEach((p, i) => im.setMatrixAt(i, m4.compose(new THREE.Vector3(p[0], p[1], p[2]), q, one)));
+    im.castShadow = im.receiveShadow = true; im.userData.noAO = true; g.add(im);
+  }
+}
+// a place up on a floor but out past the building (the AC units, the solar
+// array behind) stands on a steel frame down to the ground, not in the air
+function buildStilts(l, g) {
+  const B = bucket(), ov = (r, A) => Math.max(0, Math.min(r.x + r.w, A[0] + A[2]) - Math.max(r.x, A[0])) * Math.max(0, Math.min(r.z + r.d, A[1] + A[3]) - Math.max(r.z, A[1]));
+  for (const r of D.rooms) {
+    if ((r.level || 0) !== l || l < 1 || !(r.w > 0) || (ov(r, BUILDING) + ov(r, ANNEX)) / (r.w * r.d) > 0.5) continue;
+    const top = l * LEVEL, nx = Math.max(1, Math.round(r.w / 4)), nz = Math.max(1, Math.round(r.d / 4));
+    B.add(SM.steel, sbx(r.w, 0.14, r.d, r.x + r.w / 2 - cx, top - 0.08, r.z + r.d / 2 - cz));
+    for (const z of [r.z + 0.1, r.z + r.d - 0.1]) B.add(SM.steel, sbx(r.w, 0.25, 0.12, r.x + r.w / 2 - cx, top - 0.28, z - cz));
+    for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { if (i && j && i < nx && j < nz) continue;
+      const x = r.x + 0.1 + (r.w - 0.2) * i / nx, z = r.z + 0.1 + (r.d - 0.2) * j / nz;
+      B.add(SM.steel, sbx(0.16, top - 0.15, 0.16, x - cx, (top - 0.15) / 2, z - cz)); }
+  }
+  B.flush(g);
+}
+const parts = {};
+function piece(key) {
+  if (parts[key]) return parts[key];
+  const g = new THREE.Group(); root.add(g); g.visible = false; parts[key] = g;
+  const [k, a] = key.split(':'), l = +a;
+  try {
+    if (k === 'slab') buildSlab(l, g); else if (k === 'walls') buildWalls(l, g); else if (k === 'ghost') buildGhost(l, g);
+    else if (k === 'ground') buildGround(g); else if (k === 'roofs') buildRoofs(g); else if (k === 'stilts') buildStilts(l, g);
+  } catch (e) { console.warn('structure', key, e); }
+  return g;
+}
+// the walls between the camera and the inside are hidden (not in "Outside")
+function cutaway() {
+  const all = view === 'outside', ex = cx - cam.position.x, ez = cam.position.z + cz;
+  let changed = false;
+  for (const w of cutWalls) {
+    const keep = all || (ex - w.p[0]) * w.n[0] + (ez - w.p[1]) * w.n[1] <= 0;
+    if (w.g.visible !== keep) { w.g.visible = keep; changed = true; }
+  }
+  if (changed) { R.shadowMap.needsUpdate = true; invalidate(300); }
+}
+function showShells() {
+  if (is141) return;
+  const fl = view.startsWith('floor:') ? +view.slice(6) : null, out = view === 'outside', want = new Set();
+  // an upper floor stands on the storeys under it, and they on the ground -- not in the dark
+  if (fl != null) { want.add('slab:' + fl); want.add('walls:' + fl); if (fl >= 1) { want.add('ghost:' + fl); want.add('stilts:' + fl); } if (fl >= 0) want.add('ground'); }
+  if (wide(view)) for (const [l] of FLOORS) { if (out && l < 0) continue; want.add('slab:' + l); want.add('walls:' + l); if (l >= 1) want.add('stilts:' + l); }
+  if (out) { want.add('ground'); want.add('roofs'); }
+  for (const k of want) piece(k);
+  for (const k of Object.keys(parts)) parts[k].visible = want.has(k);
+  cutaway();
+}
+// the courtyard is seen through the void from the first and cafe floors
+const THROUGH = {1: ['Courtyard'], 2: ['Courtyard']};
+function through() {
+  const l = view.startsWith('floor:') ? +view.slice(6) : null;
+  for (const n of THROUGH[l] || []) { const r = rooms[n]; if (!r) continue;
+    try { buildRoom(r); } catch (e) {}
+    if (!baked[n]) { root.updateMatrixWorld(true); baked[n] = 1; try { bakeAO(local(r), groups[n]); } catch (e) {} }
+    groups[n].visible = true; }
+}
+const backdropList = [];
+function backdrops() { backdropList.forEach(m => { m.visible = view === m.userData.backdrop; }); }
+function show(v) { view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); through(); backdrops(); showShells(); bakeVisible(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; }
 function frame() {
   // from the front, through the glass (as his FM-Twin looks in)
-  if (view === 'both' || view.startsWith('floor:')) {
-    const rs = D.rooms.filter(inView), y = view === 'both' ? 0 : +view.slice(6) * LEVEL;
-    const x0 = Math.min(...rs.map(r => r.x)), x1 = Math.max(...rs.map(r => r.x + r.w));
-    const z0 = Math.min(...rs.map(r => r.z)), z1 = Math.max(...rs.map(r => r.z + r.d));
-    look(MX * ((x0 + x1) / 2 - cx), 0.4 + y, (z0 + z1) / 2 - cz, [0.12, 0.95, -0.85], 0.95 * Math.hypot(x1 - x0, z1 - z0));
+  // 5 Dec night: "Outside" -- the annex, the garden and the building from the
+  // street's corner on the Entrance side, a little above head height
+  // (fitted: the main block to its roofs and the annex to the Commons' rails, so the Commons is never cut off)
+  if (view === 'outside') { const pts = [], dir = [-0.55, 0.42, -0.75];
+    for (const [[x, z, w, d], top] of [[BUILDING, 2 * LEVEL + H + 0.4], [ANNEX, LEVEL + 1.2]])
+      for (const [px, pz] of [[x, z], [x + w, z], [x, z + d], [x + w, z + d]]) for (const py of [0, top]) pts.push([MX * (px - cx), py, pz - cz]);
+    const [tx, tz, dist] = fitFrame(pts, 3.2, dir); look(tx, 3.2, tz, dir, dist, 56); return; }
+  if (wide(view) || view.startsWith('floor:')) {
+    // 5 Dec night: fitted to the frame, not guessed from the floor's size --
+    // in perspective the near edge (the Commons on its annex, the parking)
+    // spread under the frame while the far one left a band empty. Every
+    // place's corners, at its floor and its wall tops, and on an upper floor
+    // down to the ground too, so the storeys it stands on are in sight.
+    const rs = D.rooms.filter(inView), fl = wide(view) ? null : +view.slice(6), y = fl == null ? 0 : fl * LEVEL, pts = [], dir = [0.12, 0.95, -0.85];
+    for (const r of rs) { const l = (r.level || 0) * LEVEL, ys = fl != null && fl >= 1 ? [l, l + H, 0] : [l, l + H];
+      for (const [px, pz] of [[r.x, r.z], [r.x + r.w, r.z], [r.x, r.z + r.d], [r.x + r.w, r.z + r.d]]) for (const py of ys) pts.push([MX * (px - cx), py, pz - cz]); }
+    const span = Math.hypot(Math.max(...rs.map(r => r.x + r.w)) - Math.min(...rs.map(r => r.x)), Math.max(...rs.map(r => r.z + r.d)) - Math.min(...rs.map(r => r.z)));
+    const [tx, tz, dist] = fitFrame(pts, 0.4 + y, dir);
+    look(tx, 0.4 + y, tz, dir, dist, span);
   }
   else { const r = rooms[view], out = r.kind === 'entrance';
     // a room turned to the side is looked into through its own glass, not over its back wall
@@ -2175,11 +2570,35 @@ const _d = new THREE.Vector3();
 // 1 Dec: the zoom-out limit follows the framing -- a fixed 40 m cut "Whole
 // building" (75 m for 140-H) and "Ground" (72 m) back to the middle of the
 // campus. A room view puts it back to 40 m (its framing is far less).
-function look(tx, ty, tz, dir, dist) {
-  const a = wrap.clientWidth / wrap.clientHeight, k = a < 1 ? 1 / Math.max(a, 0.55) : 1, far = dist * k;
+// `span` given: dist is already fitted to this frame's shape (fitFrame), and
+// span sizes the sun's shadow box
+function look(tx, ty, tz, dir, dist, span) {
+  const a = wrap.clientWidth / wrap.clientHeight, k = span || a >= 1 ? 1 : 1 / Math.max(a, 0.55), far = dist * k;
   ctl.maxDistance = Math.max(40, far * 1.3);
   ctl.target.set(tx, ty, tz); _d.set(dir[0], dir[1], dir[2]).normalize().multiplyScalar(far);
-  cam.position.set(tx + _d.x, ty + _d.y, tz + _d.z); ctl.update(); depthFit(); sunFit(tx, ty, tz, dist); invalidate(900);
+  cam.position.set(tx + _d.x, ty + _d.y, tz + _d.z); ctl.update(); depthFit(); sunFit(tx, ty, tz, span || dist); cutaway(); invalidate(900);
+}
+// the aim and distance at which world points [x, y, z] all sit inside the
+// frame (a margin left for the pills on top and the hint below): the aim
+// slides toward the side that overflows and the distance follows the spread
+const _fc = new THREE.PerspectiveCamera(), _fv = new THREE.Vector3(), _fu = new THREE.Vector3(), _fr = new THREE.Vector3(), _fd = new THREE.Vector3();
+function fitFrame(pts, ty, dir) {
+  const a = wrap.clientWidth / Math.max(1, wrap.clientHeight), t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+  _fc.fov = cam.fov; _fc.aspect = a; _fc.near = 0.05; _fc.far = 5000; _fc.updateProjectionMatrix();
+  _fd.set(dir[0], dir[1], dir[2]).normalize();
+  const xs = pts.map(p => p[0]), zs = pts.map(p => p[2]);
+  let x = (Math.min(...xs) + Math.max(...xs)) / 2, z = (Math.min(...zs) + Math.max(...zs)) / 2,
+    dist = Math.max(4, Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)));
+  for (let i = 0; i < 24; i++) {
+    _fc.position.set(x + _fd.x * dist, ty + _fd.y * dist, z + _fd.z * dist); _fc.lookAt(x, ty, z); _fc.updateMatrixWorld();
+    let lo = 9, hi = -9, l = 9, r = -9;
+    for (const p of pts) { _fv.set(p[0], p[1], p[2]).project(_fc); lo = Math.min(lo, _fv.y); hi = Math.max(hi, _fv.y); l = Math.min(l, _fv.x); r = Math.max(r, _fv.x); }
+    _fu.set(0, 1, 0).applyQuaternion(_fc.quaternion); _fr.set(1, 0, 0).applyQuaternion(_fc.quaternion);
+    z += ((lo + hi) / 2 - 0.02) * dist * t / Math.max(0.25, _fu.z);
+    if (Math.abs(_fr.x) > 0.25) x += (l + r) / 2 * dist * t * a / _fr.x;
+    dist *= Math.max((hi - lo) / 1.7, (r - l) / 1.8);
+  }
+  return [x, z, dist];
 }
 // 3 Dec: the sun's shadow box follows what is shown. It was a fixed 24 m
 // square on the campus's middle, so most places -- the entrance included --
@@ -2213,6 +2632,7 @@ function drawBar() {
   const add = (t, on, fn, cls) => { const b = document.createElement('button'); b.textContent = t; b.className = (on ? 'on ' : '') + (cls || ''); b.onclick = fn; bar.appendChild(b); };
   FLOORS.forEach(([l, t]) => add(t, view === 'floor:' + l, () => show('floor:' + l), 'fl'));
   add('Whole building', view === 'both', () => show('both'), 'fl');
+  if (!is141) add('Outside view', view === 'outside', () => show('outside'), 'fl');   // (a place is called "Outside")
   if (lvl !== null) {
     const sp = document.createElement('span'); sp.className = 'sep'; bar.appendChild(sp);
     D.rooms.filter(r => (r.level || 0) === lvl).forEach(r => add(r.name.replace('140-H ', ''), view === r.name, () => show(r.name)));
@@ -2239,7 +2659,7 @@ cv.addEventListener('pointerup', e => {
   // 3 Dec: in the intelligence views a click on a room opens its panel
   if (mode !== 'live' && o && o.userData.room) { selRoom = o.userData.room; panel(); markSel(); return; }
   if (o && o.userData.asset) select(o.userData.asset);
-  else if (o && o.userData.room && (view === 'both' || view.startsWith('floor:'))) show(o.userData.room);
+  else if (o && o.userData.room && (wide(view) || view.startsWith('floor:'))) show(o.userData.room);
 });
 
 // =================================================== 3 Dec: intelligence
@@ -2291,7 +2711,7 @@ function setMode(m) {
 }
 function nowStep() { const h = Math.floor(D.now_h || 12), q = Math.floor(((D.now_h || 12) % 1) * 4) * 15;
   return String(h).padStart(2, '0') + ':' + String(q).padStart(2, '0'); }
-function curLevel() { return view === 'both' ? null : levelOf(view); }
+function curLevel() { return wide(view) ? null : levelOf(view); }
 function floorOf(level) { return I && level != null ? I.floors[String(level)] : null; }
 function stale() {
   return I && I.stale_min != null ? '<div class="warn">The cameras’ last pass was ' + Math.round(I.stale_min) +
@@ -2646,7 +3066,7 @@ function paint() {
 // --------------------------------------------- drawing only when needed
 let dirty = 0;
 function invalidate(ms) { dirty = Math.max(dirty, performance.now() + (ms || 500)); }
-ctl.addEventListener('change', () => { depthFit(); invalidate(300); });
+ctl.addEventListener('change', () => { depthFit(); cutaway(); invalidate(300); });
 ['pointerdown', 'wheel', 'touchstart'].forEach(e => cv.addEventListener(e, () => invalidate(1200), {passive: true}));
 function resize() { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
   R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); invalidate(800); }
@@ -2785,7 +3205,7 @@ if (!phone) {
 
 buildVisible();
 D.rooms.forEach(r => { groups[r.name].visible = inView(r); });
-showShells();
+through(); backdrops(); showShells();
 bakeVisible();
 drawBar(); panel(); frame();
 R.shadowMap.needsUpdate = true;
@@ -2800,7 +3220,14 @@ let t0 = performance.now();
 })(performance.now());
 // the halos breathe slowly even when nothing moves, so they read as "glowing"
 if (!phone) setInterval(() => invalidate(400), 1600);
-window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, view: () => view, real: () => !!M.floor.userData.real, rebuild: rebuildBuilt, show: v => show(v),
+window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, view: () => view, parts: () => Object.keys(parts).filter(k => parts[k].visible), real: () => !!M.floor.userData.real, rebuild: rebuildBuilt, show: v => show(v),
+  // where the shown places' floor corners fall in the frame (-1..1 each way)
+  fit: () => { cam.updateMatrixWorld(); const v = new THREE.Vector3(), a = [9, 9, -9, -9], rs = D.rooms.filter(inView);
+    for (const r of rs) for (const [px, pz] of [[r.x, r.z], [r.x + r.w, r.z], [r.x, r.z + r.d], [r.x + r.w, r.z + r.d]]) {
+      v.set(MX * (px - cx), (r.level || 0) * LEVEL, pz - cz).project(cam); a[0] = Math.min(a[0], v.x); a[1] = Math.min(a[1], v.y); a[2] = Math.max(a[2], v.x); a[3] = Math.max(a[3], v.y); }
+    return {ndc: a.map(n => +n.toFixed(2)), w: wrap.clientWidth, h: wrap.clientHeight, n: rs.length,
+      box: [Math.min(...rs.map(r => r.x)), Math.max(...rs.map(r => r.x + r.w)), Math.min(...rs.map(r => r.z)), Math.max(...rs.map(r => r.z + r.d))].map(n => +n.toFixed(1)),
+      far: rs.slice().sort((p, q) => (q.z + q.d) - (p.z + p.d)).slice(0, 3).map(r => r.name), near: rs.slice().sort((p, q) => p.z - q.z).slice(0, 3).map(r => r.name)}; },
   sun: () => { let c = 0, r = 0; root.traverse(o => { if (o.isMesh && o.visible) { if (o.castShadow) c++; if (o.receiveShadow) r++; } });
     return {map: !!key.shadow.map, casters: c, receivers: r, box: key.shadow.camera.right, at: key.target.position.toArray().map(v => +v.toFixed(1)),
             env: !!scene.environment, intensity: key.intensity, pending: R.shadowMap.needsUpdate,

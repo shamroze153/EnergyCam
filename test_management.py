@@ -257,8 +257,11 @@ def check_plan():
            "Room 18", "Prompt Cafe", "Mosque"])
     stairs = {r["name"]: r["rect"] for r in plan["rooms"]
               if r["kind"] == "stairs"}
-    check("the cafe's stairs stand over the ground floor's",
-          stairs.get("Cafe Stairs"), stairs.get("H Stairs"))
+    # 5 Dec: Shamroze put the cafe's stairs at the front middle on his
+    # layout page, no longer over H Stairs (right); both stay stairs
+    check("the cafe's stairs and the ground floor's are stairs on the plan",
+          sorted(n for n in stairs if n in ("Cafe Stairs", "H Stairs")),
+          ["Cafe Stairs", "H Stairs"])
     check("kinds: a lobby in 'Cafe & common' is a lobby; the mosque prays",
           (tp.kind_of("Lobby", "Cafe & common"), tp.kind_of("Mosque"),
            tp.kind_of("Entry H", "H entrance", {"outside": True}),
