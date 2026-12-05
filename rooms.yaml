@@ -372,7 +372,7 @@ recorders:
 
   dvr2:
     campus: 140-H
-    host: 192.168.67.74
+    host: 192.168.67.23  # 5 Dec: DHCP moved it from .74 (found by its MAC, fc:b6:9d:72:8f:48)
     brand: dahua         # confirmed: the Hikvision path answers 404 here
     user_env: DVR2_USER
     pass_env: DVR2_PASS
@@ -421,7 +421,7 @@ recorders:
 
   xvr3:
     campus: 140-H
-    host: 192.168.67.23
+    host: 192.168.67.86  # 5 Dec: DHCP moved it from .23 (found by its MAC, fc:b6:9d:72:8e:08)
     brand: dahua         # found by scanning
     channels: 16
     user_env: XVR3_USER
