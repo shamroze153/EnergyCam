@@ -160,6 +160,19 @@ ROOMS = (
     {"name": "H First Floor Lobby", "id": "140H-1F-04", "x": 18.5, "z": 10.2,
      "w": 6.1, "d": 4.7, "level": 1, "cams": ["nvr1 ch22", "xvr3 ch16"],
      "kind": "lounge"},
+    # 5 Dec, Shamroze's first-floor video and nvr1 ch22 (which sees it across
+    # the void): the grass ledge behind a glass rail with its round poufs --
+    # grey, blue, orange, yellow (rooms.yaml: "a round cushion on the glass
+    # ledge"); and the orange coffee alcove at the corridor's end -- blue
+    # patterned tiles, an oak shelf, the coffee machine, the built-in water
+    # dispenser, a white shell chair. Which plan place holds the alcove is
+    # a guess (no camera of ours shows it): First Floor Lobby, dvr2 ch7.
+    {"name": "H First Floor Sitting Area", "id": "140H-1F-02", "x": 11.9,
+     "z": 7.4, "w": 6.2, "d": 4.7, "level": 1, "cams": ["xvr3 ch15"],
+     "kind": "poufs"},
+    {"name": "First Floor Lobby", "id": "140H-1F-03", "x": 23.5, "z": 4.6,
+     "w": 6.1, "d": 4.8, "level": 1, "cams": ["dvr2 ch7"],
+     "kind": "coffee"},
     {"name": "H Ground Floor Lobby", "id": "140H-GF-20", "x": 6.8, "z": 8.9,
      "w": 23.2, "d": 2.9, "cams": ["xvr3 ch10", "xvr3 ch14"],
      "kind": "corridor"},
@@ -294,6 +307,15 @@ ASSETS = {
     "H First Floor Lobby": [
         ("AC-01", "Split AC", 1, None, "ac"),
         ("LT-01", "Downlights", 6, 12, "day"),
+    ],
+    "H First Floor Sitting Area": [
+        ("LT-01", "Downlights", 4, 12, "day"),
+    ],
+    "First Floor Lobby": [
+        ("CM-01", "Coffee machine (standby and brewing, averaged)", 1, 150,
+         "day"),
+        ("WD-01", "Built-in water dispenser", 1, 80, "all"),
+        ("LT-01", "Downlights", 4, 12, "day"),
     ],
     "H Ground Floor Lobby": [
         ("WD-01", "Water dispenser", 1, 80, "all"),

@@ -359,7 +359,7 @@ function buildRoom(r) {
   const f = plane(r.w, r.d, floorMat, r.w / 2, 0, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2;
   f.userData.room = r.name; picks.push(f);
   ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
-    datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS,
+    datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS, poufs: buildPoufs, coffee: buildCoffee,
     generic: buildGeneric}[r.kind] || buildGeneric)(r, g);
   colourRoom(r, g);
 }
@@ -994,6 +994,60 @@ function buildLounge(r, g) {
   box(0.9, 0.03, 0.6, M.glass, 3.9, 0.42, 2.2, g); box(0.85, 0.38, 0.55, M.chrome, 3.9, 0.2, 2.2, g);
   const u = box(1.0, 0.3, 0.22, M.white, r.w - 2.0, 2.6, r.d - 0.15, g, 0.04); asset(u, r, 'AC-01'); acHalo(r, 'AC-01', r.w - 2.0, 2.6, r.d - 0.45, g);
   downlights(r, g, 6, 3, 'LT-01'); people(r, g, [[3.2, 1.6, true], [4.2, 1.4, true], [1.6, 1.2, false]]);
+}
+function turfMat(w, d) {
+  // artificial grass, a little lighter at the blade tips
+  const t = tex(256, 256, (c, W, Hh) => { c.fillStyle = '#2f6e25'; c.fillRect(0, 0, W, Hh); const q = rnd(137);
+    for (let i = 0; i < 6000; i++) { c.strokeStyle = 'rgba(' + (38 + q() * 34) + ',' + (100 + q() * 46) + ',' + (30 + q() * 22) + ',.7)'; c.beginPath(); const x = q() * W, y = q() * Hh; c.moveTo(x, y); c.lineTo(x + (q() - 0.5) * 2, y - 3 - q() * 3); c.stroke(); } }, [w / 1.2, d / 1.2]);
+  return new THREE.MeshStandardMaterial({map: t, roughness: 1});
+}
+function buildPoufs(r, g) {
+  // 5 Dec (his first-floor video, nvr1 ch22 across the void): the first
+  // floor's sitting ledge -- artificial grass, round poufs in grey, blue,
+  // orange, yellow and black, a white ledge and a low glass rail on the void
+  // side, frosted windows behind
+  const tf = box(r.w, 0.02, r.d, turfMat(r.w, r.d), r.w / 2, 0.01, r.d / 2, g); tf.castShadow = false; tf.userData.room = r.name; picks.push(tf);
+  box(r.w, 0.22, 0.16, M.white, r.w / 2, 0.11, 0.08, g);
+  glassWall(r.w, 0, 0.08, 0, g); const rail = g.children[g.children.length - 1]; rail.scale.y = 0.38; rail.position.y = 0.22;
+  wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, 0, r.d, Math.PI / 2, M.wall, g);
+  const frost = new THREE.MeshPhysicalMaterial({color: 0xe9f1f4, roughness: 0.5, transparent: true, opacity: 0.8, emissive: 0xffffff, emissiveIntensity: 0.2});
+  for (const x of [r.w * 0.28, r.w * 0.72]) plane(1.5, 1.6, frost, x, 1.5, r.d - 0.075, Math.PI, g);
+  const seats = [];
+  [[1.1, 1.2, 0x6b6f75], [2.3, 1.6, 0x2f7fd8], [3.6, 1.1, 0xd8704a], [4.8, 1.5, 0xf0cf3e], [2.0, 3.0, 0x1d1f22], [3.9, 3.2, 0x1f4fb0]].forEach(([x, z, col]) => {
+    const p = cyl(0.3, 0.33, 0.4, new THREE.MeshStandardMaterial({color: col, roughness: 0.9}), x, 0.22, z, g, 24);
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), p.material); top.scale.y = 0.18; top.position.set(x, 0.42, z); g.add(top);
+    seats.push([x, z, true]); });
+  downlights(r, g, 4, 2, 'LT-01');
+  people(r, g, seats);
+}
+function buildCoffee(r, g) {
+  // 5 Dec, his first-floor video: the coffee alcove at the corridor's end --
+  // dark grey floor tiles, an orange-red recess lined with blue patterned
+  // tiles, an oak counter and shelf, the black coffee machine, the built-in
+  // water dispenser beside it, a white shell chair, an oak slat panel and a
+  // glass door, a fire extinguisher
+  const dt = tex(256, 256, (c, w, h) => { const q = rnd(151); for (let y = 0; y < h; y += 128) for (let x = 0; x < w; x += 128) { const v = 50 + q() * 6; c.fillStyle = '#2a2b2d'; c.fillRect(x, y, 128, 128); c.fillStyle = 'rgb(' + v + ',' + v + ',' + (v + 2) + ')'; c.fillRect(x + 2, y + 2, 124, 124); } }, [r.w / 1.2, r.d / 1.2]);
+  const fl = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: dt, roughness: 0.35}), r.w / 2, 0.004, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
+  wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, 0, r.d, Math.PI / 2, M.wall, g);
+  const red = new THREE.MeshStandardMaterial({color: 0xd2452c, roughness: 0.8}), ax = r.w * 0.45, az = r.d - 0.3;
+  plane(1.8, 0.9, M.mosaic, ax, 1.4, r.d - 0.07, Math.PI, g);
+  box(0.2, H, 0.5, red, ax - 1.0, H / 2, az, g); box(0.2, H, 0.5, red, ax + 1.0, H / 2, az, g);
+  box(2.2, H - 1.85, 0.5, red, ax, 1.85 + (H - 1.85) / 2, az, g);
+  box(1.8, 0.88, 0.5, red, ax, 0.44, az, g);
+  box(1.85, 0.04, 0.55, M.oak, ax, 0.9, az - 0.02, g); box(1.8, 0.035, 0.24, M.oak, ax, 1.62, r.d - 0.18, g);
+  const cm = new THREE.Group(); g.add(cm);
+  box(0.36, 0.5, 0.42, M.black, ax - 0.35, 1.17, az, cm, 0.02); box(0.2, 0.08, 0.02, new THREE.MeshBasicMaterial({color: 0x6fb7ff}), ax - 0.35, 1.32, az - 0.22, cm);
+  box(0.25, 0.12, 0.2, M.chrome, ax + 0.4, 0.98, az, cm); asset(cm, r, 'CM-01'); halo(ax - 0.35, 1.3, az - 0.4, 0xfff6e0, 0.5, g);
+  const wd = new THREE.Group(); g.add(wd);
+  box(0.34, 0.55, 0.1, M.black, ax + 1.55, 1.15, r.d - 0.1, wd); box(0.06, 0.04, 0.02, new THREE.MeshBasicMaterial({color: 0xe23b3b}), ax + 1.47, 1.3, r.d - 0.16, wd); box(0.06, 0.04, 0.02, new THREE.MeshBasicMaterial({color: 0x3b7be2}), ax + 1.63, 1.3, r.d - 0.16, wd);
+  asset(wd, r, 'WD-01');
+  shellChair(ax + 2.3, r.d - 0.9, Math.PI + 0.4, 0xf1f1ee, g);
+  const slats = tex(128, 256, (c, w, h) => { c.fillStyle = '#d9c7a6'; c.fillRect(0, 0, w, h); c.fillStyle = '#a99273'; for (let y = 0; y < h; y += 16) c.fillRect(0, y, w, 3); });
+  plane(1.0, H, new THREE.MeshStandardMaterial({map: slats}), 0.07, H / 2, 1.4, Math.PI / 2, g);
+  plane(0.95, 2.2, M.glass, 0.07, 1.1, 2.6, Math.PI / 2, g);
+  cyl(0.08, 0.08, 0.55, new THREE.MeshStandardMaterial({color: 0xc62828}), r.w - 0.3, 0.3, r.d - 0.25, g);
+  downlights(r, g, 4, 2, 'LT-01');
+  people(r, g, [[ax, r.d - 1.3, false], [ax + 2.3, r.d - 0.9, true]]);
 }
 function buildCorridor(r, g) {
   // the ground floor's inner courtyard, as Shamroze's walk-through videos of
