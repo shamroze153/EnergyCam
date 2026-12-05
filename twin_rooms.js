@@ -966,13 +966,71 @@ function buildLounge(r, g) {
   downlights(r, g, 6, 3, 'LT-01'); people(r, g, [[3.2, 1.6, true], [4.2, 1.4, true], [1.6, 1.2, false]]);
 }
 function buildCorridor(r, g) {
-  // the ground floor corridor: white walls with glass doors into the rooms, a water dispenser
+  // the ground floor's inner courtyard, as Shamroze's walk-through videos of
+  // 5 Dec show it (no camera of ours sees it whole): dark grey timber-look
+  // planks round a patch of artificial grass, two real tree trunks standing
+  // to the ceiling, cast-iron park benches with red-brown slats, a half-log
+  // bench and a small putting green on the grass, the purple slatted booth
+  // with its round seat and the pink neon "DEFY THE ODDS", the snack vending
+  // machine at the far end, white columns on the lobby side, oak slat panels
+  // between the offices' glass doors. Positions by eye from the videos.
+  const planks = tex(256, 256, (c, w, h) => { const q = rnd(131); for (let y = 0; y < h; y += 32) for (let x = -(y / 32 % 2) * 96; x < w; x += 192) {
+    const v = 62 + q() * 18; c.fillStyle = 'rgb(' + v + ',' + (v - 3) + ',' + (v - 6) + ')'; c.fillRect(x + 1, y + 1, 190, 30); } }, [r.w / 2.4, r.d / 2.4]);
+  const fl = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: planks, roughness: 0.55}), r.w / 2, 0.004, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
+  const turf = tex(256, 256, (c, w, h) => { c.fillStyle = '#2f6e25'; c.fillRect(0, 0, w, h); const q = rnd(137);
+    for (let i = 0; i < 6000; i++) { c.strokeStyle = 'rgba(' + (38 + q() * 34) + ',' + (100 + q() * 46) + ',' + (30 + q() * 22) + ',.7)'; c.beginPath(); const x = q() * w, y = q() * h; c.moveTo(x, y); c.lineTo(x + (q() - 0.5) * 2, y - 3 - q() * 3); c.stroke(); } }, [11 / 1.2, 1.8 / 1.2]);
+  const tx0 = 6.0, tx1 = 17.0, tz0 = 0.55, tz1 = 2.35;
+  const tf = box(tx1 - tx0, 0.02, tz1 - tz0, new THREE.MeshStandardMaterial({map: turf, roughness: 1}), (tx0 + tx1) / 2, 0.01, (tz0 + tz1) / 2, g); tf.castShadow = false;
+  // the putting green: a lighter mat with its cup
+  box(1.5, 0.012, 0.5, new THREE.MeshStandardMaterial({color: 0x6fbf4a, roughness: 0.9}), 13.6, 0.026, 0.95, g).castShadow = false;
+  const cup = new THREE.Mesh(new THREE.CircleGeometry(0.05, 16), M.black); cup.rotation.x = -Math.PI / 2; cup.position.set(14.1, 0.033, 0.95); g.add(cup);
+  // the two tree trunks, bark grey-brown, a little out of true
+  const bark = tex(128, 256, (c, w, h) => { c.fillStyle = '#6b5a4a'; c.fillRect(0, 0, w, h); const q = rnd(139);
+    for (let i = 0; i < 260; i++) { const v = 70 + q() * 70; c.fillStyle = 'rgba(' + v + ',' + (v - 10) + ',' + (v - 22) + ',.55)'; c.fillRect(q() * w, q() * h, 2 + q() * 5, 12 + q() * 40); } });
+  const barkM = new THREE.MeshStandardMaterial({map: bark, roughness: 1});
+  for (const [x, z, rr, lean] of [[8.6, 1.5, 0.2, 0.03], [15.6, 1.7, 0.17, -0.04]]) {
+    const t = cyl(rr * 0.85, rr * 1.15, H, barkM, x, H / 2, z, g, 14); t.rotation.z = lean;
+    const stub = cyl(0.07, 0.09, 0.5, barkM, x + 0.2, 1.9, z, g, 8); stub.rotation.z = -0.9; }
+  // cast-iron park benches with red-brown slats
+  const slat = new THREE.MeshStandardMaterial({color: 0x8a4a2e, roughness: 0.75}), iron = new THREE.MeshStandardMaterial({color: 0xcfd2d4, roughness: 0.35, metalness: 0.7});
+  const seats = [];
+  for (const [x, z, ry] of [[6.9, 0.95, 0.5], [7.4, 2.0, Math.PI - 0.3], [10.8, 0.95, 0.1]]) {
+    const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = ry; g.add(b); b.userData.seatRy = ry + Math.PI;
+    for (let i = 0; i < 3; i++) box(1.4, 0.03, 0.11, slat, 0, 0.44, -0.15 + i * 0.13, b);
+    for (let i = 0; i < 2; i++) { const s = box(1.4, 0.1, 0.03, slat, 0, 0.62 + i * 0.14, -0.24, b); s.rotation.x = -0.18; }
+    for (const ex of [-0.68, 0.68]) { box(0.05, 0.44, 0.5, iron, ex, 0.22, 0, b); box(0.05, 0.4, 0.05, iron, ex, 0.62, -0.25, b); box(0.05, 0.05, 0.4, iron, ex, 0.62, 0, b); }
+    seats.push([x, z, true]); }
+  // the half-log bench on the grass
+  const log = cyl(0.22, 0.22, 1.4, new THREE.MeshStandardMaterial({color: 0x9a6a45, roughness: 0.85}), 12.2, 0.2, 1.9, g, 16); log.rotation.z = Math.PI / 2; log.scale.set(1, 1, 0.9);
+  box(1.38, 0.02, 0.36, new THREE.MeshStandardMaterial({color: 0xc08a5a, roughness: 0.8}), 12.2, 0.41, 1.9, g);
+  // the purple booth: slatted, a round seat in its face, the neon above
+  const pslat = tex(128, 256, (c, w, h) => { c.fillStyle = '#6a2a9a'; c.fillRect(0, 0, w, h); c.fillStyle = '#4e1d74'; for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 3, h); });
+  const booth = new THREE.Group(); booth.position.set(18.4, 0, 1.45); g.add(booth);
+  box(1.3, 2.5, 1.7, new THREE.MeshStandardMaterial({map: pslat, roughness: 0.7}), 0, 1.25, 0, booth);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.62, 32), new THREE.MeshStandardMaterial({color: 0x2a0f40, roughness: 0.9})); hole.rotation.y = -Math.PI / 2; hole.position.set(-0.66, 1.0, 0); booth.add(hole);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 8, 40), new THREE.MeshStandardMaterial({color: 0x9b6fd0, roughness: 0.5})); rim.rotation.y = -Math.PI / 2; rim.position.set(-0.67, 1.0, 0); booth.add(rim);
+  const neon = tex(512, 256, (c, w, h) => { c.clearRect(0, 0, w, h); c.font = 'bold 92px Arial'; c.textAlign = 'center'; c.shadowColor = '#ff4fd8'; c.shadowBlur = 24; c.fillStyle = '#ffb3f0';
+    c.fillText('DEFY THE', w / 2, 100); c.fillText('ODDS', w / 2, 200); });
+  const sign = new THREE.Group(); booth.add(sign);
+  const np = plane(1.1, 0.55, new THREE.MeshBasicMaterial({map: neon, transparent: true, depthWrite: false}), -0.67, 2.05, 0, -Math.PI / 2, sign); np.castShadow = false;
+  np.scale.x = -1;                      // the scene is mirrored on x once (root): unmirror the words
+  halo(-0.9, 2.05, 0, 0xff4fd8, 1.1, sign); asset(sign, r, 'LT-02');
+  // the snack vending machine at the far end, its lit glass front
+  const goods = tex(128, 256, (c, w, h) => { c.fillStyle = '#dfe8f2'; c.fillRect(0, 0, w, h); const q = rnd(149); const cols = ['#d23b3b', '#f2b631', '#2f7fd8', '#3aa655', '#f07a2a'];
+    for (let y = 14; y < h - 30; y += 34) { c.fillStyle = '#9aa7b4'; c.fillRect(0, y + 22, w, 3); for (let x = 6; x < w - 10; x += 20) { c.fillStyle = cols[Math.floor(q() * cols.length)]; c.fillRect(x, y, 14, 22); } } });
+  const vm = new THREE.Group(); vm.position.set(r.w - 0.55, 0, r.d - 0.6); g.add(vm);
+  box(0.8, 1.85, 0.85, new THREE.MeshStandardMaterial({color: 0x1f3f8a, roughness: 0.5}), 0, 0.925, 0, vm, 0.03);
+  const vf = plane(0.55, 1.2, new THREE.MeshStandardMaterial({map: goods, emissive: 0xffffff, emissiveMap: goods, emissiveIntensity: 0.55, roughness: 0.2}), -0.41, 1.15, -0.08, -Math.PI / 2, vm); vf.castShadow = false;
+  box(0.02, 0.5, 0.18, M.black, -0.41, 1.05, 0.3, vm);
+  asset(vm, r, 'VM-01'); halo(-0.7, 1.2, r.d - 0.6, 0xdfe8ff, 0.6, g);
+  // the offices' glass doors on the far side, oak slat panels between them
   wall(r.w, 0, r.d, 0, M.wall, g);
-  for (let i = 0; i < 6; i++) { const x = 1.5 + i * (r.w - 3) / 5; plane(1.0, 2.1, M.glass, x, 1.05, r.d - 0.075, Math.PI, g); box(1.05, 0.05, 0.08, M.frame, x, 2.12, r.d - 0.08, g); }
+  for (let i = 0; i < 6; i++) { const x = 1.5 + i * (r.w - 3) / 5; plane(1.0, 2.1, M.glass, x, 1.05, r.d - 0.075, Math.PI, g); box(1.05, 0.05, 0.08, M.frame, x, 2.12, r.d - 0.08, g);
+    if (i < 5) plane(0.9, H, M.oak, x + (r.w - 3) / 10, H / 2, r.d - 0.07, Math.PI, g); }
   for (let i = 0; i < 4; i++) box(0.35, H, 0.35, M.wall, 4 + i * 5, H / 2, 0.2, g);
   const wd = new THREE.Group(); g.add(wd); box(0.32, 1.0, 0.32, M.black, 0.4, 0.5, r.d - 0.4, wd); cyl(0.14, 0.14, 0.45, new THREE.MeshPhysicalMaterial({color: 0x9cc9ff, transparent: true, opacity: 0.6}), 0.4, 1.23, r.d - 0.4, wd);
   asset(wd, r, 'WD-01'); halo(0.7, 1.1, r.d - 0.4, 0xfff6e0, 0.5, g);
-  downlights(r, g, 10, 10, 'LT-01'); people(r, g, [[5.0, 1.4, false], [12.0, 1.6, false], [18.0, 1.3, false]]);
+  downlights(r, g, 10, 10, 'LT-01'); people(r, g, [[4.0, 1.5, false]].concat(seats, [[20.6, 1.3, false], [2.5, 1.2, false]]));
 }
 function buildSmoking(r, g) {
   // the smoking garden: paving, potted plants along the wall, a steel stair, a tree

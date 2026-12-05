@@ -296,6 +296,10 @@ ASSETS = {
     "H Ground Floor Lobby": [
         ("WD-01", "Water dispenser", 1, 80, "all"),
         ("LT-01", "Corridor lights", 10, 12, "day"),
+        # 5 Dec, from Shamroze's walk-through videos: the courtyard's snack
+        # machine (lit, chilled) and the booth's neon sign
+        ("VM-01", "Snack vending machine", 1, 350, "all"),
+        ("LT-02", "Neon sign on the purple booth", 1, 30, "day"),
     ],
     "H Smoking Area": [
         ("LT-01", "Garden lights", 4, 10, "night"),
