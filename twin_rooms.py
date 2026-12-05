@@ -193,6 +193,8 @@ ROOMS = (
      "kind": "corridor"},
     {"name": "H Smoking Area", "id": "140H-GF-12", "x": 34.6, "z": 2.0,
      "w": 5.0, "d": 6.0, "cams": ["nvr1 ch12"], "kind": "smoking"},
+    {"name": "Genset Area", "id": "140H-GF-32", "x": -7.0, "z": 17.0,
+     "w": 6.0, "d": 5.0, "cams": [], "kind": "genset"},
     {"name": "UPS Room", "id": "140H-GF-31", "x": 0.4, "z": 18.6, "w": 3.6,
      "d": 3.0, "cams": ["dvr2 ch5"], "kind": "ups"},
 )
@@ -363,6 +365,11 @@ ASSETS = {
     ],
     "H Smoking Area": [
         ("LT-01", "Garden lights", 4, 10, "night"),
+    ],
+    # 5 Dec, his "genset area" video: the yard round the standby generator
+    # (the set itself runs on diesel, not on the meters)
+    "Genset Area": [
+        ("LT-01", "Yard lights", 2, 20, "night"),
     ],
     "UPS Room": [
         ("UP-01", "UPS and battery racks (losses)", 1, 400, "all"),

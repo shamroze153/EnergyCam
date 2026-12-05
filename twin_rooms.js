@@ -360,7 +360,7 @@ function buildRoom(r) {
   f.userData.room = r.name; picks.push(f);
   ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
     datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS, poufs: buildPoufs, coffee: buildCoffee, inverter: buildInverter,
-    cafestairs: buildCafeStairs, shoerack: buildShoeRack, ablution: buildAblution, cafegate: buildCafeGate,
+    cafestairs: buildCafeStairs, shoerack: buildShoeRack, ablution: buildAblution, cafegate: buildCafeGate, genset: buildGenset,
     generic: buildGeneric}[r.kind] || buildGeneric)(r, g);
   colourRoom(r, g);
 }
@@ -990,15 +990,57 @@ function buildGaming(r, g) {
   people(r, g, [[r.w * 0.36 - 1.7, r.d * 0.4, false], [1.5, r.d - 1.35, true], [2.6, r.d - 1.35, true], [r.w * 0.76, r.d * 0.3 + 0.8, false]]);
 }
 function buildCommons(r, g) {
-  // the first floor's open commons: timber tables and benches by the glass rail, plants
+  // the first floor's open commons (nvr1 ch18/21; 5 Dec, his videos): a light
+  // terrazzo floor; the back wall of blue-and-white patterned tiles with an
+  // orange band, a long built-in bench with an orange cushion and navy
+  // pillows, light timber tables with orange and navy shell chairs, white
+  // planters; the glass rail with its black top rail; a beige fabric canopy
+  // on a black steel frame, a laser-cut screen along its front edge
+  const tz = tex(256, 256, (c, w, h) => { c.fillStyle = '#d9d6cf'; c.fillRect(0, 0, w, h); const q = rnd(992);
+    for (let i = 0; i < 2600; i++) { const v = 150 + q() * 90; c.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 10) + ')'; c.fillRect(q() * w, q() * h, 2, 2); } }, [r.w / 2, r.d / 2]);
+  const fl = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: tz, roughness: 0.7}), r.w / 2, 0.006, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
   glassWall(r.w, 0, 0, 0, g); const rail = g.children[g.children.length - 1]; rail.scale.y = 0.38;
+  box(r.w, 0.05, 0.06, M.black, r.w / 2, H * 0.38, 0, g);
   wall(r.w, 0, r.d, 0, M.wall, g);
-  for (let i = 0; i < 3; i++) { const z = 1.2 + i * 1.6;
-    box(1.6, 0.05, 0.8, M.oak, r.w * 0.55, 0.74, z, g, 0.02); box(1.5, 0.42, 0.35, M.dark, r.w * 0.55, 0.21, z - 0.6, g, 0.03); box(1.5, 0.42, 0.35, M.dark, r.w * 0.55, 0.21, z + 0.6, g, 0.03); }
+  const tw = r.w - 1.7, tiles = tex(512, 256, (c, w, h) => { const q = rnd(57), t = 32, blues = ['#1f4f9e', '#2e64b8', '#9db8d9', '#e6eef7', '#3a5fa0', '#c9d8ea'];
+    for (let y = 0; y < h; y += t) for (let x = 0; x < w; x += t) {
+      if (x < 2 * t || x >= w - t) { c.fillStyle = '#d4532c'; c.fillRect(x, y, t, t); c.strokeStyle = '#b8431f'; c.strokeRect(x + 0.5, y + 0.5, t - 1, t - 1); continue; }
+      const b = blues[Math.floor(q() * blues.length)]; c.fillStyle = b; c.fillRect(x, y, t, t);
+      c.strokeStyle = b === '#e6eef7' || b === '#c9d8ea' ? '#3a5fa0' : '#e9f0f8'; c.lineWidth = 1.5;
+      for (let k = 0; k < 4; k++) { c.beginPath(); c.arc(x + t / 2 + (k % 2 ? 6 : -6), y + t / 2 + (k > 1 ? 6 : -6), 6, 0, Math.PI * 2); c.stroke(); }
+      c.strokeStyle = '#ffffff22'; c.strokeRect(x + 0.5, y + 0.5, t - 1, t - 1); } });
+  plane(tw, 2.4, new THREE.MeshStandardMaterial({map: tiles, roughness: 0.5}), tw / 2 + 0.1, 1.2, r.d - 0.065, Math.PI, g);
+  // the built-in bench along the tiles
+  const cush = new THREE.MeshStandardMaterial({color: 0xc9692e, roughness: 0.9}), navy = new THREE.MeshStandardMaterial({color: 0x1e2a48, roughness: 0.95});
+  box(tw - 0.2, 0.4, 0.5, M.white, tw / 2 + 0.1, 0.2, r.d - 0.32, g, 0.02); box(tw - 0.25, 0.07, 0.46, cush, tw / 2 + 0.1, 0.435, r.d - 0.33, g, 0.03);
+  const seats = [];
+  for (let i = 0; i < Math.floor((tw - 0.4) / 0.85); i++) { const x = 0.55 + i * 0.85; const pw = box(0.4, 0.38, 0.12, navy, x, 0.66, r.d - 0.16, g, 0.05); pw.rotation.x = -0.2; seats.push([x, r.d - 0.4, true]); }
+  // the planter on the ledge to the right of the tiles, plants on it
+  box(1.5, 0.6, 0.55, M.white, r.w - 0.85, 0.3, r.d - 0.33, g, 0.02); box(1.4, 0.02, 0.45, M.soil, r.w - 0.85, 0.61, r.d - 0.33, g);
+  for (let i = 0; i < 4; i++) { const c = clump(0.28, 993 + i); c.position.set(r.w - 1.4 + i * 0.37, 0.95 + (i % 2) * 0.25, r.d - 0.33); c.scale.y = 1.4; g.add(c); }
+  // the tables along the bench, and a square one by the rail
+  const light = M.oak.clone(); light.color = new THREE.Color(0xf0e2cc);
+  const cols = [0xe0742f, 0x26355e];
+  for (let k = 0; k < 3; k++) { const x = 0.95 + k * (tw - 1.0) / 2;
+    box(1.3, 0.05, 0.7, light, x, 0.74, r.d - 1.05, g, 0.02); box(0.08, 0.7, 0.5, M.black, x, 0.37, r.d - 1.05, g);
+    for (const dx of [-0.35, 0.35]) shellChair(x + dx, r.d - 1.7, 0, cols[(k + (dx > 0)) % 2], g); }
+  box(0.75, 0.04, 0.75, light, 1.4, 0.74, 1.5, g, 0.02); cyl(0.04, 0.04, 0.7, M.black, 1.4, 0.37, 1.5, g); box(0.5, 0.03, 0.5, M.black, 1.4, 0.015, 1.5, g);
+  for (const [dx, dz, ry, c] of [[0, -0.6, 0, 0x26355e], [0, 0.6, Math.PI, 0xe0742f], [-0.6, 0, Math.PI / 2, 0xe0742f], [0.6, 0, -Math.PI / 2, 0xe0742f]]) shellChair(1.4 + dx, 1.5 + dz, ry, c, g);
+  bushes(r.w - 1.3, 0.2, 1.1, 0.5, g, 4); bushes(0.1, 0.2, 0.6, 0.5, g, 3);
+  // the canopy: beige fabric (half see-through from above) on a black frame
+  const fab = plane(r.w, r.d, new THREE.MeshStandardMaterial({color: 0xd8c8a6, roughness: 1, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide}), r.w / 2, H - 0.04, r.d / 2, 0, g);
+  fab.rotation.x = Math.PI / 2; fab.castShadow = false;
+  for (let i = 0; i <= 2; i++) box(r.w, 0.05, 0.05, M.black, r.w / 2, H - 0.06, i * r.d / 2, g);
+  for (let i = 0; i <= 3; i++) box(0.05, 0.05, r.d, M.black, i * r.w / 3, H - 0.06, r.d / 2, g);
+  for (const px of [0.05, r.w - 0.05]) box(0.06, H, 0.06, M.black, px, H / 2, 0.08, g);
+  const cut = tex(256, 256, (c, w, h) => { c.fillStyle = '#1b1e22'; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out'; const q = rnd(61);
+    for (let i = 0; i < 70; i++) { c.beginPath(); c.arc(q() * w, q() * h, 4 + q() * 10, 0, Math.PI * 2); c.lineWidth = 3; c.stroke(); c.beginPath(); c.arc(q() * w, q() * h, 3 + q() * 5, 0, Math.PI * 2); c.fill(); } }, [2, 1]);
+  // (the screen hangs at the canopy's open corner, as in the video at 21 s)
+  plane(1.8, 0.9, new THREE.MeshStandardMaterial({map: cut, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.6}), r.w - 0.03, H - 0.5, 0.95, -Math.PI / 2, g).castShadow = false;
   const lt = new THREE.Group(); g.add(lt);
-  for (const [px, pz] of [[0.6, 0.8], [0.6, 3.2], [r.w - 0.6, 2.0]]) { bushes(px - 0.4, pz - 0.4, 0.8, 0.8, g, 4); halo(px, 0.7, pz, 0xfff2d0, 0.45, lt); }
-  tree(0.8, r.d - 0.8, 2.0, g, false); asset(lt, r, 'LT-01');
-  people(r, g, [[r.w * 0.55, 0.6, true], [r.w * 0.55, 1.8, true], [r.w * 0.55, 3.4, true]]);
+  for (let i = 0; i < 4; i++) halo(0.9 + i * (r.w - 1.8) / 3, H - 0.25, r.d / 2, 0xfff2d0, 0.45, lt);
+  asset(lt, r, 'LT-01');
+  people(r, g, seats.slice(0, 2).concat([[1.4, 0.9, true], [0.95 - 0.35, r.d - 1.7, true], [r.w * 0.6, 1.0, false]]));
 }
 function buildDataCentre(r, g) {
   wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, 0, r.d, Math.PI / 2, M.wall, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
@@ -1291,13 +1333,70 @@ function buildCorridor(r, g) {
   asset(wd, r, 'WD-01'); halo(0.7, 1.1, r.d - 0.4, 0xfff6e0, 0.5, g);
   downlights(r, g, 10, 10, 'LT-01'); people(r, g, [[4.0, 1.5, false]].concat(seats, [[20.6, 1.3, false], [2.5, 1.2, false]]));
 }
+function stoneGrass(r, g, seed) {
+  // dark slate squares laid with grass in the joints (the garden paths, his videos)
+  const t = tex(256, 256, (c, w, h) => { c.fillStyle = '#5d7a3a'; c.fillRect(0, 0, w, h); const q = rnd(seed);
+    for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) { const v = 105 + q() * 40; c.fillStyle = 'rgb(' + v + ',' + (v + 4) + ',' + (v + 10) + ')'; c.fillRect(x + 5, y + 5, 54, 54);
+      c.strokeStyle = 'rgba(40,44,50,.22)'; c.lineWidth = 2; for (let k = 0; k < 1; k++) { c.beginPath(); c.moveTo(x + 8 + q() * 46, y + 8); c.quadraticCurveTo(x + 32, y + 32, x + 8 + q() * 46, y + 56); c.stroke(); } } }, [r.w / 2.2, r.d / 2.2]);
+  const f = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: t, roughness: 0.95}), r.w / 2, 0.006, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2; f.castShadow = false;
+  return f;
+}
+// terracotta pots of plants, and the red wheeled extinguisher (the yards in his videos)
+function pots(g, x0, z0, len, n, seed) {
+  const q = rnd(seed), clay = new THREE.MeshStandardMaterial({color: 0xb0603a, roughness: 0.9});
+  for (let i = 0; i < n; i++) { const s = 0.7 + q() * 0.6, x = x0 + q() * 0.5, z = z0 + i * len / n;
+    cyl(0.16 * s, 0.11 * s, 0.3 * s, clay, x, 0.15 * s, z, g, 14); const b = clump(0.2 * s + 0.08, seed + i); b.position.set(x, 0.3 * s + 0.2, z); g.add(b); }
+}
+function trolleyExt(g, x, z) {
+  const red = new THREE.MeshStandardMaterial({color: 0xc81e1e, roughness: 0.45});
+  cyl(0.14, 0.14, 0.75, red, x, 0.55, z, g, 16); cyl(0.05, 0.05, 0.12, M.black, x, 0.98, z, g, 10);
+  for (const s of [-1, 1]) { const w = cyl(0.11, 0.11, 0.05, M.black, x + s * 0.17, 0.11, z, g, 14); w.rotation.z = Math.PI / 2; }
+  box(0.04, 0.9, 0.04, M.black, x, 0.55, z + 0.17, g);
+}
+function buildGenset(r, g) {
+  // 5 Dec, his "genset area" video (16-21 s): the standby generator in its
+  // beige canopy (a CAT set, Allied's yellow badge), its exhaust; the black
+  // steel stair going up beside it; terracotta pots, the red wheeled
+  // extinguisher; the weathered boundary wall under a green shade net
+  stoneGrass(r, g, 321);
+  const wm = new THREE.MeshStandardMaterial({color: 0xd9d4c8, roughness: 1});
+  wall(r.w, 0, r.d, 0, wm, g, 2.4); wall(r.d, 0, r.d, Math.PI / 2, wm, g, 2.4);
+  plane(r.w, 1.1, new THREE.MeshStandardMaterial({color: 0x2f7a55, roughness: 1, transparent: true, opacity: 0.8, side: THREE.DoubleSide}), r.w / 2, 2.95, r.d - 0.07, 0, g).castShadow = false;
+  const gs = new THREE.Group(); gs.position.set(1.7, 0, r.d - 1.0); g.add(gs);
+  box(2.9, 0.15, 1.3, M.dark, 0, 0.075, 0, gs);
+  box(2.8, 1.55, 1.2, new THREE.MeshStandardMaterial({color: 0xd8cfb6, roughness: 0.7}), 0, 0.92, 0, gs, 0.05);
+  for (const dx of [-0.7, 0.7]) box(1.2, 1.2, 0.01, new THREE.MeshStandardMaterial({color: 0xcfc5aa, roughness: 0.7}), dx, 0.95, -0.605, gs);
+  box(0.32, 0.12, 0.01, new THREE.MeshBasicMaterial({color: 0xf2c200}), 0.5, 1.35, -0.612, gs);
+  for (let k = 0; k < 6; k++) box(0.5, 0.02, 0.01, M.dark, -1.05, 0.6 + k * 0.1, -0.612, gs);
+  cyl(0.07, 0.07, 0.5, M.dark, 1.0, 1.95, 0.2, gs, 12); cyl(0.1, 0.07, 0.06, M.dark, 1.0, 2.22, 0.2, gs, 12);
+  // the stair: black stringers, grating treads, a rail, rising along the right wall
+  const st = new THREE.Group(); g.add(st); const grate = new THREE.MeshStandardMaterial({color: 0x2a2d31, roughness: 0.6, metalness: 0.5});
+  const n = 12, run = 0.27, rise = 0.22, sx = r.w - 0.55, z0 = 0.5;
+  for (let i = 0; i < n; i++) box(0.85, 0.04, run, grate, sx, rise * (i + 1), z0 + i * run + run / 2, st);
+  const sl = Math.hypot(n * run, n * rise), sa = Math.atan2(n * rise, n * run), zc = z0 + n * run / 2;
+  for (const dx of [-0.45, 0.45]) { const s = box(0.03, 0.2, sl, M.black, sx + dx, n * rise / 2, zc, st); s.rotation.x = -sa;
+    const h = box(0.03, 0.03, sl, M.black, sx + dx, n * rise / 2 + 0.9, zc, st); h.rotation.x = -sa;
+    for (const t of [0.1, 0.5, 0.9]) box(0.025, 0.9, 0.025, M.black, sx + dx, t * n * rise + 0.45, z0 + t * n * run, st); }
+  pots(g, 3.4, r.d - 0.45, 0.01, 1, 3201); pots(g, 0.15, 0.4, 2.4, 6, 3202);
+  trolleyExt(g, 3.9, r.d - 0.5);
+  const lt = new THREE.Group(); g.add(lt); halo(1.7, 2.2, r.d - 0.3, 0xfff2d0, 0.5, lt); halo(r.w - 1.2, 2.2, 1.0, 0xfff2d0, 0.45, lt); asset(lt, r, 'LT-01');
+  people(r, g, [[2.6, 1.4, false]]);
+}
 function buildSmoking(r, g) {
-  // the smoking garden: paving, potted plants along the wall, a steel stair, a tree
-  const p = M.pavers.clone(); p.map = p.map.clone(); p.map.repeat.set(r.w / 0.8, r.d / 0.8); p.map.needsUpdate = true;
-  const fl = plane(r.w, r.d, p, r.w / 2, 0.004, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2;
-  wall(r.d, 0, r.d, Math.PI / 2, M.wall, g);
-  for (let i = 0; i < 6; i++) { cyl(0.18, 0.14, 0.35, M.white, 0.4, 0.17, 0.6 + i * 0.85, g); const b = clump(0.3, 940 + i); b.position.set(0.4, 0.6, 0.6 + i * 0.85); g.add(b); }
-  for (let i = 0; i < 8; i++) box(0.9, 0.04, 0.28, M.dark, r.w - 0.8, 0.2 + i * 0.3, 1.0 + i * 0.28, g);
+  // the smoking garden (nvr1 ch12; 5 Dec, his videos): slate squares with
+  // grass joints, terracotta pots along the wall under the green shade net,
+  // the red wheeled extinguisher, the black steel stair, a tree
+  stoneGrass(r, g, 335);
+  wall(r.d, 0, r.d, Math.PI / 2, M.wall, g, 2.2);
+  plane(r.d, 1.0, new THREE.MeshStandardMaterial({color: 0x2f7a55, roughness: 1, transparent: true, opacity: 0.8, side: THREE.DoubleSide}), 0.07, 2.7, r.d / 2, Math.PI / 2, g).castShadow = false;
+  pots(g, 0.2, 0.5, r.d - 1.0, 9, 940);
+  trolleyExt(g, 0.9, r.d - 0.4);
+  const st = new THREE.Group(); g.add(st); const grate = new THREE.MeshStandardMaterial({color: 0x2a2d31, roughness: 0.6, metalness: 0.5});
+  for (let i = 0; i < 8; i++) box(0.9, 0.04, 0.28, grate, r.w - 0.8, 0.2 + i * 0.3, 1.0 + i * 0.28, st);
+  const sl = Math.hypot(8 * 0.28, 8 * 0.3), sa = Math.atan2(8 * 0.3, 8 * 0.28);
+  for (const dx of [-0.47, 0.47]) { const s = box(0.03, 0.18, sl, M.black, r.w - 0.8 + dx, 1.15, 1.0 + 3.5 * 0.28, st); s.rotation.x = -sa;
+    const h = box(0.03, 0.03, sl, M.black, r.w - 0.8 + dx, 2.05, 1.0 + 3.5 * 0.28, st); h.rotation.x = -sa;
+    for (const t of [0, 0.5, 1]) box(0.025, 0.9, 0.025, M.black, r.w - 0.8 + dx, 0.65 + t * 7 * 0.3, 1.0 + t * 7 * 0.28, st); }
   tree(r.w * 0.5, r.d * 0.6, 3.0, g, false);
   const lt = new THREE.Group(); g.add(lt); for (const z of [1, 3, 5]) halo(0.9, 0.8, z, 0xfff2d0, 0.4, lt); asset(lt, r, 'LT-01');
   people(r, g, [[2.0, 2.0, false], [2.6, 3.4, false]]);
