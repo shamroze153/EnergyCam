@@ -125,8 +125,8 @@ ROOMS = (
                                      "plantwall": True}},
     {"name": "Room 17", "id": "140H-1F-06", "x": 0.0, "z": 14.8, "w": 16.1,
      "d": 11.0, "level": 1, "cams": ["xvr3 ch3", "xvr3 ch5", "xvr3 ch8"],
-     "kind": "openoffice", "style": {"layout": "island", "acs": 3,
-                                     "accent": ["#2e9b3e"]}},
+     # 5 Dec: its own layout, from ch3 / ch5 (twin_rooms.js labsRoom)
+     "kind": "openoffice", "style": {"layout": "labs", "acs": 3}},
     {"name": "Room 18", "id": "140H-1F-08", "x": 16.5, "z": 15.4,
      "w": 15.3, "d": 10.6, "level": 1, "cams": ["xvr3 ch11", "xvr3 ch13"],
      "kind": "openoffice", "style": {"layout": "rows", "acs": 3,

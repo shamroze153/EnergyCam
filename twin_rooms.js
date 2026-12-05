@@ -769,6 +769,7 @@ function buildOpenOffice(r, g) {
   }
   const auto = st0.layout === 'autoos';            // AutoOS, drawn piece by piece from its cameras (autoOS below)
   const well = st0.layout === 'wellows';           // Wellows, likewise (wellowsDress below)
+  const labs = st0.layout === 'labs';              // Room 17, likewise (labsRoom below)
   const frost = new THREE.MeshPhysicalMaterial({color: 0xe8f0f4, roughness: 0.6, transparent: true, opacity: 0.55});
   if (auto) wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
   else if (!well) plane(r.d, H, frost, r.w - 0.05, H / 2, r.d / 2, -Math.PI / 2, g);
@@ -776,7 +777,7 @@ function buildOpenOffice(r, g) {
   // the glass board and the poster on the back wall
   const glassBoard = new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.7});
   if (own) box(0.02, 0.9, 1.3, glassBoard, 0.08, 1.6, r.d - 1.9, g);
-  else if (!auto && !well) box(1.3, 0.9, 0.02, glassBoard, 2.0, 1.6, r.d - 0.08, g);
+  else if (!auto && !well && !labs) box(1.3, 0.9, 0.02, glassBoard, 2.0, 1.6, r.d - 0.08, g);
   const poster = tex(256, 192, (c, w, h) => { c.fillStyle = '#2a3f9c'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd34d'; c.font = 'bold 34px Arial';
     c.fillText('WINNERS', 40, 80); c.fillStyle = '#fff'; c.font = 'bold 30px Arial'; c.fillText('Rs 20,000', 40, 130); });
   if (own) plane(0.9, 0.65, new THREE.MeshBasicMaterial({map: poster}), 0.075, 1.25, r.d - 3.3, Math.PI / 2, g);
@@ -789,7 +790,7 @@ function buildOpenOffice(r, g) {
   // split ACs high on the walls: the back wall first, then over the blinds
   const acSpots = own ? [[0.95, r.d - 0.15, 0], [(winX[0] + winX[1]) / 2, r.d - 0.15, 0], [(winX[1] + winX[2]) / 2, r.d - 0.15, 0]]
     : [[r.w * 0.35, r.d - 0.15, 0], [r.w * 0.72, r.d - 0.15, 0], [0.15, r.d * 0.25, Math.PI / 2]];
-  for (let i = 0; !auto && !well && i < Math.min(st.acs || 1, 3); i++) { const [x, z, ry] = acSpots[i], k = 'AC-0' + (i + 1);
+  for (let i = 0; !auto && !well && !labs && i < Math.min(st.acs || 1, 3); i++) { const [x, z, ry] = acSpots[i], k = 'AC-0' + (i + 1);
     const u = box(1.0, 0.3, 0.22, M.white, x, 2.6, z, g, 0.04); u.rotation.y = ry; asset(u, r, k);
     acHalo(r, k, x + (ry ? 0.3 : 0), 2.6, z - (ry ? 0 : 0.3), g); }
   const screens = new THREE.Group(); g.add(screens);
@@ -848,6 +849,8 @@ function buildOpenOffice(r, g) {
     }
   } else if (auto) {
     autoOS(r, g, screens, seats, seatMons);
+  } else if (labs) {
+    labsRoom(r, g, screens, seats, seatMons);
   } else if (well) {                            // a bench along each long side: its chairs face the windows / the frosted glass
     run(0.8, r.d - 0.45, r.w - 1.4, 'x', -1); run(1.2, 0.45, r.w - 3.0, 'x', 1);
     wellowsDress(r, g, glassBoard);
@@ -976,6 +979,85 @@ function creativeDress(r, g) {
   box(0.03, 1.2, 0.03, new THREE.MeshBasicMaterial({color: 0x39ff6a}), 0.09, 0.9, r.d - 0.6, g);
   halo(0.25, 0.9, r.d - 0.6, 0x39ff6a, 0.6, g);
 }
+// a seat: the chair, and its one 24-inch screen across the desk facing it (none where mx is null);
+// o = {g, screens, seats, seatMons} of buildOpenOffice
+function seatAt(o, x, z, ry, mx, mz, ax, sg, cm) {
+  officeChair(x, z, ry, o.g, cm || M.black, cm || M.black).traverse(c => { c.castShadow = false; });
+  o.seats.push([x, z, true]);
+  if (mx == null) { o.seatMons.push([]); return; }
+  const m = box(ax === 'x' ? 0.03 : 0.56, 0.34, ax === 'x' ? 0.56 : 0.03, M.black, mx, 1.0, mz, o.screens); m.userData.wide = true;
+  box(0.04, 0.1, 0.04, M.black, mx, 0.81, mz, o.screens);
+  box(ax === 'x' ? 0.18 : 0.24, 0.015, ax === 'x' ? 0.24 : 0.18, M.black, mx, 0.775, mz, o.screens);
+  o.seatMons.push([[m, ax, sg]]);
+}
+// 5 Dec, the realism pass, from xvr3 ch3 and ch5 (13:45): Room 17, Disrupt
+// Labs' floor -- big white tables of 1.6 m modules on black X frames, one
+// screen a seat; white desks fixed along the two window walls under white
+// roller blinds, their chairs facing the windows; a column wrapped in
+// artificial grass splitting the back wall's desk; three split ACs high
+// between the windows. 46 seats (the seating sheet: 47 desks).
+function labsRoom(r, g, screens, seats, seatMons) {
+  const W = r.w, D = r.d, o = {g, screens, seats, seatMons};
+  // ch3 / ch5 show a screen on about four seats in ten (most bring a laptop), so: a screen
+  // on some, an open laptop on some, a bare desk on the rest -- the same seats each load
+  const pick = rnd(1717), silver = new THREE.MeshStandardMaterial({color: 0xc9cbcf, roughness: 0.4, metalness: 0.5});
+  const sit = (x, z, ry, mx, mz, ax, sg) => {
+    const p = pick();
+    if (p < 0.42) return seatAt(o, x, z, ry, mx, mz, ax, sg);
+    seatAt(o, x, z, ry, null);
+    if (p > 0.78 && mx != null) {
+      const lx = ax === 'x' ? mx + sg * 0.12 : mx, lz = ax === 'x' ? mz : mz + sg * 0.12;
+      box(ax === 'x' ? 0.24 : 0.34, 0.018, ax === 'x' ? 0.34 : 0.24, silver, lx, 0.78, lz, g);
+      const lid = box(ax === 'x' ? 0.01 : 0.34, 0.23, ax === 'x' ? 0.34 : 0.01, silver, ax === 'x' ? lx - sg * 0.12 : lx, 0.89, ax === 'x' ? lz : lz - sg * 0.12, g);
+      if (ax === 'x') lid.rotation.z = sg * 0.25; else lid.rotation.x = -sg * 0.25;
+    }
+  };
+  for (const [x, z] of [[2.0, 4.9], [5.6, 5.0], [9.2, 8.9], [12.6, 5.0], [1.6, D - 1.5]]) cyl(0.15, 0.13, 0.36, M.black, x, 0.18, z, g, 14);
+  const dayM = new THREE.MeshBasicMaterial({map: daylightTex(251)});
+  const blindW = new THREE.MeshStandardMaterial({color: 0xf1efe8, roughness: 0.9});
+  // a window from the desk up, its white blind half down; (cx, cz) just off the wall's inner face, ry turning it to the room
+  const win = (cx, cz, ry, ww) => {
+    const wg = new THREE.Group(); wg.position.set(cx, 0, cz); wg.rotation.y = ry; g.add(wg);
+    plane(ww, 1.6, dayM, 0, 1.8, 0, 0, wg);
+    for (const s of [-1, 1]) box(0.06, 1.66, 0.06, M.white, s * (ww / 2 + 0.03), 1.8, 0.02, wg);
+    box(ww + 0.12, 0.1, 0.12, M.white, 0, 2.66, 0.05, wg);
+    box(ww, 0.75, 0.015, blindW, 0, 2.24, 0.06, wg);
+    box(ww + 0.04, 0.03, 0.03, M.white, 0, 1.86, 0.07, wg);
+  };
+  for (const x of [2.2, 5.2, 9.6, 13.4]) win(x, D - 0.07, Math.PI, 1.6);
+  for (const z of [3.6, 7.6]) win(0.07, z, Math.PI / 2, 1.6);
+  // the fixed desks: a white top off the wall, a grey bracket between seats, no legs
+  const fixed = (a, b, along) => {
+    const len = b - a, n = Math.floor(len / 1.2);
+    if (along === 'x') box(len, 0.04, 0.6, M.white, (a + b) / 2, 0.75, D - 0.36, g);
+    else box(0.6, 0.04, len, M.white, 0.36, 0.75, (a + b) / 2, g);
+    for (let i = 0; i <= n; i++) { const t = a + i * len / n;
+      if (along === 'x') box(0.03, 0.16, 0.45, M.dark, t, 0.65, D - 0.3, g); else box(0.45, 0.16, 0.03, M.dark, 0.3, 0.65, t, g); }
+    for (let i = 0; i < n; i++) { const t = a + (i + 0.5) * len / n;
+      if (along === 'x') sit(t, D - 1.05, Math.PI, t, D - 0.22, 'z', -1);
+      else sit(1.05, t, Math.PI / 2, 0.22, t, 'x', 1); }
+  };
+  fixed(0.75, 6.75, 'x'); fixed(7.65, W - 0.3, 'x'); fixed(1.4, D - 1.0, 'z');
+  // the big tables: 1.5 m modules joined, seams showing, a black X frame at each end and every second joint
+  const seam = new THREE.MeshStandardMaterial({color: 0xcfcfca, roughness: 0.6});
+  const table = (x0, x1, zc) => {
+    const L = x1 - x0, mods = Math.max(1, Math.round(L / 1.5)), n = Math.floor(L / 1.2);
+    box(L, 0.04, 1.6, M.white, (x0 + x1) / 2, 0.75, zc, g);
+    for (let i = 1; i < mods; i++) box(0.006, 0.042, 1.6, seam, x0 + i * L / mods, 0.75, zc, g);
+    for (let i = 0; i <= mods; i += (i === mods - 1 ? 1 : 2)) benchFrame(g, x0 + 0.1 + i * (L - 0.2) / mods, zc, 1.46).rotation.y = Math.PI / 2;
+    for (let i = 0; i < n; i++) { const x = x0 + (i + 0.5) * L / n;
+      cyl(0.03, 0.03, 0.005, M.dark, x, 0.773, zc, g, 12).castShadow = false;
+      sit(x, zc - 1.22, Math.PI, x, zc - 0.2, 'z', -1);
+      sit(x, zc + 1.22, 0, x, zc + 0.2, 'z', 1); }
+  };
+  table(2.6, 8.6, 6.8); table(9.8, 14.6, 6.8); table(2.6, 8.6, 3.0);
+  // the column in artificial grass, against the back wall between its two desks
+  const turf = M.lawn.clone(); turf.map = M.lawn.map.clone(); turf.map.repeat.set(0.6, 2.4); turf.map.needsUpdate = true;
+  box(0.7, H, 0.7, turf, 7.2, H / 2, D - 0.41, g);
+  for (const [k, x, z, ry] of [['AC-01', 3.7, D - 0.17, 0], ['AC-02', 11.5, D - 0.17, 0], ['AC-03', 0.17, 5.6, Math.PI / 2]]) {
+    const u = box(1.0, 0.3, 0.22, M.white, x, 2.6, z, g, 0.04); u.rotation.y = ry; asset(u, r, k);
+    acHalo(r, k, x + (ry ? 0.3 : 0), 2.6, z - (ry ? 0 : 0.3), g); }
+}
 // a white bench's black steel end frame: two posts, top and foot rails, an X between (across local x)
 function benchFrame(g, x, z, span) {
   const fr = new THREE.Group(); fr.position.set(x, 0, z); g.add(fr);
@@ -1015,17 +1097,8 @@ function autoOS(r, g, screens, seats, seatMons) {
   box(0.46, 0.24, 0.4, M.dark, x1 - 0.35, 1.42, cz, g, 0.02);
   box(0.4, 0.02, 0.22, M.white, x1 - 0.35, 1.55, cz + 0.02, g);
   box(0.42, 0.13, 0.32, new THREE.MeshStandardMaterial({color: 0xd98a2b, roughness: 0.7}), x1 - 0.9, 1.37, cz, g);
-  // a seat: the chair, and its one 24-inch screen across the desk, facing it
-  const seat = (x, z, ry, mx, mz, ax, sg, white) => {
-    const cm = white ? chairWhite : M.black;
-    officeChair(x, z, ry, g, cm, cm).traverse(o => { o.castShadow = false; });
-    seats.push([x, z, true]);
-    if (mx == null) { seatMons.push([]); return; }
-    const m = box(ax === 'x' ? 0.03 : 0.56, 0.34, ax === 'x' ? 0.56 : 0.03, M.black, mx, 1.0, mz, screens); m.userData.wide = true;
-    box(0.04, 0.1, 0.04, M.black, mx, 0.81, mz, screens);
-    box(ax === 'x' ? 0.18 : 0.24, 0.015, ax === 'x' ? 0.24 : 0.18, M.black, mx, 0.775, mz, screens);
-    seatMons.push([[m, ax, sg]]);
-  };
+  const o = {g, screens, seats, seatMons};
+  const seat = (x, z, ry, mx, mz, ax, sg, white) => seatAt(o, x, z, ry, mx, mz, ax, sg, white ? chairWhite : M.black);
   // the desk across the far end, the T's head: white top and panel ends, drawer pedestals under it (ch14), three seats facing the camera
   const bx = W - 1.5, bz0 = zc - half, bz1 = D - 0.62, bl = bz1 - bz0;
   box(0.75, 0.04, bl, M.white, bx, 0.75, (bz0 + bz1) / 2, g);
