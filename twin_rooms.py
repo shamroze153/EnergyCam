@@ -195,6 +195,16 @@ ROOMS = (
      "w": 5.0, "d": 6.0, "cams": ["nvr1 ch12"], "kind": "smoking"},
     {"name": "Genset Area", "id": "140H-GF-32", "x": -7.0, "z": 17.0,
      "w": 6.0, "d": 5.0, "cams": [], "kind": "genset"},
+    # 5 Dec, Shamroze: two rooms of his walk-through videos that no camera
+    # reads -- so not rooms of rooms.yaml, nor of twin_plan.yaml (whose
+    # rooms are rooms.yaml's). The Advisor's room is the corner one at the
+    # end of the HR room's line ("HR room ke saath ... uski line me kone
+    # wala"), the GCR is under the H stairs ("GCR stairs ke neeche"). IDs
+    # in the 90s, so the plan's own numbering never meets them.
+    {"name": "Advisor Room", "id": "140H-GF-91", "x": 0.4, "z": 21.7,
+     "w": 6.4, "d": 4.3, "cams": [], "kind": "advisor"},
+    {"name": "GCR Room", "id": "140H-GF-92", "x": 30.0, "z": 0.2,
+     "w": 3.8, "d": 3.6, "cams": [], "kind": "gcr"},
     {"name": "UPS Room", "id": "140H-GF-31", "x": 0.4, "z": 18.6, "w": 3.6,
      "d": 3.0, "cams": ["dvr2 ch5"], "kind": "ups"},
 )
@@ -370,6 +380,19 @@ ASSETS = {
     # (the set itself runs on diesel, not on the meters)
     "Genset Area": [
         ("LT-01", "Yard lights", 2, 20, "night"),
+    ],
+    # (no camera reads either room: their AC stays "not read", and what
+    # runs while people are in counts nothing)
+    "Advisor Room": [
+        ("AC-01", "Split AC (in no camera)", 1, None, "ac"),
+        ("LT-01", "Crystal chandelier", 1, 120, "day"),
+        ("LT-02", "Table lamps", 2, 15, "day"),
+        ("TV-01", "Wall TV", 1, 100, "people"),
+        ("PC-01", "Desk screen and PC", 1, 60, "people"),
+    ],
+    "GCR Room": [
+        ("AC-01", "Split AC (in no camera)", 1, None, "ac"),
+        ("LT-01", "Downlights", 4, 12, "day"),
     ],
     "UPS Room": [
         ("UP-01", "UPS and battery racks (losses)", 1, 400, "all"),
