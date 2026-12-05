@@ -124,6 +124,12 @@ try:
     import face_sweep
 except Exception:                                           # noqa: BLE001
     face_sweep = None
+# A recorder found by its network card when DHCP moves it (recorder_find.py,
+# 5 Dec): only for recorders with `mac:` in rooms.yaml. Guarded the same way.
+try:
+    import recorder_find
+except Exception:                                           # noqa: BLE001
+    recorder_find = None
 
 PKT = timezone(timedelta(hours=5))
 
@@ -829,6 +835,13 @@ def load_rooms(path, only_recorders=None, only_rooms=None):
         rooms = [r for r in rooms if r.name.lower() in wanted]
     if not rooms:
         sys.exit("no rooms matched")
+    if recorder_find is not None:
+        # where a recorder's card was last found, if DHCP has moved it
+        try:
+            for line in recorder_find.apply_saved(cfg["recorders"]):
+                print(line)
+        except Exception as e:                              # noqa: BLE001
+            print(">> recorder_hosts.json could not be read (%s)" % e)
     return cfg["recorders"], rooms
 
 
@@ -913,6 +926,67 @@ def _lock(rec):
     return rec.get("health_lock") or contextlib.nullcontext()
 
 
+def _answers(name, rec, probe=None, find=None):
+    """Does this recorder answer? Where rooms.yaml gives its `mac:`, it must
+    be that very card (5 Dec: DHCP moved dvr2 onto xvr3's old address and
+    the loop locked dvr2 with xvr3's password): a card found elsewhere moves
+    rec["host"] there; another card at its address and its own nowhere is
+    "no" -- set aside, never logged in to. Only the ARP table and TCP
+    connects (recorder_find), never a login."""
+    up = (probe or port_open)(rec["host"])
+    if find is None and recorder_find is not None and rec.get("mac"):
+        find = recorder_find.locate
+    if find is None:
+        return up
+    try:
+        verdict, where = find(name, rec, up)
+    except Exception as e:                                  # noqa: BLE001
+        _news.append(">> %s: its network card could not be checked (%s)"
+                     % (name, e))
+        return up
+    if verdict == "moved":
+        old = rec["host"]
+        rec["host"] = where
+        rec.pop("said_other", None)
+        _news.append(">> %s has moved: DHCP gave it %s (rooms.yaml / last: %s)"
+                     " -- found by its network card; reading it there"
+                     % (name, where, old))
+        if recorder_find is not None:
+            try:
+                recorder_find.save_host(name, rec)
+            except Exception:                               # noqa: BLE001
+                pass
+        return True
+    if verdict == "other":
+        if rec.get("said_other") != rec["host"]:
+            rec["said_other"] = rec["host"]
+            _news.append(">> %s: another machine answers at %s and %s's own"
+                         " card is not on the network -- set aside, no login"
+                         " (rule 4)" % (name, rec["host"], name))
+        return False
+    return up
+
+
+def verify_cards(recorders, names, read=None):
+    """Once a pass, from the cached ARP table: a recorder whose address now
+    shows another card gets the full look before any camera of it is
+    opened, so a swapped address is never logged in to."""
+    if recorder_find is None:
+        return
+    for name in sorted(names):
+        rec = recorders.get(name)
+        if not rec or not rec.get("mac") or recorder_is_down(name):
+            continue
+        try:
+            odd = (recorder_find.odd_card(rec) if read is None
+                   else recorder_find.odd_card(rec, read))
+        except Exception:                                   # noqa: BLE001
+            continue
+        if odd:
+            note_open_failed(name, rec)
+    say_news()
+
+
 def recorder_down(name, rec, now=None, probe=None):
     """True while a recorder is set aside; asks its port again when due."""
     h = _health.get(name)
@@ -927,7 +1001,7 @@ def recorder_down(name, rec, now=None, probe=None):
         if now < h["next"]:
             return True
         h["probed"] = now
-        if (probe or port_open)(rec["host"]):
+        if _answers(name, rec, probe):
             _news.append(">> %s answers again (off %d min)"
                          % (name, max(0, now - h["since"]) // 60))
             h["since"] = None
@@ -946,7 +1020,7 @@ def note_open_failed(name, rec, now=None, probe=None, cameras=None):
         if h["since"] is not None or now - h["probed"] < 30:
             return
         h["probed"] = now
-        if (probe or port_open)(rec["host"]):
+        if _answers(name, rec, probe):
             return
         h.update(since=now, next=now + DOWN_BACKOFF[0], step=0)
         _news.append(">> %s (%s) is off the network since %s -- its %scameras"
@@ -2340,6 +2414,7 @@ def main():
         try:
             cycle += 1
             started = time.time()
+            verify_cards(recorders, used)
             readings = sweep(rooms, recorders, model, args.imgsz, args.iou,
                              args.timeout, ac_units, args.workers, keeper,
                              args.evidence, hours, on_batch=pulse)

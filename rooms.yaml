@@ -274,6 +274,7 @@ recorders:
   cd_nvr1:
     campus: 141-C/D
     host: 192.168.67.70
+    mac: "54:8c:81:16:00:62"    # its network card: found again by this if DHCP moves it (recorder_find)
     brand: hikvision     # scan 11 Nov: 32 of 32 live, sub 720x576 / 704x576 / 640x360
     user_env: CD_NVR1_USER
     pass_env: CD_NVR1_PASS
@@ -281,6 +282,7 @@ recorders:
   cd_nvr2:
     campus: 141-C/D
     host: 192.168.67.168
+    mac: "ac:b9:2f:16:a5:8e"    # its network card: found again by this if DHCP moves it (recorder_find)
     brand: hikvision   # scan 11 Nov: 16 of 16 live, sub 640x360, some H.265; mapped the same day
     user_env: CD_NVR2_USER
     pass_env: CD_NVR2_PASS
@@ -288,6 +290,7 @@ recorders:
   cd_nvr3:
     campus: 141-C/D
     host: 192.168.67.56
+    mac: "08:cc:81:18:d7:2b"    # its network card: found again by this if DHCP moves it (recorder_find)
     brand: hikvision   # its screen says HVR and Hik-Connect
     user_env: CD_NVR3_USER
     pass_env: CD_NVR3_PASS
@@ -298,6 +301,7 @@ recorders:
   cd_nvr4:
     campus: 141-C/D
     host: 192.168.67.17
+    mac: "fc:9f:fd:3b:6e:87"    # its network card: found again by this if DHCP moves it (recorder_find)
     brand: hikvision   # DHCP is ON: the address can change on a reboot -- ask IT to fix it
     user_env: CD_NVR4_USER
     pass_env: CD_NVR4_PASS
@@ -330,6 +334,7 @@ recorders:
     # (1080N, widened), sub 352x288 -- too small for people, hence main.
     # No rooms until Shamroze names the channels: scan_192_168_67_77/.
     host: 192.168.67.77
+    mac: "fc:b6:9d:59:99:b0"    # its network card: found again by this if DHCP moves it (recorder_find)
     brand: dahua
     user_env: CD_XVR1_USER
     pass_env: CD_XVR1_PASS
@@ -341,6 +346,7 @@ recorders:
     # as XVR 1. 15 of 16 channels live (ch 12 black), main 960x1080. No
     # rooms until the channels are named: scan_192_168_67_78/.
     host: 192.168.67.78
+    mac: "fc:b6:9d:72:8f:53"    # its network card: found again by this if DHCP moves it (recorder_find)
     brand: dahua
     user_env: CD_XVR3_USER
     pass_env: CD_XVR3_PASS
@@ -357,6 +363,7 @@ recorders:
   nvr4:
     campus: 140-H
     host: 192.168.67.57
+    mac: "54:8c:81:2b:6a:0d"    # its network card: found again by this if DHCP moves it (recorder_find)
     brand: hikvision     # decides the RTSP path; confirmed by scanning
     user_env: NVR4_USER
     pass_env: NVR4_PASS
@@ -373,6 +380,7 @@ recorders:
   dvr2:
     campus: 140-H
     host: 192.168.67.23  # 5 Dec: DHCP moved it from .74 (found by its MAC, fc:b6:9d:72:8f:48)
+    mac: "fc:b6:9d:72:8f:48"    # its network card: found again by this if DHCP moves it (recorder_find)
     brand: dahua         # confirmed: the Hikvision path answers 404 here
     user_env: DVR2_USER
     pass_env: DVR2_PASS
@@ -400,6 +408,7 @@ recorders:
   nvr1:
     campus: 140-H
     host: 192.168.67.80
+    mac: "08:a1:89:1c:00:0b"    # its network card: found again by this if DHCP moves it (recorder_find)
     brand: hikvision     # found by scanning, not assumed from the MAC
     channels: 32
     user_env: NVR1_USER
@@ -422,6 +431,7 @@ recorders:
   xvr3:
     campus: 140-H
     host: 192.168.67.86  # 5 Dec: DHCP moved it from .23 (found by its MAC, fc:b6:9d:72:8e:08)
+    mac: "fc:b6:9d:72:8e:08"    # its network card: found again by this if DHCP moves it (recorder_find)
     brand: dahua         # found by scanning
     channels: 16
     user_env: XVR3_USER

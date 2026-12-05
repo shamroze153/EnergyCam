@@ -427,6 +427,165 @@ def check_dead_recorder(check, room):
         del rl._news[:]
 
 
+def check_recorder_moves(check):
+    """5 Dec: DHCP moved dvr2 onto xvr3's old address; the loop opened it
+    with xvr3's password until dvr2 locked. A recorder with `mac:` is now
+    found by its network card -- and never logged in to on another card."""
+    import json as _json
+    import os
+    import tempfile as _tf
+    import types as _types
+    import recorder_find as rf
+    rl = room_loop
+    arp_text = ("Interface: 192.168.67.150 --- 0x5\n"
+                "  Internet Address      Physical Address      Type\n"
+                "  192.168.67.23         fc-b6-9d-72-8f-48     dynamic\n"
+                "  192.168.67.86         fc-b6-9d-72-8e-08     dynamic\n"
+                "  192.168.67.255        ff-ff-ff-ff-ff-ff     static\n"
+                "  224.0.0.22            01-00-5e-00-00-16     static\n")
+    check("ARP: Windows' table read, broadcast and multicast left out",
+          rf.parse_arp(arp_text), {"192.168.67.23": "fcb69d728f48",
+                                   "192.168.67.86": "fcb69d728e08"})
+    check("ARP: the Linux form too",
+          rf.parse_arp("? (10.0.0.5) at aa:bb:cc:dd:ee:0f [ether] on eth0"),
+          {"10.0.0.5": "aabbccddee0f"})
+    check("a MAC however it is written", (rf.norm_mac("FC:B6:9D:72:8F:48"),
+          rf.norm_mac("fc-b6-9d-72-8f-48"), rf.norm_mac("12:34")),
+          ("fcb69d728f48", "fcb69d728f48", ""))
+
+    table = {"192.168.67.23": "fcb69d728f48", "192.168.67.86": "fcb69d728e08"}
+    swept, touched = [], []
+
+    def read(fresh=False):
+        return dict(table)
+
+    def touch(ip, port=554, timeout=None):
+        touched.append(ip)
+        return True
+
+    def sweep(ip, touch=None):
+        swept.append(ip)
+        return 0
+
+    rf._swept.clear()
+    xvr3 = {"host": "192.168.67.23", "mac": "fc:b6:9d:72:8e:08"}
+    check("xvr3 at its old address, now dvr2's card: moved to where its own is",
+          rf.locate("xvr3", xvr3, True, read=read, touch=touch, sweep=sweep),
+          ("moved", "192.168.67.86"))
+    dvr2 = {"host": "192.168.67.74", "mac": "fc:b6:9d:72:8f:48"}
+    check("dvr2 gone from .74: found at .23",
+          rf.locate("dvr2", dvr2, False, read=read, touch=touch, sweep=sweep),
+          ("moved", "192.168.67.23"))
+    check("a port with a host part keeps it", rf.locate(
+        "x", {"host": "192.168.67.74:8554", "mac": "fcb69d728f48"}, False,
+        read=read, touch=touch, sweep=sweep), ("moved", "192.168.67.23:8554"))
+    check("the right card where rooms.yaml says: ok", rf.locate(
+        "dvr2", {"host": "192.168.67.23", "mac": "fcb69d728f48"}, True,
+        read=read, touch=touch, sweep=sweep), ("ok", None))
+    check("no sweep was needed for any of that", swept, [])
+    lost = {"host": "192.168.67.23", "mac": "aa:aa:aa:aa:aa:aa"}
+    check("another card answers and its own is nowhere: other (no login)",
+          rf.locate("lost", lost, True, read=read, touch=touch, sweep=sweep),
+          ("other", None))
+    check("looked for once on the whole network first", len(swept), 1)
+    rf.locate("lost", lost, True, read=read, touch=touch, sweep=sweep)
+    check("and not swept again within five minutes", len(swept), 1)
+    check("nothing at the address and its card nowhere: missing", rf.locate(
+        "lost", {"host": "192.168.67.99", "mac": "aaaaaaaaaaaa"}, False,
+        read=read, touch=touch, sweep=sweep), ("missing", None))
+    check("the port answers but the ARP table cannot tell: as before",
+          rf.locate("r", {"host": "10.1.1.1", "mac": "aaaaaaaaaaaa"}, True,
+                    read=read, touch=touch, sweep=sweep), ("unknown", None))
+    check("no mac: in rooms.yaml: as before", rf.locate(
+        "r", {"host": "192.168.67.23"}, True, read=read), ("unknown", None))
+    check("odd_card: another card at the address, from the cached table",
+          (rf.odd_card(xvr3 | {"host": "192.168.67.23"}, read),
+           rf.odd_card({"host": "192.168.67.86", "mac": "fcb69d728e08"}, read),
+           rf.odd_card({"host": "192.168.67.86"}, read)), (True, False, False))
+
+    # through the loop: the port check says "open", but it is not this card
+    real_port, real_find = rl.port_open, rl.recorder_find
+    real_save = rf.save_host
+    rl._health.clear()
+    del rl._news[:]
+    saved = []
+    try:
+        rl.port_open = lambda host, timeout=None: True
+        rf.save_host = lambda name, rec, path=None: saved.append(
+            (name, rec["host"]))
+        rec = {"host": "192.168.67.23", "mac": "aaaaaaaaaaaa"}
+        verdicts = {"v": ("other", None)}
+        check("a port that answers on another card: set aside, no login",
+              rl._answers("x", rec, find=lambda n, r, up: verdicts["v"]),
+              False)
+        check("said once, naming rule 4",
+              sum(1 for s in rl._news if "rule 4" in s), 1)
+        rl._answers("x", rec, find=lambda n, r, up: verdicts["v"])
+        check("not said again while nothing changes",
+              sum(1 for s in rl._news if "rule 4" in s), 1)
+        verdicts["v"] = ("moved", "192.168.67.86")
+        check("found elsewhere: read there",
+              (rl._answers("x", rec, find=lambda n, r, up: verdicts["v"]),
+               rec["host"]), (True, "192.168.67.86"))
+        check("kept for the next start", saved, [("x", "192.168.67.86")])
+        check("and said", any("has moved" in s for s in rl._news), True)
+        check("a broken check behaves as before", rl._answers(
+            "x", rec, find=lambda n, r, up: 1 / 0), True)
+        # note_open_failed: port open but another card -> set aside
+        rl.recorder_find = _types.SimpleNamespace(
+            locate=lambda n, r, up: ("other", None), save_host=rf.save_host,
+            odd_card=lambda r, read=None: True)
+        rec2 = {"host": "192.168.67.23", "mac": "aaaaaaaaaaaa"}
+        rl.set_gates({"y": rec2}, 1)
+        rl.note_open_failed("y", rec2, now=1000.0)
+        check("a camera that will not open on a swapped address: set aside",
+              rl.recorder_is_down("y"), True)
+        rl._health.clear()
+        rl.verify_cards({"y": rec2}, ["y"])
+        check("the pass's ARP look sets a swapped recorder aside before any"
+              " camera is opened", rl.recorder_is_down("y"), True)
+        rl._health.clear()
+        rl.verify_cards({"z": {"host": "h"}}, ["z"])
+        check("a recorder with no mac: is never looked at", rl._health, {})
+    finally:
+        rl.port_open, rl.recorder_find = real_port, real_find
+        rf.save_host = real_save
+        rl._health.clear()
+        del rl._news[:]
+
+    # recorder_hosts.json: the next start uses where the card was found
+    tmp = _tf.mkdtemp()
+    try:
+        p = os.path.join(tmp, "recorder_hosts.json")
+        rf.save_host("dvr2", {"host": "192.168.67.23",
+                              "mac": "FC:B6:9D:72:8F:48"}, p)
+        recs = {"dvr2": {"host": "192.168.67.74", "mac": "fc:b6:9d:72:8f:48"},
+                "nvr1": {"host": "192.168.67.80"}}
+        said = rf.apply_saved(recs, p)
+        check("a saved address is used for the same card",
+              (recs["dvr2"]["host"], recs["dvr2"]["yaml_host"], len(said)),
+              ("192.168.67.23", "192.168.67.74", 1))
+        recs2 = {"dvr2": {"host": "192.168.67.74", "mac": "aa:aa:aa:aa:aa:aa"}}
+        rf.apply_saved(recs2, p)
+        check("never for a different card", recs2["dvr2"]["host"],
+              "192.168.67.74")
+        check("the file holds no login", sorted(_json.load(open(p))["dvr2"]),
+              ["host", "mac", "since"])
+    finally:
+        import shutil as _sh
+        _sh.rmtree(tmp)
+    check("recorder_hosts.json stays on this machine",
+          "recorder_hosts.json" in open(".gitignore").read(), True)
+    import yaml as _yaml
+    cfg = _yaml.safe_load(open("rooms.yaml"))
+    macs = [r.get("mac") for r in cfg["recorders"].values() if r.get("mac")]
+    check("every mac: in rooms.yaml is a whole MAC, read as text",
+          all(isinstance(m, str) and rf.norm_mac(m) for m in macs) and
+          len(macs) >= 2, True)
+    check("no two recorders share a card",
+          len({rf.norm_mac(m) for m in macs}), len(macs))
+
+
 def check_stays_up():
     """The loop must survive the night, not just start it.
 
@@ -1413,6 +1572,7 @@ def main():
     check_units_count(check, room)
     check_furniture_at_night(check, room)
     check_dead_recorder(check, room)
+    check_recorder_moves(check)
 
     # 18 Nov: the laptop slept on battery mid-pass (19:54 to 10:33) and the
     # pass, finished on waking, wrote last night's Mosque AC as this

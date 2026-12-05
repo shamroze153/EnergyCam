@@ -32,6 +32,14 @@ fire-exit plan photos in `twin_scans/` (git-ignored).
   .59 with another device — an IP conflict, not a bad login: wait for IT
   to move it; .78 is XVR 3 or 4; the DVR is on 192.168.1.64).
   All on 192.168.67.x through the camera cable; the internet is the Wi-Fi.
+  5 Dec: DHCP moved dvr2 (.74 -> .23) and xvr3 (.23 -> .86); 22 rooms
+  read unknown for days and the loop locked dvr2 with xvr3's password.
+  Now every recorder has `mac:` in rooms.yaml and `recorder_find.py`
+  finds it by its network card (ARP + TCP only, never a login): a moved
+  recorder is read at its new address (kept in recorder_hosts.json,
+  local), and another card at its address is set aside, never logged in
+  to. A new recorder: add its `mac:` (from `arp -a`). IT should still
+  reserve the DHCP addresses.
 * **Database** — Supabase. `DATABASE_URL` (energycam_app) writes;
   `DASHBOARD_DATABASE_URL` (energycam_dashboard) reads room history.
 * **Detector** — YOLOv8 **small** (`privacy_blur.DETECTOR`, conf 0.25,
