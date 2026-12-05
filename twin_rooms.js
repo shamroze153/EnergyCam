@@ -520,6 +520,7 @@ function buildReception(r, g) {
 // taper. Lighter geometry on phones.
 const leafMat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.5});
 const LEAF_TONES = [[0.20, 0.34, 0.16], [0.27, 0.42, 0.19], [0.33, 0.47, 0.22], [0.24, 0.36, 0.14], [0.38, 0.46, 0.24]];
+const LEAF_M = LEAF_TONES.map(([lr, lg, lb]) => new THREE.MeshStandardMaterial({color: new THREE.Color(lr * 1.1, lg * 1.15, lb), roughness: 0.8}));
 function clump(rad, seed) {
   const geo = new THREE.IcosahedronGeometry(rad, phone ? 1 : 2), p = geo.attributes.position, q = rnd(seed);
   const tone = LEAF_TONES[Math.floor(q() * LEAF_TONES.length)], col = new Float32Array(p.count * 3), v = new THREE.Vector3(), seen = {};
@@ -714,11 +715,22 @@ function buildOpenOffice(r, g) {
   const wm = st0.walls === 'concrete' ? M.concrete : M.wall;
   wall(r.w, 0, r.d, 0, wm, g);
   wall(r.d, 0, r.d, Math.PI / 2, wm, g);
-  if (st0.brick) plane(3.2, H, M.brick, r.w - 1.8, H / 2, r.d - 0.075, Math.PI, g);
+  if (st0.brick) {
+    // 5 Dec, the basement video: the orange brick wall carries the floating
+    // stair -- white slabs cantilevered from the brick, rising to the left,
+    // a thin white rail on the open side
+    plane(4.6, H, M.brick, r.w - 2.5, H / 2, r.d - 0.075, Math.PI, g);
+    const slab = new THREE.MeshStandardMaterial({color: 0xe4e2dc, roughness: 0.6}), n = 12, run_ = 0.27, rise = 0.2;
+    for (let i = 0; i < n; i++) { const sx = r.w - 0.6 - i * run_; box(run_ + 0.02, 0.06, 0.9, slab, sx, rise * (i + 1), r.d - 0.53, g); }
+    for (let i = 0; i < n; i += 2) cyl(0.012, 0.012, 0.9, M.white, r.w - 0.6 - i * run_, rise * (i + 1) + 0.45, r.d - 1.0, g, 6);
+    const hr = box(n * run_ * 1.25, 0.03, 0.03, M.white, r.w - 0.6 - (n - 1) * run_ / 2, rise * (n / 2 + 0.5) + 0.9, r.d - 1.0, g);
+    hr.rotation.z = -Math.atan2(rise, run_);
+  }
   if (st0.pendants) { const pg = new THREE.Group(); g.add(pg);       // the basement's black bar pendants
     for (let i = 0; i < 4; i++) for (const zz of [r.d * 0.33, r.d * 0.66]) { const px = 1.6 + i * (r.w - 3.2) / 3;
       box(1.8, 0.05, 0.07, M.black, px, 2.45, zz, pg); box(1.7, 0.01, 0.04, M.shelfLight, px, 2.42, zz, pg); } }
-  if (st0.brick) for (const [px, pz] of [[r.w - 1.2, r.d - 0.8], [r.w - 0.6, r.d - 1.2]]) cyl(0.28, 0.28, 0.38, new THREE.MeshStandardMaterial({color: 0xb3362b, roughness: 0.9}), px, 0.19, pz, g);
+  if (st0.brick) for (const [px, pz, col] of [[r.w - 3.3, r.d - 0.55, 0xc4502c], [r.w - 2.5, r.d - 0.6, 0xd9762e]]) {    // the two orange bean bags under the stair
+    const bb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), new THREE.MeshStandardMaterial({color: col, roughness: 0.95})); bb.scale.set(1, 0.62, 1); bb.position.set(px, 0.21, pz); bb.castShadow = true; g.add(bb); }
   const own = (!r.style || r.style.layout === 'rows') && r.name === 'Marketing';      // Marketing's own blinds and poster
   const blind = new THREE.MeshStandardMaterial({color: 0x8d9296, roughness: 0.95});
   for (let i = 0; own && i < 3; i++) { const z = 1.2 + i * (r.d - 2.4) / 2;
@@ -777,7 +789,25 @@ function buildOpenOffice(r, g) {
     cyl(0.03, 0.03, 1.0, M.dark, r.w / 2, 0.5, 0.5, tv); box(0.7, 0.04, 0.5, M.dark, r.w / 2, 0.03, 0.5, tv);
     asset(tv, r, 'TV-01'); halo(r.w / 2, 1.3, 0.8, 0xfff6e0, 0.6, g);
     box(0.5, 0.3, 0.03, M.black, r.w / 2, 0.95, z0 + 0.3, screens);
-    box(1.3, 0.85, 0.02, new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.6}), 0.06, 1.6, r.d / 2, g).rotation.y = Math.PI / 2;
+    if (!st.plantwall) box(1.3, 0.85, 0.02, new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.6}), 0.06, 1.6, r.d / 2, g).rotation.y = Math.PI / 2;
+    if (st.plantwall) {
+      // 5 Dec, the basement video: a sheer white curtain down the back wall,
+      // a low grey planter of bamboo in front of it, a flip chart on its easel
+      const sheer = tex(256, 64, (c, w, h) => { c.fillStyle = '#ece8df'; c.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 16) { c.fillStyle = 'rgba(150,140,120,.18)'; c.fillRect(x, 0, 6, h); } }, [r.w / 1.5, 1]);
+      plane(r.w - 0.2, H - 0.1, new THREE.MeshStandardMaterial({map: sheer, roughness: 1}), r.w / 2, H / 2, r.d - 0.08, Math.PI, g);
+      box(r.w - 1.0, 0.36, 0.42, M.concrete, r.w / 2, 0.18, r.d - 0.32, g);
+      const stem = new THREE.MeshStandardMaterial({color: 0x6f8a3a, roughness: 0.8});
+      for (let i = 0; i < Math.floor((r.w - 1.2) / 0.38); i++) { const px = 0.75 + i * 0.38, hh = 1.4 + ((i * 37) % 5) * 0.12;
+        cyl(0.012, 0.016, hh, stem, px, 0.36 + hh / 2, r.d - 0.32, g, 5);
+        // slender bamboo leaves in sprays up the top two-thirds of the stem
+        const q = rnd(700 + i);
+        for (let k = 0; k < 26; k++) { const y = 0.36 + hh * (0.3 + 0.7 * q()), a = q() * Math.PI * 2;
+          const lf = box(0.3, 0.004, 0.065, LEAF_M[k % LEAF_M.length], px + Math.cos(a) * 0.14, y, r.d - 0.32 + Math.sin(a) * 0.14, g);
+          lf.rotation.set(0, -a, -0.5 + q() * 0.35); lf.castShadow = false; } }
+      const easel = new THREE.Group(); easel.position.set(r.w - 0.9, 0, r.d - 1.1); easel.rotation.y = -0.5; g.add(easel);
+      for (const lx of [-0.3, 0.3]) { const l = cyl(0.012, 0.012, 1.8, M.chrome, lx, 0.9, 0, easel, 6); l.rotation.x = 0.12; }
+      box(0.7, 0.95, 0.02, M.white, 0, 1.35, 0.1, easel);
+    }
   } else if (st.layout === 'island') {          // AutoOS: one long double table in the middle
     const L = r.w - 3.4; run(1.7, r.d / 2 - 0.37, L, 'x', -1); run(1.7, r.d / 2 + 0.37, L, 'x', 1);
     box(1.3, 0.85, 0.02, new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.7}), 4.2, 1.6, r.d - 0.08, g);

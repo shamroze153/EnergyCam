@@ -119,7 +119,9 @@ ROOMS = (
     {"name": "Basement Meeting Room", "id": "140H-B-04", "x": 20.8,
      "z": 19.1, "w": 6.5, "d": 5.3, "level": -1, "cams": ["nvr4 ch22"],
      "kind": "openoffice", "style": {"layout": "meeting", "acs": 1,
-                                     "walls": "concrete"}},
+                                     "walls": "concrete",
+                                     # 5 Dec video: curtain, bamboo, flip chart
+                                     "plantwall": True}},
     {"name": "Room 17", "id": "140H-1F-06", "x": 0.0, "z": 14.8, "w": 16.1,
      "d": 11.0, "level": 1, "cams": ["xvr3 ch3", "xvr3 ch5", "xvr3 ch8"],
      "kind": "openoffice", "style": {"layout": "island", "acs": 3,
