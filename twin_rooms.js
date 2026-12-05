@@ -377,7 +377,7 @@ function buildRoom(r) {
   f.userData.room = r.name; picks.push(f);
   ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
     datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS, poufs: buildPoufs, coffee: buildCoffee, inverter: buildInverter,
-    cafestairs: buildCafeStairs, shoerack: buildShoeRack, ablution: buildAblution, cafegate: buildCafeGate, genset: buildGenset, advisor: buildAdvisor, gcr: buildGCR, lane: buildLane, washroom: buildWashroom,
+    cafestairs: buildCafeStairs, shoerack: buildShoeRack, ablution: buildAblution, cafegate: buildCafeGate, genset: buildGenset, advisor: buildAdvisor, gcr: buildGCR, lane: buildLane, washroom: buildWashroom, garden: buildGarden, hall: buildHall,
     generic: buildGeneric}[r.kind] || buildGeneric)(r, g);
   colourRoom(r, g);
 }
@@ -1851,6 +1851,62 @@ function buildLane(r, g) {
   downlights(r, g, n, r.w > r.d ? n : 1, 'LT-01');
   people(r, g, [[r.w / 2, r.d / 2, false], [r.w * 0.25, r.d * 0.3, false]]);
 }
+// 5 Dec, his overview video (9-30 s) and the commons one: the garden between
+// the Reception's annex and the building -- lawn, the diamond-laid slate path
+// from the annex's back door to the building's, two pools in raised stone
+// walls with succulents and pebbles on their rims, palms, a planted bed along
+// the building's white front
+function buildGarden(r, g) {
+  const lawn = M.lawn.clone(); lawn.map = M.lawn.map.clone(); lawn.map.repeat.set(r.w / 2, r.d / 2); lawn.map.needsUpdate = true;
+  const f = plane(r.w, r.d, lawn, r.w / 2, 0.005, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2; f.castShadow = false;
+  // the path: grey slate squares set on the diagonal, grass in the joints
+  const px = 14.0, pw = 1.8;
+  const dia = tex(256, 256, (c, w, h) => { c.fillStyle = '#5d7a3a'; c.fillRect(0, 0, w, h); const q = rnd(977);
+    c.save(); c.translate(w / 2, h / 2); c.rotate(Math.PI / 4); for (let y = -h; y < h; y += 58) for (let x = -w; x < w; x += 58) { const v = 120 + q() * 40;
+      c.fillStyle = 'rgb(' + v + ',' + (v + 3) + ',' + (v + 8) + ')'; c.fillRect(x + 4, y + 4, 50, 50); } c.restore(); }, [pw / 1.2, r.d / 1.2]);
+  const pth = plane(pw, r.d, new THREE.MeshStandardMaterial({map: dia, roughness: 0.9}), px, 0.009, r.d / 2, 0, g); pth.rotation.x = -Math.PI / 2; pth.castShadow = false;
+  // the two pools: a raised wall of pale stone, dark still water, plants and pebbles on the rim
+  const stone = tex(128, 128, (c, w, h) => { c.fillStyle = '#cfc8ba'; c.fillRect(0, 0, w, h); const q = rnd(981);
+    for (let y = 0; y < h; y += 32) for (let x = -(y / 32 % 2) * 32; x < w; x += 64) { const v = 180 + q() * 40; c.fillStyle = 'rgb(' + v + ',' + (v - 6) + ',' + (v - 16) + ')'; c.fillRect(x + 1, y + 1, 62, 30); } }, [3, 1]);
+  const stoneM = new THREE.MeshStandardMaterial({map: stone, roughness: 0.95});
+  const water = new THREE.MeshStandardMaterial({color: 0x1f4a52, roughness: 0.04, metalness: 0.35, emissive: 0x0b2a33, emissiveIntensity: 0.4});
+  const pebble = new THREE.MeshStandardMaterial({color: 0xe8e2d6, roughness: 0.7});
+  for (const [x0, x1] of [[2.4, 10.6], [18.0, 26.2]]) {
+    const z0 = 1.2, z1 = r.d - 1.5, wl = 0.35, hw = 0.6, cxp = (x0 + x1) / 2, czp = (z0 + z1) / 2;
+    for (const [w, d, x, z] of [[x1 - x0, wl, cxp, z0 + wl / 2], [x1 - x0, wl, cxp, z1 - wl / 2], [wl, z1 - z0, x0 + wl / 2, czp], [wl, z1 - z0, x1 - wl / 2, czp]])
+      box(w, hw, d, stoneM, x, hw / 2, z, g);
+    const wp = plane(x1 - x0 - 2 * wl, z1 - z0 - 2 * wl, water, cxp, hw - 0.12, czp, 0, g); wp.rotation.x = -Math.PI / 2; wp.castShadow = false;
+    const q = rnd(983 + Math.round(x0));
+    for (let i = 0; i < 9; i++) { const t = q(), onLong = q() < 0.7, x = onLong ? x0 + 0.3 + t * (x1 - x0 - 0.6) : (q() < 0.5 ? x0 : x1) + (q() < 0.5 ? 0.17 : -0.17), z = onLong ? (q() < 0.5 ? z0 : z1) + (q() < 0.5 ? 0.17 : -0.17) : z0 + 0.3 + t * (z1 - z0 - 0.6);
+      const c = clump(0.16 + q() * 0.1, 985 + i + Math.round(x0)); c.position.set(x, hw + 0.15, z); c.scale.y = 1.3; g.add(c); }
+    for (let i = 0; i < 14; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.05 + q() * 0.04, 8, 6), pebble); p.scale.y = 0.6; p.position.set(x0 + q() * (x1 - x0), hw + 0.02, q() < 0.5 ? z0 + 0.12 : z1 - 0.12); g.add(p); }
+  }
+  for (const [x, z] of [[1.2, 0.9], [12.0, r.d - 0.8], [16.3, 0.9], [27.8, r.d - 0.9], [28.4, 1.4]]) tree(x, z, 2.8, g, true);
+  bushes(0.3, r.d - 0.6, 11.0, 0.5, g, 6); bushes(17.2, r.d - 0.6, 11.8, 0.5, g, 6);
+  people(r, g, [[px, r.d / 2, false], [px + 0.4, 1.6, false]]);
+}
+// the building's own way in from the garden: the lobby "where the sofas are"
+// (his walk) -- glass onto the garden with its door, glossy white tiles, two
+// sofa sets facing over low oak tables on grey rugs, planters, pendants;
+// behind it the courtyard
+function buildHall(r, g) {
+  lightTiles(r, g, 919);
+  const mid = r.w / 2;
+  glassWall(r.w, 0, 0, 0, g, mid - 0.9, mid + 0.9);
+  wall(r.d, 0, r.d, Math.PI / 2, M.wall, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
+  const rug = new THREE.MeshStandardMaterial({color: 0x8e9196, roughness: 1}), seats = [];
+  for (const x of [r.w * 0.24, r.w * 0.76]) {
+    const zc = r.d * 0.5;
+    box(3.0, 0.01, 2.8, rug, x, 0.012, zc, g).castShadow = false;
+    sofa(2.2, x, zc - 1.05, 0, g, 3); sofa(2.2, x, zc + 1.05, Math.PI, g, 3);
+    box(1.1, 0.05, 0.6, M.oak, x, 0.42, zc, g, 0.02); box(1.0, 0.38, 0.5, M.dark, x, 0.2, zc, g);
+    seats.push([x - 0.6, zc - 1.0, true], [x + 0.6, zc + 1.0, true]);
+    const pend = new THREE.Group(); g.add(pend); cyl(0.35, 0.35, 0.06, M.black, x, H - 0.5, zc, pend, 24); halo(x, H - 0.6, zc, 0xfff2d0, 0.8, pend); asset(pend, r, 'LT-01');
+  }
+  for (const [x, z] of [[0.5, 0.5], [r.w - 0.5, 0.5], [0.5, r.d - 0.5], [r.w - 0.5, r.d - 0.5]]) {
+    cyl(0.25, 0.2, 0.55, M.white, x, 0.28, z, g, 16); const c = clump(0.38, 921 + Math.round(x)); c.position.set(x, 0.95, z); c.scale.y = 1.5; g.add(c); }
+  people(r, g, seats.concat([[mid, 0.9, false]]));
+}
 // the washroom by the Admin room (his walk; no camera): white wall tiles, grey
 // floor tiles, two cubicles in grey laminate, the basin counter with its mirror
 function buildWashroom(r, g) {
@@ -2072,23 +2128,33 @@ function inView(r) { return view === 'both' || (view.startsWith('floor:') ? (r.l
 // shows its concrete slab under its rooms (the gaps between the drawn places
 // are floor, not sky); "Whole building" stacks every floor as a glassy sheet
 // with its edge and corner columns, so the floors below still show through
+// (5 Dec, later: the Reception and Board Room are an annex of their own at the
+// way in, the Commons on its roof; the garden; then the building, 15.5 m back)
+const BUILDING = [0, 15.5, 34, 26], ANNEX = [6.6, 1.8, 13.6, 6.9];
 const shells = {};
 if (!is141) FLOORS.forEach(([l]) => {
-  const s = new THREE.Group(), y = l * LEVEL, W0 = 34, D0 = 26; s.position.set(0, 0, 0); root.add(s); s.visible = false;
-  const solid = box(W0, 0.3, D0, new THREE.MeshStandardMaterial({color: 0xbab7b0, roughness: 0.92}), W0 / 2 - cx, y - 0.165, D0 / 2 - cz, s);
-  solid.receiveShadow = true; solid.castShadow = false; solid.userData.noAO = true;
-  const sheet = box(W0, 0.12, D0, new THREE.MeshStandardMaterial({color: 0xd9dde2, roughness: 0.4, transparent: true, opacity: 0.22, depthWrite: false}), W0 / 2 - cx, y - 0.08, D0 / 2 - cz, s);
-  sheet.castShadow = false; sheet.userData.noAO = true;
-  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W0, H + 0.3, D0)), new THREE.LineBasicMaterial({color: 0x8fa0b2, transparent: true, opacity: 0.55}));
-  edge.position.set(W0 / 2 - cx, y + (H + 0.3) / 2 - 0.3, D0 / 2 - cz); s.add(edge);
-  for (const [x, z] of [[0.2, 0.2], [W0 - 0.2, 0.2], [0.2, D0 - 0.2], [W0 - 0.2, D0 - 0.2], [W0 / 2, D0 - 0.2]]) box(0.4, LEVEL, 0.4, M.white, x - cx, y + LEVEL / 2 - 0.3, z - cz, s).castShadow = false;
-  shells[l] = {s, solid, sheet, edge};
+  const s = new THREE.Group(), y = l * LEVEL; root.add(s); s.visible = false;
+  const o = {s, solid: [], sheet: [], edge: [], cols: []};
+  for (const [X, Z, W0, D0] of l === 0 || l === 1 ? [BUILDING, ANNEX] : [BUILDING]) {
+    const roof = l === 1 && X === ANNEX[0];                  // the annex's roof is the Commons' floor
+    const solid = box(W0, 0.3, D0, new THREE.MeshStandardMaterial({color: 0xbab7b0, roughness: 0.92}), X + W0 / 2 - cx, y - 0.165, Z + D0 / 2 - cz, s);
+    solid.receiveShadow = true; solid.castShadow = false; solid.userData.noAO = true; o.solid.push(solid);
+    const sheet = box(W0, 0.12, D0, new THREE.MeshStandardMaterial({color: 0xd9dde2, roughness: 0.4, transparent: true, opacity: 0.22, depthWrite: false}), X + W0 / 2 - cx, y - 0.08, Z + D0 / 2 - cz, s);
+    sheet.castShadow = false; sheet.userData.noAO = true; o.sheet.push(sheet);
+    if (roof) continue;                                      // an open terrace: no walls' edge, no columns
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W0, H + 0.3, D0)), new THREE.LineBasicMaterial({color: 0x8fa0b2, transparent: true, opacity: 0.55}));
+    edge.position.set(X + W0 / 2 - cx, y + (H + 0.3) / 2 - 0.3, Z + D0 / 2 - cz); s.add(edge); o.edge.push(edge);
+    for (const [x, z] of [[0.2, 0.2], [W0 - 0.2, 0.2], [0.2, D0 - 0.2], [W0 - 0.2, D0 - 0.2]].concat(W0 > 20 ? [[W0 / 2, D0 - 0.2]] : [])) {
+      const c = box(0.4, LEVEL, 0.4, M.white, X + x - cx, y + LEVEL / 2 - 0.3, Z + z - cz, s); c.castShadow = false; o.cols.push(c); }
+  }
+  shells[l] = o;
 });
 function showShells() {
   for (const [l, o] of Object.entries(shells)) {
     const fl = view === 'floor:' + l, all = view === 'both';
-    o.s.visible = fl || all; o.solid.visible = fl; o.sheet.visible = all; o.edge.visible = all;
-    o.s.children.forEach(c => { if (c !== o.solid && c !== o.sheet && c !== o.edge) c.visible = all; });
+    o.s.visible = fl || all;
+    o.solid.forEach(m => { m.visible = fl; }); o.sheet.forEach(m => { m.visible = all; });
+    o.edge.forEach(m => { m.visible = all; }); o.cols.forEach(m => { m.visible = all; });
   }
 }
 function show(v) { view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); showShells(); bakeVisible(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; }

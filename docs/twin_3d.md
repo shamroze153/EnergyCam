@@ -2,6 +2,16 @@
 
 The 3D tab shows the 140-H building on all four floors. It is drawn from the cameras, and since 5 Dec 2026 also from Shamroze's walk-through videos and his spoken walk of the ground floor. **Nothing in it is measured yet.** The building outline (34 x 26 m) and every room size are estimates, squeezed to fit together.
 
+**The site, front to back** (5 Dec, Shamroze):
+
+1. The street and the parking.
+2. The way in: the turnstile.
+3. **The annex.** It is a separate block, not part of the building. It holds the Reception and the Board Room, with the Commons terrace on its roof. Its outline is `ANNEX = [6.6, 1.8, 13.6, 6.9]`.
+4. **The garden** (140H-GF-97). It has lawn, a diamond-laid stone path, and two pools in raised stone walls with plants on their rims, as in his overview video.
+5. **The building**, from its own way in: the Main Lobby (140H-GF-98), where the sofas are, and everything else behind it. Its outline is `BUILDING = [0, 15.5, 34, 26]` on every floor.
+
+Every room of the building, on all four floors, was moved 15.5 m back from where it was drawn before.
+
 ## Where things live
 
 | What | File |
@@ -24,6 +34,8 @@ A place on the plan has its rect in two places, `ROOMS` and `twin_plan.yaml`, an
 | 140H-GF-94 | Small Meeting Room |
 | 140H-GF-95 | Left Lane |
 | 140H-GF-96 | Back Passage |
+| 140H-GF-97 | Garden (two pools) |
+| 140H-GF-98 | Main Lobby (the building's way in) |
 
 **Which way a room faces.** A room's glass front is at the street side by default. When it opens elsewhere, set `"opens"`:
 
@@ -33,11 +45,11 @@ A place on the plan has its rect in two places, `ROOMS` and `twin_plan.yaml`, an
 
 The room is then turned: `w` and `d` stay its footprint on the plan, and its builder draws it in its own frame. A room view looks in through that front.
 
-**The building itself.** Each floor has a concrete slab over the 34 x 26 m outline. "Whole building" shows the floors as glassy sheets with their edge lines and corner columns (`showShells` in `twin_rooms.js`).
+**The building itself.** Each floor has a concrete slab over the 34 x 26 m outline. The annex has its own slab on the ground and first floors, and its roof is the Commons' floor. "Whole building" shows the floors as glassy sheets with their edge lines and corner columns (`showShells` in `twin_rooms.js`). If the building or the annex moves, change `BUILDING` / `ANNEX` there and the floor outlines in `twin_plan.yaml`.
 
 ## The ground floor, as Shamroze walked it (5 Dec)
 
-He entered by the turnstile. The Reception is in the middle, with the Board Room beside it. Behind the Reception is the lobby: the courtyard with grass, trees, benches and the purple "Defy the Odds" kiosk.
+He entered by the turnstile. The Reception is in the middle of the annex, with the Board Room beside it. Behind the annex are the garden and its two pools. Then comes the building's Main Lobby, where the sofas are, and inside it the courtyard with grass, trees, benches and the purple "Defy the Odds" kiosk.
 
 * **Right of the lobby:** AutoOS first, then the kiosk, then Creative.
 * **Behind Creative:** the Admin room, with the UPS room inside it (its door opens into Admin). Then the washroom.
@@ -45,7 +57,7 @@ He entered by the turnstile. The Reception is in the middle, with the Board Room
 * **The lane to the left-most:** Room 10 (Wellows in his video, from its green pinboard), the HR room, the very big room (Marketing), and the Advisor's room at the corner of that line.
 * **Right-most, by the stairs:** the GCR.
 
-**Commons** is the terrace on the Reception's roof, on the first floor, with the same footprint as the Reception.
+**Commons** is the terrace on the annex's roof, on the first floor, over the Reception and the Board Room. It is not part of the building.
 
 **Not yet settled.** His walk did not name Cyber Security (now front-left) or Old Finance (now in the back row). Their spots are guesses.
 
