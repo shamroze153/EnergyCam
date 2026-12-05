@@ -746,20 +746,39 @@ function buildOpenOffice(r, g) {
       box(1.8, 0.05, 0.07, M.black, px, 2.45, zz, pg); box(1.7, 0.01, 0.04, M.shelfLight, px, 2.42, zz, pg); } }
   if (st0.brick) for (const [px, pz, col] of [[r.w - 3.3, r.d - 0.55, 0xc4502c], [r.w - 2.5, r.d - 0.6, 0xd9762e]]) {    // the two orange bean bags under the stair
     const bb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), new THREE.MeshStandardMaterial({color: col, roughness: 0.95})); bb.scale.set(1, 0.62, 1); bb.position.set(px, 0.21, pz); bb.castShadow = true; g.add(bb); }
-  const own = (!r.style || r.style.layout === 'rows') && r.name === 'Marketing';      // Marketing's own blinds and poster
-  const blind = new THREE.MeshStandardMaterial({color: 0x8d9296, roughness: 0.95});
-  for (let i = 0; own && i < 3; i++) { const z = 1.2 + i * (r.d - 2.4) / 2;
-    box(0.04, 1.9, 1.6, blind, 0.09, 1.55, z, g); box(0.1, 0.12, 1.7, M.white, 0.1, 2.55, z, g); }
+  const own = (!r.style || r.style.layout === 'rows') && r.name === 'Marketing';      // Marketing's own windows, door and poster
+  // 5 Dec, the realism pass, from ch3 and ch13 (13:45): its windows are in the
+  // long back wall, not the end -- three, floor to 2.3 m, daylight behind a
+  // cream roller blind two-thirds down; at the near end (x = 0) the glass door
+  // to the outside, the glass board and the WINNERS poster; the ACs high on
+  // the back wall between the windows
+  const blind = new THREE.MeshStandardMaterial({color: 0xd8cdb0, roughness: 0.95});
+  const day = new THREE.MeshBasicMaterial({color: 0xeef2ea});
+  const winX = [2.3, r.w / 2 + 0.2, r.w - 1.9];
+  if (own) {
+    for (const wx of winX) {
+      plane(1.3, 2.2, day, wx, 1.2, r.d - 0.07, Math.PI, g);
+      for (const s of [-1, 1]) box(0.05, 2.25, 0.08, M.frame, wx + s * 0.67, 1.17, r.d - 0.09, g);
+      box(1.42, 0.09, 0.14, M.white, wx, 2.33, r.d - 0.12, g);
+      box(1.32, 1.45, 0.02, blind, wx, 1.58, r.d - 0.13, g);
+      box(1.36, 0.03, 0.03, M.white, wx, 0.86, r.d - 0.13, g);
+    }
+    plane(1.1, 2.3, day, 0.07, 1.15, 1.05, Math.PI / 2, g);                                // the glass door out
+    for (const s of [-1, 1]) box(0.08, 2.35, 0.05, M.frame, 0.09, 1.17, 1.05 + s * 0.57, g);
+    box(0.02, 0.36, 0.02, M.chrome, 0.12, 1.05, 1.45, g);
+  }
   const auto = st0.layout === 'autoos';            // AutoOS, drawn piece by piece from its cameras (autoOS below)
   const frost = new THREE.MeshPhysicalMaterial({color: 0xe8f0f4, roughness: 0.6, transparent: true, opacity: 0.55});
   if (auto) wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
   else plane(r.d, H, frost, r.w - 0.05, H / 2, r.d / 2, -Math.PI / 2, g);
   glassWall(r.w, 0, 0, 0, g, auto ? r.w - 1.25 : undefined, auto ? r.w - 0.3 : undefined);
   // the glass board and the poster on the back wall
-  if (!auto) box(1.3, 0.9, 0.02, new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.7}), 2.0, 1.6, r.d - 0.08, g);
+  const glassBoard = new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.7});
+  if (own) box(0.02, 0.9, 1.3, glassBoard, 0.08, 1.6, r.d - 1.9, g);
+  else if (!auto) box(1.3, 0.9, 0.02, glassBoard, 2.0, 1.6, r.d - 0.08, g);
   const poster = tex(256, 192, (c, w, h) => { c.fillStyle = '#2a3f9c'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd34d'; c.font = 'bold 34px Arial';
     c.fillText('WINNERS', 40, 80); c.fillStyle = '#fff'; c.font = 'bold 30px Arial'; c.fillText('Rs 20,000', 40, 130); });
-  if (own) plane(0.9, 0.65, new THREE.MeshBasicMaterial({map: poster}), 3.4, 1.25, r.d - 0.07, Math.PI, g);
+  if (own) plane(0.9, 0.65, new THREE.MeshBasicMaterial({map: poster}), 0.075, 1.25, r.d - 3.3, Math.PI / 2, g);
   const st = r.style || {layout: 'rows', acs: 3};
   // accent glass panels (AutoOS's yellow and green, the green strips of
   // Creative and Wellows) on the front wall's right
@@ -767,7 +786,8 @@ function buildOpenOffice(r, g) {
     const m = new THREE.MeshPhysicalMaterial({color: new THREE.Color(c), roughness: 0.3, transparent: true, opacity: 0.75});
     plane(0.9, H, m, r.w - 0.6 - i * 1.0, H / 2, 0.06, 0, g); });
   // split ACs high on the walls: the back wall first, then over the blinds
-  const acSpots = [[r.w * 0.35, r.d - 0.15, 0], [r.w * 0.72, r.d - 0.15, 0], [0.15, r.d * 0.25, Math.PI / 2]];
+  const acSpots = own ? [[0.95, r.d - 0.15, 0], [(winX[0] + winX[1]) / 2, r.d - 0.15, 0], [(winX[1] + winX[2]) / 2, r.d - 0.15, 0]]
+    : [[r.w * 0.35, r.d - 0.15, 0], [r.w * 0.72, r.d - 0.15, 0], [0.15, r.d * 0.25, Math.PI / 2]];
   for (let i = 0; !auto && i < Math.min(st.acs || 1, 3); i++) { const [x, z, ry] = acSpots[i], k = 'AC-0' + (i + 1);
     const u = box(1.0, 0.3, 0.22, M.white, x, 2.6, z, g, 0.04); u.rotation.y = ry; asset(u, r, k);
     acHalo(r, k, x + (ry ? 0.3 : 0), 2.6, z - (ry ? 0 : 0.3), g); }
@@ -844,7 +864,7 @@ function buildOpenOffice(r, g) {
     const x = rows > 1 ? 1.9 + k * (r.w - 3.8) / (rows - 1) : r.w / 2;
     for (const s of [-1, 1]) {
       box(0.75, 0.04, L, M.white, x + s * 0.4, 0.75, 1.1 + L / 2, g);
-      box(0.03, 0.72, L, M.white, x + s * 0.76, 0.37, 1.1 + L / 2, g);
+      if (!own) box(0.03, 0.72, L, M.white, x + s * 0.76, 0.37, 1.1 + L / 2, g);
       for (let i = 0; i < per; i++) {
         const z = 1.1 + (i + 0.5) * L / per;
         const ms = [];
@@ -860,6 +880,7 @@ function buildOpenOffice(r, g) {
       const pz = 1.1 + (i + 0.5) * L / 3; box(0.25, 0.18, 0.9, M.white, x, 1.05, pz, g);
       for (let j = 0; j < 3; j++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), M.leaf); b.position.set(x, 1.25, pz - 0.3 + j * 0.3); g.add(b); } }
     box(0.04, 0.35, L, M.white, x, 0.95, 1.1 + L / 2, g);               // the screen between the two sides
+    if (own) for (const ze of [1.16, 1.1 + L / 2, 1.04 + L]) benchFrame(g, x, ze, 1.44);   // its black steel frames (ch13)
   }
   }
   asset(screens, r, 'PC-01'); halo(r.w / 2, 1.2, r.d / 2, 0xfff6e0, 0.7, g);
@@ -878,6 +899,15 @@ function buildOpenOffice(r, g) {
 // wall by the camera; on the front glass the door at the far end, an oak
 // slat column and a green panel; two white drawer pedestals on casters at
 // the glass. White walls, light grey floor (colourRoom). Eight seats: five at the table, three at the desk.
+// a white bench's black steel end frame: two posts, top and foot rails, an X between (across local x)
+function benchFrame(g, x, z, span) {
+  const fr = new THREE.Group(); fr.position.set(x, 0, z); g.add(fr);
+  for (const s of [-1, 1]) box(0.045, 0.73, 0.045, M.black, s * span / 2, 0.365, 0, fr);
+  box(span, 0.045, 0.045, M.black, 0, 0.705, 0, fr); box(span, 0.045, 0.045, M.black, 0, 0.022, 0, fr);
+  const L = Math.hypot(span, 0.66), a = Math.atan2(0.66, span);
+  for (const s of [-1, 1]) box(L, 0.03, 0.03, M.black, 0, 0.365, 0, fr).rotation.z = s * a;
+  return fr;
+}
 function autoOS(r, g, screens, seats, seatMons) {
   const W = r.w, D = r.d, zc = D * 0.5, half = 0.72;
   const chairWhite = new THREE.MeshStandardMaterial({color: 0xeeeae0, roughness: 0.6});
@@ -929,12 +959,7 @@ function autoOS(r, g, screens, seats, seatMons) {
   const tx0 = 2.1, tx1 = bx - 0.375, tl = tx1 - tx0;
   box(tl, 0.04, half * 2, M.white, (tx0 + tx1) / 2, 0.75, zc, g);
   for (let i = 0; i < 4; i++) cyl(0.03, 0.03, 0.005, M.dark, tx0 + 0.6 + i * (tl - 1.2) / 3, 0.773, zc + (i % 2 ? 0.2 : -0.2), g, 12).castShadow = false;
-  const xFrame = x => { const fr = new THREE.Group(); fr.position.set(x, 0, zc); g.add(fr); const dd = half * 2 - 0.12;
-    for (const s of [-1, 1]) box(0.045, 0.73, 0.045, M.black, 0, 0.365, s * dd / 2, fr);
-    box(0.045, 0.045, dd, M.black, 0, 0.705, 0, fr); box(0.045, 0.045, dd, M.black, 0, 0.022, 0, fr);
-    const L = Math.hypot(dd, 0.66), a = Math.atan2(0.66, dd);
-    for (const s of [-1, 1]) box(0.03, 0.03, L, M.black, 0, 0.365, 0, fr).rotation.x = s * a; };
-  xFrame(tx0 + 0.12); xFrame((tx0 + tx1) / 2);
+  for (const x of [tx0 + 0.12, (tx0 + tx1) / 2]) benchFrame(g, x, zc, half * 2 - 0.12).rotation.y = Math.PI / 2;
   // its seats as ch10 shows them: three on the glass side, two (one white) on the cabinets' side; a laptop on the near end, two little pots
   for (const x of [tx1 - 0.7, tx1 - 1.9, tx1 - 3.1]) seat(x, zc - half - 0.55, Math.PI, x, zc - 0.14, 'z', -1);
   seat(tx1 - 1.3, zc + half + 0.55, 0, tx1 - 1.3, zc + 0.14, 'z', 1, true);
