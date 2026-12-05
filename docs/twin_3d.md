@@ -1,0 +1,65 @@
+# 140-H in 3D: how it is put together, and how to correct it
+
+The 3D tab shows the 140-H building on all four floors. It is drawn from the cameras, and since 5 Dec 2026 also from Shamroze's walk-through videos and his spoken walk of the ground floor. **Nothing in it is measured yet.** The building outline (34 x 26 m) and every room size are estimates, squeezed to fit together.
+
+## Where things live
+
+| What | File |
+|---|---|
+| Every place: footprint, floor, cameras, kind, style, which side it opens to | `twin_rooms.py`, `ROOMS` |
+| What each place holds that uses power (AC, PCs, lights, TV) | `twin_rooms.py`, `ASSETS` |
+| How each place is drawn (furniture, materials, lights) | `twin_rooms.js`, one `build*` function per kind |
+| The plan: every camera room once, IDs that never change, its rect | `twin_plan.yaml` (checked by `test_management.py`) |
+| Colours measured from each room's camera | `twin_colors.yaml` |
+
+**Coordinates.** Metres. `x` runs across the front, from the left as you walk in. `z` runs back from the street. A rect is `[x, z, width, depth]`.
+
+A place on the plan has its rect in two places, `ROOMS` and `twin_plan.yaml`, and both must say the same. Places no camera reads use IDs in the 90s and appear only in `ROOMS`:
+
+| ID | Place |
+|---|---|
+| 140H-GF-91 | Advisor |
+| 140H-GF-92 | GCR |
+| 140H-GF-93 | Washroom |
+| 140H-GF-94 | Small Meeting Room |
+| 140H-GF-95 | Left Lane |
+| 140H-GF-96 | Back Passage |
+
+**Which way a room faces.** A room's glass front is at the street side by default. When it opens elsewhere, set `"opens"`:
+
+* `"+x"`: the front faces right (as you walk in);
+* `"-x"`: the front faces left;
+* `"+z"`: the front faces the back.
+
+The room is then turned: `w` and `d` stay its footprint on the plan, and its builder draws it in its own frame. A room view looks in through that front.
+
+**The building itself.** Each floor has a concrete slab over the 34 x 26 m outline. "Whole building" shows the floors as glassy sheets with their edge lines and corner columns (`showShells` in `twin_rooms.js`).
+
+## The ground floor, as Shamroze walked it (5 Dec)
+
+He entered by the turnstile. The Reception is in the middle, with the Board Room beside it. Behind the Reception is the lobby: the courtyard with grass, trees, benches and the purple "Defy the Odds" kiosk.
+
+* **Right of the lobby:** AutoOS first, then the kiosk, then Creative.
+* **Behind Creative:** the Admin room, with the UPS room inside it (its door opens into Admin). Then the washroom.
+* **The middle, where the TV is:** a small meeting room, with the IT Head's room beside it.
+* **The lane to the left-most:** Room 10 (Wellows in his video, from its green pinboard), the HR room, the very big room (Marketing), and the Advisor's room at the corner of that line.
+* **Right-most, by the stairs:** the GCR.
+
+**Commons** is the terrace on the Reception's roof, on the first floor, with the same footprint as the Reception.
+
+**Not yet settled.** His walk did not name Cyber Security (now front-left) or Old Finance (now in the back row). Their spots are guesses.
+
+## Correcting a room after his voice note
+
+1. Find the room in `ROOMS` and change `x`, `z`, `w`, `d` (and `opens` if it faces another way). If it is a plan room, change the same numbers in `twin_plan.yaml`.
+2. Run `python test_management.py`. It says if two plan rooms overlap or one leaves the outline.
+3. Look at it. Open the 3D tab, or the local preview (`twin-preview` in `.claude/launch.json`, port 8650). It rebuilds from the files on every reload.
+4. Commit only those files, and push. The hosted page redeploys by itself.
+
+Never put a camera picture in the repository. The comparison pictures for his phone go to `frames/share/twin/`, which git ignores.
+
+## What would make it real
+
+* Photos of each floor's fire-exit plan: true room positions and sizes.
+* Two or three tape measurements (a corridor, a big room) to scale everything.
+* His voice note on the ground floor's left and right sides, as he offered.

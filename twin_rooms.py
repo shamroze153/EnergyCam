@@ -70,37 +70,64 @@ ROOMS = (
     # dvr2 ch3 + ch13: the open office -- white bench desks in rows, black
     # high-back chairs, two screens a desk, grey roller blinds on the
     # windows, three split ACs, the glass whiteboard, the frosted far wall
+    # 5 Dec evening, Shamroze's walk of the ground floor (his words, the
+    # order kept): in by the turnstile, the Reception in the middle, the
+    # Board Room beside it; then into the lobby (the courtyard, below). On
+    # its right: AutoOS first, the kiosk, then Creative; past Creative the
+    # Admin room with the UPS room inside it, then the washroom; then the
+    # middle, where the TV is: a small meeting room and the IT Head's room
+    # beside it. The lane to the left-most: Room 10 (his videos: Wellows,
+    # its green pinboard), the HR room, the very big room (Marketing's
+    # rows of desks) and, at the corner of that line, the Advisor's room;
+    # the GCR right-most, by the stairs. Sizes are still the cameras'
+    # guesses, squeezed to fit; Cyber Security and Old Finance, which his
+    # walk did not name, wait for his voice note. "opens": the side the
+    # room's glass front faces (twin_rooms.js local), when not the front.
     {"name": MARKETING, "id": "140H-GF-27", "x": 7.2, "z": 12.2, "w": 11.8,
-     "d": 7.8, "cams": ["dvr2 ch3", "dvr2 ch13"], "kind": "openoffice",
+     "d": 7.0, "cams": ["dvr2 ch3", "dvr2 ch13"], "kind": "openoffice",
      "style": {"layout": "rows", "acs": 3}},
     # 1 Dec night: the other offices of the ground floor, each from its own
     # camera's picture (field audit 30 Nov 19:17)
-    {"name": "Admin Room", "id": "140H-GF-30", "x": 19.4, "z": 12.2,
-     "w": 4.0, "d": 5.6, "cams": ["dvr2 ch9"], "kind": "admin"},
-    {"name": "AutoOS", "id": "140H-GF-28", "x": 19.4, "z": 18.2, "w": 9.6,
-     "d": 7.6, "cams": ["dvr2 ch10", "dvr2 ch14"], "kind": "openoffice",
+    {"name": "Admin Room", "id": "140H-GF-30", "x": 28.0, "z": 20.6,
+     "w": 5.8, "d": 5.4, "cams": ["dvr2 ch9"], "kind": "admin"},
+    {"name": "AutoOS", "id": "140H-GF-28", "x": 19.4, "z": 12.2, "w": 8.4,
+     "d": 7.0, "cams": ["dvr2 ch10", "dvr2 ch14"], "kind": "openoffice",
      # 5 Dec: its own layout, from ch10 / ch14 (twin_rooms.js autoOS)
      "style": {"layout": "autoos", "acs": 2}},
-    {"name": "Creative Room", "id": "140H-GF-29", "x": 7.2, "z": 20.4,
-     "w": 11.8, "d": 5.4, "cams": ["dvr2 ch4"], "kind": "openoffice",
+    {"name": "Creative Room", "id": "140H-GF-29", "x": 28.2, "z": 12.2,
+     "w": 5.6, "d": 7.0, "cams": ["dvr2 ch4"], "kind": "openoffice",
      "style": {"layout": "window", "acs": 2, "accent": ["#1f6b3a"]}},
-    {"name": "Wellows", "id": "140H-GF-23", "x": 23.8, "z": 12.2, "w": 10.0,
-     "d": 5.6, "cams": ["dvr2 ch15", "dvr2 ch16"], "kind": "openoffice",
+    {"name": "Wellows", "id": "140H-GF-23", "x": 0.4, "z": 7.6, "w": 5.4,
+     "d": 9.6, "cams": ["dvr2 ch15", "dvr2 ch16"], "kind": "openoffice",
+     "opens": "+x",
      # 5 Dec: its own layout, from ch15 / ch16 (twin_rooms.js wellowsDress)
      "style": {"layout": "wellows", "acs": 2}},
-    {"name": "IT Head Room", "id": "140H-GF-26", "x": 29.4, "z": 18.2,
-     "w": 4.4, "d": 6.0, "cams": ["dvr2 ch11"], "kind": "openoffice",
+    {"name": "IT Head Room", "id": "140H-GF-26", "x": 17.0, "z": 20.6,
+     "w": 4.4, "d": 5.4, "cams": ["dvr2 ch11"], "kind": "openoffice",
      "style": {"layout": "meeting", "acs": 1}},
-    {"name": "HR Room", "id": "140H-GF-18", "x": 0.4, "z": 2.5, "w": 6.0,
-     "d": 4.6, "cams": ["dvr2 ch2"], "kind": "openoffice",
+    {"name": "HR Room", "id": "140H-GF-18", "x": 0.4, "z": 17.4, "w": 5.4,
+     "d": 4.1, "cams": ["dvr2 ch2"], "kind": "openoffice", "opens": "+x",
      "style": {"layout": "perimeter", "acs": 1, "accent": ["#c9b48a"]}},
-    {"name": "Cyber Security Room", "id": "140H-GF-21", "x": 0.4, "z": 7.5,
-     "w": 6.0, "d": 4.3, "cams": ["xvr3 ch2"], "kind": "openoffice",
+    {"name": "Cyber Security Room", "id": "140H-GF-21", "x": 0.4, "z": 2.5,
+     "w": 6.0, "d": 4.6, "cams": ["xvr3 ch2"], "kind": "openoffice",
      "style": {"layout": "perimeter", "acs": 1, "floor": "green",
                "accent": ["#d9a95b"]}},
-    {"name": "Old Finance Room", "id": "140H-GF-24", "x": 0.4, "z": 12.2,
-     "w": 6.4, "d": 6.0, "cams": ["xvr3 ch7"], "kind": "openoffice",
+    {"name": "Old Finance Room", "id": "140H-GF-24", "x": 7.2, "z": 20.6,
+     "w": 5.4, "d": 5.4, "cams": ["xvr3 ch7"], "kind": "openoffice",
      "style": {"layout": "perimeter", "acs": 1}},
+    # the places of his walk no camera reads (IDs in the 90s, beside the
+    # Advisor's and the GCR's): the small meeting room where the TV is, the
+    # washroom by the Admin room, the lane to the left-most rooms and the
+    # passage behind the offices
+    {"name": "Small Meeting Room", "id": "140H-GF-94", "x": 12.8, "z": 20.6,
+     "w": 4.0, "d": 5.4, "cams": [], "kind": "openoffice",
+     "style": {"layout": "meeting", "acs": 1}},
+    {"name": "Washroom", "id": "140H-GF-93", "x": 21.6, "z": 20.6, "w": 3.0,
+     "d": 5.4, "cams": [], "kind": "washroom"},
+    {"name": "Left Lane", "id": "140H-GF-95", "x": 5.8, "z": 7.8, "w": 1.2,
+     "d": 13.9, "cams": [], "kind": "lane"},
+    {"name": "Back Passage", "id": "140H-GF-96", "x": 7.2, "z": 19.2,
+     "w": 26.6, "d": 1.4, "cams": [], "kind": "lane"},
     # 1 Dec night: the other floors, each stacked at its own level (-1 the
     # basement, 1 the first floor, 2 the cafe floor) -- the basement's grey
     # concrete, bench desks with planters on their dividers, black bar
@@ -152,8 +179,10 @@ ROOMS = (
     {"name": "Gaming Area", "id": "140H-CF-09", "x": 10.8, "z": 17.5,
      "w": 8.3, "d": 5.8, "level": 2, "cams": ["nvr4 ch2", "nvr4 ch8",
                                              "nvr4 ch12"], "kind": "gaming"},
-    {"name": "140-H Commons", "id": "140H-1F-01", "x": 9.0, "z": 0.0,
-     "w": 6.9, "d": 5.7, "level": 1, "cams": ["nvr1 ch18", "nvr1 ch21"],
+    # 5 Dec evening, Shamroze: "reception ke upar commons hai" -- the
+    # Commons is the terrace on the Reception's roof, so the same footprint
+    {"name": "140-H Commons", "id": "140H-1F-01", "x": 13.6, "z": 3.1,
+     "w": 6.4, "d": 5.4, "level": 1, "cams": ["nvr1 ch18", "nvr1 ch21"],
      "kind": "commons"},
     {"name": "Data Centre Operations", "id": "140H-1F-07", "x": 26.0,
      "z": 10.0, "w": 6.1, "d": 5.0, "level": 1, "cams": ["dvr2 ch6"],
@@ -184,13 +213,13 @@ ROOMS = (
     {"name": "Ablution Area", "id": "140H-CF-10", "x": 29.6, "z": 14.9,
      "w": 3.7, "d": 3.0, "level": 2, "cams": [], "kind": "ablution"},
     {"name": "H First Floor Sitting Area", "id": "140H-1F-02", "x": 11.9,
-     "z": 7.4, "w": 6.2, "d": 4.7, "level": 1, "cams": ["xvr3 ch15"],
+     "z": 8.6, "w": 6.2, "d": 4.7, "level": 1, "cams": ["xvr3 ch15"],
      "kind": "poufs"},
     {"name": "First Floor Lobby", "id": "140H-1F-03", "x": 23.5, "z": 4.6,
      "w": 6.1, "d": 4.8, "level": 1, "cams": ["dvr2 ch7"],
      "kind": "coffee"},
-    {"name": "H Ground Floor Lobby", "id": "140H-GF-20", "x": 6.8, "z": 8.9,
-     "w": 23.2, "d": 2.9, "cams": ["xvr3 ch10", "xvr3 ch14"],
+    {"name": "H Ground Floor Lobby", "id": "140H-GF-20", "x": 7.0, "z": 8.9,
+     "w": 23.0, "d": 2.9, "cams": ["xvr3 ch10", "xvr3 ch14"],
      "kind": "corridor"},
     {"name": "H Smoking Area", "id": "140H-GF-12", "x": 34.6, "z": 2.0,
      "w": 5.0, "d": 6.0, "cams": ["nvr1 ch12"], "kind": "smoking"},
@@ -206,8 +235,9 @@ ROOMS = (
      "w": 6.4, "d": 4.3, "cams": [], "kind": "advisor"},
     {"name": "GCR Room", "id": "140H-GF-92", "x": 30.0, "z": 0.2,
      "w": 3.8, "d": 3.6, "cams": [], "kind": "gcr"},
-    {"name": "UPS Room", "id": "140H-GF-31", "x": 0.4, "z": 18.6, "w": 3.6,
-     "d": 3.0, "cams": ["dvr2 ch5"], "kind": "ups"},
+    # inside the Admin room (his walk): its door opens into Admin's left side
+    {"name": "UPS Room", "id": "140H-GF-31", "x": 25.0, "z": 22.4, "w": 3.0,
+     "d": 3.6, "cams": ["dvr2 ch5"], "kind": "ups", "opens": "+x"},
 )
 
 # What each room holds that draws power: (key, name, count, watts each,
@@ -253,6 +283,12 @@ ASSETS = {
         ("AC-01", "Split AC", 1, None, "ac"),
         ("TV-01", "TV on its stand", 1, 120, "people"),
         ("PC-01", "Table monitor", 1, 40, "people"),
+        ("LT-01", "Ceiling panel lights", 4, 18, "day"),
+    ],
+    # 5 Dec, his walk: "jahan TV laga hua hai ... chhota sa meeting room"
+    "Small Meeting Room": [
+        ("AC-01", "Split AC", 1, None, "ac"),
+        ("TV-01", "TV on its stand", 1, 120, "people"),
         ("LT-01", "Ceiling panel lights", 4, 18, "day"),
     ],
     "HR Room": [

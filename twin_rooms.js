@@ -330,9 +330,24 @@ function screenOn(m, ax, sg) {
 const cx = 13.4, cz = 5.3;     // the two rooms' middle on the plan
 const LEVEL = 3.6;             // floor to floor, m
 const rooms = {}, groups = {};
+// 5 Dec (Shamroze's walk of the ground floor: AutoOS and Creative on the
+// lobby's right, the left lane's rooms on its sides): a room may open to the
+// side -- its glass front, local z = 0, on the plan's -x or +x side, or at the
+// back (+z). r.x, r.z, r.w, r.d stay its footprint on the plan; its builder
+// draws it in its own frame, where w runs along the front and d into the room.
+function local(r) {
+  if (r.opens !== '-x' && r.opens !== '+x') return r;
+  return local.c[r.name] || (local.c[r.name] = Object.assign({}, r, {w: r.d, d: r.w}));
+}
+local.c = {};
 function roomGroup(r) {
   // each floor at its own height: -1 the basement, 1 the first, 2 the cafe floor
-  const g = new THREE.Group(); g.position.set(r.x - cx, (r.level || 0) * LEVEL, r.z - cz); root.add(g); groups[r.name] = g; rooms[r.name] = r; return g;
+  const g = new THREE.Group(), y = (r.level || 0) * LEVEL;
+  if (r.opens === '-x') { g.position.set(r.x - cx, y, r.z + r.d - cz); g.rotation.y = Math.PI / 2; }
+  else if (r.opens === '+x') { g.position.set(r.x + r.w - cx, y, r.z - cz); g.rotation.y = -Math.PI / 2; }
+  else if (r.opens === '+z') { g.position.set(r.x + r.w - cx, y, r.z + r.d - cz); g.rotation.y = Math.PI; }
+  else g.position.set(r.x - cx, y, r.z - cz);
+  root.add(g); groups[r.name] = g; rooms[r.name] = r; return g;
 }
 function downlights(r, g, n, cols, key) {
   const rows = Math.ceil(n / cols), grp = new THREE.Group(); g.add(grp);
@@ -351,6 +366,7 @@ function buildRoom(r) {
   if (built[r.name]) return;
   built[r.name] = 1;
   const g = groups[r.name];
+  r = local(r);                     // a room turned to the side is built in its own frame
   if (r.kind === 'entrance') { buildEntrance(r, g); return; }
   const floorMat = r.kind === 'boardroom' ? M.carpet.clone() : M.floor.clone();
   floorMat.map = floorMat.map.clone(); floorMat.map.needsUpdate = true;
@@ -361,7 +377,7 @@ function buildRoom(r) {
   f.userData.room = r.name; picks.push(f);
   ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
     datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS, poufs: buildPoufs, coffee: buildCoffee, inverter: buildInverter,
-    cafestairs: buildCafeStairs, shoerack: buildShoeRack, ablution: buildAblution, cafegate: buildCafeGate, genset: buildGenset, advisor: buildAdvisor, gcr: buildGCR,
+    cafestairs: buildCafeStairs, shoerack: buildShoeRack, ablution: buildAblution, cafegate: buildCafeGate, genset: buildGenset, advisor: buildAdvisor, gcr: buildGCR, lane: buildLane, washroom: buildWashroom,
     generic: buildGeneric}[r.kind] || buildGeneric)(r, g);
   colourRoom(r, g);
 }
@@ -451,10 +467,11 @@ function bakeAO(r, g) {
 const baked = {};
 function bakeVisible() {
   let fresh = true;
-  D.rooms.forEach(r => {
-    if (baked[r.name] || !inView(r)) return;
+  D.rooms.forEach(r0 => {
+    if (baked[r0.name] || !inView(r0)) return;
     if (fresh) { root.updateMatrixWorld(true); fresh = false; }
-    baked[r.name] = 1;
+    baked[r0.name] = 1;
+    const r = local(r0);            // its own frame, as it was built
     try { bakeAO(r, groups[r.name]); } catch (e) {}
   });
 }
@@ -1595,7 +1612,8 @@ function buildCorridor(r, g) {
   box(1.38, 0.02, 0.36, new THREE.MeshStandardMaterial({color: 0xc08a5a, roughness: 0.8}), 12.2, 0.41, 1.9, g);
   // the purple booth: slatted, a round seat in its face, the neon above
   const pslat = tex(128, 256, (c, w, h) => { c.fillStyle = '#6a2a9a'; c.fillRect(0, 0, w, h); c.fillStyle = '#4e1d74'; for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 3, h); });
-  const booth = new THREE.Group(); booth.position.set(18.4, 0, 1.45); g.add(booth);
+  // (5 Dec, his walk: the kiosk stands in the lobby between AutoOS's door and Creative's)
+  const booth = new THREE.Group(); booth.position.set(Math.min(21.2, r.w - 2.0), 0, 1.45); g.add(booth);
   box(1.3, 2.5, 1.7, new THREE.MeshStandardMaterial({map: pslat, roughness: 0.7}), 0, 1.25, 0, booth);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(0.62, 32), new THREE.MeshStandardMaterial({color: 0x2a0f40, roughness: 0.9})); hole.rotation.y = -Math.PI / 2; hole.position.set(-0.66, 1.0, 0); booth.add(hole);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 8, 40), new THREE.MeshStandardMaterial({color: 0x9b6fd0, roughness: 0.5})); rim.rotation.y = -Math.PI / 2; rim.position.set(-0.67, 1.0, 0); booth.add(rim);
@@ -1620,7 +1638,7 @@ function buildCorridor(r, g) {
   for (let i = 0; i < 4; i++) box(0.35, H, 0.35, M.wall, 4 + i * 5, H / 2, 0.2, g);
   const wd = new THREE.Group(); g.add(wd); box(0.32, 1.0, 0.32, M.black, 0.4, 0.5, r.d - 0.4, wd); cyl(0.14, 0.14, 0.45, new THREE.MeshPhysicalMaterial({color: 0x9cc9ff, transparent: true, opacity: 0.6}), 0.4, 1.23, r.d - 0.4, wd);
   asset(wd, r, 'WD-01'); halo(0.7, 1.1, r.d - 0.4, 0xfff6e0, 0.5, g);
-  downlights(r, g, 10, 10, 'LT-01'); people(r, g, [[4.0, 1.5, false]].concat(seats, [[20.6, 1.3, false], [2.5, 1.2, false]]));
+  downlights(r, g, 10, 10, 'LT-01'); people(r, g, [[4.0, 1.5, false]].concat(seats, [[19.6, 1.3, false], [2.5, 1.2, false]]));
 }
 function stoneGrass(r, g, seed) {
   // dark slate squares laid with grass in the joints (the garden paths, his videos)
@@ -1822,6 +1840,41 @@ function buildUPS(r, g) {
   downlights(r, g, 1, 1, 'LT-01'); people(r, g, [[2.0, 1.2, false]]);
 }
 
+// 5 Dec, Shamroze's walk of the ground floor: the lane off the courtyard to the
+// left-most rooms and the passage behind the offices -- the courtyard's dark
+// timber-look planks, white walls where no room's glass is, downlights
+function buildLane(r, g) {
+  const planks = tex(256, 256, (c, w, h) => { const q = rnd(171); for (let y = 0; y < h; y += 32) for (let x = -(y / 32 % 2) * 96; x < w; x += 192) {
+    const v = 62 + q() * 18; c.fillStyle = 'rgb(' + v + ',' + (v - 3) + ',' + (v - 6) + ')'; c.fillRect(x + 1, y + 1, 190, 30); } }, [r.w / 2.4, r.d / 2.4]);
+  const fl = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: planks, roughness: 0.55}), r.w / 2, 0.004, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
+  const n = Math.max(2, Math.round(Math.max(r.w, r.d) / 2.5));
+  downlights(r, g, n, r.w > r.d ? n : 1, 'LT-01');
+  people(r, g, [[r.w / 2, r.d / 2, false], [r.w * 0.25, r.d * 0.3, false]]);
+}
+// the washroom by the Admin room (his walk; no camera): white wall tiles, grey
+// floor tiles, two cubicles in grey laminate, the basin counter with its mirror
+function buildWashroom(r, g) {
+  lightTiles(r, g, 913);
+  const wt = tex(256, 256, (c, w, h) => { c.fillStyle = '#f2f2ef'; c.fillRect(0, 0, w, h); c.fillStyle = '#d6d6d2';
+    for (let i = 0; i <= w; i += 32) { c.fillRect(i - 1, 0, 2, h); c.fillRect(0, i - 1, w, 2); } }, [2, 2]);
+  const wm = new THREE.MeshStandardMaterial({map: wt, roughness: 0.4});
+  wall(r.w, 0, r.d, 0, wm, g); wall(r.d, 0, r.d, Math.PI / 2, wm, g); wall(r.d, r.w, 0, -Math.PI / 2, wm, g);
+  wall(r.w - 1.1, 1.1, 0, 0, wm, g);                         // the front wall, its door on the left
+  box(0.9, 2.1, 0.05, M.oak, 0.6, 1.05, 0.03, g);
+  const lam = new THREE.MeshStandardMaterial({color: 0x8d9399, roughness: 0.5});
+  const cw = Math.min(1.1, (r.w - 0.4) / 2), cd = 1.5;
+  for (let i = 0; i < 2; i++) { const x0 = r.w - 0.1 - (i + 1) * cw;
+    box(0.03, 2.0, cd, lam, x0, 1.05, r.d - cd / 2 - 0.06, g);                       // partition
+    box(cw - 0.06, 1.9, 0.03, lam, x0 + cw / 2, 1.05, r.d - cd - 0.06, g);          // door
+    box(0.38, 0.4, 0.55, M.white, x0 + cw / 2, 0.2, r.d - 0.4, g, 0.06); }           // WC
+  // the basin counter on the left wall, its mirror above
+  box(0.55, 0.06, 1.6, M.dark, 0.36, 0.85, 1.6 + 0.4, g);
+  for (const z of [1.55, 2.45]) cyl(0.18, 0.12, 0.12, M.white, 0.36, 0.91, z, g, 20);
+  box(0.02, 0.9, 1.6, new THREE.MeshPhysicalMaterial({color: 0xdfe8ee, roughness: 0.05, metalness: 0.8}), 0.075, 1.6, 2.0, g);
+  box(0.12, 0.3, 0.22, M.white, 0.12, 1.2, 3.1, g, 0.03);                            // the hand dryer
+  downlights(r, g, 2, 1, 'LT-01'); people(r, g, [[0.9, 2.0, false]]);
+}
+
 function buildGeneric(r, g) {
   // a place drawn from the plan alone, by its kind, until its camera or the
   // videos give it its real things: parking (bays and cars), streets and
@@ -2014,7 +2067,31 @@ const is141 = String(D.campus || '').startsWith('141');
 const FLOORS = [[-1, 'Basement'], [0, 'Ground'], [1, 'First'], [2, is141 ? 'Second' : 'Cafe floor'], [3, 'Roof']].filter(([l]) => D.rooms.some(r => (r.level || 0) === l));
 const levelOf = v => v === 'both' ? null : v.startsWith('floor:') ? +v.slice(6) : (rooms[v] ? (rooms[v].level || 0) : 0);
 function inView(r) { return view === 'both' || (view.startsWith('floor:') ? (r.level || 0) === +view.slice(6) : r.name === view); }
-function show(v) { view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); bakeVisible(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; }
+// 5 Dec evening (Shamroze: "whole building ko structure b dedo"): the building
+// itself, 140-H's 34 x 26 m outline (twin_plan.yaml) on every floor -- a floor
+// shows its concrete slab under its rooms (the gaps between the drawn places
+// are floor, not sky); "Whole building" stacks every floor as a glassy sheet
+// with its edge and corner columns, so the floors below still show through
+const shells = {};
+if (!is141) FLOORS.forEach(([l]) => {
+  const s = new THREE.Group(), y = l * LEVEL, W0 = 34, D0 = 26; s.position.set(0, 0, 0); root.add(s); s.visible = false;
+  const solid = box(W0, 0.3, D0, new THREE.MeshStandardMaterial({color: 0xbab7b0, roughness: 0.92}), W0 / 2 - cx, y - 0.165, D0 / 2 - cz, s);
+  solid.receiveShadow = true; solid.castShadow = false; solid.userData.noAO = true;
+  const sheet = box(W0, 0.12, D0, new THREE.MeshStandardMaterial({color: 0xd9dde2, roughness: 0.4, transparent: true, opacity: 0.22, depthWrite: false}), W0 / 2 - cx, y - 0.08, D0 / 2 - cz, s);
+  sheet.castShadow = false; sheet.userData.noAO = true;
+  const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W0, H + 0.3, D0)), new THREE.LineBasicMaterial({color: 0x8fa0b2, transparent: true, opacity: 0.55}));
+  edge.position.set(W0 / 2 - cx, y + (H + 0.3) / 2 - 0.3, D0 / 2 - cz); s.add(edge);
+  for (const [x, z] of [[0.2, 0.2], [W0 - 0.2, 0.2], [0.2, D0 - 0.2], [W0 - 0.2, D0 - 0.2], [W0 / 2, D0 - 0.2]]) box(0.4, LEVEL, 0.4, M.white, x - cx, y + LEVEL / 2 - 0.3, z - cz, s).castShadow = false;
+  shells[l] = {s, solid, sheet, edge};
+});
+function showShells() {
+  for (const [l, o] of Object.entries(shells)) {
+    const fl = view === 'floor:' + l, all = view === 'both';
+    o.s.visible = fl || all; o.solid.visible = fl; o.sheet.visible = all; o.edge.visible = all;
+    o.s.children.forEach(c => { if (c !== o.solid && c !== o.sheet && c !== o.edge) c.visible = all; });
+  }
+}
+function show(v) { view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); showShells(); bakeVisible(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; }
 function frame() {
   // from the front, through the glass (as his FM-Twin looks in)
   if (view === 'both' || view.startsWith('floor:')) {
@@ -2024,7 +2101,9 @@ function frame() {
     look(MX * ((x0 + x1) / 2 - cx), 0.4 + y, (z0 + z1) / 2 - cz, [0.12, 0.95, -0.85], 0.95 * Math.hypot(x1 - x0, z1 - z0));
   }
   else { const r = rooms[view], out = r.kind === 'entrance';
-    look(MX * (r.x - cx + r.w / 2), 0.7 + (r.level || 0) * LEVEL, r.z - cz + r.d / 2, out ? [0.2, 1.35, -0.75] : [0.3, 0.85, -0.8], (out ? 0.95 : 0.98) * Math.hypot(r.w, r.d)); }
+    // a room turned to the side is looked into through its own glass, not over its back wall
+    const dir = out ? [0.2, 1.35, -0.75] : r.opens === '+x' ? [MX * 0.8, 0.85, -0.3] : r.opens === '-x' ? [-MX * 0.8, 0.85, -0.3] : r.opens === '+z' ? [0.3, 0.85, 0.8] : [0.3, 0.85, -0.8];
+    look(MX * (r.x - cx + r.w / 2), 0.7 + (r.level || 0) * LEVEL, r.z - cz + r.d / 2, dir, (out ? 0.95 : 0.98) * Math.hypot(r.w, r.d)); }
 }
 const _d = new THREE.Vector3();
 // 1 Dec: the zoom-out limit follows the framing -- a fixed 40 m cut "Whole
@@ -2640,6 +2719,7 @@ if (!phone) {
 
 buildVisible();
 D.rooms.forEach(r => { groups[r.name].visible = inView(r); });
+showShells();
 bakeVisible();
 drawBar(); panel(); frame();
 R.shadowMap.needsUpdate = true;
