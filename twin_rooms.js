@@ -2449,9 +2449,10 @@ function buildGhost(l, g) {
   for (const [x, z, w, d] of [[X, Z, W, az - Z], [X, az + ad, W, Z + D - az - ad], [X, az, ax - X, ad], [ax + aw, az, X + W - ax - aw, ad]])
     B.add(SM.ghost, sbx(w, top - y0, d, x + w / 2 - cx, (y0 + top) / 2, z + d / 2 - cz), -CEIL);
   B.flush(g);
-  // under the Commons, the Reception: glass to the street and the garden, red brick at its ends
+  // under the Commons, the Reception: its glass to the garden (Shamroze, 5 Dec
+  // night), its feature wall's back to the street, red brick at its ends
   if (l === 1) { const geo = muv(sbx(ANNEX[2], H - y0, ANNEX[3], ANNEX[0] + ANNEX[2] / 2 - cx, (y0 + H) / 2, ANNEX[1] + ANNEX[3] / 2 - cz), y0);
-    const m = new THREE.Mesh(geo, [SM.brick, SM.brick, SM.ceil, SM.ceil, SM.shop, SM.shop]); m.castShadow = m.receiveShadow = true; m.userData.noAO = true; g.add(m); }
+    const m = new THREE.Mesh(geo, [SM.brick, SM.brick, SM.ceil, SM.ceil, SM.shop, SM.render]); m.castShadow = m.receiveShadow = true; m.userData.noAO = true; g.add(m); }
 }
 function buildGround(g) {
   const p = new THREE.PlaneGeometry(76, 82); p.rotateX(-Math.PI / 2); p.translate(16 - cx, -0.03, 15.5 - cz); muv(p);

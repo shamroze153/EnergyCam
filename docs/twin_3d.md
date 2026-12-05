@@ -85,7 +85,9 @@ He entered by the turnstile. The Reception is in the middle of the annex, with t
 * The washroom is just behind the back wall (z 41.75).
 * The Mosque was moved 0.3 m left (x 26.3) to keep it inside the cafe floor's outline.
 
-**Not yet settled.** Some spaces are drawn as floor finish only, with no room invented. On the ground floor these are the front between x 17 and 24 (z 15.5 to 20.8), the left-middle and the back strip. The back strip could be Marketing if he makes it bigger. It is also not yet known whether the Reception's glass faces the garden or the street.
+**Not yet settled.** Some spaces are drawn as floor finish only, with no room invented. On the ground floor these are the front between x 17 and 24 (z 15.5 to 20.8), the left-middle and the back strip. The back strip could be Marketing if he makes it bigger.
+
+**The Reception faces the garden** (Shamroze, 5 Dec night: "Reception ka glass front garden ki taraf hy"). It has `opens: "+z"`. Both its cameras see the lawn and the diamond path through the glass. ch16, at the jali end, has the glass on its left. So the lounge end (orange wall, TV, sofa) is toward the Entrance, and the jali end's door leads into the Board Room. Its feature wall backs onto the street.
 
 ## Correcting a room after his voice note
 

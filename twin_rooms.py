@@ -55,8 +55,13 @@ ROOMS = (
      "kind": "entrance", "members": ["140-H Entry Area", "Entry H",
                                      "Attendance Machine H",
                                      "140-H After Entrance"]},
+    # 5 Dec night, Shamroze: "Reception ka glass front garden ki taraf hy" --
+    # and both its cameras see the lawn and the diamond path through the glass
+    # (ch16 from the jali end with the glass on its left, so the lounge end is
+    # toward the Entrance and the jali end's door leads to the Board Room)
     {"name": RECEPTION, "id": "140H-GF-13", "x": 9.5, "z": -2.3, "w": 11.1,
-     "d": 5.0, "cams": ["nvr1 ch11", "nvr1 ch16"], "kind": "reception"},
+     "d": 5.0, "cams": ["nvr1 ch11", "nvr1 ch16"], "kind": "reception",
+     "opens": "+z"},
     {"name": BOARD, "id": "140H-GF-14", "x": 3.0, "z": -2.9, "w": 6.4,
      "d": 5.6, "cams": ["nvr1 ch24"], "kind": "boardroom"},
     # 30 Nov night: past the Reception's stair end -- the Lobby Area (xvr3
