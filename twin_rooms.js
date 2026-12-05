@@ -213,18 +213,25 @@ function asset(obj, room, key) {
   (obj.isGroup ? obj.children : [obj]).forEach(o => { o.userData.asset = a.id; picks.push(o); });
   obj.userData.asset = a.id;
 }
+// 5 Dec night: each place's walls and glass are noted as it is built (in
+// buildRoom) -- walk mode stops at them and goes through their doors, and the
+// name sign goes over the door
+let segRec = null;
 function glassWall(len, x, z, ry, parent, doorFrom, doorTo) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; (parent || root).add(g);
   plane(len, H, M.glass, len / 2, H / 2, 0, 0, g).castShadow = false;
   box(len, 0.05, 0.06, M.frame, len / 2, H - 0.03, 0, g); box(len, 0.05, 0.06, M.frame, len / 2, 0.03, 0, g);
   for (let p = 0; p <= len + 1e-6; p += Math.max(0.9, len / Math.round(len / 1.1))) box(0.05, H, 0.06, M.frame, Math.min(p, len), H / 2, 0, g);
   if (doorFrom != null) { box(doorTo - doorFrom, 0.08, 0.07, M.frame, (doorFrom + doorTo) / 2, 2.25, 0, g); }
+  if (segRec) segRec.push({o: g, len, d: doorFrom != null ? [doorFrom, doorTo] : null, glass: 1});
   return g;
 }
 function wall(len, x, z, ry, mat, parent, h) {
   const m = box(len, h || H, 0.12, mat || M.wall, 0, (h || H) / 2, 0, parent);
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; m.position.set(len / 2, (h || H) / 2, 0);
-  g.add(m); (parent || root).add(g); return g;
+  g.add(m); (parent || root).add(g);
+  if (segRec && (h || H) > 0.9) segRec.push({o: g, len, d: null, h: h || H});
+  return g;
 }
 function sofa(len, x, z, ry, parent, cushions) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; (parent || root).add(g);
@@ -379,11 +386,69 @@ function buildRoom(r) {
   if (floorMat.normalMap) { floorMat.normalMap = floorMat.normalMap.clone(); floorMat.normalMap.needsUpdate = true; floorMat.normalMap.repeat.set(r.w / unit, r.d / unit); }
   const f = plane(r.w, r.d, floorMat, r.w / 2, 0, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2;
   f.userData.room = r.name; picks.push(f);
-  ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
+  segRec = [];
+  try { builderOf(r)(r, g); } finally { roomWalls[r.name] = wallsOf(r, g, segRec); segRec = null; }
+  colourRoom(r, g);
+  try { roomSign(r, g); } catch (e) {}
+}
+function builderOf(r) {
+  return ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
     datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS, poufs: buildPoufs, coffee: buildCoffee, inverter: buildInverter,
     cafestairs: buildCafeStairs, shoerack: buildShoeRack, ablution: buildAblution, cafegate: buildCafeGate, genset: buildGenset, advisor: buildAdvisor, gcr: buildGCR, lane: buildLane, washroom: buildWashroom, garden: buildGarden, hall: buildHall,
-    courtyard: buildCourtyard, generic: buildGeneric}[r.kind] || buildGeneric)(r, g);
-  colourRoom(r, g);
+    courtyard: buildCourtyard, generic: buildGeneric}[r.kind] || buildGeneric);
+}
+// a place's walls in its own frame (x along its front, z into it): solid runs
+// [x1, z1, x2, z2] and the door its sign goes over. A place with walls but no
+// door drawn gets one, 1.2 m in the middle of its front, so it can be walked into.
+const roomWalls = {};
+function wallsOf(r, g, recs) {
+  const lr = r, segs = [], doors = [], v = new THREE.Vector3(); let walls = 0;
+  const at = (o, x, z) => { v.set(x, 0, z || 0); for (let p = o; p !== g; p = p.parent) { if (!p) return null; p.updateMatrix(); v.applyMatrix4(p.matrix); } return [v.x, v.z]; };
+  for (const s of recs || []) {
+    if (s.sq) { const h = s.len / 2, c = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, z]) => at(s.o, x, z));
+      if (c.every(Boolean)) for (let i = 0; i < 4; i++) segs.push([c[i][0], c[i][1], c[(i + 1) % 4][0], c[(i + 1) % 4][1], 1, s.h]);
+      continue; }
+    walls++;
+    const runs = s.d ? [[0, s.d[0]], [s.d[1], s.len]] : [[0, s.len]];
+    for (const [a, b] of runs) { if (b - a < 0.05) continue; const p = at(s.o, a), q = at(s.o, b); if (p && q) segs.push([p[0], p[1], q[0], q[1], s.glass ? 0 : 1, s.h || H]); }
+    if (s.d) { const p = at(s.o, (s.d[0] + s.d[1]) / 2), q = at(s.o, s.d[1]); if (p && q) doors.push([p, q]); }
+  }
+  if (!walls) return {segs, door: null};
+  const mid = [lr.w / 2, lr.d / 2];
+  let door = doors.find(([p]) => Math.abs(p[1]) < 0.35) || doors[0];
+  if (!door) {
+    const xm = lr.w / 2, i = segs.findIndex(s => Math.abs(s[1]) < 0.2 && Math.abs(s[3]) < 0.2 && Math.min(s[0], s[2]) < xm - 0.6 && Math.max(s[0], s[2]) > xm + 0.6);
+    if (i >= 0) { const s = segs.splice(i, 1)[0], lo = Math.min(s[0], s[2]), hi = Math.max(s[0], s[2]); segs.push([lo, s[1], xm - 0.6, s[1], s[4], s[5]], [xm + 0.6, s[1], hi, s[1], s[4], s[5]]); }
+    door = [[xm, 0], [xm + 0.6, 0]];
+  }
+  const [p, q] = door; let tx = q[0] - p[0], tz = q[1] - p[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
+  let n = [-tz, tx]; if (n[0] * (mid[0] - p[0]) + n[1] * (mid[1] - p[1]) > 0) n = [tz, -tx];
+  return {segs, door: {p, n}};
+}
+// the place's name on a dark sign over its door, outside (5 Dec night,
+// Shamroze: "हर रूम के बाहर उसका नाम भी लिख देना ... ये क्रिएटिव है, ये ऑटो")
+const SIGN_SKIP = new Set(['garden', 'courtyard', 'lane', 'entrance', 'skylight']);
+function signTex(text) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), fh = phone ? 32 : 46, F = '700 ' + fh + 'px system-ui, "Segoe UI", Roboto, Arial, sans-serif';
+  x.font = F; const hh = Math.round(fh * 1.7), ww = Math.min(phone ? 600 : 900, Math.ceil(x.measureText(text).width + fh * 1.7));
+  c.width = ww; c.height = hh; x.font = F;
+  const rr = hh * 0.24, i = 2;
+  x.beginPath(); x.moveTo(i + rr, i); x.lineTo(ww - i - rr, i); x.quadraticCurveTo(ww - i, i, ww - i, i + rr); x.lineTo(ww - i, hh - i - rr); x.quadraticCurveTo(ww - i, hh - i, ww - i - rr, hh - i);
+  x.lineTo(i + rr, hh - i); x.quadraticCurveTo(i, hh - i, i, hh - i - rr); x.lineTo(i, i + rr); x.quadraticCurveTo(i, i, i + rr, i); x.closePath();
+  x.fillStyle = '#132134'; x.fill(); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.28)'; x.stroke();
+  x.fillStyle = '#2dd4bf'; x.fillRect(fh * 0.42, hh * 0.27, fh * 0.13, hh * 0.46);
+  x.fillStyle = '#f5f8fc'; x.textBaseline = 'middle'; x.fillText(text, fh * 0.8, hh / 2 + 1, ww - fh * 1.05);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = phone ? 2 : 4;
+  t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1;          // the scene is mirrored into place
+  return [t, ww / hh];
+}
+function roomSign(r, g) {
+  const w = roomWalls[r.name]; if (!w || !w.door || SIGN_SKIP.has(r.kind)) return;
+  const [t, asp] = signTex(r.name.replace(/^140-H /, '')), h = 0.3;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(h * asp, h), new THREE.MeshBasicMaterial({map: t, transparent: true, toneMapped: false}));
+  const [px, pz] = w.door.p, [nx, nz] = w.door.n;
+  m.position.set(px + nx * 0.09, H - 0.33, pz + nz * 0.09); m.rotation.y = Math.atan2(nx, nz);
+  m.userData.noAO = true; g.add(m);
 }
 function buildVisible() {
   D.rooms.forEach(r => { if (inView(r)) { try { buildRoom(r); } catch (e) {} } });
@@ -599,6 +664,7 @@ function tree(x, z, h, g, palm) {
       f.rotation.y = i * Math.PI * 2 / 9 + q() * 0.3; f.rotation.z = 0.15 + q() * 0.25; t.add(f);
     }
   } else for (let i = 0; i < 4; i++) { const b = clump(0.5 - i * 0.06, seed + i); b.position.set((i % 2 - 0.5) * 0.5, h + i * 0.25, (i > 1 ? 0.3 : -0.3)); t.add(b); }
+  if (segRec) segRec.push({o: t, len: 0.32, d: null, h, sq: 1});   // walk mode goes round the trunk; the camera comes before it
   return t;
 }
 function bushes(x0, z0, w, d, g, n) {
@@ -1624,6 +1690,7 @@ function buildCourtyard(r, g) {
   const barkM = new THREE.MeshStandardMaterial({map: bark, roughness: 1}), TALL = LEVEL + 2.4;
   for (const [x, z, rr, lean, seed] of [[vx0 + 1.4, vz0 + 2.0, 0.17, 0.03, 1511], [vx1 - 1.5, vz1 - 2.2, 0.15, -0.04, 1523]]) {
     const t = cyl(rr * 0.8, rr * 1.2, TALL, barkM, x, TALL / 2, z, g, 14); t.rotation.z = lean;
+    if (segRec) segRec.push({o: t, len: rr * 2.4, d: null, h: TALL, sq: 1});
     const q = rnd(seed);
     for (let i = 0; i < 4; i++) { const br = new THREE.Group(); br.position.set(x, 2.4 + i * 0.9, z); br.rotation.y = i * 1.9 + q(); g.add(br);
       const b = cyl(0.035, 0.065, 1.2, barkM, 0.42, 0.4, 0, br, 8); b.rotation.z = -0.95; }
@@ -1643,7 +1710,7 @@ function buildCourtyard(r, g) {
   box(1.38, 0.02, 0.36, new THREE.MeshStandardMaterial({color: 0xc08a5a, roughness: 0.8}), tcx, 0.41, tz1 - 1.3, g);
   // white columns round the void, up to the first floor's slab; planters at two corners
   for (const [x, z] of [[vx0 - 0.35, vz0 - 0.35], [vx1 + 0.35, vz0 - 0.35], [vx0 - 0.35, vz1 + 0.35], [vx1 + 0.35, vz1 + 0.35], [vx0 - 0.35, (vz0 + vz1) / 2], [vx1 + 0.35, (vz0 + vz1) / 2]])
-    cyl(0.17, 0.17, H, M.wall, x, H / 2, z, g, 18);
+  { const c = cyl(0.17, 0.17, H, M.wall, x, H / 2, z, g, 18); if (segRec) segRec.push({o: c, len: 0.34, d: null, h: H, sq: 1}); }
   for (const [x, z] of [[vx0 - 0.9, vz0 - 0.9], [vx1 + 0.9, vz1 + 0.9]]) { cyl(0.3, 0.24, 0.6, M.white, x, 0.3, z, g, 18); const c = clump(0.42, 1531 + Math.round(x)); c.position.set(x, 1.05, z); c.scale.y = 1.5; g.add(c); }
   // the purple booth: slatted, a round seat in its face, the neon above it
   const lob = rooms['H Ground Floor Lobby'];
@@ -2389,8 +2456,11 @@ function blockWalls(g, l, X, Z, W, D, sides, yb, top, band) {
     const w = facade(len, segs, yb, top, band);
     w.position.set(ox - cx, l * LEVEL, oz - cz); w.rotation.y = ry; g.add(w);
     cutWalls.push({g: w, n, p});
+    for (const [a, b, kind] of segs) if (!PASS.has(kind)) structSegs.push({o: w, l, a, b, top});
   }
 }
+// walk mode walks through these; every other run of a facade stops it
+const PASS = new Set(['open', 'gap', 'door']), structSegs = [];
 // [underside, top, sides, floor band] by floor: the main block and the annex
 const MAINW = {
   '-1': [-0.3, H, {front: 'high', back: 'high', left: 'high', right: 'high'}, [-0.3, 0.01, null]],
@@ -2508,11 +2578,13 @@ function piece(key) {
   return g;
 }
 // the walls between the camera and the inside are hidden (not in "Outside")
+// (walking: only a wall between the camera and the figure, so outdoors the building stays whole)
+let walkSt = null;
 function cutaway() {
-  const all = view === 'outside', ex = cx - cam.position.x, ez = cam.position.z + cz;
+  const all = view === 'outside', ex = cx - cam.position.x, ez = cam.position.z + cz, P = walkSt && walkSt.on ? walkSt.p : null;
   let changed = false;
   for (const w of cutWalls) {
-    const keep = all || (ex - w.p[0]) * w.n[0] + (ez - w.p[1]) * w.n[1] <= 0;
+    const keep = all || (ex - w.p[0]) * w.n[0] + (ez - w.p[1]) * w.n[1] <= 0 || (P && (P[0] - w.p[0]) * w.n[0] + (P[1] - w.p[1]) * w.n[1] > 0);
     if (w.g.visible !== keep) { w.g.visible = keep; changed = true; }
   }
   if (changed) { R.shadowMap.needsUpdate = true; invalidate(300); }
@@ -2539,7 +2611,8 @@ function through() {
 }
 const backdropList = [];
 function backdrops() { backdropList.forEach(m => { m.visible = view === m.userData.backdrop; }); }
-function show(v) { view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); through(); backdrops(); showShells(); bakeVisible(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; }
+function show(v) { if (walkSt && walkSt.on && v !== 'floor:' + walkSt.l) walkSt.exit(true);
+  view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); through(); backdrops(); showShells(); bakeVisible(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; }
 function frame() {
   // from the front, through the glass (as his FM-Twin looks in)
   // 5 Dec night: "Outside" -- the annex, the garden and the building from the
@@ -2631,12 +2704,15 @@ function drawBar() {
   bar.innerHTML = '';
   const lvl = levelOf(view);
   const add = (t, on, fn, cls) => { const b = document.createElement('button'); b.textContent = t; b.className = (on ? 'on ' : '') + (cls || ''); b.onclick = fn; bar.appendChild(b); };
-  FLOORS.forEach(([l, t]) => add(t, view === 'floor:' + l, () => show('floor:' + l), 'fl'));
+  // walking: a floor's button takes the figure there, a place's name to its door
+  const wk = !!(walkSt && walkSt.on);
+  if (!is141 && walkSt) add(wk ? '✕ Exit walk' : '🚶 Walk', wk, () => walkSt.toggle(), 'fl wkb');
+  FLOORS.forEach(([l, t]) => add(t, view === 'floor:' + l, () => wk ? walkSt.floor(l) : show('floor:' + l), 'fl'));
   add('Whole building', view === 'both', () => show('both'), 'fl');
   if (!is141) add('Outside view', view === 'outside', () => show('outside'), 'fl');   // (a place is called "Outside")
   if (lvl !== null) {
     const sp = document.createElement('span'); sp.className = 'sep'; bar.appendChild(sp);
-    D.rooms.filter(r => (r.level || 0) === lvl).forEach(r => add(r.name.replace('140-H ', ''), view === r.name, () => show(r.name)));
+    D.rooms.filter(r => (r.level || 0) === lvl).forEach(r => add(r.name.replace('140-H ', ''), view === r.name, () => wk ? walkSt.toRoom(r.name) : show(r.name)));
   }
 }
 // with many places the chip is one line: everybody counted, in how many places
@@ -3132,6 +3208,261 @@ if (fsBtn) fsBtn.addEventListener('click', toggleFs);
   document.addEventListener(ev, () => { fsLabel(); setTimeout(resize, 60); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && pseudo) setPseudo(false); });
 
+// ------------------------------------------------------------ walk mode
+// 5 Dec night (Shamroze: "वॉक इन कर देना ... एक गेम की तरह ... विजिट कर सकता हूँ
+// सब फ्लोर्स का ... कुछ भी हैंग ना हो ... बहुत प्यारा सा"): our own little
+// figure, walked by W A S D / the arrows (a stick on a phone), the camera
+// behind it turned by a drag. The places' walls and glass stop it and their
+// doors let it through (wallsOf); the facades too, but for their openings.
+// Up and down: the ▲ ▼ buttons (E / Q), a floor's button, or the Commons'
+// steel stair. Never a hang: only the floor walked is shown, the figure has a
+// soft disc for a shadow (the sun's shadows are drawn again only after a long
+// walk), a phone draws at a pixel ratio of 1, and nothing runs when it stands.
+if (!is141) {
+  const st = walkSt = {on: false, l: 0, p: [30, 0], yaw: Math.PI, pitch: 0.5, dist: 4.6, keys: {}, joy: [0, 0], segs: [], anim: 0, head: 0,
+    cam: true, cool: 0, last: 0, fitAt: null, near: null, nearT: 0, frames: 0};
+  const RAD = 0.26, LANDING = [ANNEX[0] + ANNEX[2] - 0.1, ANNEX[1], 1.6, 1.2], STAIR_TOP = [21.3, ANNEX[1], 1.0, 1.2], STAIR_FOOT = [21.0, 2.4, 1.3, 1.0];
+  const SPAWN = new Proxy({'-1': [9.4, 20.2], 0: [28.6, 3.6], 1: [14.0, 22.4], 2: [25.4, 22.0]},
+    {get: (o, k) => o[k] || [BUILDING[0] + BUILDING[2] / 2, BUILDING[1] + BUILDING[3] / 2]});
+  const lv = D.rooms.filter(r => !(r.level || 0));
+  const SITE = [Math.min(...lv.map(r => r.x)) - 2, Math.min(...lv.map(r => r.z)) - 2, Math.max(...lv.map(r => r.x + r.w)) + 2, Math.max(...lv.map(r => r.z + r.d)) + 2];
+  const inR = (x, z, R, m) => x > R[0] + (m || 0) && x < R[0] + R[2] - (m || 0) && z > R[1] + (m || 0) && z < R[1] + R[3] - (m || 0);
+  function walkable(l, x, z) {
+    if (l === 0) return x > SITE[0] && x < SITE[2] && z > SITE[1] && z < SITE[3];
+    if (inR(x, z, BUILDING, 0.05)) return true;
+    if (l === 1) return inR(x, z, ANNEX, 0.05) || inR(x, z, LANDING);
+    if (l === 2) return D.rooms.some(r => r.level === 2 && inR(x, z, [r.x, r.z, r.w, r.d]));
+    return false;
+  }
+  // the figure: our own -- a teal jacket, an amber backpack, a simple walk
+  const fig = new THREE.Group(); fig.visible = false; root.add(fig);
+  const mat = c => new THREE.MeshStandardMaterial({color: c, roughness: 0.62});
+  const FM = {skin: mat(0xe2b48c), coat: mat(0x14a89a), pants: mat(0x223150), shoe: mat(0x15171a), hair: mat(0x2a1c14), bag: mat(0xf2a03d)};
+  const part = (geo, m, x, y, z, parent) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); (parent || fig).add(o); return o; };
+  const torso = part(new THREE.CapsuleGeometry(0.17, 0.34, 4, 12), FM.coat, 0, 1.1, 0); torso.scale.z = 0.72;
+  part(new THREE.SphereGeometry(0.135, 20, 14), FM.skin, 0, 1.56, 0.01);
+  part(new THREE.SphereGeometry(0.142, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), FM.hair, 0, 1.575, -0.01);
+  part(new RoundedBoxGeometry(0.27, 0.32, 0.13, 2, 0.04), FM.bag, 0, 1.13, -0.16);
+  const limb = (x, y, len, r, m, foot) => { const p = new THREE.Group(); p.position.set(x, y, 0); fig.add(p);
+    part(new THREE.CapsuleGeometry(r, len, 3, 8), m, 0, -len / 2 - r, 0, p);
+    if (foot) part(new RoundedBoxGeometry(0.12, 0.08, 0.22, 2, 0.03), FM.shoe, 0, -len - 2 * r + 0.02, 0.04, p);
+    else part(new THREE.SphereGeometry(r * 1.15, 10, 8), FM.skin, 0, -len - 2 * r, 0, p);
+    return p; };
+  const legL = limb(0.085, 0.8, 0.56, 0.066, FM.pants, true), legR = limb(-0.085, 0.8, 0.56, 0.066, FM.pants, true);
+  const armL = limb(0.235, 1.33, 0.42, 0.05, FM.coat, false), armR = limb(-0.235, 1.33, 0.42, 0.05, FM.coat, false);
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(0.46, 28), new THREE.MeshBasicMaterial({map: haloTex, color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false}));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = 0.014; fig.add(blob);
+  fig.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = o !== blob; o.userData.noAO = true; } });
+  // a day sky while walking (the page's dark backdrop stays for the views)
+  const SKY = (() => { const c = document.createElement('canvas'); c.width = 2; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, '#5f9fd6'); gr.addColorStop(0.62, '#acd0ec'); gr.addColorStop(1, '#e6eef4'); x.fillStyle = gr; x.fillRect(0, 0, 2, 256);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  // on screen: where you are, the stick, up / down, the keys
+  const ui = document.createElement('div');
+  ui.innerHTML = '<div class="wk wk-at" id="wkAt"></div><div class="wk wk-joy" id="wkJoy"><i></i></div>' +
+    '<div class="wk wk-fl"><button type="button" id="wkUp" title="Up a floor (E)">&#9650;</button><button type="button" id="wkDn" title="Down a floor (Q)">&#9660;</button></div>' +
+    '<div class="wk wk-tip">' + (coarse ? 'Left stick: walk &middot; drag: look &middot; &#9650; &#9660;: floors &middot; tap a name above: go there'
+      : '<b>W A S D</b> / arrows: walk &middot; <b>Shift</b>: run &middot; drag: look &middot; <b>E Q</b> / &#9650; &#9660;: floors &middot; a name above: go there &middot; <b>Esc</b>: exit') + '</div>';
+  while (ui.firstChild) wrap.appendChild(ui.firstChild);
+  document.documentElement.classList.toggle('touch', coarse);
+  const atEl = document.getElementById('wkAt'), joy = document.getElementById('wkJoy'), knob = joy.firstChild;
+  const floorName = l => (FLOORS.find(f => f[0] === l) || [0, ''])[1];
+  function label(t) { atEl.textContent = t || (floorName(st.l) + (st.near ? ' · ' + st.near : '')); }
+  // the walls of floor l, in plan metres
+  function floorSegs(l) {
+    const out = [], v = new THREE.Vector3(), put = (m, x1, z1, x2, z2, solid, top) => {
+      v.set(x1, 0, z1).applyMatrix4(m); const a = v.x + cx, b = v.z + cz; v.set(x2, 0, z2).applyMatrix4(m); out.push([a, b, v.x + cx, v.z + cz, solid, top]); };
+    for (const r of D.rooms) { const w = roomWalls[r.name]; if ((r.level || 0) !== l || !w) continue;
+      const g = groups[r.name]; g.updateMatrix(); for (const s of w.segs) put(g.matrix, s[0], s[1], s[2], s[3], s[4], s[5]); }
+    for (const s of structSegs) if (s.l === l) { s.o.updateMatrix(); put(s.o.matrix, s.a, WT / 2, s.b, WT / 2, 1, s.top); }
+    if (l === 1 || l === 2) { const [x, z, w, d] = ATRIUM; out.push([x, z, x + w, z, 0, 1], [x + w, z, x + w, z + d, 0, 1], [x + w, z + d, x, z + d, 0, 1], [x, z + d, x, z, 0, 1]); }
+    // [x1, z1, x2, z2, its box (4), solid, its top over the floor]
+    return out.map(s => s.slice(0, 4).concat([Math.min(s[0], s[2]) - 0.5, Math.max(s[0], s[2]) + 0.5, Math.min(s[1], s[3]) - 0.5, Math.max(s[1], s[3]) + 0.5, s[4] ? 1 : 0, s[5] || H]));
+  }
+  // pushed out of every wall within the figure's radius
+  function resolve(x, z) {
+    for (let it = 0; it < 3; it++) for (const s of st.segs) {
+      if (x < s[4] || x > s[5] || z < s[6] || z > s[7]) continue;
+      const ux = s[2] - s[0], uz = s[3] - s[1], L2 = ux * ux + uz * uz || 1e-9, t = Math.max(0, Math.min(1, ((x - s[0]) * ux + (z - s[1]) * uz) / L2));
+      const qx = x - (s[0] + ux * t), qz = z - (s[1] + uz * t), d = Math.hypot(qx, qz);
+      if (d < RAD) { if (d > 1e-6) { x += qx / d * (RAD - d); z += qz / d * (RAD - d); } else { x += -uz / Math.sqrt(L2) * RAD; z += ux / Math.sqrt(L2) * RAD; } }
+    }
+    return [x, z];
+  }
+  function move(dx, dz) {
+    const [x, z] = st.p;
+    for (const [mx, mz] of [[dx, dz], [dx, 0], [0, dz]]) { const p = resolve(x + mx, z + mz);
+      if (walkable(st.l, p[0], p[1]) && Math.hypot(p[0] - x, p[1] - z) < 0.6) { st.p = p; return true; } }
+    return false;
+  }
+  // the camera comes in front of a solid wall that would hide the figure
+  // (glass is seen through; a wall's top is H, the line of sight may pass over it)
+  function camRoom(c) {
+    const s0 = Math.sin(st.pitch), ox = MX * Math.sin(st.yaw) * c * st.dist, oz = Math.cos(st.yaw) * c * st.dist, [px, pz] = st.p;
+    let best = 1;
+    for (const s of st.segs) {
+      if (!s[8] || Math.max(px, px + ox) < s[4] || Math.min(px, px + ox) > s[5] || Math.max(pz, pz + oz) < s[6] || Math.min(pz, pz + oz) > s[7]) continue;
+      const ex = s[2] - s[0], ez = s[3] - s[1], den = ox * ez - oz * ex; if (Math.abs(den) < 1e-9) continue;
+      const t = ((s[0] - px) * ez - (s[1] - pz) * ex) / den, u = ((s[0] - px) * oz - (s[1] - pz) * ox) / den;
+      // hidden: the line from the camera to the figure's chest passes under this wall's top
+      if (t > 0.02 && t < best && u >= 0 && u <= 1 && 1.1 + (0.2 + s0 * st.dist) * t < s[9]) best = t;
+    }
+    return best < 1 ? Math.max(1.4, st.dist * best - 0.3) : st.dist;
+  }
+  function placeCam() {
+    const wx = MX * (st.p[0] - cx), wy = st.l * LEVEL + 1.3, wz = st.p[1] - cz, c = Math.cos(st.pitch), want = camRoom(c);
+    st.cd = want < (st.cd || want) ? want : (st.cd || want) + (want - (st.cd || want)) * 0.25;
+    if (Math.abs(st.cd - want) > 0.02) st.cam = true; else st.cd = want;
+    cam.position.set(wx + Math.sin(st.yaw) * c * st.cd, wy + Math.sin(st.pitch) * st.cd, wz + Math.cos(st.yaw) * c * st.cd);
+    cam.lookAt(wx, wy + 0.5, wz);           // the figure in the lower part of the frame, the way ahead above it
+    if (!st.fitAt || Math.hypot(st.p[0] - st.fitAt[0], st.p[1] - st.fitAt[1]) > 7) { st.fitAt = st.p.slice(); sunFit(wx, st.l * LEVEL, wz, 26); }
+  }
+  function nearRoom() {
+    let best = null, ba = 1e9;
+    for (const r of D.rooms) if ((r.level || 0) === st.l && r.w > 0 && inR(st.p[0], st.p[1], [r.x, r.z, r.w, r.d]) && r.w * r.d < ba) { best = r; ba = r.w * r.d; }
+    return best ? best.name.replace(/^140-H /, '') : null;
+  }
+  // to floor l at plan point p (the floor is built the first time: a moment)
+  // in front of a place's door, facing in (just inside, if outside is no floor: the Commons over the garden)
+  function doorSpot(name) {
+    const r = rooms[name], w = roomWalls[name]; if (!r || !w || !w.door) return null;
+    const g = groups[name]; g.updateMatrix(); const l = r.level || 0, v = new THREE.Vector3();
+    const n = new THREE.Vector3(w.door.n[0], 0, w.door.n[1]).transformDirection(g.matrix), yaw = Math.atan2(MX * n.x, n.z);
+    // not inside the next place either (a narrow lane)
+    const other = (x, z) => D.rooms.some(o => o.name !== name && (o.level || 0) === l && roomWalls[o.name] && roomWalls[o.name].door && inR(x, z, [o.x, o.z, o.w, o.d], 0.05));
+    // outside the door; else just inside it (its door gives onto another place's wall)
+    for (const k of [1.9, 1.4, 1.0, 0.7, -1.4, -1.0]) {
+      v.set(w.door.p[0] + w.door.n[0] * k, 0, w.door.p[1] + w.door.n[1] * k).applyMatrix4(g.matrix);
+      if (walkable(l, v.x + cx, v.z + cz) && !other(v.x + cx, v.z + cz)) return {p: [v.x + cx, v.z + cz], yaw};
+    }
+    return null;
+  }
+  // where a floor is opened: the way in on the ground, else before its biggest place's door
+  function bestSpot(l) {
+    if (l === 0) return {p: SPAWN[0], yaw: Math.PI};
+    const rs = D.rooms.filter(r => (r.level || 0) === l && !SIGN_SKIP.has(r.kind) && r.w * r.d < 150).sort((a, b) => b.w * b.d - a.w * a.d);
+    for (const r of rs) { const s = doorSpot(r.name); if (s) return s; }
+    return {p: SPAWN[l], yaw: st.yaw};
+  }
+  function go(l, p, yaw, turn) {
+    st.l = l;
+    if (view !== 'floor:' + l) show('floor:' + l);
+    st.segs = floorSegs(l);
+    if (!p) { const s = bestSpot(l); p = s.p; yaw = s.yaw; }
+    st.p = resolve(p[0], p[1]); st.fitAt = null;
+    if (yaw != null) { st.yaw = yaw + (turn || 0); st.head = Math.atan2(MX * -Math.sin(yaw), -Math.cos(yaw)); }
+    cam.near = 0.1; cam.far = 260; cam.updateProjectionMatrix(); scene.background = l >= 0 ? SKY : st.bg;
+    fig.visible = true; st.cool = performance.now() + 1200; st.near = nearRoom(); label(); st.cam = true; st.cd = null;
+    pose(0); placeCam(); cutaway(); R.shadowMap.needsUpdate = true; invalidate(900);
+  }
+  function later(text, fn) { label(text); invalidate(200); requestAnimationFrame(() => setTimeout(fn, 30)); }
+  function floor(l) {
+    if (l === st.l) return;
+    later('Opening ' + floorName(l) + '…', () => go(l, null));
+  }
+  // ▲ ▼: straight up or down where you stand when that floor has floor there
+  function stepFloor(dir) {
+    const ls = FLOORS.map(f => f[0]), i = ls.indexOf(st.l) + dir;
+    if (i < 0 || i >= ls.length) return;
+    const l = ls[i], keep = walkable(l, st.p[0], st.p[1]) && inR(st.p[0], st.p[1], BUILDING, 0.3);
+    later('Opening ' + floorName(l) + '…', () => go(l, keep ? st.p : null));
+  }
+  function toRoom(name) {
+    const r = rooms[name]; if (!r) return;
+    later('Going to ' + name.replace(/^140-H /, '') + '…', () => {
+      const l = r.level || 0;
+      if (view !== 'floor:' + l) { st.l = l; show('floor:' + l); }
+      try { buildRoom(r); } catch (e) {}
+      const s = doorSpot(name);
+      // a three-quarter look at the door and its sign, from the side no column or tree stands in
+      if (s) { st.pitch = 0.36; st.segs = floorSegs(l); st.p = s.p;
+        const turn = [0.38, -0.38, 0.75, -0.75, 0].find(t => { st.yaw = s.yaw + t; return camRoom(Math.cos(st.pitch)) >= st.dist - 0.01; });
+        go(l, s.p, s.yaw, turn == null ? 0.38 : turn); }
+      else go(l, [r.x + r.w / 2, r.z + r.d / 2]);
+    });
+  }
+  function pose(a) {
+    const s = Math.sin(st.anim) * a;
+    legL.rotation.x = s * 0.6; legR.rotation.x = -s * 0.6; armL.rotation.x = -s * 0.5; armR.rotation.x = s * 0.5;
+    torso.position.y = 1.1 + Math.abs(Math.cos(st.anim)) * 0.025 * a;
+    fig.position.set(st.p[0] - cx, st.l * LEVEL, st.p[1] - cz); fig.rotation.y = st.head;
+  }
+  let amp = 0, cutN = 0;
+  st.step = now => {
+    const dt = Math.min(0.05, (now - (st.last || now)) / 1000); st.last = now;
+    const k = st.keys; let f = -st.joy[1], s = st.joy[0];
+    if (k.KeyW || k.ArrowUp) f += 1; if (k.KeyS || k.ArrowDown) f -= 1; if (k.KeyD || k.ArrowRight) s += 1; if (k.KeyA || k.ArrowLeft) s -= 1;
+    const m = Math.hypot(f, s), run = k.ShiftLeft || k.ShiftRight;
+    let moved = false;
+    if (m > 0.08) {
+      const n = Math.max(1, m), sp = (Math.hypot(st.joy[0], st.joy[1]) > 0.05 ? 1.2 + 2.6 * Math.min(1, m) : run ? 4.4 : 2.2);
+      const wx = (-Math.sin(st.yaw) * f + Math.cos(st.yaw) * s) / n, wz = (-Math.cos(st.yaw) * f - Math.sin(st.yaw) * s) / n;
+      const dx = MX * wx * sp * dt, dz = wz * sp * dt;
+      moved = move(dx, dz);
+      let d = Math.atan2(dx, dz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 12);
+      st.anim += dt * sp * 3.4; amp = Math.min(1, amp + dt * 6);
+      // the Commons' steel stair: down from its landing, up from its foot
+      if (now > st.cool) {
+        if (st.l === 1 && inR(st.p[0], st.p[1], STAIR_TOP)) { later('Down the stair…', () => go(0, [21.6, 3.9], Math.PI)); return; }
+        if (st.l === 0 && dz < 0 && inR(st.p[0], st.p[1], STAIR_FOOT)) { later('Up to the Commons…', () => go(1, [19.6, -2.4], -Math.PI / 2)); return; }
+      }
+      if (now > st.nearT) { st.nearT = now + 250; const nr = nearRoom(); if (nr !== st.near) { st.near = nr; label(); } }
+    } else if (amp > 0) { amp = Math.max(0, amp - dt * 5); moved = true; }
+    if (moved || st.cam) {
+      st.cam = false; pose(amp); placeCam();
+      if (++cutN % 6 === 0) cutaway();
+      invalidate(160);
+    }
+  };
+  function enter() {
+    st.on = true; st.prev = view; st.keys = {}; ctl.enabled = false; st.pitch = 0.42; st.dist = 5;
+    document.documentElement.classList.add('walk'); drawBar();
+    if (phone) R.setPixelRatio(1);
+    const l = view.startsWith('floor:') ? +view.slice(6) : 0;
+    st.bg = scene.background; if (l >= 0) scene.background = SKY;
+    later('Opening ' + floorName(l) + '…', () => go(l, null));
+    try { cv.focus({preventScroll: true}); } catch (e) {}
+  }
+  st.exit = noShow => {
+    if (!st.on) return;
+    st.on = false; ctl.enabled = true; fig.visible = false; st.keys = {}; st.joy = [0, 0]; if (st.bg) scene.background = st.bg;
+    document.documentElement.classList.remove('walk');
+    if (phone) R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    if (!noShow) show('floor:' + st.l); else drawBar();
+  };
+  st.toggle = () => st.on ? st.exit() : enter();
+  st.tryMove = (x, z, dx, dz, n) => { st.p = [x, z]; for (let i = 0; i < n; i++) move(dx, dz); pose(0); placeCam(); invalidate(300); return st.p.map(v => +v.toFixed(2)); };
+  st.floor = floor; st.toRoom = toRoom;
+  cv.tabIndex = 0;
+  const KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
+  document.addEventListener('keydown', e => {
+    if (!st.on || (e.target && e.target.closest && e.target.closest('input,select,textarea'))) return;
+    if (KEYS.has(e.code)) { st.keys[e.code] = true; e.preventDefault(); }
+    else if (e.code === 'KeyE' || e.code === 'PageUp') stepFloor(1);
+    else if (e.code === 'KeyQ' || e.code === 'PageDown') stepFloor(-1);
+    else if (e.key === 'Escape') st.exit();
+  });
+  document.addEventListener('keyup', e => { st.keys[e.code] = false; });
+  window.addEventListener('blur', () => { st.keys = {}; });
+  document.getElementById('wkUp').onclick = () => stepFloor(1);
+  document.getElementById('wkDn').onclick = () => stepFloor(-1);
+  // drag to look (any pointer but the stick's), the wheel to come closer
+  let lk = null;
+  cv.addEventListener('pointerdown', e => { if (st.on) lk = {id: e.pointerId, x: e.clientX, y: e.clientY}; });
+  window.addEventListener('pointermove', e => { if (!st.on || !lk || e.pointerId !== lk.id) return;
+    st.yaw -= (e.clientX - lk.x) * 0.0055; st.pitch = Math.max(0.08, Math.min(1.25, st.pitch + (e.clientY - lk.y) * 0.004));
+    lk.x = e.clientX; lk.y = e.clientY; st.cam = true; });
+  window.addEventListener('pointerup', e => { if (lk && e.pointerId === lk.id) lk = null; });
+  cv.addEventListener('wheel', e => { if (!st.on) return; e.preventDefault(); st.dist = Math.max(1.8, Math.min(11, st.dist * (e.deltaY > 0 ? 1.1 : 0.91))); st.cam = true; }, {passive: false});
+  let jid = null;
+  const jmove = e => { const b = joy.getBoundingClientRect(), r0 = b.width / 2; let x = (e.clientX - b.left - r0) / r0, y = (e.clientY - b.top - r0) / r0; const m = Math.hypot(x, y);
+    if (m > 1) { x /= m; y /= m; } st.joy = [x, y]; knob.style.transform = 'translate(' + (x * r0 * 0.55) + 'px,' + (y * r0 * 0.55) + 'px)'; };
+  joy.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); jid = e.pointerId; try { joy.setPointerCapture(jid); } catch (x) {} jmove(e); });
+  joy.addEventListener('pointermove', e => { if (e.pointerId === jid) jmove(e); });
+  const jend = e => { if (e.pointerId !== jid) return; jid = null; st.joy = [0, 0]; knob.style.transform = ''; };
+  joy.addEventListener('pointerup', jend); joy.addEventListener('pointercancel', jend);
+}
+
 // 1 Dec (Shamroze: "cartoonish lag raha hai ... bilkul real lage ... hang na ho"):
 // real CC0 materials from Poly Haven (static/tex/, served at app/static/tex/)
 // -- porcelain tiles, plaster, white oak, concrete, asphalt, paving -- put on
@@ -3214,10 +3545,14 @@ document.getElementById('load').style.display = 'none';
 let t0 = performance.now();
 (function loop(now) {
   requestAnimationFrame(loop);
-  if (document.hidden || now > dirty) return;
+  if (document.hidden) return;
+  const walking = walkSt && walkSt.on;
+  if (walking) walkSt.step(now);
+  if (now > dirty) return;
   const k = 0.75 + 0.25 * Math.sin((now - t0) / 380);
   glows.forEach(s => { s.material.opacity = k; });
-  ctl.update(); R.render(scene, cam);
+  if (!walking) ctl.update();
+  R.render(scene, cam); if (walking) walkSt.frames++;
 })(performance.now());
 // the halos breathe slowly even when nothing moves, so they read as "glowing"
 if (!phone) setInterval(() => invalidate(400), 1600);
@@ -3233,4 +3568,7 @@ window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, view: () => 
     return {map: !!key.shadow.map, casters: c, receivers: r, box: key.shadow.camera.right, at: key.target.position.toArray().map(v => +v.toFixed(1)),
             env: !!scene.environment, intensity: key.intensity, pending: R.shadowMap.needsUpdate,
             mapsize: key.shadow.map ? key.shadow.map.width : 0, pos: key.position.toArray().map(v => +v.toFixed(1)),
-            floorRecv: (() => { let n = 0, t = 0; root.traverse(o => { if (o.isMesh && o.visible && o.userData.room) { t++; if (o.receiveShadow) n++; } }); return n + '/' + t; })()}; }};
+            floorRecv: (() => { let n = 0, t = 0; root.traverse(o => { if (o.isMesh && o.visible && o.userData.room) { t++; if (o.receiveShadow) n++; } }); return n + '/' + t; })()}; },
+  walk: () => walkSt && {on: walkSt.on, l: walkSt.l, p: walkSt.p.map(v => +v.toFixed(2)), segs: walkSt.segs.length, frames: walkSt.frames, near: walkSt.near,
+    calls: R.info.render.calls, tris: R.info.render.triangles, pr: R.getPixelRatio()},
+  walkMove: (x, z, dx, dz, n) => walkSt && walkSt.on ? walkSt.tryMove(x, z, dx, dz, n) : null};

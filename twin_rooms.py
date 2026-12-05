@@ -924,6 +924,29 @@ padding:4px 6px;font:inherit;font-size:12.5px;max-width:150px}
 .spkx{display:flex;justify-content:space-between}
 .brief{font-size:13.5px;line-height:1.6;color:#e8edf2}
 .rpt{display:flex;align-items:center;gap:8px;margin:6px 0}
+/* 5 Dec night: walk mode (twin_rooms.js, "walk mode") */
+.bar button.wkb{background:#0f766e;color:#fff;border-color:transparent}
+.bar button.wkb.on{background:#b91c1c}
+.wk{position:absolute;z-index:5;display:none;user-select:none;-webkit-user-select:none}
+html.walk .wk-at,html.walk .wk-tip{display:block}
+html.walk .wk-fl{display:flex}
+html.walk.touch .wk-joy{display:block}
+html.walk .hint,html.walk .live{display:none}
+.wk-at{left:50%;top:56px;transform:translateX(-50%);background:rgba(13,17,23,.78);color:#e8edf2;
+font:700 13px/1 inherit;padding:8px 13px;border-radius:99px;border:1px solid #2a3442;white-space:nowrap;
+pointer-events:none}
+.wk-tip{left:50%;bottom:12px;transform:translateX(-50%);background:rgba(13,17,23,.72);color:#cfd8e3;
+font-size:12px;padding:7px 12px;border-radius:10px;white-space:nowrap;pointer-events:none}
+.wk-tip b{color:#fff}
+.wk-joy{left:18px;bottom:22px;width:118px;height:118px;border-radius:50%;background:rgba(13,17,23,.42);
+border:2px solid rgba(255,255,255,.35);touch-action:none}
+.wk-joy i{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;
+background:rgba(45,212,191,.85);box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none}
+.wk-fl{right:14px;bottom:22px;flex-direction:column;gap:10px}
+.wk-fl button{width:52px;height:52px;border-radius:14px;border:1px solid #2a3442;background:rgba(19,33,52,.88);
+color:#fff;font-size:20px;cursor:pointer;touch-action:manipulation}
+.wk-fl button:active{background:#0f766e}
+@media (max-width:760px){.wk-tip{display:none!important}}
 </style>
 <script type="importmap">__IMPORTS__</script>
 </head><body>

@@ -89,6 +89,31 @@ He entered by the turnstile. The Reception is in the middle of the annex, with t
 
 **The Reception faces the garden** (Shamroze, 5 Dec night: "Reception ka glass front garden ki taraf hy"). It has `opens: "+z"`. Both its cameras see the lawn and the diamond path through the glass. ch16, at the jali end, has the glass on its left. So the lounge end (orange wall, TV, sofa) is toward the Entrance, and the jali end's door leads into the Board Room. Its feature wall backs onto the street.
 
+## Walk mode and the room signs (5 Dec night)
+
+Shamroze asked to walk the building like a game and visit every floor, with each room's name outside it. It must never hang.
+
+* **Signs.** Every place with walls has its name on a dark sign over its door, outside (`roomSign`). A place with walls but no door drawn gets a 1.2 m doorway in the middle of its front. Gardens, the courtyard, lanes, the entrance and the skylight get no sign.
+* **Walk.** The **Walk** button (140-H only) puts a small figure of our own on the floor shown: teal jacket, amber backpack. It is not taken from any game.
+* **Controls.**
+  * Desktop: W A S D or the arrows to walk, Shift to run, drag to look, the wheel to come closer. E / Q or the ▲ ▼ buttons change floor. Esc or **Exit walk** leaves.
+  * Phone: a stick at the bottom left, drag to look, ▲ ▼ at the bottom right.
+  * A place's button in the top bar takes you to its door (inside it, if its door faces another place's wall). A floor's button opens that floor in front of its biggest place.
+  * The Commons' steel stair goes between the garden and the terrace.
+* **Walls.** Each place's walls and glass are noted as it is built (`glassWall`, `wall`, `wallsOf`). The building's and the annex's facades count too, except their openings and doors. The figure goes through doors and round tree trunks and columns, not through walls. Furniture does not stop it.
+* **Camera.** It stays behind the figure. A solid wall that would hide the figure brings it closer. Glass, and walls the line of sight passes over, do not.
+* **Never a hang.**
+  * Only the floor walked is shown, built the first time it is opened. "Opening …" shows meanwhile.
+  * The figure has a soft disc for a shadow. The sun's shadows are drawn again only after 7 m of walking or when a wall is hidden.
+  * A phone draws at a pixel ratio of 1.
+  * Nothing is drawn while the figure stands.
+* **Check.** In the page: `window.__rooms.walk()` gives the floor, the position, the walls, frames drawn, draw calls and triangles. `window.__rooms.walkMove(x, z, dx, dz, n)` tries n steps from a plan point. Measured on 5 Dec in headless Edge (software drawing, no GPU):
+  * from the way in, the figure stops at the building's front wall (z 15.12) and at the Reception's glass (z 2.96);
+  * it walks in through the Lobby Area's doorway;
+  * a floor draws about 90–400 calls and 15k–45k triangles, the basement about 1,000 calls and 94k triangles.
+
+Marketing's door faces the HR room's back wall, 0.3 m away. On foot it cannot be entered; its button puts you just inside it.
+
 ## Correcting a room after his voice note
 
 1. Find the room in `ROOMS` and change `x`, `z`, `w`, `d` (and `opens` if it faces another way). If it is a plan room, change the same numbers in `twin_plan.yaml`.
