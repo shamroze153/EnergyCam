@@ -753,7 +753,7 @@ function buildOpenOffice(r, g) {
   // to the outside, the glass board and the WINNERS poster; the ACs high on
   // the back wall between the windows
   const blind = new THREE.MeshStandardMaterial({color: 0xd8cdb0, roughness: 0.95});
-  const day = new THREE.MeshBasicMaterial({color: 0xeef2ea});
+  const day = own ? new THREE.MeshBasicMaterial({map: daylightTex(239)}) : null;
   const winX = [2.3, r.w / 2 + 0.2, r.w - 1.9];
   if (own) {
     for (const wx of winX) {
@@ -768,14 +768,15 @@ function buildOpenOffice(r, g) {
     box(0.02, 0.36, 0.02, M.chrome, 0.12, 1.05, 1.45, g);
   }
   const auto = st0.layout === 'autoos';            // AutoOS, drawn piece by piece from its cameras (autoOS below)
+  const well = st0.layout === 'wellows';           // Wellows, likewise (wellowsDress below)
   const frost = new THREE.MeshPhysicalMaterial({color: 0xe8f0f4, roughness: 0.6, transparent: true, opacity: 0.55});
   if (auto) wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
-  else plane(r.d, H, frost, r.w - 0.05, H / 2, r.d / 2, -Math.PI / 2, g);
+  else if (!well) plane(r.d, H, frost, r.w - 0.05, H / 2, r.d / 2, -Math.PI / 2, g);
   glassWall(r.w, 0, 0, 0, g, auto ? r.w - 1.25 : undefined, auto ? r.w - 0.3 : undefined);
   // the glass board and the poster on the back wall
   const glassBoard = new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.7});
   if (own) box(0.02, 0.9, 1.3, glassBoard, 0.08, 1.6, r.d - 1.9, g);
-  else if (!auto) box(1.3, 0.9, 0.02, glassBoard, 2.0, 1.6, r.d - 0.08, g);
+  else if (!auto && !well) box(1.3, 0.9, 0.02, glassBoard, 2.0, 1.6, r.d - 0.08, g);
   const poster = tex(256, 192, (c, w, h) => { c.fillStyle = '#2a3f9c'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd34d'; c.font = 'bold 34px Arial';
     c.fillText('WINNERS', 40, 80); c.fillStyle = '#fff'; c.font = 'bold 30px Arial'; c.fillText('Rs 20,000', 40, 130); });
   if (own) plane(0.9, 0.65, new THREE.MeshBasicMaterial({map: poster}), 0.075, 1.25, r.d - 3.3, Math.PI / 2, g);
@@ -788,7 +789,7 @@ function buildOpenOffice(r, g) {
   // split ACs high on the walls: the back wall first, then over the blinds
   const acSpots = own ? [[0.95, r.d - 0.15, 0], [(winX[0] + winX[1]) / 2, r.d - 0.15, 0], [(winX[1] + winX[2]) / 2, r.d - 0.15, 0]]
     : [[r.w * 0.35, r.d - 0.15, 0], [r.w * 0.72, r.d - 0.15, 0], [0.15, r.d * 0.25, Math.PI / 2]];
-  for (let i = 0; !auto && i < Math.min(st.acs || 1, 3); i++) { const [x, z, ry] = acSpots[i], k = 'AC-0' + (i + 1);
+  for (let i = 0; !auto && !well && i < Math.min(st.acs || 1, 3); i++) { const [x, z, ry] = acSpots[i], k = 'AC-0' + (i + 1);
     const u = box(1.0, 0.3, 0.22, M.white, x, 2.6, z, g, 0.04); u.rotation.y = ry; asset(u, r, k);
     acHalo(r, k, x + (ry ? 0.3 : 0), 2.6, z - (ry ? 0 : 0.3), g); }
   const screens = new THREE.Group(); g.add(screens);
@@ -847,6 +848,9 @@ function buildOpenOffice(r, g) {
     }
   } else if (auto) {
     autoOS(r, g, screens, seats, seatMons);
+  } else if (well) {                            // a bench along each long side: its chairs face the windows / the frosted glass
+    run(0.8, r.d - 0.45, r.w - 1.4, 'x', -1); run(1.2, 0.45, r.w - 3.0, 'x', 1);
+    wellowsDress(r, g, glassBoard);
   } else if (st.layout === 'island') {          // one long double table in the middle (Room 17)
     const L = r.w - 3.4; run(1.7, r.d / 2 - 0.37, L, 'x', -1); run(1.7, r.d / 2 + 0.37, L, 'x', 1);
     box(1.3, 0.85, 0.02, new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.7}), 4.2, 1.6, r.d - 0.08, g);
@@ -899,6 +903,54 @@ function buildOpenOffice(r, g) {
 // wall by the camera; on the front glass the door at the far end, an oak
 // slat column and a green panel; two white drawer pedestals on casters at
 // the glass. White walls, light grey floor (colourRoom). Eight seats: five at the table, three at the desk.
+// daylight through a window: a pale sky, leaves and a few branches outside (the cameras' windows are
+// blown out bright, trees behind) -- drawn unlit, so it reads as the light it is
+function daylightTex(seed) {
+  return tex(128, 192, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f6f8f4'); gr.addColorStop(1, '#e4ebdd');
+    c.fillStyle = gr; c.fillRect(0, 0, w, h); const q = rnd(seed);
+    c.strokeStyle = 'rgba(95,75,55,.55)'; c.lineWidth = 2;
+    for (let i = 0; i < 4; i++) { c.beginPath(); const x = q() * w; c.moveTo(x, h); c.lineTo(x + (q() - 0.5) * 60, h * (0.25 + q() * 0.4)); c.stroke(); }
+    for (let i = 0; i < 70; i++) { const x = q() * w, y = h * (0.2 + q() * 0.8), rr = 4 + q() * 11;
+      c.fillStyle = 'rgba(' + Math.round(70 + q() * 50) + ',' + Math.round(115 + q() * 50) + ',' + Math.round(55 + q() * 30) + ',' + (0.3 + q() * 0.3).toFixed(2) + ')';
+      c.beginPath(); c.arc(x, y, rr, 0, Math.PI * 2); c.fill(); } });
+}
+// 5 Dec, the realism pass, from ch15 and ch16 (13:47): Wellows as its two
+// cameras show it -- one long room, a white bench along each long side and
+// the floor between open (the benches: buildOpenOffice). The window wall:
+// three tall windows from the desk top up, trees outside, the near one's
+// blind rolled up; a green pinboard in a light oak frame with the team's
+// cards on it and a split AC above, a small glass board between windows,
+// the second AC by the door end. The other side's glass frosted from the
+// desk up. At the near end the door out with a green panel beside it; the
+// far end open round a white column into the rest of the floor.
+function wellowsDress(r, g, glassBoard) {
+  const W = r.w, D = r.d;
+  const dayM = new THREE.MeshBasicMaterial({map: daylightTex(241)});
+  for (const [wx, ww] of [[1.9, 0.9], [4.6, 1.0], [8.2, 1.35]]) {
+    plane(ww, 1.6, dayM, wx, 1.75, D - 0.07, Math.PI, g);
+    for (const s of [-1, 1]) box(0.06, 1.66, 0.08, M.white, wx + s * (ww / 2 + 0.03), 1.75, D - 0.09, g);
+    box(ww + 0.12, 0.06, 0.08, M.white, wx, 2.58, D - 0.09, g); box(ww + 0.12, 0.05, 0.1, M.white, wx, 0.93, D - 0.1, g);
+  }
+  box(1.45, 0.1, 0.12, M.white, 8.2, 2.66, D - 0.12, g);
+  const pin = tex(128, 224, (c, w, h) => { c.fillStyle = '#1f5a2e'; c.fillRect(0, 0, w, h); const q = rnd(243);
+    const cols = ['#e04a3a', '#f2f2f2', '#49a35b', '#f2c94c', '#3a7bd5', '#ffffff'];
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 3; x++) { if (q() < 0.12) continue; c.fillStyle = cols[(x + y * 3) % cols.length]; c.fillRect(18 + x * 34, 24 + y * 34, 28, 28); }
+    c.fillStyle = '#e9b949'; c.fillRect(30, 160, 60, 50); });
+  box(1.0, 1.65, 0.04, M.oak, 6.4, 1.62, D - 0.08, g);
+  plane(0.9, 1.55, new THREE.MeshStandardMaterial({map: pin, roughness: 0.9}), 6.4, 1.62, D - 0.105, Math.PI, g);
+  box(0.42, 0.7, 0.02, glassBoard, 3.2, 1.75, D - 0.08, g);
+  for (const [k, x] of [['AC-01', 6.4], ['AC-02', 0.75]]) {
+    const u = box(1.0, 0.3, 0.22, M.white, x, 2.62, D - 0.17, g, 0.04); asset(u, r, k); acHalo(r, k, x, 2.62, D - 0.47, g); }
+  // the front glass frosted from the desk up (seen from both sides)
+  plane(W - 0.1, 1.3, new THREE.MeshPhysicalMaterial({color: 0xe8eef0, roughness: 0.7, transparent: true, opacity: 0.5, side: THREE.DoubleSide}), W / 2, 1.45, 0.04, 0, g);
+  // the near end: the door out, a green panel beside it
+  plane(1.0, 2.2, new THREE.MeshBasicMaterial({map: daylightTex(247)}), 0.07, 1.1, 1.0, Math.PI / 2, g);
+  for (const s of [-1, 1]) box(0.08, 2.25, 0.05, M.frame, 0.09, 1.12, 1.0 + s * 0.52, g);
+  plane(0.5, 2.3, new THREE.MeshStandardMaterial({color: 0x1f8f35, roughness: 0.55}), 0.075, 1.15, 1.95, Math.PI / 2, g);
+  // the far end: a wall at each corner, open between round a white column
+  wall(1.0, W, 0, -Math.PI / 2, M.wall, g); wall(1.6, W, D - 1.6, -Math.PI / 2, M.wall, g);
+  box(0.4, H, 0.4, M.wall, W - 0.2, H / 2, D * 0.45, g);
+}
 // a white bench's black steel end frame: two posts, top and foot rails, an X between (across local x)
 function benchFrame(g, x, z, span) {
   const fr = new THREE.Group(); fr.position.set(x, 0, z); g.add(fr);

@@ -86,7 +86,8 @@ ROOMS = (
      "style": {"layout": "window", "acs": 2, "accent": ["#1f6b3a"]}},
     {"name": "Wellows", "id": "140H-GF-23", "x": 23.8, "z": 12.2, "w": 10.0,
      "d": 5.6, "cams": ["dvr2 ch15", "dvr2 ch16"], "kind": "openoffice",
-     "style": {"layout": "perimeter", "acs": 2, "accent": ["#3c9a52"]}},
+     # 5 Dec: its own layout, from ch15 / ch16 (twin_rooms.js wellowsDress)
+     "style": {"layout": "wellows", "acs": 2}},
     {"name": "IT Head Room", "id": "140H-GF-26", "x": 29.4, "z": 18.2,
      "w": 4.4, "d": 6.0, "cams": ["dvr2 ch11"], "kind": "openoffice",
      "style": {"layout": "meeting", "acs": 1}},
