@@ -987,6 +987,118 @@ def verify_cards(recorders, names, read=None):
     say_news()
 
 
+# 5 Dec: xvr3 read nothing from 2 Dec and dvr2 from 4 Dec, and nobody was
+# told -- the page said "22 not answering" to whoever happened to look. Now
+# a recorder none of whose cameras has given a picture for SILENT_MINUTES
+# is mailed about once (with the --alerts mail), and again when it is back.
+SILENT_MINUTES = 15
+_tried = {}             # recorder -> when a camera of it was first asked for
+_pictured = {}          # recorder -> when a camera of it last gave a picture
+
+
+def note_camera(name, got, now=None):
+    now = time.time() if now is None else now
+    _tried.setdefault(name, now)
+    if got:
+        _pictured[name] = now
+
+
+def silent_recorders(names, now=None, minutes=SILENT_MINUTES):
+    """{recorder: since} for each recorder asked for and silent this long."""
+    now = time.time() if now is None else now
+    out = {}
+    for n in names:
+        if n not in _tried:
+            continue
+        since = _pictured.get(n, _tried[n])
+        if now - since >= minutes * 60:
+            out[n] = since
+    return out
+
+
+def why_silent(name, rec):
+    if rec.get("said_other") == rec.get("host"):
+        return ("another machine answers at %s and its own network card is"
+                " nowhere on the network" % rec.get("host"))
+    if recorder_is_down(name):
+        return "off the network: nothing answers at %s" % rec.get("host")
+    return ("its address %s answers, but no camera opens -- a refused or"
+            " locked login, or its streams are off" % rec.get("host"))
+
+
+def compose_recorders(gone, back, recorders, cameras, now):
+    """(subject, body) for recorders gone silent / answering again, or None.
+    gone: {name: since (epoch)}, back: {name: minutes off}."""
+    if not gone and not back:
+        return None
+    clock = lambda t: datetime.fromtimestamp(t, PKT).strftime("%d %b %H:%M")
+    lines = []
+    for n in sorted(gone):
+        rec = recorders.get(n, {})
+        lines.append("NOT ANSWERING: %s (%s, %d camera%s) since %s -- %s."
+                     % (n, rec.get("campus", "?"), cameras.get(n, 0),
+                        "" if cameras.get(n, 0) == 1 else "s",
+                        clock(gone[n]), why_silent(n, rec)))
+    for n in sorted(back):
+        lines.append("Back: %s answers again (silent %d min)." % (n, back[n]))
+    if gone:
+        subject = "Cameras not answering: %s" % ", ".join(sorted(gone))
+    else:
+        subject = "Cameras back: %s" % ", ".join(sorted(back))
+    body = "\n".join(
+        ["Disrupt Workplace, %s" % datetime.fromtimestamp(now, PKT).strftime(
+            "%d %b %Y %H:%M"), ""] + lines +
+        ["", "Their rooms read \"unknown\" on the page until then. The loop asks"
+         " again by itself (a TCP check, never a repeated login) and finds a"
+         " recorder DHCP has moved by its network card."
+         if gone else "Their rooms are read again from this pass."])
+    return subject, body
+
+
+class RecorderWatch:
+    """Which silent recorders have been told about, so each is mailed once
+    when it goes quiet and once when it is back -- kept in a small local
+    file, so a restart in the middle of an outage does not mail it again."""
+
+    def __init__(self, path="recorder_watch.json"):
+        self.path = path
+        self.told = {}
+        try:
+            with open(path, encoding="utf-8") as f:
+                self.told = {k: float(v) for k, v in json.load(f).items()}
+        except (OSError, ValueError, TypeError, AttributeError):
+            self.told = {}
+
+    def _save(self):
+        if not self.path:
+            return
+        try:
+            with open(self.path, "w", encoding="utf-8") as f:
+                json.dump(self.told, f)
+        except OSError:
+            pass
+
+    def step(self, names, now=None, minutes=SILENT_MINUTES):
+        now = time.time() if now is None else now
+        silent = silent_recorders(names, now, minutes)
+        gone = {n: s for n, s in silent.items() if n not in self.told}
+        # back only once a camera of it has given a picture in this run --
+        # not merely "not silent long enough yet" after a restart
+        back = {n: int((now - self.told[n]) // 60) for n in list(self.told)
+                if n not in silent and n in _pictured}
+        for n in back:
+            self.told.pop(n)
+        self.told.update(gone)
+        if gone or back:
+            self._save()
+        return gone, back
+
+    def forget(self, names):
+        for n in names:
+            self.told.pop(n, None)
+        self._save()
+
+
 def recorder_down(name, rec, now=None, probe=None):
     """True while a recorder is set aside; asks its port again when due."""
     h = _health.get(name)
@@ -1477,6 +1589,7 @@ def fetch(room, recorders, timeout):
         rec = recorders[name]
         if recorder_down(name, rec):        # off the network: no 8 s open
             frames[key] = None
+            note_camera(name, False)
             continue
         want_main = wants_main(room, rec)
         gate = rec.get("gate")
@@ -1496,6 +1609,7 @@ def fetch(room, recorders, timeout):
                 gate.release()
         if frame is None and why == "no stream":
             note_open_failed(name, rec)
+        note_camera(name, frame is not None)
         frames[key] = widen(frame) if frame is not None else None
     return frames
 
@@ -2276,6 +2390,13 @@ def main():
     # 3 Dec: only a unit a camera SEES running in an empty room, and a second
     # mail when the camera sees it off -- the loop closed
     alerter = Alerter(send=args.alerts, seen_only=True)
+    # 5 Dec: a recorder silent for SILENT_MINUTES is mailed about, once
+    watch = RecorderWatch()
+    cams_per = {}
+    for r in rooms:
+        for rec_name, ch in r.cameras:
+            cams_per.setdefault(rec_name, set()).add(ch)
+    cams_per = {k: len(v) for k, v in cams_per.items()}
     if args.alerts:
         if not configured():
             fail_config("--alerts needs %s in .env. SENDER_EMAIL is the"
@@ -2487,6 +2608,20 @@ def main():
                         print(">> sent: %s" % subject)
                     except Exception as e:                  # noqa: BLE001
                         print(">> COULD NOT SEND: %s" % safe_error(e))
+                else:
+                    print(">> would have sent: %s" % subject)
+            gone, back = watch.step(used)
+            told = compose_recorders(gone, back, recorders, cams_per,
+                                     time.time())
+            if told:
+                subject, body = told
+                if args.alerts:
+                    try:
+                        deliver(subject, body)
+                        print(">> sent: %s" % subject)
+                    except Exception as e:                  # noqa: BLE001
+                        print(">> COULD NOT SEND: %s" % safe_error(e))
+                        watch.forget(gone)      # said next pass instead
                 else:
                     print(">> would have sent: %s" % subject)
 

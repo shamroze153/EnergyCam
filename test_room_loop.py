@@ -585,6 +585,56 @@ def check_recorder_moves(check):
     check("no two recorders share a card",
           len({rf.norm_mac(m) for m in macs}), len(macs))
 
+    # a recorder silent 15 min is mailed about once, and once when back
+    rl._tried.clear()
+    rl._pictured.clear()
+    tmpw = _tf.mkdtemp()
+    try:
+        wpath = os.path.join(tmpw, "recorder_watch.json")
+        w = rl.RecorderWatch(wpath)
+        t0 = 1_000_000.0
+        rl.note_camera("dvr2", False, now=t0)
+        rl.note_camera("nvr1", True, now=t0)
+        check("silent 14 min: not yet", w.step(["dvr2", "nvr1"], t0 + 840),
+              ({}, {}))
+        rl.note_camera("nvr1", True, now=t0 + 880)
+        gone, back = w.step(["dvr2", "nvr1"], t0 + 900)
+        check("silent 15 min: said, with since when", (gone, back),
+              ({"dvr2": t0}, {}))
+        rl.note_camera("nvr1", True, now=t0 + 1990)
+        check("not said again", w.step(["dvr2", "nvr1"], t0 + 2000), ({}, {}))
+        w2 = rl.RecorderWatch(wpath)
+        check("a restart remembers it was said", w2.told, {"dvr2": t0})
+        check("and does not call it back before a picture",
+              w2.step(["dvr2"], t0 + 2100), ({}, {}))
+        rl.note_camera("dvr2", True, now=t0 + 2400)
+        check("a picture again: back, with minutes off",
+              w2.step(["dvr2"], t0 + 2460), ({}, {"dvr2": 41}))
+        recs = {"dvr2": {"host": "192.168.67.23", "campus": "140-H"}}
+        subj, body = rl.compose_recorders({"dvr2": t0}, {}, recs,
+                                          {"dvr2": 16}, t0 + 900)
+        check("the mail names the recorder, its cameras and why",
+              (subj, "16 cameras" in body, "140-H" in body,
+               "answers, but no camera opens" in body),
+              ("Cameras not answering: dvr2", True, True, True))
+        check("nothing to say: no mail",
+              rl.compose_recorders({}, {}, recs, {}, t0), None)
+        check("back: its own mail", rl.compose_recorders(
+            {}, {"dvr2": 41}, recs, {}, t0)[0], "Cameras back: dvr2")
+        check("no password or login in it", "pass" in body.lower(), False)
+    finally:
+        import shutil as _sh2
+        _sh2.rmtree(tmpw)
+        rl._tried.clear()
+        rl._pictured.clear()
+    src = open("room_loop.py", encoding="utf-8").read()
+    check("the loop mails a silent recorder with the --alerts mail",
+          "watch.step(used)" in src and "compose_recorders(" in src, True)
+    check("every camera asked for is noted, read or not",
+          src.count("note_camera(name, ") >= 2, True)
+    check("recorder_watch.json stays on this machine",
+          "recorder_watch.json" in open(".gitignore").read(), True)
+
 
 def check_stays_up():
     """The loop must survive the night, not just start it.
