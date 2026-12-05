@@ -359,7 +359,7 @@ function buildRoom(r) {
   const f = plane(r.w, r.d, floorMat, r.w / 2, 0, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2;
   f.userData.room = r.name; picks.push(f);
   ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
-    datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS, poufs: buildPoufs, coffee: buildCoffee,
+    datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS, poufs: buildPoufs, coffee: buildCoffee, inverter: buildInverter,
     generic: buildGeneric}[r.kind] || buildGeneric)(r, g);
   colourRoom(r, g);
 }
@@ -908,16 +908,32 @@ function buildCafe(r, g) {
   for (let k = 0; k < 3; k++) for (let i = 0; i < 2; i++) for (const s of [-1, 1]) seats.push([1.8 + k * (r.w - 4.0) / 2, 2.0 + i * (r.d - 4.0) + s * 0.65, true]);
   people(r, g, seats);
 }
+function lightTiles(r, g, seed) {
+  // 60-cm cream floor tiles with grey grout (the cafe floor's terrace and mosque)
+  const t = tex(256, 256, (c, w, h) => { const q = rnd(seed); for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) { const v = 222 + q() * 14; c.fillStyle = 'rgb(' + v + ',' + (v - 3) + ',' + (v - 8) + ')'; c.fillRect(x, y, 64, 64); }
+    c.fillStyle = '#b9b5ad'; for (let i = 0; i <= w; i += 64) { c.fillRect(i - 1, 0, 2, h); c.fillRect(0, i - 1, w, 2); } }, [r.w / 2.4, r.d / 2.4]);
+  const f = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: t, roughness: 0.55}), r.w / 2, 0.006, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2; f.castShadow = false;
+  return f;
+}
 function buildMosque(r, g) {
   // nvr4 ch6: white floor ruled with black prayer lines, prayer mats, the
   // green jali screen, the red niche with its shelves, the Kenwood splits,
   // a stack of chairs by the door
-  wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, 0, r.d, Math.PI / 2, M.wall, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
-  for (let i = 1; i < 6; i++) { const l = box(r.w - 0.6, 0.004, 0.06, M.black, r.w / 2, 0.003, i * r.d / 6, g); l.castShadow = false; }
+  lightTiles(r, g, 911);
+  const panels = tex(256, 128, (c, w, h) => { c.fillStyle = '#eceae4'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9c6bf'; for (let x = 0; x < w; x += 64) c.fillRect(x, 0, 2, h); });
+  const pm = new THREE.MeshStandardMaterial({map: panels, roughness: 0.8});
+  wall(r.w, 0, r.d, 0, pm, g); wall(r.d, 0, r.d, Math.PI / 2, pm, g); wall(r.d, r.w, 0, -Math.PI / 2, pm, g);
+  for (let i = 1; i < 6; i++) { const l = box(r.w - 0.6, 0.004, 0.06, M.black, r.w / 2, 0.009, i * r.d / 6, g); l.castShadow = false; }
   for (let i = 0; i < 4; i++) { const mat = box(0.7, 0.01, 1.1, new THREE.MeshStandardMaterial({color: [0x1f5b3a, 0x274d8c, 0x6b2b2b, 0x1f5b3a][i]}), 1.2 + i * 2.0, 0.008, r.d - 1.0, g); mat.castShadow = false; }
-  const jali = tex(256, 256, (c, w, h) => { c.fillStyle = '#123d2a'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d7e8dc'; c.lineWidth = 3;
-    for (let y = 16; y < h; y += 32) for (let x = 16; x < w; x += 32) { c.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; c.lineTo(x + Math.cos(a) * 12, y + Math.sin(a) * 12); } c.closePath(); c.stroke(); } });
-  plane(2.6, 2.4, new THREE.MeshStandardMaterial({map: jali, roughness: 0.8}), r.w * 0.6, 1.4, r.d - 0.07, Math.PI, g);
+  // 5 Dec, his video: the jali is white -- interlocking circles, lit from
+  // behind -- not the green the night camera made of it; a blue pilaster
+  // with white fins, narrow red arches let into the white panelled walls
+  const jali = tex(256, 256, (c, w, h) => { c.fillStyle = '#f4f2ec'; c.fillRect(0, 0, w, h); c.strokeStyle = '#9aa0a6'; c.lineWidth = 3;
+    for (let y = 0; y <= h; y += 32) for (let x = 0; x <= w; x += 32) { c.beginPath(); c.arc(x, y, 16, 0, Math.PI * 2); c.stroke(); } });
+  plane(2.0, 2.5, new THREE.MeshStandardMaterial({map: jali, roughness: 0.8, emissive: 0xffffff, emissiveIntensity: 0.15}), r.w * 0.6, 1.3, r.d - 0.07, Math.PI, g);
+  const blue = new THREE.MeshStandardMaterial({color: 0x2c4f9e, roughness: 0.7}), red = new THREE.MeshStandardMaterial({color: 0xb2453a, roughness: 0.8});
+  box(0.4, H, 0.2, blue, r.w * 0.82, H / 2, r.d - 0.1, g); for (let i = 0; i < 5; i++) box(0.04, H, 0.18, M.white, r.w * 0.82 + 0.26 + i * 0.09, H / 2, r.d - 0.1, g);
+  for (const ax of [0.6, r.w - 0.5]) { box(0.26, 1.7, 0.03, red, ax, 1.25, r.d - 0.07, g); const top = cyl(0.13, 0.13, 0.03, red, ax, 2.1, r.d - 0.07, g, 16); top.rotation.x = Math.PI / 2; }
   box(1.0, 1.4, 0.1, new THREE.MeshStandardMaterial({color: 0xa8322c, roughness: 0.8}), r.w * 0.25, 1.7, r.d - 0.1, g);
   for (const y of [1.3, 1.7, 2.1]) box(0.8, 0.03, 0.18, M.white, r.w * 0.25, y, r.d - 0.18, g);
   const acs = [[0.15, r.d * 0.3, 'AC-01'], [0.15, r.d * 0.72, 'AC-02']];
@@ -939,21 +955,38 @@ function buildPantry(r, g) {
   downlights(r, g, 4, 2, 'LT-01'); people(r, g, [[r.w / 2, r.d - 1.2, false], [2.0, 1.6, false]]);
 }
 function buildGaming(r, g) {
+  // 5 Dec, his cafe-floor video: the open roof terrace -- the pool table
+  // under its navy cover and the foosball table under an orange one, tiered
+  // concrete seating along the back with orange cushions and navy pillows,
+  // palms and grasses in the planter on top, a black steel pergola, white
+  // tiles, low parapet walls
   const lt = new THREE.Group(); g.add(lt);
-  const pool = new THREE.Group(); g.add(pool); pool.position.set(r.w * 0.38, 0, r.d * 0.55);
-  box(2.6, 0.12, 1.45, new THREE.MeshStandardMaterial({color: 0x3a2418, roughness: 0.6}), 0, 0.78, 0, pool, 0.03);
-  box(2.4, 0.02, 1.25, new THREE.MeshStandardMaterial({color: 0x1f5c3a, roughness: 0.95}), 0, 0.85, 0, pool);
-  for (const [lx, lz] of [[-1.1, -0.55], [1.1, -0.55], [-1.1, 0.55], [1.1, 0.55]]) cyl(0.08, 0.06, 0.72, new THREE.MeshStandardMaterial({color: 0x2a1a12}), lx, 0.36, lz, pool);
-  const fz = new THREE.Group(); g.add(fz); fz.position.set(r.w * 0.78, 0, r.d * 0.4);
-  box(1.4, 0.25, 0.8, new THREE.MeshStandardMaterial({color: 0x2f55a8, roughness: 0.6}), 0, 0.85, 0, fz, 0.03);
-  for (const lx of [-0.6, 0.6]) box(0.08, 0.75, 0.6, new THREE.MeshStandardMaterial({color: 0x2f55a8}), lx, 0.37, 0, fz);
-  for (let i = 0; i < 4; i++) box(0.7, 0.14, 0.7, new THREE.MeshStandardMaterial({color: i % 2 ? 0xd9822b : 0x2c4fa3, roughness: 0.95}), 1.0 + i * 0.85, 0.07, r.d - 0.7, g, 0.05);
-  cyl(0.12, 0.12, H, M.black, r.w * 0.62, H / 2, r.d * 0.25, g);
-  for (const [px, pz] of [[0.4, 0.6], [0.4, r.d - 1.0], [r.w - 0.5, r.d - 0.6]]) { bushes(px - 0.3, pz - 0.3, 0.7, 0.7, g, 3); halo(px, 0.6, pz, 0xfff2d0, 0.45, lt); }
-  plane(1.6, 2.0, M.jali, r.w - 0.06, 1.3, r.d * 0.55, -Math.PI / 2, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g, 0.3);
-  // 1 Dec: the third stands just in front of the floor cushions (0.14 m high:
-  // a sitter hung in the air over them, a stander's feet sank in)
-  asset(lt, r, 'LT-01'); people(r, g, [[r.w * 0.38 - 1.6, r.d * 0.55, false], [r.w * 0.78, r.d * 0.4 - 0.7, false], [1.8, r.d - 1.35, false]]);
+  lightTiles(r, g, 947);
+  const navy = new THREE.MeshStandardMaterial({color: 0x232c45, roughness: 1}), orangeCloth = new THREE.MeshStandardMaterial({color: 0xd4561f, roughness: 1});
+  const pool = new THREE.Group(); g.add(pool); pool.position.set(r.w * 0.36, 0, r.d * 0.4);
+  box(2.75, 0.2, 1.55, navy, 0, 0.8, 0, pool, 0.05); box(2.79, 0.18, 1.59, navy, 0, 0.66, 0, pool, 0.02);
+  for (const [lx, lz] of [[-1.15, -0.6], [1.15, -0.6], [-1.15, 0.6], [1.15, 0.6]]) cyl(0.09, 0.07, 0.6, M.black, lx, 0.3, lz, pool);
+  const fz = new THREE.Group(); g.add(fz); fz.position.set(r.w * 0.76, 0, r.d * 0.3);
+  box(1.4, 0.95, 0.9, orangeCloth, 0, 0.475, 0, fz, 0.1); box(1.25, 0.12, 0.75, orangeCloth, 0, 0.98, 0, fz, 0.05);
+  // the tiers along the back: two seats high, the planter on top
+  const conc = new THREE.MeshStandardMaterial({color: 0xd6d3cc, roughness: 0.9});
+  for (let k = 0; k < 3; k++) box(r.w - 0.8, 0.42 * (k + 1), 0.55, conc, r.w / 2, 0.21 * (k + 1), r.d - 1.375 + k * 0.55, g);
+  for (let k = 0; k < 2; k++) for (let i = 0; i < Math.floor((r.w - 1.2) / 1.1); i++) { const x = 0.95 + i * 1.1, z = r.d - 1.4 + k * 0.55, y = 0.42 * (k + 1);
+    box(0.75, 0.08, 0.42, orangeCloth, x, y + 0.04, z, g, 0.03); const pw = box(0.34, 0.3, 0.1, navy, x + 0.18, y + 0.22, z + 0.15, g, 0.04); pw.rotation.x = -0.25; }
+  box(r.w - 0.8, 0.06, 0.5, M.soil, r.w / 2, 1.29, r.d - 0.275, g);
+  for (let i = 0; i < 6; i++) { const c = clump(0.32, 960 + i); c.position.set(0.8 + i * (r.w - 1.6) / 5, 1.6, r.d - 0.3); c.scale.y = 1.6; g.add(c); halo(0.8 + i * (r.w - 1.6) / 5, 1.4, r.d - 0.6, 0xfff2d0, 0.35, lt); }
+  wall(r.w, 0, r.d, 0, M.wall, g, 1.9); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g, 1.1); wall(r.d, 0, r.d, Math.PI / 2, M.wall, g, 1.1);
+  // the black steel pergola: posts and the beams of its screen roof
+  for (const [px, pz] of [[0.4, 0.4], [r.w - 0.4, 0.4], [0.4, r.d - 1.8], [r.w - 0.4, r.d - 1.8]]) box(0.1, H, 0.1, M.black, px, H / 2, pz, g);
+  for (let i = 0; i < 7; i++) box(r.w - 0.6, 0.05, 0.06, M.black, r.w / 2, H - 0.03, 0.4 + i * (r.d - 2.2) / 6, g);
+  for (const px of [0.4, r.w - 0.4]) box(0.1, 0.1, r.d - 2.1, M.black, px, H - 0.05, (r.d - 1.4) / 2, g);
+  // the laser-cut screen over the front half of the pergola (the video, @24 s)
+  const cut = tex(256, 256, (c, w, h) => { c.fillStyle = '#1e2126'; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'destination-out';
+    for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 32) { c.beginPath(); c.ellipse(x + 16, y + 16, 15, 10,(x + y) % 64 ? 0.8 : -0.8, 0, Math.PI * 2); c.fill(); } }, [(r.w - 0.8) / 1.2, (r.d - 2.2) / 2.4]);
+  const scr = plane(r.w - 0.8, (r.d - 2.2) / 2, new THREE.MeshStandardMaterial({map: cut, transparent: true, opacity: 0.55, alphaTest: 0.3, depthWrite: false, side: THREE.DoubleSide, roughness: 0.7}), r.w / 2, H - 0.07, 0.4 + (r.d - 2.2) / 4, 0, g);
+  scr.rotation.x = Math.PI / 2; scr.castShadow = true;
+  asset(lt, r, 'LT-01');
+  people(r, g, [[r.w * 0.36 - 1.7, r.d * 0.4, false], [1.5, r.d - 1.35, true], [2.6, r.d - 1.35, true], [r.w * 0.76, r.d * 0.3 + 0.8, false]]);
 }
 function buildCommons(r, g) {
   // the first floor's open commons: timber tables and benches by the glass rail, plants
@@ -1000,6 +1033,29 @@ function turfMat(w, d) {
   const t = tex(256, 256, (c, W, Hh) => { c.fillStyle = '#2f6e25'; c.fillRect(0, 0, W, Hh); const q = rnd(137);
     for (let i = 0; i < 6000; i++) { c.strokeStyle = 'rgba(' + (38 + q() * 34) + ',' + (100 + q() * 46) + ',' + (30 + q() * 22) + ',.7)'; c.beginPath(); const x = q() * W, y = q() * Hh; c.moveTo(x, y); c.lineTo(x + (q() - 0.5) * 2, y - 3 - q() * 3); c.stroke(); } }, [w / 1.2, d / 1.2]);
   return new THREE.MeshStandardMaterial({map: t, roughness: 1});
+}
+function buildInverter(r, g) {
+  // 5 Dec, his cafe-floor video: the solar plant's room -- two big white
+  // string inverters on the wall with their small displays, black cable
+  // runs down to the battery cabinets with green lamps, an exhaust fan
+  const f = plane(r.w, r.d, M.concrete, r.w / 2, 0.004, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2; f.castShadow = false;
+  const wm = new THREE.MeshStandardMaterial({color: 0xe8e6e1, roughness: 0.9});
+  wall(r.w, 0, r.d, 0, wm, g); wall(r.d, 0, r.d, Math.PI / 2, wm, g); wall(r.d, r.w, 0, -Math.PI / 2, wm, g);
+  const inv = new THREE.Group(); g.add(inv);
+  for (let i = 0; i < 2; i++) { const x = 1.1 + i * 1.4;
+    box(0.9, 1.0, 0.28, new THREE.MeshStandardMaterial({color: 0xe9eaec, roughness: 0.5}), x, 1.55, r.d - 0.2, inv, 0.03);
+    box(0.22, 0.08, 0.02, M.black, x + 0.15, 1.45, r.d - 0.345, inv, 0.01); box(0.03, 0.03, 0.01, new THREE.MeshBasicMaterial({color: 0x22c55e}), x + 0.06, 1.45, r.d - 0.36, inv);
+    for (let k = 0; k < 4; k++) cyl(0.012, 0.012, 1.05, M.black, x - 0.3 + k * 0.05, 0.55, r.d - 0.12, inv, 6); }
+  asset(inv, r, 'INV-01');
+  const bt = new THREE.Group(); g.add(bt);
+  for (let i = 0; i < 2; i++) { const z = 0.6 + i * 0.75; box(0.5, 1.5, 0.65, new THREE.MeshStandardMaterial({color: 0xd5d8dc, roughness: 0.5}), 0.3, 0.75, z, bt, 0.02);
+    for (let k = 0; k < 4; k++) box(0.01, 0.025, 0.04, new THREE.MeshBasicMaterial({color: 0x22c55e}), 0.555, 1.2 - k * 0.12, z - 0.2, bt); }
+  asset(bt, r, 'BT-01'); halo(0.7, 1.0, 1.0, 0x86efac, 0.5, g);
+  const fan = new THREE.Group(); g.add(fan);
+  const ring = new THREE.Mesh(new THREE.CircleGeometry(0.22, 24), M.dark); ring.rotation.y = -Math.PI / 2; ring.position.set(r.w - 0.07, 2.3, r.d * 0.4); fan.add(ring);
+  box(0.02, 0.5, 0.5, new THREE.MeshStandardMaterial({color: 0xb08a5a}), r.w - 0.06, 2.3, r.d * 0.4, fan);
+  asset(fan, r, 'FN-01');
+  downlights(r, g, 1, 1, 'LT-01'); people(r, g, [[r.w / 2, 1.4, false]]);
 }
 function buildPoufs(r, g) {
   // 5 Dec (his first-floor video, nvr1 ch22 across the void): the first

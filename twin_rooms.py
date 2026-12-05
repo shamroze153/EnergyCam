@@ -167,6 +167,9 @@ ROOMS = (
     # patterned tiles, an oak shelf, the coffee machine, the built-in water
     # dispenser, a white shell chair. Which plan place holds the alcove is
     # a guess (no camera of ours shows it): First Floor Lobby, dvr2 ch7.
+    # 5 Dec, his cafe-floor video: the solar plant's inverter room
+    {"name": "Inverter Room", "id": "140H-CF-01", "x": -5.5, "z": 0.7,
+     "w": 4.3, "d": 3.5, "level": 2, "cams": [], "kind": "inverter"},
     {"name": "H First Floor Sitting Area", "id": "140H-1F-02", "x": 11.9,
      "z": 7.4, "w": 6.2, "d": 4.7, "level": 1, "cams": ["xvr3 ch15"],
      "kind": "poufs"},
@@ -307,6 +310,14 @@ ASSETS = {
     "H First Floor Lobby": [
         ("AC-01", "Split AC", 1, None, "ac"),
         ("LT-01", "Downlights", 6, 12, "day"),
+    ],
+    "Inverter Room": [
+        # what the room itself draws, not what the array makes: inverters'
+        # own use, the batteries' charge losses, the fan (typical ratings)
+        ("INV-01", "Solar inverters (own use)", 2, 30, "day"),
+        ("BT-01", "Battery cabinets (charge losses)", 2, 50, "all"),
+        ("FN-01", "Exhaust fan", 1, 40, "all"),
+        ("LT-01", "Light", 1, 12, "day"),
     ],
     "H First Floor Sitting Area": [
         ("LT-01", "Downlights", 4, 12, "day"),
