@@ -360,6 +360,7 @@ function buildRoom(r) {
   f.userData.room = r.name; picks.push(f);
   ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
     datacentre: buildDataCentre, lounge: buildLounge, corridor: buildCorridor, smoking: buildSmoking, ups: buildUPS, poufs: buildPoufs, coffee: buildCoffee, inverter: buildInverter,
+    cafestairs: buildCafeStairs, shoerack: buildShoeRack, ablution: buildAblution, cafegate: buildCafeGate,
     generic: buildGeneric}[r.kind] || buildGeneric)(r, g);
   colourRoom(r, g);
 }
@@ -1056,6 +1057,124 @@ function buildInverter(r, g) {
   box(0.02, 0.5, 0.5, new THREE.MeshStandardMaterial({color: 0xb08a5a}), r.w - 0.06, 2.3, r.d * 0.4, fan);
   asset(fan, r, 'FN-01');
   downlights(r, g, 1, 1, 'LT-01'); people(r, g, [[r.w / 2, 1.4, false]]);
+}
+function buildCafeStairs(r, g) {
+  // 5 Dec, his cafe-floor video (0-18 s): the stair up from the first floor --
+  // oak treads on white risers, a black steel rail with glass, the landing's
+  // window and its plaster wall with an oak shelf, a red patchwork picture, a
+  // blue vase of dry branches, an extinguisher. Drawn as a U going down: the
+  // top at the front, the landing half a floor below, the first floor under it.
+  const fl = g.children.find(o => o.userData.room === r.name);
+  if (fl) { fl.scale.y = 1.1 / r.d; fl.position.z = 0.55; }          // the floor only where the stair starts
+  const run = 0.27, rise = 0.18, n = 10, hw = r.w / 2 - 0.08, z0 = 1.1, zl = z0 + n * run;
+  // the steps are a reddish-brown timber, treads and risers alike (the video, 4 s)
+  const riser = new THREE.MeshStandardMaterial({color: 0x6e3b22, roughness: 0.6}), tread = M.oak.clone(); tread.color = new THREE.Color(0xb4683c); tread.roughness = 0.45;
+  const step = (x, top, z, w, d) => { box(w, 0.3, d, riser, x, top - 0.185, z, g); box(w + 0.02, 0.035, d + 0.02, tread, x, top - 0.0175, z, g); };
+  for (let i = 0; i < n; i++) {
+    step(0.06 + hw / 2, -(i + 1) * rise, z0 + i * run + run / 2, hw, run);                        // down, away from the top
+    step(r.w - 0.06 - hw / 2, -n * rise - (i + 1) * rise, zl - i * run - run / 2, hw, run);        // and back again
+  }
+  step(r.w / 2, -n * rise, (zl + r.d - 0.06) / 2, r.w - 0.12, r.d - 0.06 - zl);                    // the landing
+  // the rail between the flights: black steel over glass, along each slope
+  const len = Math.hypot(n * run, n * rise), ang = Math.atan2(n * rise, n * run);
+  for (const [y, s] of [[0, 1], [-n * rise, -1]]) {
+    const rl = new THREE.Group(); rl.position.set(r.w / 2, y, (z0 + zl) / 2); rl.rotation.x = s * ang; g.add(rl);
+    box(0.05, 0.05, len, M.black, 0, 0.9 - (n * rise) / 2, 0, rl);
+    box(0.012, 0.8, len - 0.1, M.glass, 0, 0.45 - (n * rise) / 2, 0, rl).castShadow = false;
+  }
+  for (const t of [0.05, 0.5, 0.95]) { const z = z0 + t * n * run; for (const [y0, k] of [[0, t], [-n * rise, 1 - t]]) box(0.04, 0.9, 0.04, M.black, r.w / 2, y0 - k * n * rise + 0.45, z, g); }
+  box(r.w / 2, 0.8, 0.012, M.glass, r.w * 0.75, 0.45, z0, g).castShadow = false; box(r.w / 2, 0.05, 0.05, M.black, r.w * 0.75, 0.9, z0, g);   // the guard over the way down
+  // the stairwell's walls, from the first floor up to the cafe floor's ceiling
+  const plaster = tex(256, 256, (c, w, h) => { c.fillStyle = '#d6d9d8'; c.fillRect(0, 0, w, h); const q = rnd(311);
+    for (let i = 0; i < 900; i++) { const v = 196 + q() * 50; c.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 3) + ',.55)'; c.beginPath(); c.arc(q() * w, q() * h, 2 + q() * 7, 0, Math.PI * 2); c.fill(); } }, [r.w / 1.5, (H + 3.6) / 1.5]);
+  const wm = new THREE.MeshStandardMaterial({color: 0xeeece7, roughness: 0.9});
+  // (they cast no shadow: the sun would throw them across the cafe's gate)
+  for (const w of [wall(r.w, 0, r.d, 0, new THREE.MeshStandardMaterial({map: plaster, roughness: 0.95}), g, H + 3.6),
+    wall(r.d, 0, r.d, Math.PI / 2, wm, g, H + 3.6), wall(r.d, r.w, 0, -Math.PI / 2, wm, g, H + 3.6)]) { w.position.y = -3.6; w.children[0].castShadow = false; }
+  // on the landing: the shelf and the picture, the vase, the extinguisher, the window
+  const yl = -n * rise;
+  box(1.0, 0.04, 0.2, M.oak, 1.0, yl + 1.25, r.d - 0.16, g);
+  const art = tex(128, 128, (c, w, h) => { const q = rnd(23); for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) { const v = q(); c.fillStyle = v < 0.08 ? '#3c5fa8' : v < 0.5 ? '#c8452f' : v < 0.8 ? '#d9653a' : '#a83224'; c.fillRect(x, y, 16, 16); } });
+  plane(0.55, 0.5, new THREE.MeshStandardMaterial({map: art, roughness: 0.8}), 1.0, yl + 1.55, r.d - 0.065, Math.PI, g);
+  cyl(0.13, 0.09, 0.55, new THREE.MeshStandardMaterial({color: 0x3b5fa3, roughness: 0.6}), r.w - 0.35, yl + 0.275, r.d - 0.3, g, 16);
+  const twig = new THREE.MeshStandardMaterial({color: 0xcdb79a, roughness: 0.9}), q = rnd(37);
+  for (let i = 0; i < 6; i++) { const b = cyl(0.008, 0.012, 0.7, twig, r.w - 0.35, yl + 0.85, r.d - 0.3, g, 5); b.rotation.set((q() - 0.5) * 0.7, 0, (q() - 0.5) * 0.7); }
+  cyl(0.075, 0.075, 0.48, new THREE.MeshStandardMaterial({color: 0xc81e1e, roughness: 0.5}), 0.3, yl + 0.26, r.d - 0.25, g, 14);
+  plane(1.2, 1.3, new THREE.MeshStandardMaterial({color: 0xcfe6f2, emissive: 0xbfdcec, emissiveIntensity: 0.35, roughness: 0.2}), r.w - 0.065, yl + 1.5, (zl + r.d) / 2, -Math.PI / 2, g);
+  for (const dz of [-0.62, 0, 0.62]) box(0.03, 1.32, 0.04, M.dark, r.w - 0.07, yl + 1.5, (zl + r.d) / 2 + dz, g);
+  for (const dy of [-0.66, 0, 0.66]) box(0.03, 0.04, 1.28, M.dark, r.w - 0.07, yl + 1.5 + dy, (zl + r.d) / 2, g);
+  const lt = new THREE.Group(); g.add(lt); halo(0.8, 2.6, 0.55, 0xfff2d0, 0.5, lt); halo(r.w / 2, yl + 2.4, (zl + r.d) / 2, 0xfff2d0, 0.5, lt); halo(r.w / 2, -3.6 + 2.4, 0.8, 0xfff2d0, 0.4, lt);
+  asset(lt, r, 'LT-01');
+  people(r, g, [[0.75, 0.55, false]]);
+}
+function buildShoeRack(r, g) {
+  // 5 Dec, his cafe-floor video (31 s, 66-69 s): the shoe rack by the mosque --
+  // a honeycomb of terracotta pipes, orange outside and blue inside, in a navy
+  // recess; a low oak bench in front of it, shoes on the tiles
+  lightTiles(r, g, 707);
+  const wm = new THREE.MeshStandardMaterial({color: 0xeceae4, roughness: 0.85}), navy = new THREE.MeshStandardMaterial({color: 0x1f2d55, roughness: 0.85});
+  wall(r.w, 0, r.d, 0, wm, g); wall(r.d, 0, r.d, Math.PI / 2, wm, g); wall(r.d, r.w, 0, -Math.PI / 2, wm, g);
+  plane(1.8, H, navy, r.w - 1.0, H / 2, r.d - 0.065, Math.PI, g);
+  const terra = new THREE.MeshStandardMaterial({color: 0xc4562e, roughness: 0.8}), inner = new THREE.MeshStandardMaterial({color: 0x24427e, roughness: 0.9, side: THREE.BackSide});
+  const R = 0.12, L = 0.34, q = rnd(707), outerG = new THREE.CylinderGeometry(R, R, L, 18, 1, true), innerG = new THREE.CylinderGeometry(R - 0.015, R - 0.015, L, 18, 1, true);
+  const rack = new THREE.Group(); g.add(rack);
+  for (let row = 0; row < 6; row++) for (let col = 0; col < 6 - (row % 2); col++) {
+    const x = r.w - 1.53 + col * 2 * R + (row % 2) * R, y = 0.15 + R + row * R * 1.75, z = r.d - 0.07 - L / 2;
+    for (const [geo, mat] of [[outerG, terra], [innerG, inner]]) { const m = new THREE.Mesh(geo, mat); m.rotation.x = Math.PI / 2; m.position.set(x, y, z); m.castShadow = true; rack.add(m); }
+    if (q() < 0.35) box(0.1, 0.06, 0.22, M.black, x, y - R + 0.045, z + 0.02, rack);
+  }
+  box(1.0, 0.05, 0.38, M.oak, r.w - 1.0, 0.42, r.d - 0.85, g, 0.01);
+  for (const dx of [-0.45, 0.45]) box(0.04, 0.4, 0.34, M.chrome, r.w - 1.0 + dx, 0.2, r.d - 0.85, g);
+  for (const [x, z, a] of [[r.w - 1.3, r.d - 1.3, 0.2], [r.w - 0.6, r.d - 1.35, -0.3], [0.7, r.d - 0.6, 0.5]]) for (const s of [-1, 1]) { const sh = box(0.1, 0.07, 0.25, M.black, x + s * 0.07, 0.035, z, g, 0.02); sh.rotation.y = a; }
+  const lt = new THREE.Group(); g.add(lt); halo(r.w - 1.0, 2.6, r.d - 0.6, 0xfff2d0, 0.5, lt); halo(0.8, 2.6, r.d / 2, 0xfff2d0, 0.45, lt); asset(lt, r, 'LT-01');
+  people(r, g, [[0.8, 1.0, false]]);
+}
+function buildAblution(r, g) {
+  // 5 Dec, his cafe-floor video (48-53 s): the passage past the mosque --
+  // cream tiles, two dark grey doors with louvres at its end, a low wooden
+  // bench. The wudu taps are an estimate (the video does not show them): a
+  // stone trough with taps along the left wall and low seats before it.
+  lightTiles(r, g, 1010);
+  const wm = new THREE.MeshStandardMaterial({color: 0xece6da, roughness: 0.85}), grey = new THREE.MeshStandardMaterial({color: 0x3d464f, roughness: 0.6});
+  wall(r.w, 0, r.d, 0, wm, g); wall(r.d, 0, r.d, Math.PI / 2, wm, g); wall(r.d, r.w, 0, -Math.PI / 2, wm, g);
+  for (const x of [r.w - 2.0, r.w - 0.85]) { box(0.85, 2.1, 0.05, grey, x, 1.05, r.d - 0.09, g, 0.01);
+    for (let k = 0; k < 5; k++) box(0.6, 0.015, 0.02, M.black, x, 0.22 + k * 0.05, r.d - 0.12, g);
+    box(0.03, 0.15, 0.03, M.chrome, x - 0.32, 1.0, r.d - 0.13, g); }
+  const stone = new THREE.MeshStandardMaterial({color: 0xb9bcbf, roughness: 0.5});
+  box(0.32, 0.18, r.d - 1.0, stone, 0.22, 0.55, (r.d - 1.0) / 2 + 0.2, g, 0.02);
+  for (let i = 0; i < 3; i++) { const z = 0.55 + i * (r.d - 1.5) / 2;
+    const t = cyl(0.015, 0.015, 0.16, M.chrome, 0.14, 0.88, z, g, 8); t.rotation.z = Math.PI / 2;
+    box(0.3, 0.32, 0.3, new THREE.MeshStandardMaterial({color: 0xd9d4ca, roughness: 0.7}), 0.75, 0.16, z, g, 0.03); }
+  box(0.36, 0.05, 1.0, M.oak, r.w - 0.25, 0.42, 0.9, g, 0.01); for (const dz of [-0.42, 0.42]) box(0.32, 0.4, 0.04, M.dark, r.w - 0.25, 0.2, 0.9 + dz, g);
+  const lt = new THREE.Group(); g.add(lt); for (const x of [0.9, r.w - 1.2]) halo(x, 2.6, r.d / 2, 0xfff2d0, 0.5, lt); asset(lt, r, 'LT-01');
+  people(r, g, [[r.w / 2, 0.8, false]]);
+}
+function buildCafeGate(r, g) {
+  // 5 Dec, his cafe-floor video (80-88 s): the way into Prompt Cafe -- the
+  // black "prompt.cafe" sign over the door with ferns hanging at its ends,
+  // cream walls, the black water dispenser on the white counter by the door
+  lightTiles(r, g, 303);
+  const wm = new THREE.MeshStandardMaterial({color: 0xeae5da, roughness: 0.85}), gap = 0.6;
+  wall(r.w / 2 - gap, 0, r.d, 0, wm, g); wall(r.w / 2 - gap, r.w / 2 + gap, r.d, 0, wm, g);
+  box(2 * gap, H - 2.2, 0.12, wm, r.w / 2, (H + 2.2) / 2, r.d, g); wall(r.d, 0, r.d, Math.PI / 2, wm, g);
+  for (const s of [-1, 1]) box(0.06, 2.2, 0.16, M.dark, r.w / 2 + s * (gap + 0.03), 1.1, r.d, g); box(2 * gap + 0.12, 0.06, 0.16, M.dark, r.w / 2, 2.23, r.d, g);
+  // through the door, a glimpse of the lit cafe: its dark ceiling, cream walls, tables and orange chairs
+  const peek = tex(128, 256, (c, w, h) => { c.fillStyle = '#e9e1d2'; c.fillRect(0, 0, w, h); c.fillStyle = '#1d2733'; c.fillRect(0, 0, w, 40); c.fillStyle = '#d8cdb8'; c.fillRect(0, 170, w, 86);
+    c.fillStyle = '#c9a77c'; c.fillRect(10, 160, 108, 8); c.fillStyle = '#e0702e'; for (const x of [16, 52, 88]) c.fillRect(x, 172, 22, 30); c.fillStyle = '#2f5aa8'; c.fillRect(70, 150, 18, 22); });
+  plane(2 * gap, 2.2, new THREE.MeshBasicMaterial({map: peek}), r.w / 2, 1.1, r.d + 0.25, Math.PI, g).castShadow = false;
+  const sg = new THREE.Group(); g.add(sg);
+  box(2.2, 0.48, 0.1, M.black, r.w / 2, 2.56, r.d - 0.12, sg, 0.02);
+  const words = tex(512, 128, (c, w, h) => { c.fillStyle = '#111'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2f2f2'; c.font = 'bold 76px Arial'; c.textAlign = 'center'; c.fillText('prompt.cafe', w / 2, 90); });
+  const wp = plane(2.1, 0.44, new THREE.MeshBasicMaterial({map: words}), r.w / 2, 2.56, r.d - 0.175, Math.PI, sg); wp.scale.x = -1; wp.castShadow = false;
+  halo(r.w / 2, 2.56, r.d - 0.4, 0xffffff, 0.9, sg); asset(sg, r, 'LT-01');
+  const q = rnd(81);
+  for (const ex of [-1.2, -1.0, 1.0, 1.2]) for (let k = 0; k < 7; k++) { const l = box(0.05, 0.35 + q() * 0.3, 0.006, LEAF_M[Math.floor(q() * LEAF_M.length)], r.w / 2 + ex + (q() - 0.5) * 0.14, 2.55, r.d - 0.2 - q() * 0.1, g); l.rotation.z = (q() - 0.5) * 0.7; l.rotation.x = 0.25; }
+  for (let i = 0; i < 12; i++) { const l = box(0.04, 0.18 + q() * 0.12, 0.005, LEAF_M[Math.floor(q() * LEAF_M.length)], r.w / 2 - 1.0 + i * 0.18, 2.22, r.d - 0.18, g); l.rotation.z = (q() - 0.5) * 0.6; }
+  box(0.55, 1.0, 1.3, M.white, 0.35, 0.5, r.d - 0.9, g, 0.02);
+  const wd = new THREE.Group(); g.add(wd); box(0.3, 1.0, 0.3, M.black, 0.35, 1.5, r.d - 0.5, wd, 0.02);
+  cyl(0.13, 0.13, 0.42, new THREE.MeshPhysicalMaterial({color: 0x9cc9ff, transparent: true, opacity: 0.6}), 0.35, 2.21, r.d - 0.5, wd);
+  asset(wd, r, 'WD-01'); halo(0.6, 1.5, r.d - 0.5, 0xfff6e0, 0.45, g);
+  people(r, g, [[r.w / 2, 1.0, false]]);
 }
 function buildPoufs(r, g) {
   // 5 Dec (his first-floor video, nvr1 ch22 across the void): the first

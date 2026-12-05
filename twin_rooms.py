@@ -170,6 +170,18 @@ ROOMS = (
     # 5 Dec, his cafe-floor video: the solar plant's inverter room
     {"name": "Inverter Room", "id": "140H-CF-01", "x": -5.5, "z": 0.7,
      "w": 4.3, "d": 3.5, "level": 2, "cams": [], "kind": "inverter"},
+    # 5 Dec, the same video: the stair up to the cafe floor (oak treads, the
+    # landing's plaster wall, vase and window), the terracotta-pipe shoe rack,
+    # the passage with the washroom doors (its wudu taps estimated), and the
+    # "prompt.cafe" sign over the cafe's door. Places and sizes: the plan's.
+    {"name": "Cafe Stairs", "id": "140H-CF-02", "x": 30.0, "z": 3.9,
+     "w": 3.0, "d": 5.2, "level": 2, "cams": [], "kind": "cafestairs"},
+    {"name": "Prompt Cafe Gate", "id": "140H-CF-03", "x": 24.5, "z": 4.0,
+     "w": 4.0, "d": 2.8, "level": 2, "cams": [], "kind": "cafegate"},
+    {"name": "Cafe Shoe Rack", "id": "140H-CF-07", "x": 28.4, "z": 11.8,
+     "w": 3.0, "d": 2.5, "level": 2, "cams": [], "kind": "shoerack"},
+    {"name": "Ablution Area", "id": "140H-CF-10", "x": 29.6, "z": 14.9,
+     "w": 3.7, "d": 3.0, "level": 2, "cams": [], "kind": "ablution"},
     {"name": "H First Floor Sitting Area", "id": "140H-1F-02", "x": 11.9,
      "z": 7.4, "w": 6.2, "d": 4.7, "level": 1, "cams": ["xvr3 ch15"],
      "kind": "poufs"},
@@ -318,6 +330,19 @@ ASSETS = {
         ("BT-01", "Battery cabinets (charge losses)", 2, 50, "all"),
         ("FN-01", "Exhaust fan", 1, 40, "all"),
         ("LT-01", "Light", 1, 12, "day"),
+    ],
+    "Cafe Stairs": [
+        ("LT-01", "Stair lights", 3, 12, "day"),
+    ],
+    "Prompt Cafe Gate": [
+        ("LT-01", "Sign light and downlights", 3, 15, "day"),
+        ("WD-01", "Water dispenser", 1, 80, "all"),
+    ],
+    "Cafe Shoe Rack": [
+        ("LT-01", "Lights", 2, 12, "day"),
+    ],
+    "Ablution Area": [
+        ("LT-01", "Lights", 2, 12, "day"),
     ],
     "H First Floor Sitting Area": [
         ("LT-01", "Downlights", 4, 12, "day"),
