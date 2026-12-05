@@ -863,6 +863,12 @@ function buildAdmin(r, g) {
   for (const y of [2.15, 1.5]) { box(0.06, 0.55, 0.9, M.black, r.w - 0.08, y, r.d - 1.0, mons); plane(0.86, 0.5, new THREE.MeshBasicMaterial({map: cctv}), r.w - 0.115, y, r.d - 1.0, -Math.PI / 2, mons); }
   asset(mons, r, 'MN-01'); halo(r.w - 0.35, 1.8, r.d - 1.0, 0xfff6e0, 0.7, g);
   box(0.05, 0.25, 0.18, M.white, r.w - 0.08, 1.1, r.d - 0.25, g);
+  // 5 Dec, his "entrance lobby + admin room" video (70-72 s): the white
+  // first-aid cabinet with its red cross on the wall beside the monitors
+  box(0.14, 0.55, 0.45, M.white, r.w - 0.1, 1.65, r.d - 1.95, g, 0.02);
+  const red = new THREE.MeshBasicMaterial({color: 0xd62020});
+  plane(0.16, 0.05, red, r.w - 0.175, 1.6, r.d - 1.95, -Math.PI / 2, g); plane(0.05, 0.16, red, r.w - 0.176, 1.6, r.d - 1.95, -Math.PI / 2, g);
+  plane(0.3, 0.05, red, r.w - 0.175, 1.82, r.d - 1.95, -Math.PI / 2, g);
   box(1.4, 0.04, 0.7, M.white, r.w - 0.5, 0.75, r.d - 2.2, g); box(1.3, 0.7, 0.03, M.white, r.w - 0.5, 0.38, r.d - 1.88, g);
   const lap = new THREE.Group(); g.add(lap);
   box(0.34, 0.02, 0.24, M.black, r.w - 0.6, 0.78, r.d - 2.2, lap); const sc = box(0.34, 0.22, 0.015, M.black, r.w - 0.6, 0.89, r.d - 2.05, lap); sc.rotation.x = 0.25;
@@ -1449,11 +1455,20 @@ function buildGeneric(r, g) {
 }
 
 function buildBoard(r, g) {
-  // walls: beige panels; the TV wall on the left
-  wall(r.d, 0, r.d, Math.PI / 2, M.beige, g);
+  // walls: beige panels; the TV wall on the left. 5 Dec, his "entrance +
+  // reception + boardroom" video (78-87 s): the panels' joints, the black
+  // speaker either side of the TV and the camera under it, the long
+  // whiteboard with navy bands under the AC, the beige roller blinds
+  const pan = tex(256, 256, (c, w, h) => { c.fillStyle = '#dcd3c4'; c.fillRect(0, 0, w, h);
+    const gr = c.createLinearGradient(0, 0, w, h); gr.addColorStop(0, 'rgba(255,255,255,.07)'); gr.addColorStop(1, 'rgba(0,0,0,.05)'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(120,105,85,.5)'; c.fillRect(0, h - 3, w, 3); c.fillRect(w - 3, 0, 3, h); }, [r.d / 1.2, H / 0.97]);
+  const beige = new THREE.MeshStandardMaterial({map: pan, roughness: 0.85});
+  wall(r.d, 0, r.d, Math.PI / 2, beige, g);
   const tv = new THREE.Group(); g.add(tv);
   box(0.07, 1.15, 2.0, M.black, 0.08, 1.6, 2.8, tv);
   plane(1.92, 1.08, M.screen, 0.12, 1.6, 2.8, Math.PI / 2, tv);
+  for (const dz of [-1.35, 1.35]) box(0.05, 0.34, 0.11, M.black, 0.09, 1.7, 2.8 + dz, tv, 0.02);
+  box(0.09, 0.07, 0.2, M.dark, 0.1, 0.95, 2.8, tv);
   asset(tv, r, 'TV-01'); halo(0.3, 1.6, 2.8, 0xfff6e0, 0.8, g);
   // back: glass onto the garden
   plane(r.w + 4, 3.2, M.garden, r.w / 2, 1.5, r.d + 1.6, Math.PI, g);
@@ -1461,8 +1476,19 @@ function buildBoard(r, g) {
   for (let i = 0; i < 5; i++) { const p = new THREE.Group(); g.add(p);
     cyl(0.18, 0.15, 0.4, M.white, 0.8 + i * 1.2, 0.2, r.d + 0.5, p);
     const b = clump(0.4, 950 + i); b.position.set(0.8 + i * 1.2, 0.75, r.d + 0.5); p.add(b); }
+  // the blinds, a third of the way down the garden glass
+  box(r.w - 0.3, 0.1, 0.1, M.white, r.w / 2, H - 0.12, r.d - 0.12, g);
+  plane(r.w - 0.4, 0.75, new THREE.MeshStandardMaterial({color: 0xe8decd, roughness: 1, transparent: true, opacity: 0.92, side: THREE.DoubleSide}), r.w / 2, H - 0.55, r.d - 0.1, Math.PI, g).castShadow = false;
   // right: the coffee cabinet with its machine and blue tiles, then the AC
-  wall(r.d, r.w, 0, -Math.PI / 2, M.beige, g);
+  wall(r.d, r.w, 0, -Math.PI / 2, beige, g);
+  const wb = tex(512, 192, (c, w, h) => { c.fillStyle = '#f4f6f6'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(40,110,80,.45)'; c.lineWidth = 2; const q = rnd(1478);
+    for (let k = 0; k < 22; k++) { const x = 20 + q() * (w - 80), y = 30 + q() * (h - 60); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 20 + q() * 60, y + (q() - 0.5) * 10); c.stroke(); } });
+  plane(2.4, 1.05, new THREE.MeshStandardMaterial({map: wb, roughness: 0.3}), r.w - 0.075, 1.55, 3.7, -Math.PI / 2, g);
+  for (const y of [2.1, 1.0]) plane(2.4, 0.11, new THREE.MeshStandardMaterial({color: 0x23356b, roughness: 0.6}), r.w - 0.08, y, 3.7, -Math.PI / 2, g);
+  // the small round side table with a plant, and the bin, in the corner
+  cyl(0.22, 0.22, 0.03, M.white, r.w - 0.4, 0.6, r.d - 0.55, g); cyl(0.015, 0.015, 0.6, M.black, r.w - 0.4, 0.3, r.d - 0.55, g, 6);
+  const sp = clump(0.12, 1479); sp.position.set(r.w - 0.4, 0.72, r.d - 0.55); g.add(sp);
+  cyl(0.1, 0.1, 0.3, M.chrome, r.w - 0.3, 0.15, r.d - 0.95, g, 14);
   box(0.55, 0.9, 1.6, M.oak, r.w - 0.3, 0.45, 1.1, g, 0.02);
   box(0.6, 0.04, 1.65, M.white, r.w - 0.3, 0.92, 1.1, g);
   plane(1.6, 0.7, M.mosaic, r.w - 0.07, 1.3, 1.1, -Math.PI / 2, g);
