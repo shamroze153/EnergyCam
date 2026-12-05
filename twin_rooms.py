@@ -924,29 +924,65 @@ padding:4px 6px;font:inherit;font-size:12.5px;max-width:150px}
 .spkx{display:flex;justify-content:space-between}
 .brief{font-size:13.5px;line-height:1.6;color:#e8edf2}
 .rpt{display:flex;align-items:center;gap:8px;margin:6px 0}
-/* 5 Dec night: walk mode (twin_rooms.js, "walk mode") */
-.bar button.wkb{background:#0f766e;color:#fff;border-color:transparent}
-.bar button.wkb.on{background:#b91c1c}
+/* 5 Dec night: walk mode (twin_rooms.js, "walk mode"); 6 Dec: the camera from
+   above, the evening look, the radar, the beacons, a place's name, the loading card */
+.bar button.wkb{background:#db2777;color:#fff;border-color:transparent;box-shadow:0 0 10px rgba(219,39,119,.45)}
+.bar button.wkb.on{background:#b91c1c;box-shadow:none}
 .wk{position:absolute;z-index:5;display:none;user-select:none;-webkit-user-select:none}
-html.walk .wk-at,html.walk .wk-tip{display:block}
+html.walk .wk-at,html.walk .wk-tip,html.walk .wk-grade,html.walk .wk-radar,html.walk .wk-hud,html.walk .wk-zone{display:block}
 html.walk .wk-fl{display:flex}
+html.walk .wk-load{display:flex;flex-direction:column;align-items:center;justify-content:center}
 html.walk.touch .wk-joy{display:block}
-html.walk .hint,html.walk .live{display:none}
-.wk-at{left:50%;top:56px;transform:translateX(-50%);background:rgba(13,17,23,.78);color:#e8edf2;
-font:700 13px/1 inherit;padding:8px 13px;border-radius:99px;border:1px solid #2a3442;white-space:nowrap;
-pointer-events:none}
-.wk-tip{left:50%;bottom:12px;transform:translateX(-50%);background:rgba(13,17,23,.72);color:#cfd8e3;
-font-size:12px;padding:7px 12px;border-radius:10px;white-space:nowrap;pointer-events:none}
-.wk-tip b{color:#fff}
-.wk-joy{left:18px;bottom:22px;width:118px;height:118px;border-radius:50%;background:rgba(13,17,23,.42);
-border:2px solid rgba(255,255,255,.35);touch-action:none}
+html.walk .hint,html.walk .live,html.walk #side{display:none}
+.wk-grade{inset:0;z-index:1;pointer-events:none;
+background:radial-gradient(circle at 96% 0%,rgba(255,186,110,.30) 0%,rgba(255,140,120,.10) 26%,rgba(0,0,0,0) 46%),
+radial-gradient(ellipse at 50% 56%,rgba(0,0,0,0) 50%,rgba(42,6,64,.46) 100%),
+linear-gradient(180deg,rgba(255,94,160,.13) 0%,rgba(0,0,0,0) 34%,rgba(0,0,0,0) 70%,rgba(70,24,130,.14) 100%)}
+.wk-at{left:50%;top:56px;transform:translateX(-50%);background:rgba(28,8,46,.8);color:#fdf2ff;
+font:700 13px/1 inherit;padding:8px 13px;border-radius:99px;border:1px solid rgba(255,79,176,.6);white-space:nowrap;
+pointer-events:none;box-shadow:0 0 12px rgba(255,79,176,.28)}
+.wk-tip{left:50%;top:92px;transform:translateX(-50%);background:rgba(28,8,46,.74);color:#f3e8ff;
+font-size:12px;padding:7px 12px;border-radius:10px;white-space:nowrap;pointer-events:none;transition:opacity .8s}
+.wk-tip.gone{opacity:0}
+.wk-tip b{color:#7df9ff}
+.wk-radar{left:16px;bottom:16px;width:150px;height:150px;border-radius:50%;pointer-events:none;
+filter:drop-shadow(0 0 10px rgba(255,79,176,.5))}
+html.touch .wk-radar{left:10px;top:100px;bottom:auto;width:96px;height:96px}
+.wk-hud{right:12px;top:96px;text-align:right;pointer-events:none}
+.wk-hud b{display:block;font:900 26px/1 "Arial Black",Impact,system-ui,sans-serif;letter-spacing:.02em;color:#fff;
+text-shadow:0 0 6px #ff4fb0,0 0 14px rgba(255,79,176,.8),2px 2px 0 #3b0764}
+.wk-hud span{display:block;margin-top:5px;font:800 13px/1.2 system-ui,sans-serif;color:#7df9ff;
+text-shadow:0 0 8px rgba(125,249,255,.8),1px 1px 0 #0b1530}
+.wk-hud small{font-weight:600;opacity:.85}
+.wk-zone{right:22px;bottom:214px;text-align:right;pointer-events:none;opacity:0;max-width:72%}
+.wk-zone b{display:block;font:italic 900 34px/1.05 "Arial Black",Impact,system-ui,sans-serif;color:#ff6ec7;
+text-shadow:0 0 8px rgba(255,46,151,.9),0 0 22px rgba(255,46,151,.55),3px 3px 0 #2e0854;transform:skewX(-6deg)}
+.wk-zone span{display:block;margin-top:6px;font:800 14px/1.2 system-ui,sans-serif;color:#7df9ff;
+text-shadow:0 0 8px rgba(125,249,255,.8),1px 1px 0 #0b1530}
+.wk-zone.new span{color:#ffd166;text-shadow:0 0 8px rgba(255,209,102,.9),1px 1px 0 #3b2300}
+.wk-zone.show{animation:wkz 3.2s ease-out forwards}
+@keyframes wkz{0%{opacity:0;transform:translateX(46px)}10%{opacity:1;transform:translateX(0)}
+78%{opacity:1;transform:translateX(0)}100%{opacity:0;transform:translateX(0)}}
+.wk-load{inset:0;z-index:7;opacity:0;pointer-events:none;transition:opacity .35s;
+background:linear-gradient(180deg,#1d0b3a 0%,#5b1a6e 46%,#e8547a 80%,#ffa25f 100%)}
+.wk-load.on{opacity:1;transition:none;pointer-events:auto}
+.wk-load i{width:170px;height:170px;border-radius:50%;margin-bottom:-58px;
+background:linear-gradient(180deg,#ffe29a 0%,#ff9a6b 48%,#ff4f9a 100%);
+-webkit-mask:repeating-linear-gradient(180deg,#000 0 13px,transparent 13px 18px);
+mask:repeating-linear-gradient(180deg,#000 0 13px,transparent 13px 18px)}
+.wk-load b{position:relative;font:italic 900 40px/1 "Arial Black",Impact,sans-serif;color:#fff;
+text-shadow:0 0 12px #ff2e97,3px 3px 0 #2e0854;padding:0 12px;text-align:center}
+.wk-load span{margin-top:14px;font:700 12.5px/1 system-ui,sans-serif;color:#fde68a;letter-spacing:.22em;text-transform:uppercase}
+.wk-joy{left:18px;bottom:22px;width:118px;height:118px;border-radius:50%;background:rgba(28,8,46,.42);
+border:2px solid rgba(255,79,176,.55);touch-action:none;box-shadow:0 0 14px rgba(255,79,176,.3)}
 .wk-joy i{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;
-background:rgba(45,212,191,.85);box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none}
+background:rgba(255,79,176,.88);box-shadow:0 0 12px rgba(255,79,176,.7);pointer-events:none}
 .wk-fl{right:14px;bottom:22px;flex-direction:column;gap:10px}
-.wk-fl button{width:52px;height:52px;border-radius:14px;border:1px solid #2a3442;background:rgba(19,33,52,.88);
-color:#fff;font-size:20px;cursor:pointer;touch-action:manipulation}
-.wk-fl button:active{background:#0f766e}
-@media (max-width:760px){.wk-tip{display:none!important}}
+.wk-fl button{width:52px;height:52px;border-radius:14px;border:1px solid rgba(255,79,176,.6);background:rgba(30,10,52,.86);
+color:#fff;font-size:20px;cursor:pointer;touch-action:manipulation;box-shadow:0 0 10px rgba(255,79,176,.3)}
+.wk-fl button:active,.wk-fl button.on{background:#db2777}
+@media (max-width:760px){.wk-tip{display:none!important}.wk-zone{bottom:210px}.wk-zone b{font-size:24px}
+.wk-hud b{font-size:19px}.wk-hud span{font-size:11.5px}.wk-load b{font-size:28px}}
 </style>
 <script type="importmap">__IMPORTS__</script>
 </head><body>

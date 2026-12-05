@@ -46,7 +46,7 @@ const ctl = new OrbitControls(cam, cv);
 ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.maxPolarAngle = Math.PI * 0.47;
 ctl.minDistance = 2; ctl.maxDistance = 40;
 // 3 Dec: a little less fill and a stronger sun, so the shadows read
-scene.add(new THREE.HemisphereLight(0xf4f6ff, 0x3a3328, 0.35));   // softer: the environment lights too
+const hemi = new THREE.HemisphereLight(0xf4f6ff, 0x3a3328, 0.35); scene.add(hemi);   // softer: the environment lights too
 const key = new THREE.DirectionalLight(0xfff3e2, 1.6);
 key.position.set(-6, 14, -8); key.castShadow = true;
 key.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
@@ -2587,7 +2587,8 @@ function cutaway() {
     const keep = all || (ex - w.p[0]) * w.n[0] + (ez - w.p[1]) * w.n[1] <= 0 || (P && (P[0] - w.p[0]) * w.n[0] + (P[1] - w.p[1]) * w.n[1] > 0);
     if (w.g.visible !== keep) { w.g.visible = keep; changed = true; }
   }
-  if (changed) { R.shadowMap.needsUpdate = true; invalidate(300); }
+  // (mid-stride the sun's shadows wait until the figure stands: never a hitch while walking)
+  if (changed) { if (walkSt && walkSt.on && walkSt.moving) walkSt.shadowLater = true; else R.shadowMap.needsUpdate = true; invalidate(300); }
 }
 function showShells() {
   if (is141) return;
@@ -2678,13 +2679,15 @@ function fitFrame(pts, ty, dir) {
 // square on the campus's middle, so most places -- the entrance included --
 // lay outside it and cast no shadow at all, on desktops as on phones.
 scene.add(key.target);
-function sunFit(tx, ty, tz, span) {
+function sunFit(tx, ty, tz, span, low) {
   const s = Math.max(1, span / 18), h = Math.max(7, span * 0.62);
   key.target.position.set(tx, ty, tz);
   // a lower sun from the side and a little behind: every view looks in from
   // -z, and a sun behind the viewer (as it was) laid each shadow behind its
   // object, out of sight, and lit everything flat -- the toy look
-  key.position.set(tx + 8 * s, ty + 11 * s, tz + 5 * s);
+  // (walking: lower still, an evening sun with long shadows)
+  if (low) key.position.set(tx + 11 * s, ty + 7.5 * s, tz + 4 * s);
+  else key.position.set(tx + 8 * s, ty + 11 * s, tz + 5 * s);
   Object.assign(key.shadow.camera, {left: -h, right: h, top: h, bottom: -h, near: 0.5, far: 40 * s + span});
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.bias = span > 40 ? -0.0008 : -0.0004;
@@ -3211,16 +3214,28 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && pseudo) se
 // ------------------------------------------------------------ walk mode
 // 5 Dec night (Shamroze: "वॉक इन कर देना ... एक गेम की तरह ... विजिट कर सकता हूँ
 // सब फ्लोर्स का ... कुछ भी हैंग ना हो ... बहुत प्यारा सा"): our own little
-// figure, walked by W A S D / the arrows (a stick on a phone), the camera
-// behind it turned by a drag. The places' walls and glass stop it and their
-// doors let it through (wallsOf); the facades too, but for their openings.
-// Up and down: the ▲ ▼ buttons (E / Q), a floor's button, or the Commons'
-// steel stair. Never a hang: only the floor walked is shown, the figure has a
-// soft disc for a shadow (the sun's shadows are drawn again only after a long
-// walk), a phone draws at a pixel ratio of 1, and nothing runs when it stands.
+// figure, walked by W A S D / the arrows (a stick on a phone). The places'
+// walls and glass stop it and their doors let it through (wallsOf); the
+// facades too, but for their openings. Up and down: the ▲ ▼ buttons (E / Q),
+// a floor's button, or the Commons' steel stair.
+// 6 Dec (Shamroze: "3d walking mazay ka nai h ajeeb hang horaha ... JB walk kr
+// raha Hun Uper se overview ana chayye kch interesting ... boring lgra hy"):
+// * the camera rides high behind the figure -- an overview (V or the camera
+//   button for the close one) -- and follows it smoothly, a little ahead of
+//   where it is going, a touch wider on a run;
+// * no hitch while walking: the sun's shadows are drawn when a floor opens and
+//   caught up only once the figure stands, never mid-stride; the floors above
+//   and below are built while it stands; a loading card covers what a floor
+//   still takes; a slow device walks at full speed (the step cut into short
+//   pieces, never through a wall) and draws fewer pixels when it lags;
+// * our own evening look: a low golden sun and a violet fill, a sunset haze
+//   over the screen, a radar, every place a pink beacon to find (kept in this
+//   browser), each place's name as you walk in, a clock.
 if (!is141) {
-  const st = walkSt = {on: false, l: 0, p: [30, 0], yaw: Math.PI, pitch: 0.5, dist: 4.6, keys: {}, joy: [0, 0], segs: [], anim: 0, head: 0,
-    cam: true, cool: 0, last: 0, fitAt: null, near: null, nearT: 0, frames: 0};
+  const OVER = {pitch: 0.98, dist: 12.5}, CLOSE = {pitch: 0.42, dist: 5};
+  const st = walkSt = {on: false, l: 0, p: [30, 0], yaw: Math.PI, pitch: OVER.pitch, dist: OVER.dist, mode: 'over', fov: 42, keys: {}, joy: [0, 0], segs: [],
+    anim: 0, head: 0, cam: true, cool: 0, last: 0, fitAt: null, near: null, nearName: null, nearT: 0, frames: 0, cf: null, cp: null, cd: null,
+    ahead: [0, 0], aim: [0, 0], idle: 0, moving: false, shadowLater: false, busy: false, adapt: true, ema: 0.016, adaptT: 0};
   const RAD = 0.26, LANDING = [ANNEX[0] + ANNEX[2] - 0.1, ANNEX[1], 1.6, 1.2], STAIR_TOP = [21.3, ANNEX[1], 1.0, 1.2], STAIR_FOOT = [21.0, 2.4, 1.3, 1.0];
   const SPAWN = new Proxy({'-1': [9.4, 20.2], 0: [28.6, 3.6], 1: [14.0, 22.4], 2: [25.4, 22.0]},
     {get: (o, k) => o[k] || [BUILDING[0] + BUILDING[2] / 2, BUILDING[1] + BUILDING[3] / 2]});
@@ -3234,6 +3249,10 @@ if (!is141) {
     if (l === 2) return D.rooms.some(r => r.level === 2 && inR(x, z, [r.x, r.z, r.w, r.d]));
     return false;
   }
+  const WALK_LEVELS = FLOORS.map(f => f[0]).filter(l => l >= -1 && l <= 2);
+  const short = n => n.replace(/^140-H /, '');
+  const floorName = l => (FLOORS.find(f => f[0] === l) || [0, ''])[1];
+  const floorTitle = l => ({'-1': 'Basement', 0: 'Ground floor', 1: 'First floor', 2: 'Cafe floor'})[l] || floorName(l);
   // the figure: our own -- a teal jacket, an amber backpack, a simple walk
   const fig = new THREE.Group(); fig.visible = false; root.add(fig);
   const mat = c => new THREE.MeshStandardMaterial({color: c, roughness: 0.62});
@@ -3252,22 +3271,107 @@ if (!is141) {
   const armL = limb(0.235, 1.33, 0.42, 0.05, FM.coat, false), armR = limb(-0.235, 1.33, 0.42, 0.05, FM.coat, false);
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.46, 28), new THREE.MeshBasicMaterial({map: haloTex, color: 0x000000, transparent: true, opacity: 0.42, depthWrite: false}));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.014; fig.add(blob);
-  fig.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = o !== blob; o.userData.noAO = true; } });
-  // a day sky while walking (the page's dark backdrop stays for the views)
+  // a neon ring round its feet and a cyan arrowhead the way it faces: easy to find from above
+  const glow = c => new THREE.MeshBasicMaterial({color: c, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false, side: THREE.DoubleSide});
+  const ringMat = glow(0xff4fb0), chevMat = glow(0x5ff6ff);
+  const ringGeo = new THREE.RingGeometry(0.42, 0.56, 40); ringGeo.rotateX(-Math.PI / 2);
+  const ring = new THREE.Mesh(ringGeo, ringMat); ring.position.y = 0.07; fig.add(ring);
+  const chevGeo = new THREE.CircleGeometry(0.17, 3); chevGeo.rotateZ(-Math.PI / 2); chevGeo.rotateX(-Math.PI / 2); chevGeo.scale(0.8, 1, 1);
+  const chev = new THREE.Mesh(chevGeo, chevMat); chev.position.set(0, 0.072, 0.78); fig.add(chev);
+  fig.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = o !== blob && o !== ring && o !== chev; o.userData.noAO = true; } });
+  // an evening sky while walking (the page's dark backdrop stays for the views)
   const SKY = (() => { const c = document.createElement('canvas'); c.width = 2; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
-    gr.addColorStop(0, '#5f9fd6'); gr.addColorStop(0.62, '#acd0ec'); gr.addColorStop(1, '#e6eef4'); x.fillStyle = gr; x.fillRect(0, 0, 2, 256);
+    gr.addColorStop(0, '#24104a'); gr.addColorStop(0.4, '#6d2479'); gr.addColorStop(0.68, '#f0588a'); gr.addColorStop(0.86, '#ffa45e'); gr.addColorStop(1, '#ffdca4');
+    x.fillStyle = gr; x.fillRect(0, 0, 2, 256);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-  // on screen: where you are, the stick, up / down, the keys
+  // the evening light: a low warm sun, a violet fill (put back on leaving)
+  const look0 = {};
+  function evening(on) {
+    if (on && look0.kc == null) {
+      Object.assign(look0, {kc: key.color.getHex(), ki: key.intensity, hc: hemi.color.getHex(), hg: hemi.groundColor.getHex(), hi: hemi.intensity, ex: R.toneMappingExposure});
+      key.color.set(0xffb98a); key.intensity = 2.15; hemi.color.set(0xb9a3ff); hemi.groundColor.set(0x5b2e4a); hemi.intensity = 0.5; R.toneMappingExposure = 1.0;
+    } else if (!on && look0.kc != null) {
+      key.color.setHex(look0.kc); key.intensity = look0.ki; hemi.color.setHex(look0.hc); hemi.groundColor.setHex(look0.hg); hemi.intensity = look0.hi;
+      R.toneMappingExposure = look0.ex; look0.kc = null;
+    }
+  }
+  // on screen: the haze, where you are, the radar, the clock and the count, a place's
+  // name as you enter, the loading card, the stick, camera / up / down, the keys
   const ui = document.createElement('div');
-  ui.innerHTML = '<div class="wk wk-at" id="wkAt"></div><div class="wk wk-joy" id="wkJoy"><i></i></div>' +
-    '<div class="wk wk-fl"><button type="button" id="wkUp" title="Up a floor (E)">&#9650;</button><button type="button" id="wkDn" title="Down a floor (Q)">&#9660;</button></div>' +
-    '<div class="wk wk-tip">' + (coarse ? 'Left stick: walk &middot; drag: look &middot; &#9650; &#9660;: floors &middot; tap a name above: go there'
-      : '<b>W A S D</b> / arrows: walk &middot; <b>Shift</b>: run &middot; drag: look &middot; <b>E Q</b> / &#9650; &#9660;: floors &middot; a name above: go there &middot; <b>Esc</b>: exit') + '</div>';
+  ui.innerHTML = '<div class="wk wk-grade"></div><div class="wk wk-at" id="wkAt"></div>' +
+    '<canvas class="wk wk-radar" id="wkRadar" width="300" height="300"></canvas>' +
+    '<div class="wk wk-hud"><b id="wkClock"></b><span id="wkFound"></span></div>' +
+    '<div class="wk wk-zone" id="wkZone"><b></b><span></span></div>' +
+    '<div class="wk wk-load" id="wkLoad"><i></i><b></b><span></span></div>' +
+    '<div class="wk wk-joy" id="wkJoy"><i></i></div>' +
+    '<div class="wk wk-fl"><button type="button" id="wkCam" title="Camera: from above / close (V)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg></button>' +
+    '<button type="button" id="wkUp" title="Up a floor (E)">&#9650;</button><button type="button" id="wkDn" title="Down a floor (Q)">&#9660;</button></div>' +
+    '<div class="wk wk-tip" id="wkTip">' + (coarse ? 'Left stick: walk (push far to run) &middot; drag: look &middot; pinch: zoom &middot; find the pink beacons'
+      : '<b>W A S D</b> / arrows: walk &middot; <b>Shift</b>: run &middot; drag: look &middot; wheel: zoom &middot; <b>V</b>: camera &middot; <b>E Q</b>: floors &middot; find the pink beacons &middot; <b>Esc</b>: exit') + '</div>';
   while (ui.firstChild) wrap.appendChild(ui.firstChild);
   document.documentElement.classList.toggle('touch', coarse);
-  const atEl = document.getElementById('wkAt'), joy = document.getElementById('wkJoy'), knob = joy.firstChild;
-  const floorName = l => (FLOORS.find(f => f[0] === l) || [0, ''])[1];
-  function label(t) { atEl.textContent = t || (floorName(st.l) + (st.near ? ' · ' + st.near : '')); }
+  const atEl = document.getElementById('wkAt'), joy = document.getElementById('wkJoy'), knob = joy.firstChild, tipEl = document.getElementById('wkTip');
+  const zone = document.getElementById('wkZone'), load = document.getElementById('wkLoad'), clk = document.getElementById('wkClock'), foundEl = document.getElementById('wkFound');
+  function label(t) { atEl.textContent = t || (floorTitle(st.l) + (st.near ? ' · ' + st.near : '')); }
+  function popup(title, sub, fresh) {
+    zone.firstChild.textContent = title; zone.lastChild.textContent = sub || '';
+    zone.classList.remove('show', 'new'); void zone.offsetWidth; zone.classList.add('show'); if (fresh) zone.classList.add('new');
+  }
+  function tick() { const d = new Date(); let h = d.getHours(); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+    clk.textContent = h + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + ap; }
+  setInterval(() => { if (st.on) tick(); }, 15000);
+  // every place to find (each floor walked, not the garden, lanes or courtyard): kept in this browser
+  const FKEY = 'energycam_walk_found';
+  const reach = r => [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5], [0.5, 0.2], [0.5, 0.8]].some(([a, b]) => walkable(r.level || 0, r.x + a * r.w, r.z + b * r.d));
+  // (not the streets, parkings, plant yards or stairs drawn plain from the plan)
+  const OUTDOOR = new Set(['outside', 'parking', 'plant', 'stairs']);
+  const GOAL = D.rooms.filter(r => WALK_LEVELS.includes(r.level || 0) && r.w > 0 && !SIGN_SKIP.has(r.kind) && !(r.kind === 'generic' && OUTDOOR.has(r.plan_kind || '')) && reach(r)).map(r => r.name), GOALS = new Set(GOAL);
+  const found = new Set((() => { try { return JSON.parse(localStorage.getItem(FKEY) || '[]'); } catch (e) { return []; } })().filter(n => GOALS.has(n)));
+  const saveFound = () => { try { localStorage.setItem(FKEY, JSON.stringify([...found])); } catch (e) {} };
+  function counter() { foundEl.innerHTML = '&#9670; ' + found.size + ' / ' + GOAL.length + ' <small>places found</small>'; }
+  // the beacons: a soft pink column just inside each door still to find
+  const bTex = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.55, 'rgba(255,255,255,.32)'); gr.addColorStop(1, 'rgba(255,255,255,1)');
+    x.fillStyle = gr; x.fillRect(0, 0, 4, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const bMat = new THREE.MeshBasicMaterial({map: bTex, color: 0xff3fa4, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide});
+  const bGeo = new THREE.CylinderGeometry(0.34, 0.34, 2.6, 20, 1, true); bGeo.translate(0, 1.3, 0);
+  const bRing = new THREE.RingGeometry(0.26, 0.42, 32); bRing.rotateX(-Math.PI / 2); bRing.translate(0, 0.03, 0);
+  const beacons = new THREE.Group(); root.add(beacons); let beaconList = [];
+  function doorPt(name, k) { const w = roomWalls[name]; if (!w || !w.door) return null; const g = groups[name]; g.updateMatrix();
+    const v = new THREE.Vector3(w.door.p[0] + w.door.n[0] * k, 0, w.door.p[1] + w.door.n[1] * k).applyMatrix4(g.matrix); return [v.x + cx, v.z + cz]; }
+  function placeBeacons(l) {
+    beacons.clear(); beaconList = [];
+    for (const r of D.rooms) {
+      if ((r.level || 0) !== l || !GOALS.has(r.name) || found.has(r.name)) continue;
+      let q = doorPt(r.name, -0.75); if (!q || !inR(q[0], q[1], [r.x, r.z, r.w, r.d])) q = [r.x + r.w / 2, r.z + r.d / 2];
+      const g = new THREE.Group(); g.add(new THREE.Mesh(bGeo, bMat), new THREE.Mesh(bRing, ringMat));
+      g.position.set(q[0] - cx, l * LEVEL, q[1] - cz); g.traverse(o => { o.userData.noAO = true; }); beacons.add(g);
+      beaconList.push({name: r.name, x: q[0], z: q[1], g});
+    }
+  }
+  // the radar: the floor round the figure, turned with the camera, the beacons pink
+  const rcv = document.getElementById('wkRadar'), rx = rcv.getContext('2d'); let radarT = 0;
+  function radar(now) {
+    if (now && now < radarT) return; radarT = (now || 0) + 90;
+    const S = rcv.width, c = S / 2, R0 = c - 8, k = R0 / 24, sy = Math.sin(st.yaw), cy = Math.cos(st.yaw), [px, pz] = st.p;
+    const P = (x, z) => { const dx = x - px, dz = z - pz; return [c + (-cy * dx - sy * dz) * k, c - (sy * dx - cy * dz) * k]; };
+    const box = (x, z, w, d, fill, stroke, lw) => { rx.beginPath(); [[x, z], [x + w, z], [x + w, z + d], [x, z + d]].forEach((q, i) => { const [a, b] = P(q[0], q[1]); if (i) rx.lineTo(a, b); else rx.moveTo(a, b); });
+      rx.closePath(); if (fill) { rx.fillStyle = fill; rx.fill(); } if (stroke) { rx.strokeStyle = stroke; rx.lineWidth = lw || 1.5; rx.stroke(); } };
+    rx.clearRect(0, 0, S, S); rx.save(); rx.beginPath(); rx.arc(c, c, R0, 0, 7); rx.fillStyle = 'rgba(20,8,40,.78)'; rx.fill(); rx.clip();
+    if (st.l === 0) box(SITE[0], SITE[1], SITE[2] - SITE[0], SITE[3] - SITE[1], 'rgba(60,140,90,.18)');
+    box(BUILDING[0], BUILDING[1], BUILDING[2], BUILDING[3], 'rgba(255,255,255,.06)', 'rgba(125,249,255,.75)', 3);
+    if (st.l === 0 || st.l === 1) box(ANNEX[0], ANNEX[1], ANNEX[2], ANNEX[3], 'rgba(255,255,255,.06)', 'rgba(125,249,255,.75)', 3);
+    for (const r of D.rooms) if ((r.level || 0) === st.l && r.w > 0 && r.kind !== 'skylight')
+      box(r.x, r.z, r.w, r.d, found.has(r.name) ? 'rgba(45,212,191,.30)' : 'rgba(255,255,255,.10)', 'rgba(255,255,255,.32)', 1.5);
+    for (const b of beaconList) if (!found.has(b.name)) { const [a, bb] = P(b.x, b.z);
+      rx.beginPath(); rx.arc(a, bb, 7, 0, 7); rx.fillStyle = 'rgba(255,63,164,.35)'; rx.fill(); rx.beginPath(); rx.arc(a, bb, 4, 0, 7); rx.fillStyle = '#ff3fa4'; rx.fill(); }
+    rx.restore();
+    rx.beginPath(); rx.arc(c, c, R0, 0, 7); rx.lineWidth = 6; rx.strokeStyle = '#ff4fb0'; rx.stroke();
+    // the figure, an arrow the way it faces
+    const hx = Math.sin(st.head), hz = Math.cos(st.head), ax = -cy * hx - sy * hz, ay = -(sy * hx - cy * hz), L = Math.hypot(ax, ay) || 1, ux = ax / L, uy = ay / L;
+    rx.beginPath(); rx.moveTo(c + ux * 15, c + uy * 15); rx.lineTo(c - ux * 9 - uy * 9, c - uy * 9 + ux * 9); rx.lineTo(c - ux * 4, c - uy * 4); rx.lineTo(c - ux * 9 + uy * 9, c - uy * 9 - ux * 9); rx.closePath();
+    rx.fillStyle = '#fff'; rx.fill(); rx.lineWidth = 2.5; rx.strokeStyle = '#2e0854'; rx.stroke();
+  }
   // the walls of floor l, in plan metres
   function floorSegs(l) {
     const out = [], v = new THREE.Vector3(), put = (m, x1, z1, x2, z2, solid, top) => {
@@ -3297,8 +3401,8 @@ if (!is141) {
   }
   // the camera comes in front of a solid wall that would hide the figure
   // (glass is seen through; a wall's top is H, the line of sight may pass over it)
-  function camRoom(c) {
-    const s0 = Math.sin(st.pitch), ox = MX * Math.sin(st.yaw) * c * st.dist, oz = Math.cos(st.yaw) * c * st.dist, [px, pz] = st.p;
+  function camRoom(c, pitch) {
+    const s0 = Math.sin(pitch), ox = MX * Math.sin(st.yaw) * c * st.dist, oz = Math.cos(st.yaw) * c * st.dist, [px, pz] = st.p;
     let best = 1;
     for (const s of st.segs) {
       if (!s[8] || Math.max(px, px + ox) < s[4] || Math.min(px, px + ox) > s[5] || Math.max(pz, pz + oz) < s[6] || Math.min(pz, pz + oz) > s[7]) continue;
@@ -3309,20 +3413,69 @@ if (!is141) {
     }
     return best < 1 ? Math.max(1.4, st.dist * best - 0.3) : st.dist;
   }
-  function placeCam() {
-    const wx = MX * (st.p[0] - cx), wy = st.l * LEVEL + 1.3, wz = st.p[1] - cz, c = Math.cos(st.pitch), want = camRoom(c);
-    st.cd = want < (st.cd || want) ? want : (st.cd || want) + (want - (st.cd || want)) * 0.25;
-    if (Math.abs(st.cd - want) > 0.02) st.cam = true; else st.cd = want;
-    cam.position.set(wx + Math.sin(st.yaw) * c * st.cd, wy + Math.sin(st.pitch) * st.cd, wz + Math.cos(st.yaw) * c * st.cd);
-    cam.lookAt(wx, wy + 0.5, wz);           // the figure in the lower part of the frame, the way ahead above it
-    if (!st.fitAt || Math.hypot(st.p[0] - st.fitAt[0], st.p[1] - st.fitAt[1]) > 7) { st.fitAt = st.p.slice(); sunFit(wx, st.l * LEVEL, wz, 26); }
+  function nearFit() { const n = Math.min(0.3, Math.max(0.1, st.dist / 110)); if (Math.abs(cam.near - n) > 0.01) { cam.near = n; cam.updateProjectionMatrix(); } }
+  // the camera glides after the figure (a little ahead of where it goes); straight there with no dt
+  function placeCam(dt) {
+    const snap = dt == null || !st.cf, kf = snap ? 1 : 1 - Math.exp(-dt * 9), ka = snap ? 1 : 1 - Math.exp(-dt * 12);
+    st.cp = snap || st.cp == null ? st.pitch : st.cp + (st.pitch - st.cp) * ka;
+    const c = Math.cos(st.cp), want = camRoom(c, st.cp);
+    // in at once before a wall, out (or a zoom) gently
+    st.cd = snap || st.cd == null || (want < st.dist - 0.01 && want < st.cd) ? want : st.cd + (want - st.cd) * ka;
+    const close = st.mode === 'close', tx = MX * (st.p[0] + st.ahead[0] - cx), ty = st.l * LEVEL + (close ? 1.3 : 0.8), tz = st.p[1] + st.ahead[1] - cz;
+    if (snap) st.cf = [tx, ty, tz]; else { st.cf[0] += (tx - st.cf[0]) * kf; st.cf[1] += (ty - st.cf[1]) * kf; st.cf[2] += (tz - st.cf[2]) * kf; }
+    if (Math.abs(cam.fov - st.fov) > 0.05) { cam.fov = snap ? st.fov : cam.fov + (st.fov - cam.fov) * ka * 0.5; cam.updateProjectionMatrix(); }
+    st.cam = Math.abs(tx - st.cf[0]) + Math.abs(ty - st.cf[1]) + Math.abs(tz - st.cf[2]) + Math.abs(st.cp - st.pitch) + Math.abs(st.cd - want) + Math.abs(cam.fov - st.fov) > 0.004;
+    cam.position.set(st.cf[0] + Math.sin(st.yaw) * c * st.cd, st.cf[1] + Math.sin(st.cp) * st.cd, st.cf[2] + Math.cos(st.yaw) * c * st.cd);
+    cam.lookAt(st.cf[0], st.cf[1] + 0.5, st.cf[2]);
   }
+  // a tall thing between the camera and the figure (a tree's crown) fades while it is in the way
+  const _ray = new THREE.Ray(), _bx = new THREE.Box3(), _hp = new THREE.Vector3(), _fp = new THREE.Vector3();
+  let tall = [], fadeT = 0;
+  function unfade() { for (const t of tall) t.o.material = t.mat; tall = []; st.fading = false; }
+  function findTall(l) {
+    unfade(); root.updateMatrixWorld(true); const y0 = l * LEVEL;
+    for (const r of D.rooms) { const g = groups[r.name]; if (!g || !g.visible) continue;
+      g.traverse(o => { if (!o.isMesh || !o.visible || Array.isArray(o.material) || o.material.transparent) return; _bx.setFromObject(o);
+        if (_bx.max.y > y0 + 3.0 && _bx.min.y > y0 + 1.0 && _bx.max.y - _bx.min.y < 12) tall.push({o, mat: o.material, box: _bx.clone(), a: 1, want: 1}); }); }
+    // their see-through look made ready now (under the loading card), not at the first crown in the way
+    if (!tall.length) return;
+    for (const t of tall) { t.fm = t.mat.clone(); t.fm.transparent = true; t.fm.depthWrite = false; t.o.material = t.fm; }
+    try { R.compile(scene, cam); } catch (e) {}
+    for (const t of tall) t.o.material = t.mat;
+  }
+  function fadeCheck(now, dt) {
+    if (tall.length && now > fadeT) { fadeT = now + 100;
+      _fp.set(MX * (st.p[0] - cx), st.l * LEVEL + 1.0, st.p[1] - cz);
+      _ray.origin.copy(cam.position); _ray.direction.copy(_fp).sub(cam.position); const far = _ray.direction.length() - 0.3; _ray.direction.normalize();
+      for (const t of tall) t.want = _ray.intersectBox(t.box, _hp) && _hp.distanceTo(cam.position) < far ? 0.22 : 1; }
+    st.fading = false;
+    const k = 1 - Math.exp(-dt * 10);
+    for (const t of tall) {
+      if (Math.abs(t.a - t.want) < 0.01) continue;
+      t.a += (t.want - t.a) * k; if (Math.abs(t.a - t.want) < 0.01) t.a = t.want; else st.fading = true;
+      if (t.a > 0.995) t.o.material = t.mat; else { t.o.material = t.fm; t.fm.opacity = t.a; }
+    }
+  }
+  // the sun's shadow box round the figure (a big one: it is moved only when the figure stands)
+  function fitSun() { st.fitAt = st.p.slice(); sunFit(MX * (st.p[0] - cx), st.l * LEVEL, st.p[1] - cz, 34, true); invalidate(250); }
   function nearRoom() {
     let best = null, ba = 1e9;
     for (const r of D.rooms) if ((r.level || 0) === st.l && r.w > 0 && inR(st.p[0], st.p[1], [r.x, r.z, r.w, r.d]) && r.w * r.d < ba) { best = r; ba = r.w * r.d; }
-    return best ? best.name.replace(/^140-H /, '') : null;
+    return best;
   }
-  // to floor l at plan point p (the floor is built the first time: a moment)
+  // a place's name as the figure walks in; a place still to find is found
+  let zoneLast = null, zoneT = 0;
+  function here(now) {
+    const r = nearRoom(), n = r ? r.name : null;
+    if (n === st.nearName) return;
+    st.nearName = n; st.near = n ? short(n) : null; label();
+    if (!n) return;
+    if (GOALS.has(n) && !found.has(n)) {
+      found.add(n); saveFound(); counter(); const b = beaconList.find(x => x.name === n); if (b) b.g.visible = false; radarT = 0;
+      popup(short(n), found.size >= GOAL.length ? 'Every place found! ' + found.size + ' of ' + GOAL.length : 'New place found · ' + found.size + ' of ' + GOAL.length, true);
+    } else if (n !== zoneLast || now > zoneT) popup(short(n), floorTitle(st.l));
+    zoneLast = n; zoneT = now + 8000;
+  }
   // in front of a place's door, facing in (just inside, if outside is no floor: the Commons over the garden)
   function doorSpot(name) {
     const r = rooms[name], w = roomWalls[name]; if (!r || !w || !w.door) return null;
@@ -3344,42 +3497,62 @@ if (!is141) {
     for (const r of rs) { const s = doorSpot(r.name); if (s) return s; }
     return {p: SPAWN[l], yaw: st.yaw};
   }
+  let pre = null, preT = 0;
   function go(l, p, yaw, turn) {
     st.l = l;
     if (view !== 'floor:' + l) show('floor:' + l);
     st.segs = floorSegs(l);
     if (!p) { const s = bestSpot(l); p = s.p; yaw = s.yaw; }
-    st.p = resolve(p[0], p[1]); st.fitAt = null;
+    st.p = resolve(p[0], p[1]);
     if (yaw != null) { st.yaw = yaw + (turn || 0); st.head = Math.atan2(MX * -Math.sin(yaw), -Math.cos(yaw)); }
-    cam.near = 0.1; cam.far = 260; cam.updateProjectionMatrix(); scene.background = l >= 0 ? SKY : st.bg;
-    fig.visible = true; st.cool = performance.now() + 1200; st.near = nearRoom(); label(); st.cam = true; st.cd = null;
-    pose(0); placeCam(); cutaway(); R.shadowMap.needsUpdate = true; invalidate(900);
+    cam.far = 260; cam.updateProjectionMatrix(); nearFit(); scene.background = l >= 0 ? SKY : st.bg;
+    fig.visible = true; st.cool = performance.now() + 1200; st.cf = null; st.ahead = [0, 0]; st.aim = [0, 0]; pre = null;
+    const r = nearRoom(); st.nearName = r ? r.name : null; st.near = r ? short(r.name) : null; label(); zoneLast = st.nearName; zoneT = performance.now() + 8000;
+    // opened inside a place still to find: found
+    const fresh = r && GOALS.has(r.name) && !found.has(r.name); if (fresh) { found.add(r.name); saveFound(); counter(); }
+    placeBeacons(l); pose(0); placeCam(); findTall(l); fadeT = 0; fadeCheck(performance.now(), 1); fitSun(); cutaway(); st.shadowLater = false; R.shadowMap.needsUpdate = true; radarT = 0; radar(); invalidate(900);
+    popup(floorTitle(l), fresh ? st.near + ' · new place found · ' + found.size + ' of ' + GOAL.length : st.near || '', fresh);
   }
-  function later(text, fn) { label(text); invalidate(200); requestAnimationFrame(() => setTimeout(fn, 30)); }
+  // the loading card while a floor (or a far place) is made ready: one at a time
+  function later(title, fn, sub) {
+    if (st.busy) return; st.busy = true;
+    load.children[1].textContent = title; load.children[2].textContent = sub || 'loading…'; load.classList.add('on'); invalidate(200);
+    requestAnimationFrame(() => setTimeout(() => {
+      try { fn(); } catch (e) { console.warn('walk', e); }
+      st.busy = false; setTimeout(() => load.classList.remove('on'), 90);
+    }, 30));
+  }
   function floor(l) {
-    if (l === st.l) return;
-    later('Opening ' + floorName(l) + '…', () => go(l, null));
+    if (l === st.l || !WALK_LEVELS.includes(l)) return;
+    later(floorTitle(l), () => go(l, null));
   }
   // ▲ ▼: straight up or down where you stand when that floor has floor there
   function stepFloor(dir) {
-    const ls = FLOORS.map(f => f[0]), i = ls.indexOf(st.l) + dir;
-    if (i < 0 || i >= ls.length) return;
-    const l = ls[i], keep = walkable(l, st.p[0], st.p[1]) && inR(st.p[0], st.p[1], BUILDING, 0.3);
-    later('Opening ' + floorName(l) + '…', () => go(l, keep ? st.p : null));
+    const i = WALK_LEVELS.indexOf(st.l) + dir;
+    if (i < 0 || i >= WALK_LEVELS.length) return;
+    const l = WALK_LEVELS[i], keep = walkable(l, st.p[0], st.p[1]) && inR(st.p[0], st.p[1], BUILDING, 0.3);
+    later(floorTitle(l), () => go(l, keep ? st.p : null), dir > 0 ? 'going up…' : 'going down…');
   }
   function toRoom(name) {
     const r = rooms[name]; if (!r) return;
-    later('Going to ' + name.replace(/^140-H /, '') + '…', () => {
+    later(short(name), () => {
       const l = r.level || 0;
       if (view !== 'floor:' + l) { st.l = l; show('floor:' + l); }
       try { buildRoom(r); } catch (e) {}
       const s = doorSpot(name);
-      // a three-quarter look at the door and its sign, from the side no column or tree stands in
-      if (s) { st.pitch = 0.36; st.segs = floorSegs(l); st.p = s.p;
-        const turn = [0.38, -0.38, 0.75, -0.75, 0].find(t => { st.yaw = s.yaw + t; return camRoom(Math.cos(st.pitch)) >= st.dist - 0.01; });
+      // a look at the door and its sign, from the side no column or tree stands in
+      if (s) { if (st.mode === 'close') st.pitch = 0.36; st.segs = floorSegs(l); st.p = s.p;
+        const turn = [0.38, -0.38, 0.75, -0.75, 0].find(t => { st.yaw = s.yaw + t; return camRoom(Math.cos(st.pitch), st.pitch) >= st.dist - 0.01; });
         go(l, s.p, s.yaw, turn == null ? 0.38 : turn); }
       else go(l, [r.x + r.w / 2, r.z + r.d / 2]);
-    });
+      popup(short(name), floorTitle(l));
+    }, 'on the way…');
+  }
+  // (a tall phone screen sees little to the sides: from a little higher)
+  const overDist = () => OVER.dist / Math.sqrt(Math.max(0.6, Math.min(1, wrap.clientWidth / Math.max(1, wrap.clientHeight))));
+  function camMode(m) {
+    st.mode = m || (st.mode === 'over' ? 'close' : 'over'); const c = st.mode === 'over' ? OVER : CLOSE;
+    st.pitch = c.pitch; st.dist = st.mode === 'over' ? overDist() : c.dist; nearFit(); st.cam = true; camBtn.classList.toggle('on', st.mode === 'close'); invalidate(400);
   }
   function pose(a) {
     const s = Math.sin(st.anim) * a;
@@ -3387,73 +3560,135 @@ if (!is141) {
     torso.position.y = 1.1 + Math.abs(Math.cos(st.anim)) * 0.025 * a;
     fig.position.set(st.p[0] - cx, st.l * LEVEL, st.p[1] - cz); fig.rotation.y = st.head;
   }
+  // standing: the sun's shadows catch up, and the floors above and below are built (a little at a time)
+  function prebuild() {
+    if (!pre) { pre = [];
+      for (const l of [st.l + 1, st.l - 1]) { if (!WALK_LEVELS.includes(l)) continue;
+        pre.push(['piece', 'slab:' + l], ['piece', 'walls:' + l]); if (l >= 1) pre.push(['piece', 'ghost:' + l], ['piece', 'stilts:' + l]);
+        for (const r of D.rooms) if ((r.level || 0) === l && !built[r.name]) pre.push(['room', r]); } }
+    const t0 = performance.now(); let fresh = true;
+    while (pre.length && performance.now() - t0 < 12) {
+      const [k, a] = pre.shift();
+      try {
+        if (k === 'piece') piece(a);
+        else if (!built[a.name]) { buildRoom(a);
+          if (!baked[a.name]) { if (fresh) { root.updateMatrixWorld(true); fresh = false; } baked[a.name] = 1; bakeAO(local(a), groups[a.name]); } }
+      } catch (e) {}
+    }
+  }
+  function settle(now) {
+    if (st.fitAt && Math.hypot(st.p[0] - st.fitAt[0], st.p[1] - st.fitAt[1]) > 9) fitSun();
+    if (st.shadowLater) { st.shadowLater = false; R.shadowMap.needsUpdate = true; invalidate(200); }
+    if (st.idle > 1.2 && !st.busy && now > preT && (!pre || pre.length)) { preT = now + 120; prebuild(); }
+  }
+  // a device that lags draws fewer pixels while walking (and more again when it can)
+  const PR = phone ? 1 : Math.min(window.devicePixelRatio || 1, 1.25), PR_MIN = phone ? 0.75 : 0.85;
+  function adapt(now, dt) {
+    st.ema += (dt - st.ema) * 0.08;
+    if (!st.adapt || now < st.adaptT) return;
+    const pr = R.getPixelRatio();
+    if (st.ema > 0.045 && pr > PR_MIN + 0.01) { R.setPixelRatio(Math.max(PR_MIN, pr - 0.15)); st.adaptT = now + 2500; }
+    else if (st.ema < 0.02 && pr < PR - 0.01) { R.setPixelRatio(Math.min(PR, pr + 0.15)); st.adaptT = now + 4000; }
+  }
   let amp = 0, cutN = 0;
   st.step = now => {
-    const dt = Math.min(0.05, (now - (st.last || now)) / 1000); st.last = now;
+    const raw = (now - (st.last || now)) / 1000, dt = Math.min(0.1, raw); st.last = now;
     const k = st.keys; let f = -st.joy[1], s = st.joy[0];
     if (k.KeyW || k.ArrowUp) f += 1; if (k.KeyS || k.ArrowDown) f -= 1; if (k.KeyD || k.ArrowRight) s += 1; if (k.KeyA || k.ArrowLeft) s -= 1;
-    const m = Math.hypot(f, s), run = k.ShiftLeft || k.ShiftRight;
+    const m = Math.hypot(f, s), stick = Math.hypot(st.joy[0], st.joy[1]) > 0.05, run = k.ShiftLeft || k.ShiftRight || (stick && m > 0.92);
     let moved = false;
-    if (m > 0.08) {
-      const n = Math.max(1, m), sp = (Math.hypot(st.joy[0], st.joy[1]) > 0.05 ? 1.2 + 2.6 * Math.min(1, m) : run ? 4.4 : 2.2);
+    st.moving = m > 0.08 && !st.busy;
+    if (st.moving) {
+      st.idle = 0; if (raw > 0 && raw < 0.5) adapt(now, raw);
+      const n = Math.max(1, m), sp = stick ? 1.2 + 3.4 * Math.min(1, m) : run ? 4.6 : 2.4;
       const wx = (-Math.sin(st.yaw) * f + Math.cos(st.yaw) * s) / n, wz = (-Math.cos(st.yaw) * f - Math.sin(st.yaw) * s) / n;
-      const dx = MX * wx * sp * dt, dz = wz * sp * dt;
-      moved = move(dx, dz);
+      const dx = MX * wx * sp * dt, dz = wz * sp * dt, L = Math.hypot(dx, dz), pieces = Math.max(1, Math.ceil(L / 0.12));
+      for (let i = 0; i < pieces; i++) move(dx / pieces, dz / pieces);
       let d = Math.atan2(dx, dz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 12);
-      st.anim += dt * sp * 3.4; amp = Math.min(1, amp + dt * 6);
+      st.anim += dt * sp * 3.4; amp = Math.min(1, amp + dt * 6); moved = true;
+      const la = st.mode === 'over' ? (sp > 3.5 ? 2.0 : 1.4) : 0; st.aim = L > 1e-6 ? [dx / L * la, dz / L * la] : [0, 0];
+      st.fov = sp > 3.5 ? 47 : 42;
       // the Commons' steel stair: down from its landing, up from its foot
       if (now > st.cool) {
-        if (st.l === 1 && inR(st.p[0], st.p[1], STAIR_TOP)) { later('Down the stair…', () => go(0, [21.6, 3.9], Math.PI)); return; }
-        if (st.l === 0 && dz < 0 && inR(st.p[0], st.p[1], STAIR_FOOT)) { later('Up to the Commons…', () => go(1, [19.6, -2.4], -Math.PI / 2)); return; }
+        if (st.l === 1 && inR(st.p[0], st.p[1], STAIR_TOP)) { later('Garden', () => go(0, [21.6, 3.9], Math.PI), 'down the stair…'); return; }
+        if (st.l === 0 && dz < 0 && inR(st.p[0], st.p[1], STAIR_FOOT)) { later('Commons', () => go(1, [19.6, -2.4], -Math.PI / 2), 'up the stair…'); return; }
       }
-      if (now > st.nearT) { st.nearT = now + 250; const nr = nearRoom(); if (nr !== st.near) { st.near = nr; label(); } }
-    } else if (amp > 0) { amp = Math.max(0, amp - dt * 5); moved = true; }
-    if (moved || st.cam) {
-      st.cam = false; pose(amp); placeCam();
-      if (++cutN % 6 === 0) cutaway();
-      invalidate(160);
+      if (now > st.nearT) { st.nearT = now + 250; here(now); }
+    } else {
+      st.aim = [0, 0]; st.fov = 42; st.idle += dt;
+      if (amp > 0) { amp = Math.max(0, amp - dt * 5); moved = true; }
     }
+    // the look-ahead glides in and out
+    const kl = 1 - Math.exp(-dt * 2.4); st.ahead[0] += (st.aim[0] - st.ahead[0]) * kl; st.ahead[1] += (st.aim[1] - st.ahead[1]) * kl;
+    if (Math.abs(st.aim[0] - st.ahead[0]) + Math.abs(st.aim[1] - st.ahead[1]) > 0.01) st.cam = true;
+    if (moved || st.cam || st.fading) {
+      pose(amp); placeCam(dt); fadeCheck(now, dt);
+      if (++cutN % 6 === 0) cutaway();
+      bMat.opacity = 0.62 + 0.28 * Math.sin(now / 240); ringMat.opacity = 0.6 + 0.3 * Math.sin(now / 300);
+      radar(now);
+      invalidate(160);
+    } else if (st.idle > 0.35) settle(now);
   };
   function enter() {
-    st.on = true; st.prev = view; st.keys = {}; ctl.enabled = false; st.pitch = 0.42; st.dist = 5;
-    document.documentElement.classList.add('walk'); drawBar();
-    if (phone) R.setPixelRatio(1);
-    const l = view.startsWith('floor:') ? +view.slice(6) : 0;
+    st.on = true; st.prev = view; st.keys = {}; ctl.enabled = false;
+    const c = st.mode === 'over' ? OVER : CLOSE; st.pitch = c.pitch; st.fov = 42;
+    document.documentElement.classList.add('walk'); drawBar(); evening(true); counter(); tick();
+    R.setPixelRatio(PR);
+    if (coarse && !isFs()) { st.autoFs = true; toggleFs(); }          // a phone walks on the whole screen
+    let l = view.startsWith('floor:') ? +view.slice(6) : 0; if (!WALK_LEVELS.includes(l)) l = 0;
     st.bg = scene.background; if (l >= 0) scene.background = SKY;
-    later('Opening ' + floorName(l) + '…', () => go(l, null));
+    tipEl.classList.remove('gone'); clearTimeout(st.tipT); st.tipT = setTimeout(() => tipEl.classList.add('gone'), 12000);
+    st.l = null; later(floorTitle(l), () => { st.dist = st.mode === 'over' ? overDist() : c.dist; go(l, null); });
     try { cv.focus({preventScroll: true}); } catch (e) {}
   }
   st.exit = noShow => {
     if (!st.on) return;
-    st.on = false; ctl.enabled = true; fig.visible = false; st.keys = {}; st.joy = [0, 0]; if (st.bg) scene.background = st.bg;
-    document.documentElement.classList.remove('walk');
-    if (phone) R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    st.on = false; st.moving = false; ctl.enabled = true; fig.visible = false; beacons.clear(); beaconList = []; unfade(); st.keys = {}; st.joy = [0, 0];
+    if (st.bg) scene.background = st.bg;
+    document.documentElement.classList.remove('walk'); load.classList.remove('on'); evening(false);
+    if (cam.fov !== 42) { cam.fov = 42; cam.updateProjectionMatrix(); }
+    R.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 1.75));
+    if (st.autoFs) { st.autoFs = false; if (isFs()) toggleFs(); }
     if (!noShow) show('floor:' + st.l); else drawBar();
+    R.shadowMap.needsUpdate = true;
   };
   st.toggle = () => st.on ? st.exit() : enter();
-  st.tryMove = (x, z, dx, dz, n) => { st.p = [x, z]; for (let i = 0; i < n; i++) move(dx, dz); pose(0); placeCam(); invalidate(300); return st.p.map(v => +v.toFixed(2)); };
-  st.floor = floor; st.toRoom = toRoom;
+  st.tryMove = (x, z, dx, dz, n) => { st.p = [x, z]; for (let i = 0; i < n; i++) move(dx, dz); pose(0); placeCam(); fadeT = 0; fadeCheck(performance.now(), 1); invalidate(300); return st.p.map(v => +v.toFixed(2)); };
+  st.floor = floor; st.toRoom = toRoom; st.camMode = camMode;
+  st.info = () => ({mode: st.mode, dist: +st.dist.toFixed(1), pitch: +st.pitch.toFixed(2), found: found.size, goal: GOAL.length, beacons: beaconList.length, busy: st.busy});
   cv.tabIndex = 0;
   const KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
   document.addEventListener('keydown', e => {
     if (!st.on || (e.target && e.target.closest && e.target.closest('input,select,textarea'))) return;
     if (KEYS.has(e.code)) { st.keys[e.code] = true; e.preventDefault(); }
+    else if (e.repeat) return;
     else if (e.code === 'KeyE' || e.code === 'PageUp') stepFloor(1);
     else if (e.code === 'KeyQ' || e.code === 'PageDown') stepFloor(-1);
+    else if (e.code === 'KeyV' || e.code === 'KeyC') camMode();
     else if (e.key === 'Escape') st.exit();
   });
   document.addEventListener('keyup', e => { st.keys[e.code] = false; });
   window.addEventListener('blur', () => { st.keys = {}; });
+  window.addEventListener('resize', () => { if (st.on && st.mode === 'over') { st.dist = overDist(); nearFit(); st.cam = true; invalidate(300); } });
+  const camBtn = document.getElementById('wkCam');
+  camBtn.onclick = () => camMode();
   document.getElementById('wkUp').onclick = () => stepFloor(1);
   document.getElementById('wkDn').onclick = () => stepFloor(-1);
-  // drag to look (any pointer but the stick's), the wheel to come closer
-  let lk = null;
-  cv.addEventListener('pointerdown', e => { if (st.on) lk = {id: e.pointerId, x: e.clientX, y: e.clientY}; });
-  window.addEventListener('pointermove', e => { if (!st.on || !lk || e.pointerId !== lk.id) return;
-    st.yaw -= (e.clientX - lk.x) * 0.0055; st.pitch = Math.max(0.08, Math.min(1.25, st.pitch + (e.clientY - lk.y) * 0.004));
-    lk.x = e.clientX; lk.y = e.clientY; st.cam = true; });
-  window.addEventListener('pointerup', e => { if (lk && e.pointerId === lk.id) lk = null; });
-  cv.addEventListener('wheel', e => { if (!st.on) return; e.preventDefault(); st.dist = Math.max(1.8, Math.min(11, st.dist * (e.deltaY > 0 ? 1.1 : 0.91))); st.cam = true; }, {passive: false});
+  // drag to look (any pointer but the stick's), two fingers or the wheel to zoom
+  let lk = null, pinch = null; const pts = new Map();
+  const zoom = d => { st.dist = Math.max(2.2, Math.min(28, d)); nearFit(); st.cam = true; };
+  cv.addEventListener('pointerdown', e => { if (!st.on) return; pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, dist: st.dist}; lk = null; }
+    else if (pts.size === 1) lk = {id: e.pointerId, x: e.clientX, y: e.clientY}; });
+  window.addEventListener('pointermove', e => { if (!st.on) return;
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; zoom(pinch.dist * pinch.d / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1]))); return; }
+    if (!lk || e.pointerId !== lk.id) return;
+    st.yaw -= (e.clientX - lk.x) * 0.0055; st.pitch = Math.max(0.12, Math.min(1.35, st.pitch + (e.clientY - lk.y) * 0.004));
+    lk.x = e.clientX; lk.y = e.clientY; st.cam = true; radarT = 0; });
+  const pend = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (lk && e.pointerId === lk.id) lk = null; };
+  window.addEventListener('pointerup', pend); window.addEventListener('pointercancel', pend);
+  cv.addEventListener('wheel', e => { if (!st.on) return; e.preventDefault(); zoom(st.dist * (e.deltaY > 0 ? 1.1 : 0.91)); }, {passive: false});
   let jid = null;
   const jmove = e => { const b = joy.getBoundingClientRect(), r0 = b.width / 2; let x = (e.clientX - b.left - r0) / r0, y = (e.clientY - b.top - r0) / r0; const m = Math.hypot(x, y);
     if (m > 1) { x /= m; y /= m; } st.joy = [x, y]; knob.style.transform = 'translate(' + (x * r0 * 0.55) + 'px,' + (y * r0 * 0.55) + 'px)'; };
@@ -3569,6 +3804,7 @@ window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, view: () => 
             env: !!scene.environment, intensity: key.intensity, pending: R.shadowMap.needsUpdate,
             mapsize: key.shadow.map ? key.shadow.map.width : 0, pos: key.position.toArray().map(v => +v.toFixed(1)),
             floorRecv: (() => { let n = 0, t = 0; root.traverse(o => { if (o.isMesh && o.visible && o.userData.room) { t++; if (o.receiveShadow) n++; } }); return n + '/' + t; })()}; },
-  walk: () => walkSt && {on: walkSt.on, l: walkSt.l, p: walkSt.p.map(v => +v.toFixed(2)), segs: walkSt.segs.length, frames: walkSt.frames, near: walkSt.near,
-    calls: R.info.render.calls, tris: R.info.render.triangles, pr: R.getPixelRatio()},
+  walk: () => walkSt && Object.assign({on: walkSt.on, l: walkSt.l, p: walkSt.p.map(v => +v.toFixed(2)), segs: walkSt.segs.length, frames: walkSt.frames, near: walkSt.near,
+    calls: R.info.render.calls, tris: R.info.render.triangles, pr: R.getPixelRatio()}, walkSt.info ? walkSt.info() : {}),
+  walkCam: m => walkSt && walkSt.camMode && walkSt.camMode(m), walkAdapt: on => { if (walkSt) walkSt.adapt = !!on; },
   walkMove: (x, z, dx, dz, n) => walkSt && walkSt.on ? walkSt.tryMove(x, z, dx, dz, n) : null};

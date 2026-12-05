@@ -104,7 +104,7 @@ Shamroze asked to walk the building like a game and visit every floor, with each
 * **Camera.** It stays behind the figure. A solid wall that would hide the figure brings it closer. Glass, and walls the line of sight passes over, do not.
 * **Never a hang.**
   * Only the floor walked is shown, built the first time it is opened. "Opening …" shows meanwhile.
-  * The figure has a soft disc for a shadow. The sun's shadows are drawn again only after 7 m of walking or when a wall is hidden.
+  * The figure has a soft disc for a shadow. The sun's shadows wait until the figure stands (6 Dec, below).
   * A phone draws at a pixel ratio of 1.
   * Nothing is drawn while the figure stands.
 * **Check.** In the page: `window.__rooms.walk()` gives the floor, the position, the walls, frames drawn, draw calls and triangles. `window.__rooms.walkMove(x, z, dx, dz, n)` tries n steps from a plan point. Measured on 5 Dec in headless Edge (software drawing, no GPU):
@@ -113,6 +113,23 @@ Shamroze asked to walk the building like a game and visit every floor, with each
   * a floor draws about 90–400 calls and 15k–45k triangles, the basement about 1,000 calls and 94k triangles.
 
 Marketing's door faces the HR room's back wall, 0.3 m away. On foot it cannot be entered; its button puts you just inside it.
+
+### 6 Dec: from above, and the evening look
+
+Shamroze found the first walk boring and jerky. He wanted to see the floor from above while walking, with more of a game feel. The look is our own: an evening palette, not taken from any game.
+
+* **Camera.** It rides high behind the figure, about 12.5 m away and 56° down. A tall phone screen gets it a little higher. **V** or the camera button switches to the old close view and back. It glides after the figure, a little ahead of where it is going, and widens slightly on a run. A tree crown between the camera and the figure turns see-through while it is in the way.
+* **No hitches.**
+  * The sun's shadows are drawn when a floor opens. After that they catch up only once the figure stands, never mid-stride.
+  * While the figure stands, the floors above and below are built a little at a time. Going up then took 270 ms instead of 950 ms in headless Edge.
+  * A sunset loading card covers whatever a floor change still takes.
+  * The step is cut into 12 cm pieces, so a slow device walks at full speed and never through a wall.
+  * A device that lags draws fewer pixels while walking (desktops start at a pixel ratio of 1.25, phones at 1).
+  * The view from above draws far less than the close one: on the ground, 230 calls against 1,100.
+* **Look.** A low golden sun with a violet fill, a sunset haze over the screen and a pink ring round the figure. The radar (bottom left; top left on a phone) is turned with the camera. A clock and a count of places found sit top right.
+* **Places to find.** Every place on the four floors except the garden, courtyard, lanes, streets, parkings, plant yards and stairs: 45 places. Each has a pink beacon just inside its door. Walking in shows its name and "New place found · n of 45". The count is kept in this browser (`localStorage`, `energycam_walk_found`). Entering any place shows its name.
+* **Phone.** Walk opens on the whole screen, and the side panel is hidden while walking. Pinch zooms, and the stick pushed far runs.
+* **Check.** `window.__rooms.walk()` now also gives the camera mode, distance, places found and beacons. `walkCam('over'|'close')` switches the camera. `walkAdapt(false)` keeps the pixel ratio fixed, for pictures.
 
 ## Correcting a room after his voice note
 
