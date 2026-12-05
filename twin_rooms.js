@@ -862,6 +862,7 @@ function buildOpenOffice(r, g) {
     plane(r.w - 2.0, 1.5, new THREE.MeshPhysicalMaterial({color: 0xf2f6f8, roughness: 0.5, transparent: true, opacity: 0.8, emissive: 0xffffff, emissiveIntensity: 0.25}), r.w / 2, 1.75, r.d - 0.075, Math.PI, g);
     run(1.0, r.d - 0.45, r.w - 2.0, 'x', -1);
     run(2.0, r.d / 2 - 0.6, r.w - 4.5, 'x', -1); run(2.0, r.d / 2 + 0.14, r.w - 4.5, 'x', 1);
+    creativeDress(r, g);
   } else {                                      // Marketing: rows of bench desks
   const rows = Math.max(1, Math.floor((r.w - 1.6) / 3.1)), L = r.d - 2.2, per = Math.max(1, Math.floor(L / 1.2));
   for (let k = 0; k < rows; k++) {
@@ -951,6 +952,30 @@ function wellowsDress(r, g, glassBoard) {
   wall(1.0, W, 0, -Math.PI / 2, M.wall, g); wall(1.6, W, D - 1.6, -Math.PI / 2, M.wall, g);
   box(0.4, H, 0.4, M.wall, W - 0.2, H / 2, D * 0.45, g);
 }
+// the oak column of horizontal slats that stands between the offices' glass doors (AutoOS, Creative, HR)
+function oakSlatMat() {        // made once, kept on the function (hoisted: a room may be built before this line runs)
+  if (oakSlatMat.m) return oakSlatMat.m;
+  const slats = tex(64, 256, (c, w, h) => { c.fillStyle = '#b07a45'; c.fillRect(0, 0, w, h); const q = rnd(223);
+    for (let i = 0; i < 140; i++) { c.fillStyle = 'rgba(90,55,25,' + (0.1 + q() * 0.15) + ')'; c.fillRect(q() * w, q() * h, 1 + q() * 3, 1); }
+    for (let y = 0; y < h; y += 16) { c.fillStyle = 'rgba(60,34,12,.6)'; c.fillRect(0, y, w, 3); } }, [1, 2]);
+  return (oakSlatMat.m = new THREE.MeshStandardMaterial({map: slats, roughness: 0.7}));
+}
+// 5 Dec, the realism pass, from ch4 (19 Nov): Creative's front glass to the
+// corridor stands between two black square columns, an oak slat column
+// between its two doors; a gaming PC glows purple under the desk by the
+// camera, a green light strip at the near end
+function creativeDress(r, g) {
+  const blackM = new THREE.MeshStandardMaterial({color: 0x1d1d1f, roughness: 0.5});
+  for (const x of [r.w * 0.37, r.w * 0.8]) box(0.42, H, 0.42, blackM, x, H / 2, 0.24, g);
+  box(0.45, H, 0.16, oakSlatMat(), r.w * 0.58, H / 2, 0.1, g);
+  for (const x of [r.w * 0.48, r.w * 0.68]) box(0.02, 0.36, 0.02, M.chrome, x, 1.05, 0.06, g);
+  const pc = new THREE.Group(); g.add(pc);
+  box(0.2, 0.45, 0.45, M.black, 1.3, 0.23, 0.6, pc, 0.01);
+  box(0.012, 0.36, 0.02, new THREE.MeshBasicMaterial({color: 0xb04dff}), 1.405, 0.25, 0.6, pc);
+  halo(1.3, 0.25, 0.75, 0xa040ff, 0.9, g);
+  box(0.03, 1.2, 0.03, new THREE.MeshBasicMaterial({color: 0x39ff6a}), 0.09, 0.9, r.d - 0.6, g);
+  halo(0.25, 0.9, r.d - 0.6, 0x39ff6a, 0.6, g);
+}
 // a white bench's black steel end frame: two posts, top and foot rails, an X between (across local x)
 function benchFrame(g, x, z, span) {
   const fr = new THREE.Group(); fr.position.set(x, 0, z); g.add(fr);
@@ -1030,10 +1055,7 @@ function autoOS(r, g, screens, seats, seatMons) {
   box(0.36, 0.08, 0.26, new THREE.MeshStandardMaterial({color: 0x2fa5b5, roughness: 0.6}), 1.33, 0.7, 0.46, g);
   // the front glass: the door at the far end with its pull, the oak slat column, the green panel with its notes
   box(0.02, 0.36, 0.02, M.chrome, W - 1.15, 1.05, 0.05, g);
-  const slats = tex(64, 256, (c, w, h) => { c.fillStyle = '#b07a45'; c.fillRect(0, 0, w, h); const q = rnd(223);
-    for (let i = 0; i < 140; i++) { c.fillStyle = 'rgba(90,55,25,' + (0.1 + q() * 0.15) + ')'; c.fillRect(q() * w, q() * h, 1 + q() * 3, 1); }
-    for (let y = 0; y < h; y += 16) { c.fillStyle = 'rgba(60,34,12,.6)'; c.fillRect(0, y, w, 3); } }, [1, 2]);
-  box(0.36, H, 0.14, new THREE.MeshStandardMaterial({map: slats, roughness: 0.7}), W - 1.45, H / 2, 0.09, g);
+  box(0.36, H, 0.14, oakSlatMat(), W - 1.45, H / 2, 0.09, g);
   box(0.95, H, 0.06, new THREE.MeshStandardMaterial({color: 0x1f8f35, roughness: 0.55}), W - 2.12, H / 2, 0.07, g);
   for (const [nx, ny] of [[-0.2, 1.95], [0.15, 1.8], [-0.05, 1.6]]) plane(0.08, 0.1, M.white, W - 2.12 + nx, ny, 0.102, 0, g);
   // (the oak slat raft in its ceiling is left out: no ceiling is drawn, and from above it hid the cabinets)
