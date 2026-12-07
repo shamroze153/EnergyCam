@@ -24,6 +24,7 @@ never the worth of the work (CLAUDE.md: "at the desk", never
 rows in, HTML out. Names, IDs and directory-photo icons only where the
 caller passes them (cloud_names); never a camera picture.
 """
+import os
 from collections import defaultdict
 from datetime import datetime
 
@@ -166,8 +167,31 @@ def camera_attendance(rows, people, now=None, gaps=()):
     return out
 
 
+def face_days(days, base="people"):
+    """{employee id: {day, ...}}: the days a camera named each employee by
+    face -- people/sightings/<day>.csv (CCTV, named rows only) and
+    people/entrance/<day>.csv (the gate, status "named"). 7 Dec: the
+    machines' punches went to Odoo on 2 Dec, out of reach; the faces carry
+    on. A day with no face is unknown, never a day away. Never raises."""
+    import csv
+    out = {}
+    for day in days or ():
+        for sub, ok in (("sightings", lambda r: True),
+                        ("entrance", lambda r: r.get("status") == "named")):
+            path = os.path.join(base, sub, "%s.csv" % day)
+            try:
+                with open(path, newline="", encoding="utf-8") as fh:
+                    for r in csv.DictReader(fh):
+                        eid = (r.get("employee_id") or "").strip()
+                        if eid and ok(r):
+                            out.setdefault(_key(eid), set()).add(day)
+            except (OSError, ValueError, csv.Error):
+                continue
+    return out
+
+
 def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
-              photos=None, campus="140-H", nodesk=None):
+              photos=None, campus="140-H", nodesk=None, faces=None):
     """One dict per employee: every attendance row of the directory, and
     any board employee with a desk score the machines never saw. `campus`
     is the campus they belong to (27 Nov: 141-C/D too), carried on each.
@@ -175,6 +199,7 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
     (camera_attendance). `nodesk`: progress_data.nodesk_places -- the camera
     day of those with no desk on the board (1 Dec), as e["nodesk"]."""
     nodesk = {_key(k): v for k, v in (nodesk or {}).items()}
+    faces = {_key(k): v for k, v in (faces or {}).items()}
     # 1 Dec: days HR's export covers only in part (25 Nov ends at 12:17, 26
     # Nov starts at 10:29), found once over the whole campus's export rows
     # -- never counted as absence or a late arrival; still shown (e["days"])
@@ -199,6 +224,12 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
         e["campus"] = campus
         e["nodesk"] = nodesk.get(eid) if p is None else None
         e["_gaps"] = gaps
+        # 7 Dec: the days a camera saw them -- a named face (CCTV or the
+        # gate) or their own desk's camera day -- for the days after the
+        # machines' export ends (seen_days)
+        e["seen_days"] = sorted(set(faces.get(eid) or ()) | {
+            d for d, s in (e["days"] or {}).items()
+            if s.get("source") == "camera"})
         return e
 
     def _one(eid, ro, r, p):

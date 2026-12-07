@@ -789,7 +789,15 @@ def ceo_brief(emps, days):
     if last_day == cut and came[last_day]:
         ins = [_in_hour(e["days"][last_day]) for e in came[last_day]]
         so_far = max(ins)
+    # 7 Dec: the machines' punches go to Odoo since 2 Dec, out of reach --
+    # each working day after the export's last one, how many the cameras saw
+    # (a named face, or their own desk's camera); nobody unseen is "away"
+    after = sorted({d for e in emps for d in e.get("seen_days") or ()
+                    if d > days[-1] and pd.Timestamp(d).dayofweek < 5})
+    cams = [(d, sum(1 for e in emps if d in (e.get("seen_days") or ())), n)
+            for d in after][-5:]
     return {
+        "cameras": cams, "export_end": days[-1],
         "n": n, "machines": len(rec),
         "today": (last_day, len(came[last_day]), len(rec), so_far)
         if last_day in work or so_far is not None else None,
@@ -825,6 +833,19 @@ def ceo_brief_html(mode, b, campus="140-H"):
     if not b:
         return ""
     lines = []
+    if b.get("cameras"):
+        lines.append(
+            "The attendance machines' data here ends on <b>%s</b> (their "
+            "punches go to Odoo now). Since then, seen by the cameras (a face "
+            "or their own desk): %s &mdash; somebody not seen is not known, "
+            "never counted away. The lines below are to %s." % (
+                esc(pd.Timestamp(b["export_end"]).strftime("%a %d %b")),
+                "; ".join("%s <b>%d of %d</b>%s" % (
+                    esc(pd.Timestamp(d).strftime("%a %d")), k, of,
+                    " so far" if d == pd.Timestamp.now().strftime("%Y-%m-%d")
+                    else "")
+                    for d, k, of in b["cameras"]),
+                esc(pd.Timestamp(b["export_end"]).strftime("%d %b"))))
     if b["today"]:
         day, came, of, so_far = b["today"]
         when = esc(pd.Timestamp(day).strftime("%a %d %b"))

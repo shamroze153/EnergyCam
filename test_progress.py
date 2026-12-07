@@ -3541,6 +3541,35 @@ def check_ceo_brief():
         p_["_gaps"] = gaps3
     check("  nobody in before 09:00 on whole days: no day lost",
           (gaps3, er.ceo_brief(pool3, days)["week"]), (set(), 1.0))
+    # 7 Dec: the machines' punches went to Odoo (2 Dec); after the export's
+    # last day the cameras' faces say who was seen -- weekdays only, nobody
+    # unseen counted away, the machines' figures untouched
+    import tempfile as _tf7
+    base = _tf7.mkdtemp()
+    try:
+        os.makedirs(os.path.join(base, "sightings"))
+        os.makedirs(os.path.join(base, "entrance"))
+        with open(os.path.join(base, "sightings", "2026-11-30.csv"), "w") as fh:
+            fh.write("time,employee_id,room\n10:00:00,0E1,Cafe\n")
+        with open(os.path.join(base, "entrance", "2026-11-30.csv"), "w") as fh:
+            fh.write("time,status,employee_id\n09:00:00,named,E2\n"
+                     "09:01:00,unknown,\n09:02:00,below,E3\n")
+        fd = prv_b.face_days(["2026-11-29", "2026-11-30"], base)
+        check("face_days: named CCTV and gate faces; a gate row not named "
+              "is not taken; a missing day is no error",
+              fd, {"E1": {"2026-11-30"}, "E2": {"2026-11-30"}})
+    finally:
+        shutil.rmtree(base)
+    seen = [dict(p_, seen_days=["2026-11-28", "2026-11-30"] if i < 4 else [])
+            for i, p_ in enumerate(emps)]
+    b7 = er.ceo_brief(seen, days)
+    page7 = er.ceo_brief_html("light", b7, "140-H")
+    check("brief: the cameras' days after the export, weekdays only",
+          (b7["cameras"], b7["week"] == b["week"], "Odoo" in page7,
+           "never counted away" in page7),
+          ([("2026-11-30", 4, 12)], True, True, True))
+    check("brief: no camera line while the export is current",
+          (b["cameras"], "Odoo" in page), ([], False))
 
 
 def check_export_gaps():

@@ -7021,10 +7021,15 @@ def show_productivity(mode, people, hours, now, campus="140-H"):
             os.path.getmtime(desks_data.ROSTER)
             if os.path.exists(desks_data.ROSTER) else 0, ids)
         import progress_data
+        # 7 Dec: the days after the machines' export, as the faces saw them
+        after = [d.strftime("%Y-%m-%d") for d in pd.date_range(
+            pd.Timestamp(days[-1]) + pd.Timedelta(days=1),
+            pd.Timestamp(now.strftime("%Y-%m-%d")))][-14:] if days else []
         emps = productivity_view.employees(
             rows, roster, people, hours, now, photos, campus=campus,
             nodesk=progress_data.latest_nodesk(
-                now.strftime("%Y-%m-%d"), progress_data.nodesk_path(prefix)))
+                now.strftime("%Y-%m-%d"), progress_data.nodesk_path(prefix)),
+            faces=productivity_view.face_days(after))
         try:
             visitors = attendance.visitors(prefix)
         except Exception:                                   # noqa: BLE001
