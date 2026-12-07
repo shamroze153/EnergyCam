@@ -77,13 +77,15 @@ Live 3D (7 Dec, Shamroze: "x room e 2 banday dekhara 3d me zero thay ... jo
 camera picture me arahe hyn unko to 1 dam live krdo"): `twin_watch.py`, a
 thread the loop starts (not with --once), reads only 140-H's 3D places'
 cameras round and round in office hours (the pass's fetch, detect and
-ignore zones, a YOLO of its own; offices about every 1.5 min, outdoor
-places every third round; a silent camera / recorder left 10 min, never a
-quick retry) and writes each place's count and floor points
+ignore zones, a YOLO of its own; outdoor places every third round; a
+silent camera / recorder left 10 min, never a quick retry; it gives way
+to the pass -- waits while the pass counts a batch, `twin_watch.BUSY`,
+and rests after each camera as long as its count took, `DUTY` -- because
+running flat out it made the pass 18 min instead of 6) and writes each place's count and floor points
 (`twin_seats.place`, `twin_cameras.yaml`) to `progress/twin_live.json` and
 the `_twin_live` row of progress_days (hosted; every Progress query leaves
 that row out). The 3D tab's `twin_live_fragment` (st.fragment, 20 s) puts
-`twin_watch.live_view` -- the quick look where fresh (180 s), else the
+`twin_watch.live_view` -- the quick look where fresh (300 s), else the
 latest pass -- on `window.parent.__twinLive`; `twin_rooms.js` `applyLive`
 moves only the changed rooms' figures (every one counted, no cap; at the
 camera's feet where a camera is mapped, else usual spots, free chairs,
@@ -94,7 +96,7 @@ hosted page, the energy edition or 141): for `twin_watch.PHOTO_ROOMS`
 (AutoOS, Marketing) the 3D lays the camera's real picture on the room's
 depth grid (twin_look's 3D photo) and looks from the camera; the quick
 look keeps each such camera's newest picture in `frames/twin_live/`
-(`save_photo`, Pillow), shown while under 180 s old, else the empty
+(`save_photo`, Pillow), shown while under 300 s old, else the empty
 room's 3D photo. More rooms: add them to PHOTO_ROOMS (they need a 3D
 photo in frames/twin) and restart the loop.
 

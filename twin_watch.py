@@ -36,10 +36,19 @@ PKT = timezone(timedelta(hours=5))
 LIVE_FILE = os.path.join("progress", "twin_live.json")
 CODE = "_twin_live"
 CAMPUS = "140-H"
-STALE = 180           # s: a camera's look older than this is not live
+STALE = 300           # s: a camera's look older than this is not live
 PUBLISH_EVERY = 20    # s between the hosted page's updates
 WRITE_EVERY = 4       # s between this laptop's file updates
 REST = 0.1            # s between cameras: the pass keeps its share of the processor
+# 7 Dec: with the quick look reading beside it, the pass went from ~6 min
+# to ~18 (its counting 5x slower: two YOLOs in one process). The pass is
+# what the rest of the system stands on, so the quick look gives way: it
+# waits while the pass counts a batch (BUSY, set by room_loop.sweep; never
+# longer than BUSY_MOST) and after each camera rests as long as the count
+# took (DUTY) -- rounds of about four minutes, the pass near its own pace.
+BUSY = threading.Event()
+BUSY_MOST = 120       # s: a BUSY left set by a failed batch holds nobody long
+DUTY = 1.0            # rest after a count, as a share of the time it took
 MIN_ROUND = 20        # s: a round shorter than this waits out the rest
 PREFETCH = 3          # pictures asked for ahead of the detector
 CAMERA_BACKOFF = 600  # s a camera that gave no picture is left alone
@@ -392,6 +401,12 @@ class Watch(threading.Thread):
             publish(self.connect, data)
         return data
 
+    def give_way(self, most=None):
+        """Wait while the pass counts (BUSY), at most BUSY_MOST seconds."""
+        end = time.time() + (BUSY_MOST if most is None else most)
+        while BUSY.is_set() and not self.stop_flag and time.time() < end:
+            time.sleep(0.25)
+
     def one_round(self, model):
         self.rounds += 1
         t0 = time.time()
@@ -412,12 +427,14 @@ class Watch(threading.Thread):
                                                    nxt[2])))
                 frame = fut.result()
                 if frame is not None and self.awake():
+                    self.give_way()
+                    began = time.time()
                     try:
                         self.look(model, room, key, frame)
                     except Exception:                       # noqa: BLE001
                         pass
                     self.flush()
-                    time.sleep(REST)
+                    time.sleep(max(REST, DUTY * (time.time() - began)))
         self.flush(force=True)
         self.last_round_s = time.time() - t0
         return self.last_round_s

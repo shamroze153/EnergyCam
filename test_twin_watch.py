@@ -156,6 +156,24 @@ def main():
     check("every place read this round is live",
           sorted(data["places"]), ["AutoOS", "Entrance", "Street"])
 
+    # the pass comes first: while it counts, the quick look waits -- but a
+    # BUSY left set never holds it for good
+    tw.BUSY.set()
+    t0 = time.time()
+    w2.give_way(most=0.6)
+    waited = time.time() - t0
+    tw.BUSY.clear()
+    check("the quick look waits while the pass counts (up to its most)",
+          0.5 <= waited < 2.0, True)
+    t0 = time.time()
+    w2.give_way(most=5)
+    check("and goes on at once when the pass is not counting",
+          time.time() - t0 < 0.3, True)
+    loop_src = open("room_loop.py", encoding="utf-8").read()
+    check("the pass sets BUSY round its counting and clears it after",
+          "twin_watch.BUSY.set()" in loop_src
+          and "twin_watch.BUSY.clear()" in loop_src, True)
+
     # the Camera view: a photo room's newest picture, kept whole, read back
     # while fresh; a camera of no photo room keeps nothing
     import numpy as np

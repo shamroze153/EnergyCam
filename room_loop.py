@@ -2023,6 +2023,8 @@ def sweep(rooms, recorders, model, imgsz, iou, timeout, ac_units=None,
                 print(">> %s: could not be read (%s)" % (name, e))
             say_news()
             began = time.time()
+            if twin_watch is not None:      # the 3D's quick look gives way
+                twin_watch.BUSY.set()
             after = not in_operations(datetime.now(PKT), hours)
             for room in batch:
                 people, answered, keep, ac, why = examine(
@@ -2043,6 +2045,8 @@ def sweep(rooms, recorders, model, imgsz, iou, timeout, ac_units=None,
                               % (gone, EVIDENCE_DAYS))
                 out[room.name] = (people, answered, ac, why)
             PASS_TIMES["counting"] += time.time() - began
+            if twin_watch is not None:
+                twin_watch.BUSY.clear()
             frames.clear()
             if on_batch is not None:
                 try:
