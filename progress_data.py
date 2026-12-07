@@ -2083,6 +2083,10 @@ def from_payloads(rows):
             # another campus's employees (27 Nov: "_attendance_141")
             cfg.setdefault("attendance_by", {})[
                 code[len("_attendance_"):]] = data
+        elif str(code).startswith("_"):
+            # the loop's other rows (7 Dec: "_twin_live", the 3D's quick
+            # look) are nobody's day
+            continue
         else:
             people.append(data)
     def rank(p):

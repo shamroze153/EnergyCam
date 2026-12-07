@@ -124,6 +124,12 @@ try:
     import face_sweep
 except Exception:                                           # noqa: BLE001
     face_sweep = None
+# The 3D's own quick look at its cameras (twin_watch.py, 7 Dec): a thread
+# that keeps 140-H's 3D a minute or two behind its cameras. Guarded.
+try:
+    import twin_watch
+except Exception:                                           # noqa: BLE001
+    twin_watch = None
 # A recorder found by its network card when DHCP moves it (recorder_find.py,
 # 5 Dec): only for recorders with `mac:` in rooms.yaml. Guarded the same way.
 try:
@@ -2503,6 +2509,32 @@ def main():
                      progress_track.regular_seats(day).get(
                          (key[0], int(key[1]))) or []]
         cctv_faces.observe(room.name, key, big, counted, spots=spots)
+
+    if twin_watch is not None and not args.once:
+        # The 3D's own quick look (7 Dec): 140-H's 3D places' cameras round
+        # and round in office hours, so the 3D is a minute or two behind
+        # its cameras rather than a pass. A model of its own (one model is
+        # not safe on two threads); counted as the pass counts.
+        def twin_count(m, room, key, frame):
+            after = not in_operations(datetime.now(PKT), hours)
+            boxes = detect(frame, m, room, key, conf=room.conf_for(after, key),
+                           imgsz=args.imgsz, iou=args.iou, after_hours=after)
+            return [b for b in boxes if not ignored(
+                b, room.ignore.get(key), getattr(room, "keep", {}).get(key))]
+
+        def twin_usable(rec):
+            seen = _pictured.get(rec)
+            return (seen is not None and time.time() - seen <
+                    twin_watch.PICTURED_WITHIN and not recorder_is_down(rec))
+
+        tw = twin_watch.start(
+            rooms, grab_one, twin_count, lambda: YOLO(DETECTOR),
+            lambda: in_operations(datetime.now(PKT), hours), twin_usable,
+            connect=None if args.no_db else connect)
+        if tw is not None:
+            print(">> the 3D's quick look: %d camera(s) of %d place(s), in"
+                  " office hours (progress/twin_live.json)"
+                  % (len(tw.todo), len(tw.plist)))
 
     def pulse():
         # The heartbeat, at most once a HEARTBEAT_SECONDS, from inside the

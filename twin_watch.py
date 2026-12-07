@@ -1,0 +1,386 @@
+"""The 3D's own quick look at its cameras (twin_watch.py, 7 Dec 2026).
+
+Shamroze, 7 Dec: "3d shayad live nai h use live to kro ... jese x room e 2
+banday dekhara 3d me zero thay ... jo camera picture me arahe hyn unko to
+1 dam live krdo jese image me araha camera me". The loop reads all of both
+campuses' rooms in about twelve minutes, and writes them at the end of the
+pass, so a room in the 3D could be that far behind its camera.
+
+This thread, started by room_loop.main, reads only the cameras of 140-H's
+3D places, one after another, in office hours: each picture through the
+loop's own fetch (its gates, private hours, recorders set aside), counted
+as the pass counts it (the loop's detect and ignore zones, with a model of
+its own), and each counted person's feet put on the plan (twin_seats,
+twin_cameras.yaml). Every camera of the offices about once a minute; the
+streets, parkings and plant yards every third round.
+
+    progress/twin_live.json    this laptop: each 3D place now
+    progress_days "_twin_live" the same for the hosted page
+
+Numbers only -- a count and floor points in metres a place; no picture is
+kept. A camera that gives no picture is left alone for ten minutes, a
+recorder two of whose cameras fail in a row too (never a quick retry); a
+recorder the pass has not had a picture from lately is not asked at all.
+Out of office hours it rests: at night the pass leaves out the furniture
+infrared makes look like people (room_loop.drop_still), this would not.
+"""
+import json
+import os
+import threading
+import time
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+
+PKT = timezone(timedelta(hours=5))
+LIVE_FILE = os.path.join("progress", "twin_live.json")
+CODE = "_twin_live"
+CAMPUS = "140-H"
+STALE = 180           # s: a camera's look older than this is not live
+PUBLISH_EVERY = 20    # s between the hosted page's updates
+WRITE_EVERY = 4       # s between this laptop's file updates
+REST = 0.1            # s between cameras: the pass keeps its share of the processor
+MIN_ROUND = 20        # s: a round shorter than this waits out the rest
+PREFETCH = 3          # pictures asked for ahead of the detector
+CAMERA_BACKOFF = 600  # s a camera that gave no picture is left alone
+RECORDER_BACKOFF = 600
+OUTSIDE_EVERY = 3     # rounds between looks at the outdoor places
+PICTURED_WITHIN = 20 * 60   # s: the pass must have had a picture this lately
+
+_threads = []
+
+
+# -------------------------------------------------------------- what to read
+def places(rooms, campus=CAMPUS):
+    """[{name, generic, rooms: {loop room: [keys]}}]: the campus's 3D places
+    whose loop rooms this loop reads (an area of several, the entrance,
+    keeps them all)."""
+    import twin_rooms as trm
+    by = {r.name: r for r in rooms}
+    out = []
+    for p in trm.campus_rooms(campus):
+        names = p.get("members") or [p["name"]]
+        got = {n: ["%s.%d" % (k[0], int(k[1])) for k in by[n].cameras]
+               for n in names if n in by and by[n].cameras}
+        if got and len(got) == len(names):
+            out.append({"name": p["name"], "rooms": got,
+                        "generic": p.get("kind") == "generic"})
+    return out
+
+
+def targets(rooms, plist):
+    """[(place, loop Room, key, generic)]: each camera once, the offices
+    first, in the 3D's own order."""
+    by = {r.name: r for r in rooms}
+    seen, out = set(), []
+    for p in sorted(plist, key=lambda p: p["generic"]):
+        for name, keys in p["rooms"].items():
+            for k in keys:
+                if k in seen:
+                    continue
+                seen.add(k)
+                rec, ch = k.rsplit(".", 1)
+                out.append((p["name"], by[name], (rec, int(ch)), p["generic"]))
+    return out
+
+
+# ------------------------------------------------------------- the numbers
+def feet(boxes, shape):
+    """Each box's point under the feet, as (x / width, y / height)."""
+    h, w = (shape or (0, 0))[:2]
+    if not w or not h:
+        return []
+    return [[round((float(b[0]) + float(b[2])) / 2.0 / w, 4),
+             round(float(b[3]) / h, 4)] for b in boxes]
+
+
+def aggregate(readings, plist, maps, rects, now, stale=STALE):
+    """{place: {"n", "ts", "pts"}} for every place all of whose cameras were
+    read in the last `stale` seconds: a loop room's people are its busiest
+    camera's (as room_loop.examine counts them), an area's its rooms'
+    summed; "pts" the busiest camera's people on the plan (metres), or a
+    camera that is joined to the plan, at most as many as counted."""
+    import twin_seats
+    out = {}
+    for p in plist:
+        total, oldest, pts, ok = 0, None, [], True
+        for _room, keys in p["rooms"].items():
+            got = []
+            for k in keys:
+                r = readings.get(k)
+                if not r or r.get("n") is None or now - r["t"] > stale:
+                    ok = False
+                    break
+                got.append((k, r))
+                oldest = r["t"] if oldest is None else min(oldest, r["t"])
+            if not ok:
+                break
+            n = max(r["n"] for _k, r in got)
+            total += n
+            if not n:
+                continue
+            # the busiest camera first; among those, one joined to the plan
+            got.sort(key=lambda kr: (-kr[1]["n"], kr[0] not in maps,
+                                     not (maps.get(kr[0]) or {}).get("ok")))
+            for k, r in got:
+                if k in maps and r["feet"]:
+                    here = twin_seats.place(r["feet"], k, maps, rects)
+                    if here:
+                        pts.extend(here[:n])
+                        break
+        if ok and oldest is not None:
+            out[p["name"]] = {"n": total, "ts": round(oldest, 1),
+                              "pts": [[round(x, 2), round(y, 2)]
+                                      for x, y in pts[:total]]}
+    return out
+
+
+def payload(places_now, now):
+    return {"at": datetime.fromtimestamp(now, PKT).strftime("%Y-%m-%d %H:%M:%S"),
+            "ts": round(now, 1), "places": places_now}
+
+
+def write(data, path=LIVE_FILE):
+    """The file the laptop's page reads, replaced whole (never half written)."""
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, separators=(",", ":"))
+        os.replace(tmp, path)
+        return True
+    except OSError:
+        return False
+
+
+def read(path=LIVE_FILE, most=STALE, now=None):
+    """This laptop's latest file, if written in the last `most` seconds;
+    each place with its age in seconds ("age")."""
+    now = time.time() if now is None else now
+    try:
+        with open(path, encoding="utf-8") as fh:
+            d = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    return ages(d, now - float(d.get("ts") or 0), most)
+
+
+def ages(d, row_age, most=STALE):
+    """The payload with each place's age, given the payload's own age (the
+    hosted page measures it on the database's clock: this laptop's runs
+    minutes fast); None when the payload itself is older than `most`."""
+    if not isinstance(d, dict) or row_age is None or row_age > most:
+        return None
+    base = float(d.get("ts") or 0)
+    out = {}
+    for name, p in (d.get("places") or {}).items():
+        age = row_age + max(0.0, base - float(p.get("ts") or base))
+        if age <= most:
+            out[name] = dict(p, age=round(age, 1))
+    return dict(d, places=out, age=round(row_age, 1))
+
+
+def live_view(specs, rows, quick):
+    """{place: {"p", "st", "ac", "src", "age", "pts"}}: what the 3D shows of
+    each place now -- the quick look's count and floor points where it is
+    fresh (src "camera"), else the latest pass's (src "pass").
+    specs: twin_rooms.campus_rooms; rows: {loop room: (status, people,
+    ac_state)}, the latest pass; quick: read() / ages() or None. The AC is
+    always the pass's (this look reads people only)."""
+    q = (quick or {}).get("places") or {}
+
+    def people(r):
+        status, n = r[0], r[1]
+        if status == "occupied":
+            try:
+                return int(n)
+            except (TypeError, ValueError):
+                return None
+        return 0 if status == "empty" else None
+    out = {}
+    for spec in specs:
+        name = spec["name"]
+        members = spec.get("members") or [name]
+        got = [rows[m] for m in members if rows.get(m)]
+        known = [people(r) for r in got if people(r) is not None]
+        p = sum(known) if known else None
+        if spec.get("members"):
+            ac = "none"
+        else:
+            ac = got[0][2] if got and got[0][2] in ("on", "off") else "unknown"
+        one = {"p": p, "st": ("occupied" if p else "empty") if known
+               else "unknown", "ac": ac, "src": "pass", "age": None,
+               "pts": []}
+        lv = q.get(name)
+        if lv and lv.get("n") is not None:
+            n = int(lv["n"])
+            one.update(p=n, st="occupied" if n else "empty", src="camera",
+                       age=lv.get("age"), pts=list(lv.get("pts") or [])[:n])
+        out[name] = one
+    return out
+
+
+UPSERT = ("INSERT INTO progress_days (day, code, payload, updated_at)"
+          " VALUES (%s, %s, %s::jsonb, now())"
+          " ON CONFLICT (day, code) DO UPDATE SET payload = %s::jsonb,"
+          " updated_at = now()")
+
+
+def publish(connect, data):
+    """The places now to progress_days (the hosted page); never raises."""
+    try:
+        j = json.dumps(data, separators=(",", ":"))
+        conn = connect()
+        try:
+            cur = conn.cursor()
+            cur.execute(UPSERT, (data["at"][:10], CODE, j, j))
+            conn.commit()
+            cur.close()
+        finally:
+            conn.close()
+        return True
+    except Exception:                                       # noqa: BLE001
+        return False
+
+
+# ---------------------------------------------------------------- the watch
+class Watch(threading.Thread):
+    """Reads the 3D's cameras round and round in office hours."""
+
+    def __init__(self, rooms, grab, count, make_model, awake, usable,
+                 connect=None, campus=CAMPUS, out=LIVE_FILE):
+        super().__init__(daemon=True, name="twin-watch")
+        self.plist = places(rooms, campus)
+        self.todo = targets(rooms, self.plist)
+        self.grab, self.count, self.make_model = grab, count, make_model
+        self.awake, self.usable, self.connect = awake, usable, connect
+        self.out = out
+        self.readings = {}
+        self.cam_off, self.rec_off, self.fails = {}, {}, {}
+        self.stop_flag = False
+        self.rounds = 0
+        self.last_round_s = None
+        self._wrote = self._sent = 0.0
+        self._maps = self._rects = None
+
+    # the plan and the cameras joined to it, read again every ten minutes
+    def _plan(self, now):
+        if self._maps is None or now - self._maps[0] > 600:
+            try:
+                import twin_plan
+                import twin_seats
+                maps = twin_seats.load()
+                rects = {r.get("name"): r.get("rect")
+                         for r in twin_plan.load().get("rooms") or []}
+            except Exception:                               # noqa: BLE001
+                maps, rects = {}, {}
+            self._maps, self._rects = (now, maps), rects
+        return self._maps[1], self._rects
+
+    def may(self, rec, key, now):
+        return (now >= self.rec_off.get(rec, 0) and
+                now >= self.cam_off.get(key, 0) and self.usable(rec))
+
+    def _grab(self, room, key):
+        now = time.time()
+        k = "%s.%d" % key
+        if not self.may(key[0], k, now):
+            return None
+        try:
+            frame = self.grab(room, key)
+        except Exception:                                   # noqa: BLE001
+            frame = None
+        if frame is None:
+            self.cam_off[k] = now + CAMERA_BACKOFF
+            self.fails[key[0]] = self.fails.get(key[0], 0) + 1
+            if self.fails[key[0]] >= 2:
+                self.rec_off[key[0]] = now + RECORDER_BACKOFF
+                self.fails[key[0]] = 0
+        else:
+            self.fails[key[0]] = 0
+        return frame
+
+    def look(self, model, room, key, frame, now=None):
+        """One picture counted; its reading kept."""
+        now = time.time() if now is None else now
+        boxes = self.count(model, room, key, frame)
+        self.readings["%s.%d" % key] = {
+            "room": room.name, "t": now, "n": len(boxes),
+            "feet": feet(boxes, getattr(frame, "shape", None))}
+
+    def flush(self, force=False):
+        now = time.time()
+        if not force and now - self._wrote < WRITE_EVERY:
+            return None
+        self._wrote = now
+        maps, rects = self._plan(now)
+        data = payload(aggregate(self.readings, self.plist, maps, rects, now),
+                       now)
+        if self.out:
+            write(data, self.out)
+        if self.connect is not None and (force or now - self._sent >=
+                                         PUBLISH_EVERY):
+            self._sent = now
+            publish(self.connect, data)
+        return data
+
+    def one_round(self, model):
+        self.rounds += 1
+        t0 = time.time()
+        todo = [t for t in self.todo
+                if not t[3] or self.rounds % OUTSIDE_EVERY == 1]
+        with ThreadPoolExecutor(PREFETCH) as pool:
+            it = iter(todo)
+            ahead = deque()
+            for t in it:
+                ahead.append((t, pool.submit(self._grab, t[1], t[2])))
+                if len(ahead) >= PREFETCH:
+                    break
+            while ahead and not self.stop_flag:
+                (place, room, key, _g), fut = ahead.popleft()
+                nxt = next(it, None)
+                if nxt is not None:
+                    ahead.append((nxt, pool.submit(self._grab, nxt[1],
+                                                   nxt[2])))
+                frame = fut.result()
+                if frame is not None and self.awake():
+                    try:
+                        self.look(model, room, key, frame)
+                    except Exception:                       # noqa: BLE001
+                        pass
+                    self.flush()
+                    time.sleep(REST)
+        self.flush(force=True)
+        self.last_round_s = time.time() - t0
+        return self.last_round_s
+
+    def run(self):
+        try:
+            model = self.make_model()
+        except Exception:                                   # noqa: BLE001
+            return
+        while not self.stop_flag:
+            if not self.awake():
+                # nothing kept from the day: the page falls back to the pass
+                self.readings.clear()
+                time.sleep(60)
+                continue
+            try:
+                took = self.one_round(model)
+            except Exception:                               # noqa: BLE001
+                took = 0.0
+            if took < MIN_ROUND:
+                time.sleep(MIN_ROUND - took)
+
+
+def start(rooms, grab, count, make_model, awake, usable, connect=None):
+    """Start the watch (room_loop.main); never raises. The Watch, or None."""
+    try:
+        w = Watch(rooms, grab, count, make_model, awake, usable, connect)
+        if not w.todo:
+            return None
+        w.start()
+        _threads.append(w)
+        return w
+    except Exception:                                       # noqa: BLE001
+        return None

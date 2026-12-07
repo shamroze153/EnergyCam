@@ -314,10 +314,20 @@ function figure(sitting, k) {
   }
   return (figCache[key] = mergeGeometries(P) || new THREE.CapsuleGeometry(0.2, sitting ? 0.8 : 1.3, 4, 8));
 }
+// 7 Dec: a person moves with the cameras now, so their soft shadow is their
+// own (a disc under them), not baked into the room's floor where they sat first
+let footMat = null;
+const footGeo = {};
 function person(x, z, sitting, parent, ry, k) {
   const m = new THREE.Mesh(figure(!!sitting, k || 0), figMat);
   m.userData.person = true;          // the live people: hidden in Building Replay
+  m.userData.noAO = true;
   m.position.set(x, 0, z); m.rotation.y = ry || 0; m.castShadow = m.receiveShadow = true;
+  if (!footMat) footMat = new THREE.MeshBasicMaterial({color: 0x000000, alphaMap: haloTex, transparent: true, opacity: 0.3, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+  const fs = sitting ? 0.8 : 0.62;
+  const f = new THREE.Mesh(footGeo[fs] || (footGeo[fs] = new THREE.PlaneGeometry(fs, fs)), footMat);
+  f.rotation.x = -Math.PI / 2; f.position.y = 0.008; f.userData.noAO = true; f.renderOrder = -1; m.add(f);
   (parent || root).add(m); return m;
 }
 // a monitor in use: its page on the face toward the sitter (axis 'x' or 'z'
@@ -2159,36 +2169,93 @@ function buildBoard(r, g) {
 }
 
 // the counted people: as many figures as the loop counted, at the room's
-// usual places (anonymous: shapes, never faces)
+// usual places (anonymous: shapes, never faces). 7 Dec (Shamroze: "jo camera
+// picture me arahe hyn unko to 1 dam live krdo"): every one counted, not only
+// as many as the room has usual places -- the rest on its free chairs, then
+// standing -- and where a camera is joined to the plan, where the camera sees
+// their feet (r.pts, plan metres). Kept per place, so the live layer
+// (applyLive) can set them again without building the room again.
+const crowd = {};
 function people(r, g, spots) {
-  const n = Math.max(0, Math.min(spots.length, r.people || 0));
+  crowd[r.name] = {r, g, spots};
+  placePeople(r.name);
+}
+function placePeople(name) {
+  const c = crowd[name]; if (!c) return;
+  const {r, g, spots} = c, src = rooms[name] || r;     // the live numbers are on the plan's own copy
+  const old = []; g.traverse(o => { if (o.userData.person) old.push(o); });
+  old.forEach(o => o.parent && o.parent.remove(o));    // (shared geometry and material: nothing to free)
+  const n = Math.max(0, Math.min(60, src.people || 0));
   if (!n) return;
-  // a sitter faces the way their seat does (the nearest chair, sofa or
-  // armchair); somebody standing faces into the room, a little turned
-  const seatsHere = []; g.traverse(o => { if (o.userData.seatRy != null) seatsHere.push(o); });
+  // every seat in the room in the room's own frame: a sitter faces the way
+  // their seat does (the nearest chair, sofa or armchair); somebody standing
+  // faces into the room, a little turned
+  root.updateMatrixWorld(true);
+  const inv = g.matrixWorld.clone().invert(), v = new THREE.Vector3();
+  const seatsHere = [];
+  g.traverse(o => { if (o.userData.seatRy == null) return;
+    o.getWorldPosition(v).applyMatrix4(inv);
+    seatsHere.push({o, x: v.x, z: v.z, ry: o.userData.seatRy, R: o.userData.seatR, one: !o.userData.seatR}); });
+  const used = new Set();
+  const nearSeat = (x, z, most) => { let bd = Infinity, best = null;
+    for (const s of seatsHere) { if (s.one && used.has(s)) continue;
+      const d = Math.hypot(s.x - x, s.z - z); if (d < Math.max(most, s.R || 0) && d < bd) { bd = d; best = s; } }
+    return best; };
   let h = 7; for (const ch of r.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  for (let i = 0; i < n; i++) {
-    let [x, z, sitting] = spots[i];
-    let ry = null, seat = null;
-    if (sitting) {
-      let bd = Infinity;
-      for (const c of seatsHere) {
-        const d = Math.hypot(c.position.x - x, c.position.z - z);
-        if (d < (c.userData.seatR || 0.4) && d < bd) { bd = d; ry = c.userData.seatRy; seat = c; }
-      }
-    }
+  const placed = [];
+  const put = (x, z, sitting, seat, i) => {
     // 1 Dec: a single seat (a chair, not a sofa's spread) takes its sitter
     // onto itself -- the entrance's spots were 0.14 m off their chairs
-    if (seat && !seat.userData.seatR && seat.parent === g) { x = seat.position.x; z = seat.position.z; }
+    if (seat && seat.one) { x = seat.x; z = seat.z; used.add(seat); }
+    let ry = seat ? seat.ry : null;
     if (ry == null) ry = Math.atan2(-(r.w / 2 - x), -(r.d / 2 - z)) + (((h >>> (i % 16)) % 7) - 3) * 0.15;
-    person(x, z, sitting, g, ry, (h + i * 7) % 10);
+    const m = person(x, z, sitting, g, ry, (h + i * 7) % 10);
+    try { m.visible = mode !== 'replay'; } catch (e) {}   // (`mode` is declared further down)
+    placed.push([x, z]);
+  };
+  // 1. where a camera joined to the plan sees their feet. Somebody counted
+  // at a desk is nearly always in its chair, and the box's foot under a
+  // desk is a little off, and the drawn desks are laid by kind, not
+  // measured: each takes the nearest free seat within 3 m, the closest pairs
+  // first (7 Dec: Marketing's thirteen stood among the desks); the rest
+  // stand where they were seen
+  const pts = (src.pts || []).slice(0, n).map(([px, pz]) => {
+    v.set(px - cx, 0, pz - cz).applyMatrix4(root.matrixWorld).applyMatrix4(inv);
+    return [Math.max(0.25, Math.min(r.w - 0.25, v.x)), Math.max(0.25, Math.min(r.d - 0.25, v.z))]; });
+  const pairs = [];
+  pts.forEach(([x, z], i) => seatsHere.forEach(s => { const d = Math.hypot(s.x - x, s.z - z);
+    if (d < (s.one ? 3.0 : s.R)) pairs.push([d, i, s]); }));          // (a sofa: anywhere along it)
+  pairs.sort((a, b) => a[0] - b[0]);
+  const took = pts.map(() => null);
+  for (const [, i, s] of pairs) { if (took[i] || (s.one && used.has(s))) continue; took[i] = s; if (s.one) used.add(s); }
+  pts.forEach(([x, z], i) => put(x, z, !!took[i], took[i], i));
+  // 2. the room's usual places, then its free chairs, then standing in a grid
+  let i = pts.length;
+  for (const sp of spots) { if (i >= n) break;
+    const [x, z, sitting] = sp;
+    if (placed.some(([a, b]) => Math.hypot(a - x, b - z) < 0.5)) continue;
+    const s = sitting ? nearSeat(x, z, 0.4) : null;
+    put(x, z, !!sitting, s, i++);
+  }
+  for (const s of seatsHere) { if (i >= n) break;
+    if (!s.one || used.has(s) || placed.some(([a, b]) => Math.hypot(a - s.x, b - s.z) < 0.45)) continue;
+    put(s.x, s.z, true, s, i++);
+  }
+  for (let k = 0; i < n && k < 400; k++) {
+    const cols = Math.max(1, Math.floor((r.w - 0.6) / 0.9)), x = 0.6 + (k % cols) * 0.9 + ((Math.floor(k / cols) % 2) * 0.45),
+      z = 0.9 + Math.floor(k / cols) * 0.9;
+    if (z > r.d - 0.4) break;
+    if (x > r.w - 0.3 || placed.some(([a, b]) => Math.hypot(a - x, b - z) < 0.6)) continue;
+    put(x, z, false, null, i++);
   }
 }
 function acHalo(r, key, x, y, z, g) {
   const a = r.assets.find(t => t.key === key);
-  const col = r.ac === 'on' ? 0x2dd4bf : r.ac === 'off' ? 0x9aa4b1 : 0xf2b631;
-  halo(x, y, z, col, 0.8, g);
+  const s = halo(x, y, z, acColour(r.ac), 0.8, g);
+  s.userData.acGlow = true;           // 7 Dec: recoloured by the live layer (applyLive)
+  return s;
 }
+function acColour(ac) { return ac === 'on' ? 0x2dd4bf : ac === 'off' ? 0x9aa4b1 : 0xf2b631; }
 
 // ---------------------------------------------------------- the panel
 const fmt = n => n == null ? '&ndash;' : 'Rs ' + Math.round(n).toLocaleString('en');
@@ -2217,7 +2284,8 @@ function livePanel() {
     '<div class="tot"><div class="k">' + esc(title).toUpperCase() + ' · ELECTRICITY TODAY</div>' +
     '<div class="v">' + fmt(rs) + '</div><div class="s"><span>' + kwh.toFixed(1) + ' units</span><span>@ Rs ' + Math.round(D.tariff) + '/unit</span></div></div>';
   for (const r of show) {
-    const st = (r.people == null ? 'people: not known' : r.people + (r.people === 1 ? ' person' : ' people') + ' counted now') +
+    const st = (r.people == null ? 'people: not known' : r.people + (r.people === 1 ? ' person' : ' people') + ' counted now' +
+      (r.src === 'camera' && r.age != null ? ' <small>(camera, ' + Math.round(r.age) + ' s ago)</small>' : '')) +
       (r.ac === 'none' ? '' : ' · AC ' + (r.ac === 'on' ? '<b style="color:#2dd4bf">running</b>' : r.ac === 'off' ? 'off' : 'not read')) + ' · in use ' + r.occ_h.toFixed(1) + ' h today';
     h += '<h3>' + esc(r.name.replace('140-H ', '')).toUpperCase() + ' · ' + fmt(r.rs) + ' TODAY</h3><div class="st">' + st + '</div>';
     for (const a of r.assets) {
@@ -3791,7 +3859,72 @@ let t0 = performance.now();
 })(performance.now());
 // the halos breathe slowly even when nothing moves, so they read as "glowing"
 if (!phone) setInterval(() => invalidate(400), 1600);
-window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, view: () => view, parts: () => Object.keys(parts).filter(k => parts[k].visible), real: () => !!M.floor.userData.real, rebuild: rebuildBuilt, show: v => show(v),
+
+// ------------------------------------------- 7 Dec: live, not a pass behind
+// Shamroze: "3d shayad live nai h ... jese x room e 2 banday dekhara 3d me
+// zero thay ... jo camera picture me arahe hyn unko to 1 dam live krdo". The
+// page round this frame puts every place's state on window.parent.__twinLive
+// every 20 s (rooms_dashboard.twin_live: the loop's quick look at the 3D's
+// cameras, twin_watch.py, else the latest pass) and this frame looks for it
+// every two seconds; only what changed is touched -- a room's figures, its
+// AC's glow, the chip and the panel. Nothing is built again, the view stays.
+let liveV = null, liveL = null;
+function liveData() { try { return window.parent && window.parent !== window ? window.parent.__twinLive : null; } catch (e) { return null; } }
+function liveChip() {
+  const el = document.getElementById('live'); if (!el) return;
+  const n = D.rooms.reduce((s, r) => s + (r.people || 0), 0), k = D.rooms.filter(r => r.people).length,
+    cam = D.rooms.filter(r => r.src === 'camera').length;
+  el.innerHTML = '<b>&#9679; Live</b> · ' + n + ' people in ' + k + ' of ' + D.rooms.length + ' places' +
+    (liveL ? ' · ' + (cam ? 'cameras ' : 'last pass ') + esc(cam ? liveL.at : (liveL.pass_at || liveL.at)) : '');
+}
+function acGlow(name) {
+  const g = groups[name], r = rooms[name]; if (!g || !r) return;
+  g.traverse(o => { if (o.userData.acGlow) o.material.color.setHex(acColour(r.ac)); });
+}
+function liveIntel(r) {
+  // the intelligence views' "People now": the room's, its floor's
+  const x = I && I.rooms && I.rooms[r.name]; if (!x) return;
+  x.people = r.people; x.status = r.status === 'unknown' ? 'not watched' : r.status;
+  if (x.seats != null && r.people != null) x.occupied_seats = Math.min(r.people, x.seats);
+  const f = I.floors && I.floors[String(r.level || 0)]; if (!f) return;
+  const mine = D.rooms.filter(q => (q.level || 0) === (r.level || 0)).map(q => I.rooms[q.name]).filter(q => q && q.status !== 'not watched');
+  f.people = mine.length ? mine.reduce((s, q) => s + (q.people || 0), 0) : null;
+  f.watched_now = mine.length;
+}
+function applyLive() {
+  const L = liveData();
+  // a page left over from an earlier visit to the tab is older than this 3D
+  if (!L || !L.rooms || L.v === liveV || (D.built_v && L.v < D.built_v - 5)) return;
+  liveV = L.v; liveL = L;
+  let moved = false, any = false;
+  for (const r of D.rooms) {
+    const x = L.rooms[r.name]; if (!x) continue;
+    const key = (x.pts || []).map(p => p.join(',')).join(';');
+    const was = [r.people, r.status, r.ac, r.ptsKey];
+    r.people = x.p; r.status = x.st; r.src = x.src; r.age = x.age;
+    if (r.ac !== 'none' && x.ac) r.ac = x.ac;
+    r.pts = x.pts || []; r.ptsKey = key;
+    const lc = local.c[r.name];
+    if (lc) Object.assign(lc, {people: r.people, status: r.status, ac: r.ac, pts: r.pts, src: r.src, age: r.age});
+    if (was[0] !== r.people || was[1] !== r.status) { any = true; liveIntel(r); }
+    if (!built[r.name]) continue;
+    if (was[0] !== r.people || was[3] !== key) { placePeople(r.name); moved = true; }
+    if (was[2] !== r.ac) { acGlow(r.name); moved = true; any = true; }
+  }
+  liveChip();
+  if (moved) { R.shadowMap.needsUpdate = true; invalidate(900); }
+  // the panel's numbers, where it only shows them (never under a hand
+  // typing in the What-if, never in Replay's own day)
+  if ((any || moved) && ['live', 'floor', 'seats', 'health', 'brief'].includes(mode)) {
+    const top = side.scrollTop; panel(); side.scrollTop = top;
+    if (mode === 'seats') paint();
+  }
+}
+applyLive();
+setInterval(applyLive, 2000);
+window.__rooms = {rooms: D.rooms.length, picks: () => picks.length,
+  live: () => ({v: liveV, camera: D.rooms.filter(r => r.src === 'camera').map(r => [r.name, r.people, (r.pts || []).length]),
+    people: D.rooms.reduce((s, r) => s + (r.people || 0), 0)}), view: () => view, parts: () => Object.keys(parts).filter(k => parts[k].visible), real: () => !!M.floor.userData.real, rebuild: rebuildBuilt, show: v => show(v),
   // where the shown places' floor corners fall in the frame (-1..1 each way)
   fit: () => { cam.updateMatrixWorld(); const v = new THREE.Vector3(), a = [9, 9, -9, -9], rs = D.rooms.filter(inView);
     for (const r of rs) for (const [px, pz] of [[r.x, r.z], [r.x + r.w, r.z], [r.x, r.z + r.d], [r.x + r.w, r.z + r.d]]) {

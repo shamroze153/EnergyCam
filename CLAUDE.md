@@ -71,7 +71,24 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_places.py`, `test_faces.py`, `test_follow.py`, `test_management.py`,
 `test_meeting_rooms.py`, `test_floor_intel.py`, `test_proof.py`,
 `test_facility_manager.py`, `test_assets.py`, `test_wa_ops.py`,
-`test_simulator.py`, `test_reports.py`, `test_chatbot.py`.
+`test_simulator.py`, `test_reports.py`, `test_chatbot.py`, `test_twin_watch.py`.
+
+Live 3D (7 Dec, Shamroze: "x room e 2 banday dekhara 3d me zero thay ... jo
+camera picture me arahe hyn unko to 1 dam live krdo"): `twin_watch.py`, a
+thread the loop starts (not with --once), reads only 140-H's 3D places'
+cameras round and round in office hours (the pass's fetch, detect and
+ignore zones, a YOLO of its own; offices about every 1.5 min, outdoor
+places every third round; a silent camera / recorder left 10 min, never a
+quick retry) and writes each place's count and floor points
+(`twin_seats.place`, `twin_cameras.yaml`) to `progress/twin_live.json` and
+the `_twin_live` row of progress_days (hosted; every Progress query leaves
+that row out). The 3D tab's `twin_live_fragment` (st.fragment, 20 s) puts
+`twin_watch.live_view` -- the quick look where fresh (180 s), else the
+latest pass -- on `window.parent.__twinLive`; `twin_rooms.js` `applyLive`
+moves only the changed rooms' figures (every one counted, no cap; at the
+camera's feet where a camera is mapped, else usual spots, free chairs,
+standing), AC glows, chip and panel. A camera moved or the plan changed:
+`python twin_seats.py calibrate` (needs frames/twin/*.npz).
 
 Corner chat (7 Dec, `chatbot.py`, K-Electric's corner chat as the model):
 a button at the bottom right of every campus tab -- enter a meter reading

@@ -1,0 +1,189 @@
+"""Check the 3D's quick look (twin_watch.py) and its live layer.
+
+    python test_twin_watch.py
+"""
+import json
+import os
+import sys
+import tempfile
+import time
+from types import SimpleNamespace
+
+import twin_rooms as trm
+import twin_watch as tw
+
+FAILURES = []
+
+
+def check(label, got, want):
+    ok = got == want
+    print("%-4s %s%s" % ("OK" if ok else "FAIL", label,
+                         "" if ok else "  -> got %r, wanted %r" % (got, want)))
+    if not ok:
+        FAILURES.append(label)
+
+
+def room(name, *keys):
+    return SimpleNamespace(name=name, cameras=[(k.split(".")[0],
+                                                int(k.split(".")[1]))
+                                               for k in keys],
+                           private=None, stream=None)
+
+
+SPECS = [{"name": "Street", "kind": "generic"},
+         {"name": "AutoOS", "kind": "openoffice"},
+         {"name": "Entrance", "kind": "entrance",
+          "members": ["Reception", "Lobby"]},
+         {"name": "Nowhere", "kind": "lounge"}]
+ROOMS = [room("AutoOS", "dvr2.10", "dvr2.11"), room("Reception", "nvr1.11"),
+         room("Lobby", "nvr1.22", "nvr1.11"), room("Street", "nvr4.30")]
+
+
+def main():
+    real = trm.campus_rooms
+    trm.campus_rooms = lambda campus: SPECS
+    try:
+        plist = tw.places(ROOMS, "140-H")
+    finally:
+        trm.campus_rooms = real
+    check("a 3D place is read where its loop rooms have cameras",
+          [p["name"] for p in plist], ["Street", "AutoOS", "Entrance"])
+    check("an area keeps each of its rooms' cameras",
+          plist[2]["rooms"], {"Reception": ["nvr1.11"],
+                              "Lobby": ["nvr1.22", "nvr1.11"]})
+    todo = tw.targets(ROOMS, plist)
+    check("each camera once, the offices before the street",
+          ["%s.%d" % t[2] for t in todo],
+          ["dvr2.10", "dvr2.11", "nvr1.11", "nvr1.22", "nvr4.30"])
+    check("the street is marked to be read every third round",
+          [t[3] for t in todo], [False, False, False, False, True])
+
+    check("a person's feet: the middle of the box's bottom, as fractions",
+          tw.feet([(100, 50, 300, 400, 0.9)], (800, 1000, 3)), [[0.2, 0.5]])
+    check("no picture size, no feet", tw.feet([(1, 2, 3, 4)], None), [])
+
+    now = 1000.0
+    rd = {"dvr2.10": {"t": 990, "n": 2, "feet": []},
+          "dvr2.11": {"t": 995, "n": 3, "feet": []},
+          "nvr1.11": {"t": 980, "n": 1, "feet": []},
+          "nvr1.22": {"t": 985, "n": 4, "feet": []}}
+    agg = tw.aggregate(rd, plist, {}, {}, now)
+    check("a room is its busiest camera (as the pass counts it)",
+          agg["AutoOS"]["n"], 3)
+    check("an area is its rooms summed (1 + max(4, 1))",
+          agg["Entrance"]["n"], 5)
+    check("the area's time is its oldest look", agg["Entrance"]["ts"], 980.0)
+    check("a place with a camera not read is left to the pass",
+          "Street" in agg, False)
+    rd["dvr2.11"]["t"] = now - tw.STALE - 1
+    check("a look older than STALE is not live",
+          "AutoOS" in tw.aggregate(rd, plist, {}, {}, now), False)
+
+    data = tw.payload(agg, now)
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "twin_live.json")
+        check("the file is written whole", tw.write(data, path), True)
+        got = tw.read(path, now=now + 10)
+        check("read back, each place with its age",
+              (got["places"]["AutoOS"]["age"],
+               got["places"]["Entrance"]["age"]), (20.0, 30.0))
+        check("a file older than STALE is nothing",
+              tw.read(path, now=now + tw.STALE + 1), None)
+        check("a missing file is nothing",
+              tw.read(os.path.join(d, "none.json")), None)
+    check("the hosted page's row: its age on the database's clock",
+          tw.ages(data, 40.0)["places"]["Entrance"]["age"], 60.0)
+    check("an old row is nothing", tw.ages(data, tw.STALE + 5), None)
+
+    rows = {"AutoOS": ("empty", 0, "on"), "Reception": ("occupied", 2, None),
+            "Lobby": ("occupied", 1, "off"), "Street": ("unknown", None, None)}
+    lv = tw.live_view(SPECS, rows, None)
+    check("without a quick look, the pass: an empty room with its AC on",
+          (lv["AutoOS"]["p"], lv["AutoOS"]["st"], lv["AutoOS"]["ac"],
+           lv["AutoOS"]["src"]), (0, "empty", "on", "pass"))
+    check("an area summed, no AC of its own",
+          (lv["Entrance"]["p"], lv["Entrance"]["ac"]), (3, "none"))
+    check("a room not known stays unknown",
+          (lv["Street"]["p"], lv["Street"]["st"]), (None, "unknown"))
+    check("a place the pass has no row for is unknown",
+          (lv["Nowhere"]["p"], lv["Nowhere"]["st"]), (None, "unknown"))
+    quick = {"places": {"AutoOS": {"n": 2, "ts": 990, "age": 12.0,
+                                   "pts": [[1.0, 2.0], [3.0, 4.0], [5, 6]]}}}
+    lv = tw.live_view(SPECS, rows, quick)
+    check("x room: the camera sees 2 now, the pass said 0 -- the 3D says 2",
+          (lv["AutoOS"]["p"], lv["AutoOS"]["st"], lv["AutoOS"]["src"],
+           lv["AutoOS"]["age"]), (2, "occupied", "camera", 12.0))
+    check("at most as many floor points as counted",
+          lv["AutoOS"]["pts"], [[1.0, 2.0], [3.0, 4.0]])
+    check("the AC stays the pass's", lv["AutoOS"]["ac"], "on")
+
+    # the watch: a camera that gives no picture is left ten minutes, a
+    # recorder whose two cameras fail running too; nothing raises
+    calls = []
+
+    def grab(r, key):
+        calls.append(key)
+        return None
+    w = tw.Watch.__new__(tw.Watch)
+    tw.Watch.__init__(w, [], grab, lambda *a: [], lambda: None,
+                      lambda: True, lambda rec: True, out=None)
+    w.plist, w.todo = plist, todo
+    w.one_round(None)
+    check("a round with every camera silent asks each once at most",
+          len(calls) <= len(todo) and len(calls) >= 2, True)
+    check("and sets the recorder aside after two failures",
+          "dvr2" in w.rec_off and w.rec_off["dvr2"] > time.time(), True)
+    calls.clear()
+    w.rounds = 0
+    w.one_round(None)
+    check("a camera set aside is not asked again at once", calls, [])
+
+    class Frame:
+        shape = (100, 200, 3)
+    w2 = tw.Watch.__new__(tw.Watch)
+    tw.Watch.__init__(w2, [], lambda r, k: Frame(),
+                      lambda m, r, k, f: [(20, 10, 60, 90, 0.8)],
+                      lambda: None, lambda: True, lambda rec: True, out=None)
+    w2.plist, w2.todo = plist, todo
+    tw.REST, rest = 0.0, tw.REST
+    try:
+        w2.one_round(None)
+    finally:
+        tw.REST = rest
+    check("a picture is counted and its feet kept",
+          w2.readings["dvr2.10"]["feet"], [[0.2, 0.9]])
+    data = w2.flush(force=True)
+    check("every place read this round is live",
+          sorted(data["places"]), ["AutoOS", "Entrance", "Street"])
+
+    # the hosted Progress page: the quick look's row is nobody's day
+    import progress_data
+    _cfg, people, _m, _h = progress_data.from_payloads(
+        [("_twin_live", json.dumps(data), None)])
+    check("the 3D's row never becomes an employee on Progress", people, [])
+
+    # the wiring
+    src = open("room_loop.py", encoding="utf-8").read()
+    check("the loop starts the quick look (not with --once)",
+          "twin_watch.start(" in src and "twin_watch is not None and not"
+          " args.once" in src, True)
+    dash = open("rooms_dashboard.py", encoding="utf-8").read()
+    check("the 3D tab sends the live layer every 20 s, as a fragment",
+          "@st.fragment(run_every=TWIN_LIVE_S)" in dash and
+          "twin_live_fragment(campus_)" in dash, True)
+    check("the Progress days never take the 3D's row for a day (four"
+          " queries leave it out, one reads it)",
+          (dash.count("'_twin_live'"), dash.count("code <>")), (5, 4))
+    js = open("twin_rooms.js", encoding="utf-8").read()
+    check("the 3D reads it every two seconds",
+          "setInterval(applyLive, 2000)" in js and "__twinLive" in js, True)
+    check("every one counted is drawn (no cap at the usual places)",
+          "Math.min(spots.length" in js, False)
+
+    print("\n%s" % ("all checks passed" if not FAILURES
+                    else "%d FAILED" % len(FAILURES)))
+    return 1 if FAILURES else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

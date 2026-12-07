@@ -400,7 +400,10 @@ ZONE_ORDER = ["Offices", "H offices", "Entrance", "H entrance", "Basement",
 # Only the live views refresh now, once a minute (the loop writes every
 # five); the rest stay as drawn until something on them is touched.
 LIVE_VIEWS = (None, "Today", "Overview", "Rooms", "One room", "Monitor")
-if st.session_state.get("view") in LIVE_VIEWS:
+# (7 Dec: a link straight to a tab has it in the address before the session;
+# the 3D opened by ?view=3D was rebuilt by this a minute later)
+if (st.session_state.get("view") or st.query_params.get("view")) \
+        in LIVE_VIEWS:
     st_autorefresh(interval=60000, key="rooms_refresh")
 
 
@@ -5918,7 +5921,8 @@ def cached_presence(bucket, day):
         try:
             cur = conn.cursor()
             cur.execute("SELECT code, payload FROM progress_days WHERE day ="
-                        " (SELECT max(day) FROM progress_days) AND code IN"
+                        " (SELECT max(day) FROM progress_days WHERE code <>"
+                        " '_twin_live') AND code IN"
                         " ('_attendance', '_attendance_141')")
             got = dict(cur.fetchall())
             cur.close()
@@ -5968,7 +5972,8 @@ def cached_dept_hours(bucket, what="hours"):
         try:
             cur = conn.cursor()
             cur.execute("SELECT code, payload FROM progress_days WHERE day ="
-                        " (SELECT max(day) FROM progress_days) AND code IN"
+                        " (SELECT max(day) FROM progress_days WHERE code <>"
+                        " '_twin_live') AND code IN"
                         " ('_attendance', '_attendance_141')")
             got = dict(cur.fetchall())
             cur.close()
@@ -6041,7 +6046,9 @@ def cached_progress_cloud_days(bucket):
         return []
     try:
         cur = conn.cursor()
+        # (not the 3D's quick look: its row is no day of anybody's)
         cur.execute("SELECT DISTINCT day FROM progress_days"
+                    " WHERE code <> '_twin_live'"
                     " ORDER BY day DESC LIMIT 30")
         days = [r[0].isoformat() for r in cur.fetchall()]
         cur.close()
@@ -6074,7 +6081,8 @@ def cached_progress_cloud(bucket, day=None):
                         " WHERE day = %s", (day,))
         else:
             cur.execute("SELECT code, payload, updated_at FROM progress_days"
-                        " WHERE day = (SELECT max(day) FROM progress_days)")
+                        " WHERE day = (SELECT max(day) FROM progress_days"
+                        " WHERE code <> '_twin_live')")
         rows = cur.fetchall()
         cur.close()
     except psycopg2.Error:
@@ -6535,6 +6543,91 @@ def twin_ops(df, now, campus_):
             if v["issues"] or v["asset"] or v["history"]}
 
 
+# 7 Dec (Shamroze: "3d shayad live nai h use live to kro ... jese x room e 2
+# banday dekhara 3d me zero thay"): the 3D was drawn once from the latest
+# pass and never refreshed (not a live view: a rerun rebuilt the scene). Now
+# a small fragment beside it sends every place's state every TWIN_LIVE_S
+# seconds -- the loop's quick look at the 3D's cameras (twin_watch.py) where
+# it is fresh, else the latest pass -- and the 3D moves only what changed.
+TWIN_LIVE_S = 20
+
+
+@st.cache_data(ttl=15, show_spinner=False)
+def twin_live_rows(hosted):
+    """({loop room: (status, people, ac_state)} of the latest pass, the time
+    of its newest row, and on the hosted page the quick look's row with its
+    age on the database's clock -- (payload, seconds) or None). Kept 15 s,
+    shared by every open 3D."""
+    import json as _json
+    conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
+                            connect_timeout=10)
+    try:
+        cur = conn.cursor()
+        cur.execute("SELECT DISTINCT ON (room) room, status, people, ac_state,"
+                    " timestamp FROM room_events ORDER BY room, timestamp DESC")
+        got = cur.fetchall()
+        quick = None
+        if hosted:
+            cur.execute("SELECT payload, extract(epoch FROM now() - updated_at)"
+                        " FROM progress_days WHERE code = '_twin_live'"
+                        " ORDER BY day DESC LIMIT 1")
+            one = cur.fetchone()
+            if one:
+                p = one[0] if isinstance(one[0], dict) else _json.loads(one[0])
+                quick = (p, float(one[1]))
+        cur.close()
+    finally:
+        conn.close()
+    rows = {r[0]: (r[1], None if r[2] is None else int(r[2]), r[3])
+            for r in got}
+    newest = max((r[4] for r in got if r[4] is not None), default=None)
+    return rows, newest, quick
+
+
+def twin_live(campus_):
+    """What the 3D's live layer gets now: {v, at, pass_at, rooms: {place:
+    {p, st, ac, src, age, pts}}} (twin_watch.live_view)."""
+    import progress_data
+    import twin_rooms as trm
+    import twin_watch
+    hosted = not os.path.exists(progress_data.CONFIG)
+    try:
+        rows, newest, quick = twin_live_rows(hosted)
+    except Exception:                                       # noqa: BLE001
+        rows, newest, quick = {}, None, None
+    if str(campus_).startswith("141"):
+        quick = None                       # the quick look is 140-H's
+    elif hosted:
+        quick = twin_watch.ages(*quick) if quick else None
+    else:
+        quick = twin_watch.read()          # this laptop: the loop's own file
+    pass_at = None
+    if newest is not None:
+        pass_at = pd.Timestamp(newest)
+        pass_at = (pass_at.tz_localize("UTC") if pass_at.tzinfo is None
+                   else pass_at).tz_convert(PKT).strftime("%H:%M")
+    return {"v": round(time.time(), 2),
+            "at": datetime.now(PKT).strftime("%H:%M:%S"), "pass_at": pass_at,
+            "rooms": twin_watch.live_view(trm.campus_rooms(campus_), rows,
+                                          quick)}
+
+
+@st.fragment(run_every=TWIN_LIVE_S)
+def twin_live_fragment(campus_):
+    """Every TWIN_LIVE_S s, only this reruns (not the page, not the 3D): a
+    frame with no height that puts twin_live() on the page's window, where
+    the 3D's frame reads it (twin_rooms.js, applyLive)."""
+    import json as _json
+    import streamlit.components.v1 as components
+    try:
+        data = twin_live(campus_)
+    except Exception:                                       # noqa: BLE001
+        return
+    js = _json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
+    components.html("<script>try{window.parent.__twinLive=%s}catch(e){}"
+                    "</script>" % js, height=0)
+
+
 def show_twin(df=None, now=None, campus_="140-H"):
     """The "3D" tab: 140-H floor by floor, live -- or, since 30 Nov
     (Shamroze's FM-Twin of 141-C: "ye hai asal 3D ... nakli nahi, asli
@@ -6592,8 +6685,11 @@ def show_twin(df=None, now=None, campus_="140-H"):
         except Exception:                                   # noqa: BLE001
             data["replay"] = None
         h = 980 if phone else 640
+        # (the live layer takes only what was sent after this was drawn)
+        data["built_v"] = round(time.time(), 2)
         with holder:
             components.html(trm.page(data, h, 400), height=h + 8)
+            twin_live_fragment(campus_)
         return
     show_twin_building()
 
