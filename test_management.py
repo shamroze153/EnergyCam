@@ -494,7 +494,9 @@ def check_plan():
     check("1 Dec: the 3D builds a place when shown; live views alone "
           "refresh; a tab says it is opening; the door has Show / Hide",
           ("function buildRoom(r)" in rj and "buildVisible();" in rj,
-           "if st.session_state.get(\"view\") in LIVE_VIEWS:" in dash_
+           # (7 Dec: the address's ?view= counts too)
+           "(st.session_state.get(\"view\") or st.query_params.get("
+           "\"view\")) \\\n        in LIVE_VIEWS:" in dash_
            and "interval=30000" not in dash_,
            "_BOOT.markdown(opening_note(" in dash_,
            "door_eye_css(card)" in dash_
