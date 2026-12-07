@@ -9478,6 +9478,77 @@ with st.sidebar:
                 type="primary" if target == current else "secondary")
     st.caption("Counts are what the cameras see. No picture leaves the "
                "building.")
+
+
+def chat_context(df, now):
+    """What the corner chat (chatbot.py, 7 Dec) answers from: this page's
+    own figures -- today_power for the bills, live_ac + the AC ledger for
+    the ACs, cached_dept_hours for the teams -- and the readings form's own
+    save (write_reading) and checks. Each answer is read when asked."""
+    import chatbot
+    import energy_view as ev
+    local = pd.Timestamp.now(tz=PKT).floor("min").to_pydatetime()
+    try:
+        meters, readings, _ = load_meters()
+    except psycopg2.Error:
+        meters, readings = pd.DataFrame(), pd.DataFrame()
+    codes = set(df["meter"].dropna()) if "meter" in df.columns else set()
+    mine = meters[meters["code"].isin(codes)] if len(meters) else meters
+    # the meters by their label only -- never the serial METER_NAMES holds
+    order = [(c, METER_NAMES.get(c, (lab,))[0])
+             for c, lab in zip(mine.get("code", []), mine.get("label", []))]
+
+    def bills():
+        return chatbot.bills_lines(today_power(df, now))
+
+    def ac():
+        import campus_view
+        import energy_rooms as er
+        import live_ac
+        t0 = pd.Timestamp(local).normalize()
+        today = er.totals(cached_ledger(
+            t0.tz_convert("UTC").isoformat(),
+            _to_5min(pd.Timestamp(local)).tz_convert("UTC").isoformat(),
+            campus))
+        return chatbot.ac_lines(
+            live_ac.rows(df, campus_view.calibrated_counts()), today)
+
+    def hours():
+        return chatbot.hours_lines(cached_dept_hours(
+            pd.Timestamp(local).strftime("%Y-%m-%d %H")).get(campus), campus)
+
+    def usual(code):
+        try:
+            est = ev.month_estimate(readings, mine, (67.0, 81.0))
+            return (est["meters"] if est else {}).get(code)
+        except Exception:                                   # noqa: BLE001
+            return None
+
+    def save(code, value, at):
+        try:
+            write_reading(code, at, value, None, None, None)
+        except psycopg2.Error as e:
+            if getattr(e, "pgcode", None) == "42501":
+                raise PermissionError("read-only") from None
+            raise
+        load_meters.clear()
+
+    return {"meters": order, "now": local, "hours_ok": not ENERGY_ONLY,
+            "bills": bills, "ac": ac, "hours": hours,
+            "last": lambda c: ev.last_reading(readings, c),
+            "check": lambda c, v, at: chatbot.check_reading(
+                readings, c, v, at, usual(c)),
+            "save": save}
+
+
+def _chat():
+    import chatbot
+    chatbot.render(lambda: chat_context(df, now), hours_ok=not ENERGY_ONLY)
+
+
+# 7 Dec (Shamroze: K-Electric's corner chat): a button at the corner, on
+# every tab of a campus page; behind the page's own password like the form
+guarded("The chat", _chat)
 view = st.session_state["view"]
 
 if view == "Overview":

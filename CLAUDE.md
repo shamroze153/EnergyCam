@@ -71,7 +71,15 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_places.py`, `test_faces.py`, `test_follow.py`, `test_management.py`,
 `test_meeting_rooms.py`, `test_floor_intel.py`, `test_proof.py`,
 `test_facility_manager.py`, `test_assets.py`, `test_wa_ops.py`,
-`test_simulator.py`, `test_reports.py`.
+`test_simulator.py`, `test_reports.py`, `test_chatbot.py`.
+
+Corner chat (7 Dec, `chatbot.py`, K-Electric's corner chat as the model):
+a button at the bottom right of every campus tab -- enter a meter reading
+(the form's checks, then the form's own `write_reading`), the bills
+(`today_power`), AC stats (`live_ac` + the ledger's `seen_waste_*`), when
+teams are in (`cached_dept_hours`, teams only; hidden in the energy
+edition). Rule-based keywords (English / Roman Urdu), no outside AI. It is
+behind the page's DASHBOARD_PASSWORD, as the form is.
 
 Reports (3 Dec night, Phase 6; `docs/reports.md`): the "Reports" tab --
 yesterday / 7 days / last month / month so far / last quarter against the
