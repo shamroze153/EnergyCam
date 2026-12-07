@@ -156,9 +156,18 @@ def cameras(rooms, is_main=None, seen=None, part=0):
     # log 141 jaate hain to raste mein dekh sakte ho"): 140-H's cameras twice
     # as often as 141-C/D's, and its streets and gate -- the way to 141 --
     # every round, not one in THIN
+    # 7 Dec (three weekdays, 2-4 Dec: 1,600 named sightings; the streets,
+    # backside, parking and outside cameras gave 1-4 each against 46-176 at
+    # the meeting rooms, cafe and basement): a 140-H outside camera that
+    # names little stays in every round, but once, not twice -- its reads go
+    # to the cameras that name people. One that names (weight 2+) is
+    # still doubled.
     for key in w:
         if key[0] in FOCUS:
-            w[key] = 2 * max(1, w[key])
+            if kinds[key] == "outside" and w[key] < 2:
+                w[key] = 1
+            else:
+                w[key] = 2 * max(1, w[key])
     thin = [rk for rk in first + rest if w[rk[1]] == 0]
     keep = set(rk[1] for rk in thin[int(part) % THIN::THIN])
     order = sorted((rk for rk in first + rest

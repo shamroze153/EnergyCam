@@ -661,10 +661,10 @@ def check_face_sweep():
           ([2, 2, 2], sorted(("cd_nvr1", c) for c in (27, 29, 30, 31, 41, 42))))
     h_out = [NS(name="Outside H", cameras=[("nvr1", c)], stream=None)
              for c in (27, 29)]
-    check("140-H's streets every round, twice", [
+    check("140-H's streets every round, once (7 Dec: they name little)", [
         sorted(k for _, k in fs.cameras(h_out, seen=seen, part=p))
         for p in range(fs.THIN)],
-        [[("nvr1", 27), ("nvr1", 27), ("nvr1", 29), ("nvr1", 29)]] * fs.THIN)
+        [[("nvr1", 27), ("nvr1", 29)]] * fs.THIN)
     yard = {("nvr1", 27): (10, 70)}       # an outside camera that names
     check("an outside camera whose replays name people is read by its "
           "yield, twice at 140-H", [k for _, k in fs.cameras(
