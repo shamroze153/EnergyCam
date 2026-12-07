@@ -6606,10 +6606,38 @@ def twin_live(campus_):
         pass_at = pd.Timestamp(newest)
         pass_at = (pass_at.tz_localize("UTC") if pass_at.tzinfo is None
                    else pass_at).tz_convert(PKT).strftime("%H:%M")
-    return {"v": round(time.time(), 2),
-            "at": datetime.now(PKT).strftime("%H:%M:%S"), "pass_at": pass_at,
-            "rooms": twin_watch.live_view(trm.campus_rooms(campus_), rows,
-                                          quick)}
+    out = {"v": round(time.time(), 2),
+           "at": datetime.now(PKT).strftime("%H:%M:%S"), "pass_at": pass_at,
+           "rooms": twin_watch.live_view(trm.campus_rooms(campus_), rows,
+                                         quick)}
+    if twin_photos_allowed(campus_):
+        # the Camera view's newest pictures (this laptop only)
+        out["photos"] = twin_watch.live_photos()
+    return out
+
+
+def twin_photos_allowed(campus_):
+    """The 3D's Camera view shows camera pictures: on this laptop only
+    (never the hosted page, never the energy edition), 140-H's."""
+    import progress_data
+    return (not ENERGY_ONLY and not str(campus_).startswith("141")
+            and os.path.exists(progress_data.CONFIG))
+
+
+def twin_photos(campus_):
+    """{room: its 3D photo (twin_look: grid, eye, picture)} for the Camera
+    view's rooms (twin_watch.PHOTO_ROOMS); {} where not allowed or none."""
+    import twin_watch
+    if not twin_photos_allowed(campus_):
+        return {}
+    try:
+        stamp = twin_cloud_stamp()
+        cl = twin_clouds(stamp) if stamp else {}
+    except Exception:                                       # noqa: BLE001
+        return {}
+    return {room: {k: c[k] for k in ("cam", "gw", "gh", "g", "eye", "photo")}
+            for room, c in cl.items()
+            if room in twin_watch.PHOTO_ROOMS and c.get("photo")}
 
 
 @st.fragment(run_every=TWIN_LIVE_S)
@@ -6687,6 +6715,7 @@ def show_twin(df=None, now=None, campus_="140-H"):
         h = 980 if phone else 640
         # (the live layer takes only what was sent after this was drawn)
         data["built_v"] = round(time.time(), 2)
+        data["photos"] = twin_photos(campus_)      # the Camera view (laptop)
         with holder:
             components.html(trm.page(data, h, 400), height=h + 8)
             twin_live_fragment(campus_)

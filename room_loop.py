@@ -2530,7 +2530,10 @@ def main():
         tw = twin_watch.start(
             rooms, grab_one, twin_count, lambda: YOLO(DETECTOR),
             lambda: in_operations(datetime.now(PKT), hours), twin_usable,
-            connect=None if args.no_db else connect)
+            connect=None if args.no_db else connect,
+            # the 3D's Camera view: these rooms' newest pictures, this
+            # laptop only (frames/twin_live/)
+            photos=twin_watch.photo_cameras())
         if tw is not None:
             print(">> the 3D's quick look: %d camera(s) of %d place(s), in"
                   " office hours (progress/twin_live.json)"

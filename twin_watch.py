@@ -47,7 +47,71 @@ RECORDER_BACKOFF = 600
 OUTSIDE_EVERY = 3     # rounds between looks at the outdoor places
 PICTURED_WITHIN = 20 * 60   # s: the pass must have had a picture this lately
 
+# 7 Dec (Shamroze: "asal 3d view ae asal araha ho 3d pe"): the 3D's
+# "Camera view" -- the room's 3D photo (twin_depth: the camera's own picture
+# over its depth), seen from where the camera hangs -- with the camera's
+# newest picture laid on it. Its picture of these rooms is kept, one file a
+# room, overwritten each look: this laptop only (frames/ is never in git,
+# and the hosted page never gets a camera picture).
+PHOTO_ROOMS = ("AutoOS", "Marketing")
+PHOTO_DIR = os.path.join("frames", "twin_live")
+PHOTO_W = 960
+
 _threads = []
+
+
+def photo_cameras(rooms=PHOTO_ROOMS):
+    """{camera key: room} of the 3D photos made for these rooms (frames/twin,
+    this laptop); {} where there are none."""
+    try:
+        import twin_look
+        return {c["cam"]: room for room, c in
+                twin_look.clouds(rooms=set(rooms)).items() if c.get("photo")}
+    except Exception:                                       # noqa: BLE001
+        return {}
+
+
+def _photo_path(room, folder=PHOTO_DIR):
+    return os.path.join(folder, "".join(ch if ch.isalnum() else "_"
+                                        for ch in room) + ".jpg")
+
+
+def save_photo(frame, room, folder=PHOTO_DIR, width=PHOTO_W):
+    """The camera's newest picture of a photo room, replaced whole."""
+    try:
+        from PIL import Image                   # pillow: the hosted page has it
+        h, w = frame.shape[:2]
+        img = Image.fromarray(frame[:, :, ::-1])            # BGR -> RGB
+        img = img.resize((width, int(round(h * width / float(w)))),
+                         Image.BILINEAR)
+        os.makedirs(folder, exist_ok=True)
+        path = _photo_path(room, folder)
+        img.save(path + ".tmp", "JPEG", quality=80)
+        os.replace(path + ".tmp", path)
+        return True
+    except Exception:                                       # noqa: BLE001
+        return False
+
+
+def live_photos(rooms=PHOTO_ROOMS, folder=PHOTO_DIR, most=STALE, now=None):
+    """{room: {"jpg": base64, "at": "HH:MM:SS"}} for each photo room whose
+    picture is at most `most` seconds old."""
+    import base64
+    now = time.time() if now is None else now
+    out = {}
+    for room in rooms:
+        path = _photo_path(room, folder)
+        try:
+            t = os.path.getmtime(path)
+            if now - t > most:
+                continue
+            with open(path, "rb") as fh:
+                data = fh.read()
+        except OSError:
+            continue
+        out[room] = {"jpg": base64.b64encode(data).decode("ascii"),
+                     "at": datetime.fromtimestamp(t, PKT).strftime("%H:%M:%S")}
+    return out
 
 
 # -------------------------------------------------------------- what to read
@@ -248,13 +312,14 @@ class Watch(threading.Thread):
     """Reads the 3D's cameras round and round in office hours."""
 
     def __init__(self, rooms, grab, count, make_model, awake, usable,
-                 connect=None, campus=CAMPUS, out=LIVE_FILE):
+                 connect=None, campus=CAMPUS, out=LIVE_FILE, photos=None):
         super().__init__(daemon=True, name="twin-watch")
         self.plist = places(rooms, campus)
         self.todo = targets(rooms, self.plist)
         self.grab, self.count, self.make_model = grab, count, make_model
         self.awake, self.usable, self.connect = awake, usable, connect
         self.out = out
+        self.photos = dict(photos or {})        # camera key -> photo room
         self.readings = {}
         self.cam_off, self.rec_off, self.fails = {}, {}, {}
         self.stop_flag = False
@@ -304,9 +369,12 @@ class Watch(threading.Thread):
         """One picture counted; its reading kept."""
         now = time.time() if now is None else now
         boxes = self.count(model, room, key, frame)
-        self.readings["%s.%d" % key] = {
+        k = "%s.%d" % key
+        self.readings[k] = {
             "room": room.name, "t": now, "n": len(boxes),
             "feet": feet(boxes, getattr(frame, "shape", None))}
+        if k in self.photos:
+            save_photo(frame, self.photos[k])
 
     def flush(self, force=False):
         now = time.time()
@@ -373,10 +441,12 @@ class Watch(threading.Thread):
                 time.sleep(MIN_ROUND - took)
 
 
-def start(rooms, grab, count, make_model, awake, usable, connect=None):
+def start(rooms, grab, count, make_model, awake, usable, connect=None,
+          photos=None):
     """Start the watch (room_loop.main); never raises. The Watch, or None."""
     try:
-        w = Watch(rooms, grab, count, make_model, awake, usable, connect)
+        w = Watch(rooms, grab, count, make_model, awake, usable, connect,
+                  photos=photos)
         if not w.todo:
             return None
         w.start()

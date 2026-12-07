@@ -156,6 +156,39 @@ def main():
     check("every place read this round is live",
           sorted(data["places"]), ["AutoOS", "Entrance", "Street"])
 
+    # the Camera view: a photo room's newest picture, kept whole, read back
+    # while fresh; a camera of no photo room keeps nothing
+    import numpy as np
+    with tempfile.TemporaryDirectory() as d:
+        pic = np.zeros((1080, 1920, 3), np.uint8)
+        check("a photo room's picture is kept (960 px across)",
+              tw.save_photo(pic, "AutoOS", d), True)
+        got = tw.live_photos(("AutoOS", "Marketing"), d)
+        check("read back for the 3D, only the rooms that have one",
+              sorted(got), ["AutoOS"])
+        check("an old picture is not live",
+              tw.live_photos(("AutoOS",), d, now=time.time() + tw.STALE + 5),
+              {})
+        w3 = tw.Watch.__new__(tw.Watch)
+        tw.Watch.__init__(w3, [], None, lambda m, r, k, f: [], lambda: None,
+                          lambda: True, lambda rec: True, out=None,
+                          photos={"dvr2.10": "AutoOS"})
+        saved = []
+        real_save, tw.save_photo = tw.save_photo, \
+            lambda frame, room: saved.append(room)
+        try:
+            w3.look(None, room("AutoOS", "dvr2.10"), ("dvr2", 10), pic)
+            w3.look(None, room("AutoOS", "dvr2.11"), ("dvr2", 11), pic)
+        finally:
+            tw.save_photo = real_save
+        check("the watch keeps the picture of the photo camera only", saved,
+              ["AutoOS"])
+    dash = open("rooms_dashboard.py", encoding="utf-8").read()
+    check("camera pictures in the 3D: this laptop only, never the energy "
+          "edition, never 141",
+          "not ENERGY_ONLY and not str(campus_).startswith(\"141\")\n"
+          "            and os.path.exists(progress_data.CONFIG)" in dash, True)
+
     # the hosted Progress page: the quick look's row is nobody's day
     import progress_data
     _cfg, people, _m, _h = progress_data.from_payloads(
@@ -176,7 +209,8 @@ def main():
           (dash.count("'_twin_live'"), dash.count("code <>")), (5, 4))
     js = open("twin_rooms.js", encoding="utf-8").read()
     check("the 3D reads it every two seconds",
-          "setInterval(applyLive, 2000)" in js and "__twinLive" in js, True)
+          "setInterval(() => { applyLive(); livePhoto(); }, 2000)" in js
+          and "__twinLive" in js, True)
     check("every one counted is drawn (no cap at the usual places)",
           "Math.min(spots.length" in js, False)
 

@@ -89,6 +89,14 @@ moves only the changed rooms' figures (every one counted, no cap; at the
 camera's feet where a camera is mapped, else usual spots, free chairs,
 standing), AC glows, chip and panel. A camera moved or the plan changed:
 `python twin_seats.py calibrate` (needs frames/twin/*.npz).
+"📷 Camera view" (7 Dec, laptop only -- `twin_photos_allowed`: never the
+hosted page, the energy edition or 141): for `twin_watch.PHOTO_ROOMS`
+(AutoOS, Marketing) the 3D lays the camera's real picture on the room's
+depth grid (twin_look's 3D photo) and looks from the camera; the quick
+look keeps each such camera's newest picture in `frames/twin_live/`
+(`save_photo`, Pillow), shown while under 180 s old, else the empty
+room's 3D photo. More rooms: add them to PHOTO_ROOMS (they need a 3D
+photo in frames/twin) and restart the loop.
 
 Corner chat (7 Dec, `chatbot.py`, K-Electric's corner chat as the model):
 a button at the bottom right of every campus tab -- enter a meter reading

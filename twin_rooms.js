@@ -2265,6 +2265,9 @@ const icon = k => ({AC: '&#10052;', TV: '&#128250;', LT: '&#128161;', DR: '&#128
 let view = D.rooms.length > 3 ? D.rooms[0].name : 'both', selected = null;
 // "Whole building" and (5 Dec night) "Outside": every place at once
 const wide = v => v === 'both' || v === 'outside';
+// 7 Dec: the rooms with a Camera view (this laptop only; see cameraView)
+const PH = D.photos || {};
+let phOn = null, phG = null, phSaved = null, phTex = null, phJpg = null;
 function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 function why(a) {
   if (a.basis === 'ac') return a.rs == null ? 'no AC figures yet today' : 'the cameras: on ' + (a.on_h || 0).toFixed(1) + ' h today, shared over the room’s units';
@@ -2680,7 +2683,8 @@ function through() {
 }
 const backdropList = [];
 function backdrops() { backdropList.forEach(m => { m.visible = view === m.userData.backdrop; }); }
-function show(v) { if (walkSt && walkSt.on && v !== 'floor:' + walkSt.l) walkSt.exit(true);
+function show(v) { if (phOn) leaveCameraView(true);
+  if (walkSt && walkSt.on && v !== 'floor:' + walkSt.l) walkSt.exit(true);
   view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); through(); backdrops(); showShells(); bakeVisible(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; }
 function frame() {
   // from the front, through the glass (as his FM-Twin looks in)
@@ -2777,6 +2781,9 @@ function drawBar() {
   const add = (t, on, fn, cls) => { const b = document.createElement('button'); b.textContent = t; b.className = (on ? 'on ' : '') + (cls || ''); b.onclick = fn; bar.appendChild(b); };
   // walking: a floor's button takes the figure there, a place's name to its door
   const wk = !!(walkSt && walkSt.on);
+  // 7 Dec: a room with a 3D photo can be seen as its camera sees it
+  if (phOn) add('✕ Exit camera view', true, () => leaveCameraView(), 'fl');
+  else if (PH[view]) add('📷 Camera view', false, () => cameraView(view), 'fl wkb');
   if (!is141 && walkSt) add(wk ? '✕ Exit walk' : '🚶 Walk', wk, () => walkSt.toggle(), 'fl wkb');
   FLOORS.forEach(([l, t]) => add(t, view === 'floor:' + l, () => wk ? walkSt.floor(l) : show('floor:' + l), 'fl'));
   add('Whole building', view === 'both', () => show('both'), 'fl');
@@ -2798,7 +2805,7 @@ const ray = new THREE.Raycaster(), m2 = new THREE.Vector2();
 let down = null;
 cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
 cv.addEventListener('pointerup', e => {
-  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
+  if (phOn || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return;
   const b = cv.getBoundingClientRect(); m2.x = ((e.clientX - b.left) / b.width) * 2 - 1; m2.y = -((e.clientY - b.top) / b.height) * 2 + 1;
   ray.setFromCamera(m2, cam);
   const hit = ray.intersectObjects(picks.filter(o => o.visible && (!o.parent || o.parent.visible)), false)[0];
@@ -3872,6 +3879,8 @@ let liveV = null, liveL = null;
 function liveData() { try { return window.parent && window.parent !== window ? window.parent.__twinLive : null; } catch (e) { return null; } }
 function liveChip() {
   const el = document.getElementById('live'); if (!el) return;
+  if (phOn) { const p = liveL && liveL.photos && liveL.photos[phOn];
+    el.innerHTML = '<b>&#9679; Camera</b> · ' + esc(phOn) + ' · ' + (p && phJpg === p.jpg ? 'picture of ' + esc(p.at) : 'the empty room (its 3D photo)'); return; }
   const n = D.rooms.reduce((s, r) => s + (r.people || 0), 0), k = D.rooms.filter(r => r.people).length,
     cam = D.rooms.filter(r => r.src === 'camera').length;
   el.innerHTML = '<b>&#9679; Live</b> · ' + n + ' people in ' + k + ' of ' + D.rooms.length + ' places' +
@@ -3920,8 +3929,68 @@ function applyLive() {
     if (mode === 'seats') paint();
   }
 }
+// ------------------------------------- 7 Dec: Camera view (this laptop only)
+// Shamroze: "asal 3d view ae asal araha ho 3d pe". A room with a 3D photo
+// (twin_depth.py: its camera's picture of the empty room laid over the
+// room's depth) is seen from where the CCTV hangs, and the camera's newest
+// picture (the loop's quick look, every couple of minutes) is laid over it:
+// the real room and its real people, as the camera sees them now. Turn a
+// little and it is 3D; far from the camera's place it stretches.
+function b64i16(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Int16Array(u.buffer); }
+function photoMesh(name) {
+  const c = PH[name], gw = c.gw, gh = c.gh, q = b64i16(c.g), n = gw * gh, mid = Math.floor(gh / 2) * gw;
+  // the picture's right is the photo's right: its "across" may run either way
+  const sx = q[3 * (mid + gw - 1)] >= q[3 * mid] ? -1 : 1;
+  const P = k => [sx * q[3 * k] / 100, q[3 * k + 2] / 100, q[3 * k + 1] / 100];   // across, up, deep (m)
+  const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [];
+  for (let k = 0; k < n; k++) { pos.set(P(k), 3 * k); uv[2 * k] = (k % gw) / (gw - 1); uv[2 * k + 1] = 1 - Math.floor(k / gw) / (gh - 1); }
+  for (let j = 0; j < gh - 1; j++) for (let i = 0; i < gw - 1; i++) { const a = j * gw + i, b = a + 1, d = a + gw, e = d + 1; idx.push(a, d, b, b, d, e); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({side: THREE.DoubleSide, toneMapped: false}));
+  const eye = new THREE.Vector3(sx * c.eye[0] / 100, c.eye[2] / 100, c.eye[1] / 100);
+  const at = new THREE.Vector3(...P(mid + Math.floor(gw / 2)));
+  return {mesh, eye, at, aspect: gw / gh};
+}
+function photoTexture(b64, mesh) {
+  new THREE.TextureLoader().load('data:image/jpeg;base64,' + b64, t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const old = mesh.material.map; mesh.material.map = t; mesh.material.needsUpdate = true;
+    if (old) old.dispose();
+    invalidate(900);
+  });
+}
+function cameraView(name) {
+  if (!PH[name]) return;
+  if (walkSt && walkSt.on) walkSt.exit(true);
+  if (!phG) { phG = new THREE.Group(); scene.add(phG); }
+  phG.clear();
+  const m = photoMesh(name); phG.add(m.mesh); phG.visible = true; phTex = m.mesh; phJpg = null;
+  phSaved = {pos: cam.position.clone(), tgt: ctl.target.clone(), fov: cam.fov};
+  root.visible = false; phOn = name;
+  // the CCTV's own place and direction; its 100-degree width fitted to the frame
+  const fit = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(50)) / Math.max(0.5, cam.aspect));
+  cam.fov = Math.min(80, THREE.MathUtils.radToDeg(fit));
+  cam.position.copy(m.eye); ctl.target.copy(m.at); cam.updateProjectionMatrix(); ctl.update();
+  photoTexture(PH[name].photo, m.mesh);          // the empty room first, then the live picture
+  livePhoto(); drawBar(); liveChip(); invalidate(1500);
+}
+function leaveCameraView(quiet) {
+  if (!phOn) return;
+  phOn = null; if (phG) { phG.visible = false; phG.clear(); }
+  if (phTex && phTex.material.map) phTex.material.map.dispose(); phTex = null;
+  root.visible = true;
+  if (phSaved) { cam.position.copy(phSaved.pos); ctl.target.copy(phSaved.tgt); cam.fov = phSaved.fov; cam.updateProjectionMatrix(); ctl.update(); }
+  if (!quiet) { drawBar(); liveChip(); }
+  invalidate(900);
+}
+function livePhoto() {
+  const p = phOn && liveL && liveL.photos && liveL.photos[phOn];
+  if (!p || !phTex || p.jpg === phJpg) return;
+  phJpg = p.jpg; photoTexture(p.jpg, phTex); liveChip();
+}
 applyLive();
-setInterval(applyLive, 2000);
+setInterval(() => { applyLive(); livePhoto(); }, 2000);
 window.__rooms = {rooms: D.rooms.length, picks: () => picks.length,
   live: () => ({v: liveV, camera: D.rooms.filter(r => r.src === 'camera').map(r => [r.name, r.people, (r.pts || []).length]),
     people: D.rooms.reduce((s, r) => s + (r.people || 0), 0)}), view: () => view, parts: () => Object.keys(parts).filter(k => parts[k].visible), real: () => !!M.floor.userData.real, rebuild: rebuildBuilt, show: v => show(v),
