@@ -269,8 +269,8 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
             "not counted as waste — whether the AC is on is not known"))
     if down:
         names = ", ".join(r["room"] for r in down[:6])
-        todo.append(("low", "%d camera%s" % (len(down),
-                                             "" if len(down) == 1 else "s"),
+        todo.append(("low", "%d room%s" % (len(down),
+                                           "" if len(down) == 1 else "s"),
                      "not answering: %s%s" % (names, " ..." if len(down) > 6
                                               else ""), "Camera health tab"))
     health = []
@@ -308,7 +308,15 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
                              "laptop; it runs again tonight"))
     # 1 Dec (Today v2): how fresh the figures are, as a number the headline
     # can trust (not the text of a health chip), and the private rooms
+    # 7 Dec (Shamroze: "H me 62/62 ... c/d me b yehi"): the Cameras card
+    # counted rooms, 62 on each campus by chance, and read as one campus's
+    # figure on both pages -- it counts each room's own cameras now
+    def ncam(r):
+        n = _num(r.get("cameras"))
+        return int(n) if n >= 1 else 1
     return {"people": people, "in_use": len(occupied), "rooms": len(rows),
+            "cams": sum(ncam(r) for r in rows),
+            "cams_down": sum(ncam(r) for r in down),
             "waste": waste, "unseen": unseen, "rs_hour": rs_hour, "hot": hot,
             "down": down, "todo": todo, "health": health,
             "changed": changed or [], "fresh_min": last_pass_min,
@@ -914,7 +922,8 @@ def headline(s):
         issues.append("%s with people in and the AC read off"
                       % _pl(len(hot), "room"))
     if down:
-        issues.append("%s not answering" % _pl(len(down), "camera"))
+        issues.append("%s not answering" % _pl(
+            int(s.get("cams_down") or len(down)), "camera"))
     people = int(s.get("people") or 0)
     who = ("%s in %d of %s" % (_pl(people, "person", "people"),
                                int(s.get("in_use") or 0), _pl(rooms, "room"))
@@ -996,11 +1005,14 @@ def page(mode, s, campus, when):
     c3 = [_sub(t, "a camera reads the unit off"),
           _pill(t, "warn", "Check") if hot else _pill(t, "good", "None")]
     answering = rooms - len(down)
-    c4 = [_pill(t, "warn", "not reporting") if silent else
-          _pill(t, "warn", "%d not answering" % len(down)) if down
-          else _pill(t, "good", "All answering"),
-          _meter(t, answering, rooms, "%d of %d rooms answering"
-                 % (answering, rooms)),
+    cams = int(s.get("cams") or rooms)
+    cams_up = cams - int(s.get("cams_down") or 0)
+    c4 = [_sub(t, "in %d of %s answering" % (answering, _pl(rooms, "room"))),
+          _pill(t, "warn", "not reporting") if silent else
+          _pill(t, "warn", "%d not answering" % s.get("cams_down", len(down)))
+          if down else _pill(t, "good", "All answering"),
+          _meter(t, cams_up, cams, "%d of %d cameras answering"
+                 % (cams_up, cams)),
           _sub(t, "%d private now, not opened" % s["private"])
           if s.get("private") else ""]
     tiles = ('<div style="display:grid;grid-template-columns:repeat(auto-fit,'
@@ -1009,7 +1021,7 @@ def page(mode, s, campus, when):
                  _kpi(t, "AC cooling empty rooms", "%d" % len(waste), c1),
                  _kpi(t, "People in now", "%d" % s["people"], c2),
                  _kpi(t, "People in, AC read off", "%d" % len(hot), c3),
-                 _kpi(t, "Cameras answering", "%d/%d" % (answering, rooms),
+                 _kpi(t, "Cameras answering", "%d/%d" % (cams_up, cams),
                       c4))))
     changed = ""
     if other:

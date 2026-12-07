@@ -458,7 +458,7 @@ def main():
     same("today: the hot room, the meters, the punches, then the unseen "
           "rooms as one quiet line (not waste), then the dark camera",
           [t[1] for t in s_["todo"]][1:],
-          ["Hot", "Meters", "Attendance", "1 empty room", "1 camera"])
+          ["Hot", "Meters", "Attendance", "1 empty room", "1 room"])
     same("today: the unseen line says it is not waste and has no rupees",
           ("not counted as waste" in s_["todo"][4][3],
            "Rs" in s_["todo"][4][2] + s_["todo"][4][3]), (True, False))
@@ -470,6 +470,21 @@ def main():
     same("today: page drawn, an estimate said, no picture",
           ("Do now" in page_, "an estimate" in page_, "<img" in page_),
           (True, True, False))
+    # 7 Dec (Shamroze: "H me 62/62 ... c/d me b yehi"): the Cameras card
+    # counts each room's cameras, not rooms -- two campuses with the same
+    # number of rooms no longer show the same figure
+    cam_rows = [dict(room="A", status="occupied", level="Green", cameras=3),
+                dict(room="B", status="empty", level="Grey", cameras=2),
+                dict(room="C", status="unknown", level="Fault", cameras=2),
+                dict(room="D", status="empty", level="Grey")]
+    cs = tv.summary(cam_rows, 67.0, last_pass_min=2)
+    cp = tv.page("light", cs, "141-C/D", "x")
+    same("today: the Cameras card counts cameras (a room with none said "
+         "counts one), not rooms",
+         (cs["rooms"], cs["cams"], cs["cams_down"], ">6/8<" in cp,
+          "6 of 8 cameras answering" in cp, "in 3 of 4 rooms answering" in cp,
+          "2 cameras not answering" in tv.headline(cs)[2]),
+         (4, 8, 2, True, True, True, True))
     # 3 Dec (Q2): cameras silent for two hours -- what they last saw is not
     # "now": no 'high' item, no "sure", no rupees, never "All answering"
     quiet_rows = [r for r in rows_ if r["room"] != "Dark"]
