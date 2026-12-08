@@ -27,6 +27,7 @@ from datetime import date, datetime, time, timedelta
 CHOICES = [("reading", "Enter a meter reading"),
            ("bills", "See the bills"),
            ("ac", "AC stats"),
+           ("prices", "Solar vs genset vs KE"),
            ("hours", "When are teams in?")]
 
 GREETING = ("Assalam o Alaikum! I am the EnergyCam assistant. What would "
@@ -50,6 +51,10 @@ KEYWORDS = {
               "employee", "employees", "staff", "team", "teams", "timing",
               "timings", "hours", "office", "log", "maintenance", "arrive",
               "leave", "when", "kab aate", "kab jate", "office time"],
+    "prices": ["solar", "genset", "gensets", "generator", "diesel", "fuel",
+               "price", "prices", "rate", "rates", "sasta", "mehnga",
+               "mehenga", "ke", "kesc", "unit price", "per unit",
+               "k electric", "fuel average", "kitne ka unit"],
 }
 MENU_WORDS = {"menu", "help", "hi", "hello", "salam", "aoa", "assalam",
               "start", "back", "wapas", "cancel", "band", "stop", "nahi",
@@ -228,6 +233,193 @@ def bills_lines(p):
     return out
 
 
+def bill_months(rows):
+    """The bills by month, both meters together. rows: dicts {"month"
+    (YYYY-MM), "meter", "units", "rs", "end" (date), "bad" (an impossible
+    bill)}. -> [{"month", "label" ('Oct 2026'), "units", "rs", "end",
+    "meters", "bad"}] in date order; a month's meters counted, so a month
+    a meter's bill is missing from can be said so."""
+    by = {}
+    for r in rows or []:
+        m = by.setdefault(r["month"], {"month": r["month"], "units": 0.0,
+                                       "rs": 0.0, "end": r.get("end"),
+                                       "meters": set(), "bad": False})
+        m["units"] += float(r.get("units") or 0)
+        m["rs"] += float(r.get("rs") or 0)
+        m["meters"].add(r.get("meter"))
+        m["bad"] = m["bad"] or bool(r.get("bad"))
+        if r.get("end") and (m["end"] is None or r["end"] > m["end"]):
+            m["end"] = r["end"]
+    out = []
+    for k in sorted(by):
+        m = by[k]
+        y, mo = k.split("-")
+        m["label"] = "%s %s" % (date(int(y), int(mo), 1).strftime("%b"), y)
+        out.append(m)
+    return out
+
+
+def bill_history(months, all_meters=None, pace=None):
+    """The last bill (when it closed, units, rupees, rupees a unit), what
+    this bill is heading for, and a chart of the last twelve bills.
+    months: bill_months(); all_meters: how many meters there are (a month
+    with fewer bills is marked "part"); pace: today_view.power's pace."""
+    out = []
+    whole = [m for m in months if not m["bad"]
+             and (not all_meters or len(m["meters"]) >= all_meters)]
+    if whole:
+        b = whole[-1]
+        line = ("**Last bill: %s** (to %s): %s units, **Rs %s**" % (
+            b["label"], b["end"].strftime("%d %b %Y").lstrip("0")
+            if b.get("end") else "?", n(b["units"]), n(b["rs"])))
+        if b["units"]:
+            line += " — Rs %.1f a unit" % (b["rs"] / b["units"])
+        out.append(line + ".")
+        if len(whole) > 1:
+            a = whole[-2]
+            if a["rs"]:
+                ch = 100.0 * (b["rs"] - a["rs"]) / a["rs"]
+                out.append("That is %s%.0f%% against %s (Rs %s)." % (
+                    "+" if ch >= 0 else "", ch, a["label"], n(a["rs"])))
+    else:
+        out.append("No whole bill has been typed in yet.")
+    if pace and pace.get("units"):
+        line = "**This bill** (%s) is heading for about %s units" % (
+            pace.get("span") or "this cycle", n(pace["units"]))
+        if pace.get("rs"):
+            line += ", about **Rs %s**" % n(pace["rs"])
+        out.append(line + ". It comes after the cycle closes.")
+    chart = [(m["label"][:3] + " " + m["label"][-2:], round(m["rs"]))
+             for m in months[-12:] if m["rs"] and not m["bad"]]
+    if len(chart) >= 2:
+        out.append({"chart": chart, "title": "The bills, Rs a month",
+                    "unit": "Rs"})
+    return out
+
+
+# A usual diesel set's fuel against its load, litres an hour per kW of its
+# rating, at no / quarter / half / three-quarter / full load (the common
+# published table; quarter to full from it, no load extrapolated).
+ENGINE_CURVE = ((0.0, 0.0299), (0.25, 0.1086), (0.5, 0.1873),
+                (0.75, 0.2676), (1.0, 0.3433))
+
+
+def engine_litres(rated_kw, load_kw):
+    """What a usual diesel set of `rated_kw` burns an hour carrying
+    `load_kw`, from ENGINE_CURVE."""
+    if not rated_kw:
+        return None
+    f = max(0.0, min(1.0, float(load_kw) / float(rated_kw)))
+    for (f0, l0), (f1, l1) in zip(ENGINE_CURVE, ENGINE_CURVE[1:]):
+        if f <= f1:
+            return rated_kw * (l0 + (l1 - l0) * (f - f0) / (f1 - f0))
+    return rated_kw * ENGINE_CURVE[-1][1]
+
+
+def genset_rows(cfg):
+    """Each genset's figures from gensets.yaml: rated kW (kVA x 0.8),
+    litres and rupees an hour as the sheet logs them, its tank (what a full
+    one costs, how long it lasts), and -- where its load is known -- per
+    season: the kW it carries, Rs a unit at the diesel bought, and what a
+    usual engine would burn at that load and Rs a unit then."""
+    rate = float(cfg.get("fuel_rs_per_litre") or 0)
+    out = []
+    for g in cfg.get("gensets") or []:
+        lph = float(g.get("litres_per_hour") or 0)
+        kva = float(g.get("kva") or 0)
+        kw = kva * 0.8
+        tank = float(g.get("tank_litres") or 0)
+        seasons = []
+        for season, load in (g.get("load_kw") or {}).items():
+            load = float(load or 0)
+            if load <= 0:
+                continue
+            eng = engine_litres(kw, load)
+            seasons.append({"season": season, "kw": load,
+                            "share": load / kw if kw else 0.0,
+                            "rs_unit": lph * rate / load,
+                            "engine_lph": eng,
+                            "engine_rs_unit": eng * rate / load
+                            if eng else None})
+        out.append({"site": g.get("site"), "kva": kva, "kw": kw, "lph": lph,
+                    "rs_h": lph * rate, "tank": tank, "tank_rs": tank * rate,
+                    "tank_h": tank / lph if lph else 0.0,
+                    "seasons": seasons})
+    return out
+
+
+def price_lines(ke_rate, ke_from, cfg, solar_kwh=None, solar_span=""):
+    """What a unit costs from each source (7 Dec, Shamroze: "solar vs
+    genset vs KE unit price ... konse genset ka 1 unit ktne ka").
+    ke_rate: Rs a unit from the last bills (ke_from says which); cfg:
+    gensets.yaml; solar_kwh: what the panels made since the last bill."""
+    out = []
+    if ke_rate:
+        out.append("**KE (grid): Rs %.1f a unit** — all charges, from "
+                   "%s." % (ke_rate, ke_from or "the bills"))
+    else:
+        out.append("**KE (grid):** no bill typed in yet to work it out.")
+    line = "**Solar: about Rs 0 a unit** to run — the panels are paid "\
+        "for; each unit they make is a KE unit not bought"
+    if solar_kwh:
+        line += ". %s: %s kWh%s" % (solar_span or "This bill so far",
+                                     n(solar_kwh), (
+            " = about Rs %s saved" % n(solar_kwh * ke_rate)) if ke_rate
+            else "")
+    out.append(line + ".")
+    cfg = cfg or {}
+    rate = float(cfg.get("fuel_rs_per_litre") or 0)
+    rows = genset_rows(cfg) if rate else []
+    if not rows:
+        out.append("**Genset:** the fuel figures are not set yet.")
+        return out
+    out.append("**Genset:** a unit costs what an hour of diesel costs, "
+               "shared over the units the building draws in that hour — "
+               "a big set carrying a small load makes dear units. Diesel Rs "
+               "%.2f a litre%s." % (rate, (" (%s)" % cfg["fuel_rate_date"])
+                                    if cfg.get("fuel_rate_date") else ""))
+    chart = [("KE", round(ke_rate or 0))]
+    for g in rows:
+        head = "• **%s** (%s kVA, %s kW): %g L an hour = **Rs %s an " \
+            "hour**" % (g["site"], n(g["kva"]), n(g["kw"]), g["lph"],
+                        n(g["rs_h"]))
+        if g["seasons"]:
+            parts = ["**Rs %s a unit in %s** (it carries ~%s kW, %.0f%% of "
+                     "its size)" % (n(s["rs_unit"]), s["season"], n(s["kw"]),
+                                    100 * s["share"]) for s in g["seasons"]]
+            head += " → " + "; ".join(parts) + "."
+            s0 = g["seasons"][0]
+            if s0.get("engine_lph"):
+                head += (" At that load a usual %s kVA engine burns only ~%.0f "
+                         "L an hour (Rs %s a unit): the sheet's %g L may be "
+                         "high — a fuel-dip test at the next outage "
+                         "settles it." % (n(g["kva"]), s0["engine_lph"],
+                                          n(s0["engine_rs_unit"]), g["lph"]))
+            for s in g["seasons"]:
+                chart.append(("%s %s" % (g["site"], s["season"]),
+                              round(s["rs_unit"])))
+        else:
+            head += ". Rs a unit needs its load: %s has no electricity meter " \
+                "in the app yet." % g["site"]
+        if g["tank"]:
+            head += " Full tank %s L = Rs %s, lasts ~%.0f hours." % (
+                n(g["tank"]), n(g["tank_rs"]), g["tank_h"])
+        out.append(head)
+    first = next((g for g in rows if g["seasons"]), None)
+    if first and ke_rate:
+        s = first["seasons"]
+        out.append("So at %s a genset unit costs %s a KE unit (Rs %.1f)." % (
+            first["site"], " to ".join("%.0f×" % (x["rs_unit"] / ke_rate)
+                                      for x in sorted(s, key=lambda x:
+                                                      x["rs_unit"])),
+            ke_rate))
+    out.append("Litres an hour: the Hard FM sheet's genset log (0.144 L per "
+               "kVA). Loads: 140-H's meters and solar. For 141-C and 141-D, "
+               "their KE units would give theirs the same way.")
+    chart.append(("Solar", 0))
+    out.append({"chart": chart, "title": "Rs a unit", "unit": "Rs"})
+    return out
+
 def ac_lines(live, today=None, private=()):
     """live: live_ac.rows' dicts (units a camera reads); today:
     energy_rooms.totals of today's AC ledger so far. Only units a camera
@@ -351,9 +543,15 @@ def step(state, said, ctx):
     if choice:
         state = new_state()
         if choice == "bills":
-            return state, ctx["bills"](), menu
+            # short: the bills and their chart; the meters on one more tap
+            return state, ctx["bills"](), [("go:bill_meters",
+                                            "Meter by meter")] + menu
+        if choice == "bill_meters" and ctx.get("bill_meters"):
+            return state, ctx["bill_meters"](), menu
         if choice == "ac":
             return state, ctx["ac"](), menu
+        if choice == "prices":
+            return state, ctx["prices"](), menu
         if choice == "hours":
             if not hours_ok:
                 return state, ["That is not part of this page."], menu
@@ -591,8 +789,10 @@ background:url("%(bot)s") center/34px no-repeat,#eaf4ff;}
 border-radius:14px 14px 14px 4px;padding:8px 11px;font-size:14px;
 line-height:1.45;box-shadow:0 1px 2px rgba(43,76,126,.06);}
 .chat-u{background:#2b4c7e;color:#fff !important;border-radius:14px 14px 4px
-14px;padding:8px 11px;margin:5px 0 5px 44px;font-size:14px;
-text-align:right;}
+14px;padding:7px 12px;margin:5px 0 5px auto;font-size:14px;
+width:fit-content;max-width:80%%;text-align:left;}
+.chat-chart{font-size:12px;color:#5b6b85;margin:2px 0 -4px 30px;}
+%(p)s .st-key-chat_chips button{width:auto !important;}
 .chat-u b{color:#fff !important;}
 </style>""" % {"bot": "%(bot)s", "p": _PANEL}
 
@@ -608,7 +808,8 @@ def _md(text):
 
 
 def bubble(who, lines, face=True):
-    text = "<br>".join(_md(x) for x in lines)
+    """A message as HTML; a chart item ({"chart": ...}) is drawn apart."""
+    text = "<br>".join(_md(x) for x in lines if not isinstance(x, dict))
     if who == "you":
         return '<div class="chat-u">%s</div>' % text
     if not face:
@@ -617,16 +818,82 @@ def bubble(who, lines, face=True):
             '%s</div></div>' % text)
 
 
-def render(make_ctx, hours_ok=True):
+def greeting(nudge=None):
+    """The first message: the greeting, and today's readings when they are
+    not in yet (Shamroze: open it anywhere, it asks for the reading)."""
+    return [GREETING] + ([nudge] if nudge else [])
+
+
+def short_rs(v):
+    """1464469 -> '14.6L', 95000 -> '95k', 68 -> '68' (lakh, as bills are
+    said here)."""
+    v = float(v or 0)
+    if v >= 1e5:
+        return "%.1fL" % (v / 1e5)
+    if v >= 1e3:
+        return "%.0fk" % (v / 1e3)
+    return "%.0f" % v
+
+
+def draw_chart(st, item):
+    """A chat chart: bars in the given order, light on any theme, each bar
+    with its figure (in lakh for rupees)."""
+    import altair as alt
+    import pandas as pd
+    d = pd.DataFrame(item["chart"], columns=["label", "value"])
+    d["txt"] = [short_rs(v) for v in d["value"]]
+    order = list(d["label"])
+    base = alt.Chart(d).encode(
+        x=alt.X("label:N", sort=order, title=None,
+                axis=alt.Axis(labelAngle=0 if len(d) <= 4 else -45,
+                              labelColor="#3c4a63", labelFontSize=10,
+                              domainColor="#cfdcf0", ticks=False)),
+        y=alt.Y("value:Q", title=None, axis=None,
+                scale=alt.Scale(domainMax=float(d["value"].max()) * 1.18
+                                if len(d) else None)))
+    bars = base.mark_bar(color="#4a7cc7", cornerRadiusTopLeft=4,
+                         cornerRadiusTopRight=4)
+    text = base.mark_text(dy=-7, fontSize=9.5, color="#2b4c7e",
+                          fontWeight="bold").encode(text="txt:N")
+    chart = (bars + text).properties(
+        height=150, background="#ffffff",
+        title=alt.TitleParams(item.get("title", ""), fontSize=12,
+                              color="#2b4c7e", anchor="start")) \
+        .configure_view(stroke=None)
+    try:
+        st.altair_chart(chart, theme=None, use_container_width=True)
+    except TypeError:
+        st.altair_chart(chart, use_container_width=True)
+
+
+def segments(lines):
+    """A message's items in order as ("text", [str]) and ("chart", dict),
+    so a chart sits where its answer puts it."""
+    out, buf = [], []
+    for x in lines:
+        if isinstance(x, dict):
+            if buf:
+                out.append(("text", buf))
+                buf = []
+            if x.get("chart"):
+                out.append(("chart", x))
+        else:
+            buf.append(x)
+    if buf:
+        out.append(("text", buf))
+    return out
+
+def render(make_ctx, hours_ok=True, nudge=None):
     """The corner button and its chat. make_ctx() -> step's ctx, built only
     when somebody talks to it (the figures are read then, not on every
-    page). hours_ok: False in the energy-only edition (no teams' hours)."""
+    page). hours_ok: False in the energy-only edition (no teams' hours).
+    nudge: a line for the greeting (today's readings not in yet)."""
     import streamlit as st
 
     st.markdown(chat_css(), unsafe_allow_html=True)
     ss = st.session_state
     if "chat_log" not in ss:
-        ss["chat_log"] = [("bot", [GREETING])]
+        ss["chat_log"] = [("bot", greeting(nudge))]
         ss["chat_state"] = new_state()
         ss["chat_buttons"] = None
 
@@ -655,17 +922,28 @@ def render(make_ctx, hours_ok=True):
             box = st.container(height=240, border=False)
         with box:
             for who, lines in ss["chat_log"]:
-                st.markdown(bubble(who, lines), unsafe_allow_html=True)
+                for kind, part in segments(lines):
+                    if kind == "text":
+                        st.markdown(bubble(who, part), unsafe_allow_html=True)
+                        continue
+                    try:
+                        draw_chart(st, part)
+                    except Exception:                       # noqa: BLE001
+                        pass
         buttons = ss.get("chat_buttons")
         if buttons is None:
             buttons = menu_buttons(hours_ok)
-        for i, (value, label) in enumerate(buttons):
-            kw = dict(key="chat_b%d_%s" % (len(ss["chat_log"]), i),
-                      on_click=say, args=(value, label))
-            try:
-                st.button(label, width="stretch", **kw)
-            except TypeError:
-                st.button(label, use_container_width=True, **kw)
+        # the choices as chips that wrap, K-Electric's way: five fit a
+        # phone's screen without scrolling
+        try:
+            row = st.container(horizontal=True, gap="small",
+                               key="chat_chips")
+        except TypeError:
+            row = st.container()
+        with row:
+            for i, (value, label) in enumerate(buttons):
+                st.button(label, key="chat_b%d_%s" % (len(ss["chat_log"]), i),
+                          on_click=say, args=(value, label))
         st.chat_input("Type here…", key="chat_text", on_submit=typed)
 
     part = st.fragment(body) if hasattr(st, "fragment") else body

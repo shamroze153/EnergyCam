@@ -77,6 +77,7 @@ SAVED = []
 def ctx(**over):
     c = {"meters": METERS, "now": NOW, "hours_ok": True,
          "bills": lambda: ["bills"], "ac": lambda: ["ac"],
+         "prices": lambda: ["prices"], "bill_meters": lambda: ["meters"],
          "hours": lambda: ["hours"],
          "last": lambda code: (100300.0, pd.Timestamp("2026-12-06 18:00",
                                                        tz=PKT))
@@ -99,7 +100,7 @@ def talk(*said, c=None):
 
 state, out = talk("")
 check("greets with four choices", [b[0] for b in out[0][1]],
-      ["reading", "bills", "ac", "hours"])
+      ["reading", "bills", "ac", "prices", "hours"])
 ok("greeting", cb.GREETING in out[0][0])
 
 state, out = talk("go:reading", "m:gf_basement", "100,520", "d:today",
@@ -159,11 +160,18 @@ ok("one meter: straight to the number", state["stage"] == "value")
 # the energy-only edition: no teams' hours
 state, out = talk("", c=ctx(hours_ok=False))
 check("no hours button", [b[0] for b in out[0][1]],
-      ["reading", "bills", "ac"])
+      ["reading", "bills", "ac", "prices"])
 state, out = talk("kab aate", c=ctx(hours_ok=False))
 ok("hours refused", "not part" in out[0][0][0])
-state, out = talk("bill", "ac", "kab aate")
-check("answers", [o[0] for o in out], [["bills"], ["ac"], ["hours"]])
+state, out = talk("bill", "ac", "kab aate", "solar vs genset", "unit price")
+check("answers", [o[0] for o in out], [["bills"], ["ac"], ["hours"],
+                                       ["prices"], ["prices"]])
+state, out = talk("bill", "go:bill_meters")
+check("bills then the meters button", out[0][1][0], ("go:bill_meters",
+                                                     "Meter by meter"))
+check("meter by meter", out[1][0], ["meters"])
+for text in ("genset ka fuel average", "diesel rate", "KE unit price"):
+    check("intent %r" % text, cb.intent(text), "prices")
 
 # ------------------------------------------------------------ the answers
 P = {"cols": ["Used Sun 06 Dec", "This bill so far", "This bill, expected",
@@ -203,6 +211,79 @@ ok("hours dept", any(x.startswith("**Creative** (12 people)")
                      for x in lines))
 ok("hours quiet", any("after 8:30 pm" in x for x in lines))
 ok("hours none", "not here" in cb.hours_lines(None)[0])
+
+ROWS = [{"month": "2026-09", "meter": "a", "units": 9000, "rs": 600000,
+         "end": date(2026, 9, 7), "bad": False},
+        {"month": "2026-09", "meter": "b", "units": 6000, "rs": 400000,
+         "end": date(2026, 9, 7), "bad": False},
+        {"month": "2026-10", "meter": "a", "units": 11623, "rs": 800000,
+         "end": date(2026, 10, 7), "bad": False},
+        {"month": "2026-10", "meter": "b", "units": 7440, "rs": 500000,
+         "end": date(2026, 10, 8), "bad": False},
+        {"month": "2026-11", "meter": "a", "units": 9000, "rs": 640000,
+         "end": date(2026, 11, 7), "bad": False}]
+months = cb.bill_months(ROWS)
+check("months", [m["label"] for m in months],
+      ["Sep 2026", "Oct 2026", "Nov 2026"])
+check("month sums", (months[1]["units"], months[1]["rs"]), (19063.0,
+                                                           1300000.0))
+lines = cb.bill_history(months, 2, {"units": 20000, "rs": 1400000,
+                                    "span": "07 Nov to 07 Dec"})
+ok("last whole bill is Oct (Nov has one meter)",
+   lines[0].startswith("**Last bill: Oct 2026** (to 8 Oct 2026): 19,063 "
+                       "units, **Rs 1,300,000**"))
+ok("against Sep", any("+30%" in x for x in lines if isinstance(x, str)))
+ok("this bill", any("Rs 1,400,000" in x for x in lines
+                    if isinstance(x, str)))
+chart = [x for x in lines if isinstance(x, dict)]
+check("bill chart", chart[0]["chart"], [("Sep 26", 1000000),
+                                        ("Oct 26", 1300000),
+                                        ("Nov 26", 640000)])
+ok("no bills", "No whole bill" in cb.bill_history([], 2)[0])
+
+CFG = {"fuel_rs_per_litre": 385.32, "fuel_rate_date": "2026-08-16",
+       "gensets": [{"site": "140-H", "kva": 200, "litres_per_hour": 28.8,
+                    "tank_litres": 418,
+                    "load_kw": {"summer": 36, "winter": 24}},
+                   {"site": "141-C", "kva": 110, "litres_per_hour": 15.84}]}
+check("engine at no load", round(cb.engine_litres(160, 0), 2), 4.78)
+check("engine at a quarter", round(cb.engine_litres(160, 40), 2), 17.38)
+check("engine at 36 of 160 kW", round(cb.engine_litres(160, 36), 1), 16.1)
+check("engine over full", round(cb.engine_litres(160, 999), 2), 54.93)
+rows = cb.genset_rows(CFG)
+check("rated kW", rows[0]["kw"], 160.0)
+check("Rs an hour", round(rows[0]["rs_h"]), 11097)
+check("Rs a unit by season", [round(s["rs_unit"]) for s in rows[0]["seasons"]],
+      [308, 462])
+check("tank hours", round(rows[0]["tank_h"], 1), 14.5)
+check("141-C has no load", rows[1]["seasons"], [])
+lines = cb.price_lines(77.5, "the last 3 bills", CFG, 1500, "Since 31 Oct")
+txt = [x for x in lines if isinstance(x, str)]
+ok("ke rate", txt[0].startswith("**KE (grid): Rs 77.5 a unit**"))
+ok("solar saved", any("Since 31 Oct: 1,500 kWh = about Rs 116,250 saved" in x
+                      for x in txt))
+h = next(x for x in txt if x.startswith("• **140-H**"))
+ok("140-H per hour", "28.8 L an hour = **Rs 11,097 an hour**" in h)
+ok("140-H a unit", "**Rs 308 a unit in summer**" in h and
+   "**Rs 462 a unit in winter**" in h)
+ok("140-H engine check", "~16 L an hour" in h and "fuel-dip" in h)
+ok("140-H tank", "Full tank 418 L = Rs 161,064, lasts ~15 hours" in h)
+c_ = next(x for x in txt if x.startswith("• **141-C**"))
+ok("141-C needs its load", "no electricity meter" in c_)
+ok("times KE", any("4× to 6× a KE unit" in x for x in txt))
+chart = [x for x in lines if isinstance(x, dict)][0]["chart"]
+check("price chart", chart, [("KE", 78), ("140-H summer", 308),
+                             ("140-H winter", 462), ("Solar", 0)])
+ok("no fuel", any("not set" in x for x in cb.price_lines(None, "", {})
+                  if isinstance(x, str)))
+check("lakh", [cb.short_rs(v) for v in (1464469, 95000, 68)],
+      ["14.6L", "95k", "68"])
+check("segments", cb.segments(["a", {"chart": [1]}, "b"]),
+      [("text", ["a"]), ("chart", {"chart": [1]}), ("text", ["b"])])
+check("greeting nudge", cb.greeting("read!"), [cb.GREETING, "read!"])
+check("greeting plain", cb.greeting(), [cb.GREETING])
+ok("chart not in the bubble", "chart" not in cb.bubble(
+    "bot", ["x", {"chart": [("a", 1)]}]))
 
 # HTML: escaped, bold kept
 check("bubble escapes", cb.bubble("bot", ["<b>x</b> **y**"], face=False),

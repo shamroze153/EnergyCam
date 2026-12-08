@@ -7868,8 +7868,10 @@ def show_monitor(df, now):
                 unsafe_allow_html=True)
 
 
-def today_power(df, now):
-    """today_view.power's figures for this campus's meters: the last whole
+def today_power(df, now, where=None):
+    """today_view.power's figures for this campus's meters (where: the
+    campus df is of, when not this page's -- the chat on 141-C/D asks for
+    140-H's meters): the last whole
     day of readings (units, solar), the AC ledger that day per meter, this
     bill so far / expected, and the bills of the same month a year and two
     years before, beside the last bill. None where the campus has no meter
@@ -7911,7 +7913,7 @@ def today_power(df, now):
                 raise ValueError("no stretch")
             rows = cached_ledger_past(_to_5min(t0).tz_convert("UTC").isoformat(),
                                       _to_5min(t1).tz_convert("UTC").isoformat(),
-                                      campus)
+                                      where or campus)
             meter_of = dict(zip(df["room"], df["meter"]))
             ac = {}
             # only what a camera measured: the assumed units' rated-kW guess
@@ -9606,25 +9608,91 @@ with st.sidebar:
 
 
 def chat_context(df, now):
-    """What the corner chat (chatbot.py, 7 Dec) answers from: this page's
-    own figures -- today_power for the bills, live_ac + the AC ledger for
-    the ACs, cached_dept_hours for the teams -- and the readings form's own
-    save (write_reading) and checks. Each answer is read when asked."""
+    """What the corner chat (chatbot.py, 7 Dec) answers from: the page's
+    own figures -- today_power and the bills for the bills, live_ac + the
+    AC ledger for the ACs, gensets.yaml and the bills for the unit prices,
+    cached_dept_hours for the teams -- and the readings form's own save
+    (write_reading) and checks. Each answer is read when asked.
+
+    The meters are every campus's (Shamroze, 7 Dec: "kahin se b open kro
+    reading mange"): on 141-C/D's page the chat still takes 140-H's
+    readings and shows its bills."""
     import chatbot
     import energy_view as ev
     local = pd.Timestamp.now(tz=PKT).floor("min").to_pydatetime()
     try:
-        meters, readings, _ = load_meters()
+        meters, readings, bills_df = load_meters()
     except psycopg2.Error:
-        meters, readings = pd.DataFrame(), pd.DataFrame()
-    codes = set(df["meter"].dropna()) if "meter" in df.columns else set()
-    mine = meters[meters["code"].isin(codes)] if len(meters) else meters
+        meters, readings, bills_df = (pd.DataFrame(), pd.DataFrame(),
+                                      pd.DataFrame())
+    where = {}                         # meter -> the campus it feeds
+    if "meter" in everything.columns:
+        for m, cp in zip(everything["meter"], everything["campus"]):
+            if m == m and m is not None:
+                where.setdefault(m, cp)
+    mine = meters[meters["code"].isin(set(where))] if len(meters) else meters
     # the meters by their label only -- never the serial METER_NAMES holds
-    order = [(c, METER_NAMES.get(c, (lab,))[0])
-             for c, lab in zip(mine.get("code", []), mine.get("label", []))]
+    order = []
+    for c, lab in zip(mine.get("code", []), mine.get("label", [])):
+        name = METER_NAMES.get(c, (lab,))[0]
+        if where.get(c) != campus:
+            name = "%s (%s)" % (name, where.get(c))
+        order.append((c, name))
+    homes = sorted(set(where.get(c) for c, _ in order))
+    home = campus if campus in homes else (homes[0] if homes else campus)
+    home_df = everything[everything["campus"] == home]
+
+    def months():
+        if not len(bills_df) or not len(mine):
+            return []
+        b = ev.month_bills(bills_df[bills_df["meter"].isin(set(where))],
+                           mine)
+        rows = []
+        for _, r in b.iterrows():
+            end = pd.Timestamp(r["period_end"])
+            rows.append({"month": end.strftime("%Y-%m"), "meter": r["meter"],
+                         "units": float(r["units"] or 0),
+                         "rs": float(r.get("amount_rs") or 0),
+                         "end": end.date(), "bad": bool(r["impossible"])})
+        return chatbot.bill_months(rows)
 
     def bills():
-        return chatbot.bills_lines(today_power(df, now))
+        p = today_power(home_df, now, where=home)
+        head = ["Electricity at %s." % home] if home != campus else []
+        return head + chatbot.bill_history(months(), len(order),
+                                           (p or {}).get("pace"))
+
+    def bill_meters():
+        return chatbot.bills_lines(today_power(home_df, now, where=home))
+
+    def prices():
+        import yaml as _yaml
+        ms = [m for m in months() if not m["bad"]
+              and len(m["meters"]) >= len(order)][-3:]
+        units = sum(m["units"] for m in ms)
+        rate = sum(m["rs"] for m in ms) / units if units else None
+        span = ("the last %d bills (%s to %s)" % (len(ms), ms[0]["label"],
+                                                   ms[-1]["label"])
+                if ms else "")
+        try:
+            with open("gensets.yaml", encoding="utf-8") as fh:
+                cfg = _yaml.safe_load(fh) or {}
+        except OSError:
+            cfg = {}
+        sun = None
+        try:
+            sol = load_solar()
+            if len(sol) and ms and ms[-1].get("end"):
+                keep = ~sol["note"].map(ev.month_row) \
+                    if "note" in sol.columns else True
+                t = pd.to_datetime(sol["taken"], utc=True).dt.tz_convert(PKT)
+                after = t.dt.date > ms[-1]["end"]
+                sun = float(sol.loc[keep & after, "kwh"].astype(float).sum())
+        except Exception:                                   # noqa: BLE001
+            sun = None
+        since = ("Since the last bill closed (%s)" % ms[-1]["end"].strftime(
+            "%d %b").lstrip("0")) if ms and ms[-1].get("end") else ""
+        return chatbot.price_lines(rate, span, cfg, sun, since)
 
     def ac():
         import campus_view
@@ -9635,7 +9703,7 @@ def chat_context(df, now):
             t0.tz_convert("UTC").isoformat(),
             _to_5min(pd.Timestamp(local)).tz_convert("UTC").isoformat(),
             campus))
-        return chatbot.ac_lines(
+        return ["AC at %s." % campus] + chatbot.ac_lines(
             live_ac.rows(df, campus_view.calibrated_counts()), today)
 
     def hours():
@@ -9659,17 +9727,43 @@ def chat_context(df, now):
         load_meters.clear()
 
     return {"meters": order, "now": local, "hours_ok": not ENERGY_ONLY,
-            "bills": bills, "ac": ac, "hours": hours,
+            "bills": bills, "bill_meters": bill_meters, "ac": ac,
+            "hours": hours, "prices": prices,
             "last": lambda c: ev.last_reading(readings, c),
             "check": lambda c, v, at: chatbot.check_reading(
                 readings, c, v, at, usual(c)),
             "save": save}
 
 
+def chat_nudge():
+    """The greeting's reminder when today's readings are not all in."""
+    import energy_view as ev
+    try:
+        meters, readings, _ = load_meters()
+    except psycopg2.Error:
+        return None
+    codes = set(everything["meter"].dropna()) \
+        if "meter" in everything.columns else set()
+    mine = [c for c in meters["code"] if c in codes] if len(meters) else []
+    if not mine:
+        return None
+    today = pd.Timestamp.now(tz=PKT).date()
+    done = sum(1 for c in mine if (lambda v: v is not None and v[1].tz_convert(
+        PKT).date() == today)(ev.last_reading(readings, c)))
+    if done >= len(mine):
+        return None
+    return ("\U0001F4DD Today's meter readings are not in yet (%d of %d). "
+            "Tap “Enter a meter reading”." % (done, len(mine)))
+
+
 def _chat():
     import chatbot
-    chatbot.render(lambda: chat_context(df, now), hours_ok=not ENERGY_ONLY)
-
+    try:
+        nudge = chat_nudge()
+    except Exception:                                       # noqa: BLE001
+        nudge = None
+    chatbot.render(lambda: chat_context(df, now), hours_ok=not ENERGY_ONLY,
+                   nudge=nudge)
 
 # 7 Dec (Shamroze: K-Electric's corner chat): a button at the corner, on
 # every tab of a campus page; behind the page's own password like the form

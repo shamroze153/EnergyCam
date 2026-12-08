@@ -106,7 +106,21 @@ a button at the bottom right of every campus tab -- enter a meter reading
 (`today_power`), AC stats (`live_ac` + the ledger's `seen_waste_*`), when
 teams are in (`cached_dept_hours`, teams only; hidden in the energy
 edition). Rule-based keywords (English / Roman Urdu), no outside AI. It is
-behind the page's DASHBOARD_PASSWORD, as the form is.
+behind the page's DASHBOARD_PASSWORD, as the form is. Same day, v2
+(Shamroze: "kahin se b open kro reading mange"): every campus's meters on
+every campus page (`chat_context` uses `everything`), a reminder in the
+greeting when today's readings are not in (`chat_nudge`), the bills as the
+last whole bill + a chart of the months in lakh (`bill_history`, "Meter by
+meter" one tap more), and "Solar vs genset vs KE" (`price_lines`): KE from
+the last 3 whole bills, solar ~Rs 0 to run, gensets from `gensets.yaml`
+(the Hard FM sheet's "Genset logs": litres an hour per set -- its rule of
+0.144 L per kVA, not measured -- and the fueling log's diesel rate). A
+genset's Rs a unit = its Rs an hour / the kW the building draws then
+(`load_kw` in gensets.yaml: 140-H ~36 kW summer, ~24 winter, from its
+meters + solar; 141-C/D has no meter, so its sets show Rs an hour only).
+At 140-H's light load the sheet's litres look high against a usual engine's
+fuel curve (`chatbot.engine_litres`): the chat suggests a fuel-dip test.
+Update gensets.yaml when the fuel rate changes.
 
 Reports (3 Dec night, Phase 6; `docs/reports.md`): the "Reports" tab --
 yesterday / 7 days / last month / month so far / last quarter against the

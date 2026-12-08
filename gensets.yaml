@@ -1,0 +1,38 @@
+# The gensets, for "solar vs genset vs KE" (7 Dec, Shamroze: "141d,c,h
+# genset k per hour fuel average ... 1 unit ktna ka para"). From the Hard
+# FM sheet's "Genset logs" tab, where the run hours are logged each day.
+#
+# litres_per_hour is the rate that sheet charges every hour run at -- 0.144
+# litre per kVA (200 x 0.144 = 28.8), a rule of thumb, not a measurement.
+# The diesel bought from 11 May to 16 Aug (9,280 L in its fueling log) came
+# within 5% of what that rule says for the hours run (8,837 L), so it is
+# what is being bought -- but a set this lightly loaded should burn less
+# (chatbot.engine_litres, a usual diesel engine's fuel curve).
+#
+# load_kw: what the set carries when KE is off -- the whole building, solar
+# included (grid-tied panels stop with KE). 140-H from its own meters:
+# daytime stretches in Nov (first floor + cafe ~13.5 kW, ground floor +
+# basement ~1.7 kW, the panels ~9 kW) ~24 kW; summer from October's bill
+# (19,063 units, ~29 kW round the clock with the panels, x1.25 by day)
+# ~36 kW. 141-C/D has no meter in the app: its load is not known yet.
+# Update the fuel rate here when the sheet's fueling log has a new one.
+fuel_rs_per_litre: 385.32      # the fueling log's last rate
+fuel_rate_date: 2026-08-16
+kwh_per_litre: 3.0             # fallback only, where a set's load is unknown
+gensets:
+  - site: 140-H
+    campus: 140-H
+    kva: 200
+    litres_per_hour: 28.8
+    tank_litres: 418
+    load_kw: {summer: 36, winter: 24}
+  - site: 141-D
+    campus: 141-C/D
+    kva: 165
+    litres_per_hour: 23.76
+    tank_litres: 334
+  - site: 141-C
+    campus: 141-C/D
+    kva: 110
+    litres_per_hour: 15.84
+    tank_litres: 190

@@ -25,3 +25,6 @@ reportlab==4.5.1
 # 4 Dec: the grey hosted page was not a package version. A file of ours
 # called watchdog.py hid the watchdog library from Streamlit (now
 # loop_watchdog.py; test_dashboard checks for such clashes).
+# 7 Dec: the corner chat's charts (chatbot.draw_chart). Streamlit installs it
+# anyway; pinned to the version the laptop runs.
+altair==6.2.2
