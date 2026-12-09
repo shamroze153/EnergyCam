@@ -1350,6 +1350,12 @@ def main():
         check("and the pass says where its time went",
               room_loop.PASS_TIMES["counting"] > 0.8
               and room_loop.PASS_TIMES["waiting"] < 0.7, True)
+        check("a pass starts with its following budget unspent",
+              room_loop.PASS_TIMES["pulse"], 0.0)
+        check("following and faces wait once a pass's budget is spent",
+              (room_loop.pulse_allowed({"pulse": 30.0}, most=120),
+               room_loop.pulse_allowed({"pulse": 121.0}, most=120)),
+              (True, False))
 
         # 12 Nov: 151s of a 211s pass was waiting. rooms.yaml lists rooms
         # recorder by recorder, so each batch sat on one recorder, two or

@@ -1967,7 +1967,19 @@ BEAT_AT = [0.0]
 
 # Where the last pass's time went: seconds spent waiting on cameras that the
 # counting could not hide, and seconds counting. Written to cycles.csv.
-PASS_TIMES = {"waiting": 0.0, "counting": 0.0}
+PASS_TIMES = {"waiting": 0.0, "counting": 0.0, "pulse": 0.0}
+
+# 9 Dec: the pulse's following and face looks (progress_follow, face_sweep)
+# run between the pass's batches and are paced by the clock, so the longer
+# the pass, the more of them -- the office-hour pass reached 10-20 min with
+# ~300 s of it theirs. At most this much of a pass is theirs; past it they
+# wait for the next pass. The rooms (AC alerts) come first.
+PULSE_MOST = 120.0
+
+
+def pulse_allowed(times=PASS_TIMES, most=None):
+    """True while this pass's following and face looks are under budget."""
+    return times.get("pulse", 0.0) < (PULSE_MOST if most is None else most)
 
 
 def sweep(rooms, recorders, model, imgsz, iou, timeout, ac_units=None,
@@ -1988,7 +2000,7 @@ def sweep(rooms, recorders, model, imgsz, iou, timeout, ac_units=None,
     out = {}
     order = interleaved(rooms)
     batches = [order[i:i + BATCH] for i in range(0, len(order), BATCH)]
-    PASS_TIMES["waiting"] = PASS_TIMES["counting"] = 0.0
+    PASS_TIMES["waiting"] = PASS_TIMES["counting"] = PASS_TIMES["pulse"] = 0.0
     # 12 Nov: a pass took four to seven minutes, a batch's cameras waited on
     # and then its rooms counted, one after the other. The next batch's
     # cameras are now asked for as soon as this batch's frames are in, so
@@ -2282,9 +2294,10 @@ def log_cycle(rooms, now, cycle, seconds, path=CYCLE_LOG):
 
 def report(rooms, now, cycle, seconds, hours=None):
     print("\n>> cycle %d  %s  (%.0fs: %.0fs waiting on cameras, %.0fs "
-          "counting)  %s"
+          "counting, %.0fs following and faces)  %s"
           % (cycle, now.strftime("%H:%M:%S"), seconds, PASS_TIMES["waiting"],
-             PASS_TIMES["counting"], describe(now, hours)))
+             PASS_TIMES["counting"], PASS_TIMES.get("pulse", 0.0),
+             describe(now, hours)))
     for room in sorted(rooms, key=lambda r: (r.status != "unknown", r.name)):
         flag = "  "
         if room.due_for_check(now, hours):
@@ -2570,6 +2583,9 @@ def main():
         if not args.no_db and time.time() - BEAT_AT[0] >= HEARTBEAT_SECONDS \
                 and beat():
             BEAT_AT[0] = time.time()
+        if not pulse_allowed():
+            return
+        began = time.time()
         if progress_follow is not None and progress_track is not None:
             # Never raises; does nothing without progress.yaml, or out of
             # its hours.
@@ -2581,6 +2597,7 @@ def main():
             face_sweep.step(rooms,
                             lambda r, rec: wants_main(r, recorders[rec]),
                             grab_main, look_faces, muffle=muffled)
+        PASS_TIMES["pulse"] += time.time() - began
     # A cycle that throws used to end the process, and with it the night. A
     # recorder rebooting, a switch dropping a packet, the database refusing a
     # connection for ten seconds -- any of them was the whole building
