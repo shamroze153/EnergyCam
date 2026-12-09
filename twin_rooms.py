@@ -897,6 +897,16 @@ background:#2dd4bf;border-radius:3px 3px 0 0;display:flex;align-items:flex-end;
 min-height:1px}.hr em{display:block;width:100%;background:#7d8b9b;
 border-radius:3px 3px 0 0}.hr small{font-size:10px;color:#7d8b9b}
 .he{padding:4px 0;border-top:1px solid #1b2431}
+#apop{position:absolute;right:10px;top:54px;z-index:7;width:310px;
+max-width:calc(100% - 20px);max-height:calc(100% - 120px);overflow-y:auto;
+background:rgba(18,24,33,.96);border:1px solid #2a3442;border-radius:12px;
+padding:10px 12px;display:none;color:#e8edf2;box-shadow:0 8px 24px
+rgba(0,0,0,.45)}#apop.on{display:block}
+#apop .pt{font-size:14px;font-weight:800;padding-right:28px}
+#apop .x{position:sticky;top:0;float:right;background:#1f2a38;color:#cfd8e3;
+border:0;border-radius:8px;width:26px;height:26px;cursor:pointer}
+#apop .hi{margin:8px 0 0;border-left:0;padding:0;background:none}
+@media (max-width:420px){#apop{left:4px;right:4px;width:auto;max-width:none}}
 .st{font-size:12.5px;margin:2px 0 8px;color:#cfd8e3}
 .err,.load{position:absolute;inset:0;display:none;align-items:center;
 justify-content:center;color:#9fb0c3;font-size:13px;padding:20px;
@@ -1016,6 +1026,8 @@ color:#fff;font-size:20px;cursor:pointer;touch-action:manipulation;box-shadow:0 
   <div class="hint"><span id="how">Drag to turn &middot; scroll to zoom &middot; <b>click any glowing asset</b></span><div class="kd"><span><i style="background:#2dd4bf"></i>AC running</span><span><i style="background:#9aa4b1"></i>AC off</span><span><i style="background:#f2b631"></i>AC not read</span></div></div>
   <div class="load" id="load">Drawing the rooms&hellip;</div>
   <div class="err" id="err">The 3D view needs a browser with WebGL.</div>
+  <!-- 9 Dec: a tapped asset's history over the 3D (twin_rooms.js popAsset) -->
+  <div id="apop"></div>
  </div>
  <div id="side"></div>
 </div>

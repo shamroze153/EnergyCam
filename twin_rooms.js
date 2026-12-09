@@ -2340,13 +2340,32 @@ function livePanel() {
 // again from the blue copy, so a tapped asset stayed blue; and every tap
 // cloned every pickable piece's material (thousands on a floor), never freed.
 // Each piece now takes its own copy once, the first time it is selected.
-function select(id) {
+function select(id, from3d) {
   const prev = selected; selected = selected === id ? null : id;
   picks.forEach(o => { const a = o.userData.asset, m = o.material;
     if (!a || (a !== prev && a !== selected) || !m || !m.emissive) return;
     if (!o.userData.own) { o.userData.base = m.emissive.getHex(); o.material = m.clone(); o.userData.own = true; }
     o.material.emissive.setHex(a === selected ? 0x3b82f6 : o.userData.base); });
-  panel(); invalidate(600);
+  panel(); popAsset(from3d); invalidate(600);
+  // the selected row in view (a floor's list is long; a phone's panel short)
+  const row = selected && side.querySelector('.a.sel');
+  if (row) side.scrollTop = Math.max(0, row.offsetTop - side.offsetTop - 50);
+}
+// 9 Dec (Shamroze: "click kr rhaa kch nai arha genset p"): the history was
+// only in the side panel -- hidden while walking, far down a floor's list,
+// under the 3D on a phone. A tap on an asset with a history in the 3D now
+// opens it on the 3D too, as a card (the video's popover).
+function popAsset(from3d) {
+  const el = document.getElementById('apop');
+  if (!el) return;
+  const c = hist(selected);
+  if (!c || !from3d) { el.classList.remove('on'); el.innerHTML = ''; return; }
+  let a = null, room = '';
+  for (const r of D.rooms) { const x = (r.assets || []).find(t => t.id === selected); if (x) { a = x; room = r.name; break; } }
+  el.innerHTML = '<button class="x" type="button" aria-label="Close">&#10005;</button><div class="pt">' + icon((a && a.key) || 'GS') + ' ' + esc(a ? a.name : selected) + '</div>' +
+    '<div class="mut">' + esc(selected) + (room ? ' · ' + esc(room.replace('140-H ', '')) : '') + '</div>' + histHtml(selected);
+  el.classList.add('on'); el.scrollTop = 0;
+  el.querySelector('.x').onclick = ev => { ev.stopPropagation(); select(selected); };
 }
 
 // ------------------------------------------------------- views and bar
@@ -2845,7 +2864,7 @@ cv.addEventListener('pointerup', e => {
   let o = hit.object; while (o && !o.userData.asset && !o.userData.room) o = o.parent;
   // 3 Dec: in the intelligence views a click on a room opens its panel
   if (mode !== 'live' && o && o.userData.room) { selRoom = o.userData.room; panel(); markSel(); return; }
-  if (o && o.userData.asset) select(o.userData.asset);
+  if (o && o.userData.asset) select(o.userData.asset, true);
   else if (o && o.userData.room && (wide(view) || view.startsWith('floor:'))) show(o.userData.room);
 });
 
