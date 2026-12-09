@@ -2045,16 +2045,22 @@ def sweep(rooms, recorders, model, imgsz, iou, timeout, ac_units=None,
                               % (gone, EVIDENCE_DAYS))
                 out[room.name] = (people, answered, ac, why)
             PASS_TIMES["counting"] += time.time() - began
-            if twin_watch is not None:
-                twin_watch.BUSY.clear()
             frames.clear()
-            if on_batch is not None:
-                try:
-                    on_batch()
-                except Exception as e:                  # noqa: BLE001
-                    # A heartbeat that fails is reported at the pass's end;
-                    # it must never take the pass down.
-                    print(">> heartbeat during the pass failed: %s" % e)
+            # 9 Dec: the 3D's quick look gives way to the batch's pulse too
+            # (progress_follow, face_sweep). Running beside them it made the
+            # office-hour pass 10-14 min from 7 Dec, against ~5 before: the
+            # time outside waiting and counting went from ~110 s to 340-510.
+            try:
+                if on_batch is not None:
+                    try:
+                        on_batch()
+                    except Exception as e:              # noqa: BLE001
+                        # A heartbeat that fails is reported at the pass's
+                        # end; it must never take the pass down.
+                        print(">> heartbeat during the pass failed: %s" % e)
+            finally:
+                if twin_watch is not None:
+                    twin_watch.BUSY.clear()
     prune_ac_keep()
     write_still(rooms)
     return out
