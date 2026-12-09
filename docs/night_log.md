@@ -1852,3 +1852,12 @@ check's look short of a whole person. Nothing changed; doctor fails only on xvr3
 **3 Dec, 20:58** -- round: 0 MISSED, 7 GHOST at going-home time (140-H Reception, Entry H, Attendance Machine H, RO
 Street, 141-C Outside Area, 141 HFM Workshop, 141 Room 5 -- the last again the person cut off at ch11's bottom edge).
 Nothing changed; doctor fails only on xvr3. An A-to-Z PDF of the app was made for the owner (reports/, git-ignored).
+
+**9 Dec, 16:45** -- Presence audit (counts only; details in the session note presence_audit_2026-12-09.md): the
+machines' export ends 2 Dec (Odoo), so the attendance part, the desk-less camera day (140-H 1 instead of ~50) and desk
+naming ("named 0 new" since 3 Dec) stand still. 140-H 133 office staff: 101 named desks, 31 machines only, 49% of time
+placed, 32 stars; 141-C/D 183: 42 desks, 136 machines only. Card wording fixed ("machines to 02 Dec"; a named desk
+unseen lately is not "not named"). For the morning, Shamroze: Odoo read-only attendance access (or HR's daily CSV) --
+the one lever; a faces-only day for desk-less staff (~68 people, weaker) waits on his yes.
+Energy tab: "Add a bill (from the paper bill)" (bill_entry.py); it saves only after an admin runs
+sql/13_bills_from_the_page.sql once in Supabase. Pushed 9093287 (with the 3D asset-card commits, tests green).
