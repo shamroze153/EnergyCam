@@ -50,7 +50,7 @@ def load(conn, days=120):
         " FROM meter_readings WHERE taken >= now() - interval '%d days'"
         " ORDER BY meter, taken" % days, conn)
     bills = pd.read_sql_query(
-        "SELECT meter, period_start, period_end, units, amount_rs"
+        "SELECT meter, period_start, period_end, units, amount_rs, note"
         " FROM meter_bills ORDER BY period_end DESC", conn)
     if not readings.empty:
         readings["taken"] = pd.to_datetime(readings["taken"], utc=True)

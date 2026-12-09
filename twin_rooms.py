@@ -40,6 +40,21 @@ ENTRANCE = "140-H Entrance"
 LOBBY_AREA = "140-H Lobby Area"
 LOBBY = "Lobby"
 MARKETING = "Marketing"
+# 9 Dec, Shamroze on the layout page (his "Copy as text" of the four floors,
+# "DELETED" lines): places taken out of the 3D. Only the 3D: rooms.yaml, the
+# loop, the AC ledger and twin_plan.yaml keep them (their entries below stay,
+# so the IDs are never given again), and the 3D's live look (twin_watch reads
+# campus_rooms) no longer shows their people. Put an ID back to draw it again.
+REMOVED_3D = frozenset({
+    "140H-B-01",    # H Basement Parking
+    "140H-B-03",    # DL Department (dvr2 ch1)
+    "140H-GF-16",   # 140-H Lobby Area (xvr3 ch4)
+    "140H-GF-17",   # Lobby (dvr2 ch12)
+    "140H-GF-22",   # Lobby 1
+    "140H-GF-25",   # H Backside
+    "140H-GF-35",   # Emergency Exit (the place outside; the drill's door stays)
+    "140H-GF-36",   # RO Street
+})
 ROOMS = (
     # name, plan ID, x, z (m, twin_plan.yaml), width, depth, cameras;
     # `members`: the loop's rooms an area is made of (their people summed)
@@ -50,7 +65,7 @@ ROOMS = (
     # attendance machine (Attendance Machine H, ch17), the courtyard -- lawn,
     # the diamond stone path, the planters -- to the Reception's glass
     # (140-H After Entrance, ch14).
-    {"name": ENTRANCE, "id": "140H-GF-EN", "x": 25.7, "z": -3.8, "w": 8.7,
+    {"name": ENTRANCE, "id": "140H-GF-EN", "x": 21.1, "z": -4.2, "w": 12.6,
      "d": 7.0, "cams": ["nvr1 ch1", "nvr1 ch5", "nvr1 ch17", "nvr1 ch14"],
      "kind": "entrance", "members": ["140-H Entry Area", "Entry H",
                                      "Attendance Machine H",
@@ -62,7 +77,7 @@ ROOMS = (
     {"name": RECEPTION, "id": "140H-GF-13", "x": 9.5, "z": -2.3, "w": 11.1,
      "d": 5.0, "cams": ["nvr1 ch11", "nvr1 ch16"], "kind": "reception",
      "opens": "+z"},
-    {"name": BOARD, "id": "140H-GF-14", "x": 3.0, "z": -2.9, "w": 6.4,
+    {"name": BOARD, "id": "140H-GF-14", "x": 3.1, "z": -2.7, "w": 6.4,
      "d": 5.6, "cams": ["nvr1 ch24"], "kind": "boardroom"},
     # 30 Nov night: past the Reception's stair end -- the Lobby Area (xvr3
     # ch4: glossy white tiles, two blue armchairs, the glass planter table,
@@ -94,32 +109,34 @@ ROOMS = (
     # walk-through videos (the courtyard's glass offices round it, the
     # first floor's poufs on the void's edge): AutoOS, Creative and the IT
     # Head's room open onto the courtyard, the poufs ledge onto the void.
-    {"name": MARKETING, "id": "140H-GF-27", "x": 0.5, "z": 37.3, "w": 4.5,
-     "d": 4.1, "cams": ["dvr2 ch3", "dvr2 ch13"], "kind": "openoffice",
+    # 9 Dec: he laid all four floors out again on the rebuilt layout page
+    # (drawn from that day's 3D); every rect and door side here is his.
+    {"name": MARKETING, "id": "140H-GF-27", "x": 0.5, "z": 37.3, "w": 15.7,
+     "d": 4.0, "cams": ["dvr2 ch3", "dvr2 ch13"], "kind": "openoffice",
      "style": {"layout": "rows", "acs": 3}},
     # 1 Dec night: the other offices of the ground floor, each from its own
     # camera's picture (field audit 30 Nov 19:17)
-    {"name": "Admin Room", "id": "140H-GF-30", "x": 26.9, "z": 36.8,
-     "w": 4.2, "d": 4.4, "cams": ["dvr2 ch9"], "kind": "admin"},
-    {"name": "AutoOS", "id": "140H-GF-28", "x": 28.3, "z": 23.0, "w": 5.5,
+    {"name": "Admin Room", "id": "140H-GF-30", "x": 27.9, "z": 33.5,
+     "w": 3.8, "d": 4.3, "cams": ["dvr2 ch9"], "kind": "admin"},
+    {"name": "AutoOS", "id": "140H-GF-28", "x": 28.3, "z": 21.8, "w": 5.5,
      "d": 4.4, "cams": ["dvr2 ch10", "dvr2 ch14"], "kind": "openoffice",
      "opens": "-x",
      # 5 Dec: its own layout, from ch10 / ch14 (twin_rooms.js autoOS)
      "style": {"layout": "autoos", "acs": 2}},
-    {"name": "Creative Room", "id": "140H-GF-29", "x": 28.2, "z": 27.7,
+    {"name": "Creative Room", "id": "140H-GF-29", "x": 28.2, "z": 26.4,
      "w": 5.6, "d": 7.0, "cams": ["dvr2 ch4"], "kind": "openoffice",
      "opens": "-x",
      "style": {"layout": "window", "acs": 2, "accent": ["#1f6b3a"]}},
-    {"name": "Wellows", "id": "140H-GF-23", "x": 0.2, "z": 23.0, "w": 5.4,
+    {"name": "Wellows", "id": "140H-GF-23", "x": 0.2, "z": 23.3, "w": 5.4,
      "d": 9.6, "cams": ["dvr2 ch15", "dvr2 ch16"], "kind": "openoffice",
      "opens": "+x",
      # 5 Dec: its own layout, from ch15 / ch16 (twin_rooms.js wellowsDress)
      "style": {"layout": "wellows", "acs": 2}},
-    {"name": "IT Head Room", "id": "140H-GF-26", "x": 12.5, "z": 32.2,
-     "w": 3.2, "d": 2.9, "cams": ["dvr2 ch11"], "kind": "openoffice",
+    {"name": "IT Head Room", "id": "140H-GF-26", "x": 11.7, "z": 32.1,
+     "w": 5.1, "d": 3.3, "cams": ["dvr2 ch11"], "kind": "openoffice",
      "opens": "+x",
      "style": {"layout": "meeting", "acs": 1}},
-    {"name": "HR Room", "id": "140H-GF-18", "x": 0.4, "z": 32.9, "w": 5.4,
+    {"name": "HR Room", "id": "140H-GF-18", "x": 0.2, "z": 33.0, "w": 5.4,
      "d": 4.1, "cams": ["dvr2 ch2"], "kind": "openoffice", "opens": "+x",
      "style": {"layout": "perimeter", "acs": 1, "accent": ["#c9b48a"]}},
     # 5 Dec, Shamroze: Cyber Security and Old Finance are on the FIRST floor
@@ -128,11 +145,11 @@ ROOMS = (
     # back from the Data Centre along the right side, fronts to the middle.
     # Their plan IDs became first-floor ones (140H-1F-09, -10); 140H-GF-21
     # and 140H-GF-24 are retired, never to be given again.
-    {"name": "Meeting Pod", "id": "140H-1F-91", "x": 31.1, "z": 20.6,
-     "w": 2.4, "d": 2.4, "level": 1, "opens": "-x", "cams": [],
+    {"name": "Meeting Pod", "id": "140H-1F-91", "x": 30.5, "z": 20.7,
+     "w": 3.3, "d": 2.4, "level": 1, "opens": "-x", "cams": [],
      "kind": "openoffice", "style": {"layout": "meeting", "acs": 1}},
-    {"name": "Old Finance Room", "id": "140H-1F-09", "x": 27.0, "z": 34.7,
-     "w": 6.3, "d": 4.3, "level": 1, "opens": "-x", "cams": ["xvr3 ch7"],
+    {"name": "Old Finance Room", "id": "140H-1F-09", "x": 27.6, "z": 31.5,
+     "w": 6.3, "d": 6.5, "level": 1, "opens": "-x", "cams": ["xvr3 ch7"],
      "kind": "openoffice", "style": {"layout": "perimeter", "acs": 1}},
     {"name": "Cyber Security Room", "id": "140H-1F-10", "x": 27.9, "z": 15.7,
      "w": 6.0, "d": 4.6, "level": 1, "opens": "-x", "cams": ["xvr3 ch2"],
@@ -143,11 +160,11 @@ ROOMS = (
     # Advisor's and the GCR's): the small meeting room where the TV is, the
     # washroom by the Admin room, the lane to the left-most rooms and the
     # passage behind the offices
-    {"name": "Small Meeting Room", "id": "140H-GF-94", "x": 12.2, "z": 27.9,
+    {"name": "Small Meeting Room", "id": "140H-GF-94", "x": 12.7, "z": 27.9,
      "w": 3.8, "d": 3.8, "cams": [], "kind": "openoffice",
      "style": {"layout": "meeting", "acs": 1}},
-    {"name": "Washroom", "id": "140H-GF-93", "x": 27.6, "z": 41.75, "w": 1.4,
-     "d": 2.6, "cams": [], "kind": "washroom"},
+    {"name": "Washroom", "id": "140H-GF-93", "x": 27.0, "z": 37.7, "w": 6.8,
+     "d": 3.7, "cams": [], "kind": "washroom"},
     {"name": "Left Lane", "id": "140H-GF-95", "x": 5.8, "z": 23.3, "w": 1.2,
      "d": 13.9, "cams": [], "kind": "lane"},
     {"name": "Back Passage", "id": "140H-GF-96", "x": 7.2, "z": 35.5,
@@ -159,8 +176,8 @@ ROOMS = (
     # first floor's big white tables (xvr3 ch3, ch11); the Prompt Cafe's
     # oak tables, orange and blue shell chairs, track spots and stone wall
     # (nvr4 ch14); the Mosque's prayer lines, green jali and red niche (ch6)
-    {"name": "Basement", "id": "140H-B-02", "x": 10.3, "z": 25.4, "w": 12.6,
-     "d": 8.6, "level": -1, "cams": ["nvr4 ch21", "nvr4 ch23", "nvr4 ch24",
+    {"name": "Basement", "id": "140H-B-02", "x": 0.3, "z": 28.8, "w": 33.4,
+     "d": 12.3, "level": -1, "cams": ["nvr4 ch21", "nvr4 ch23", "nvr4 ch24",
                                      "nvr4 ch25"], "kind": "openoffice",
      "style": {"layout": "rows", "acs": 3, "walls": "concrete",
                "pendants": True, "plants": True, "brick": True}},
@@ -168,26 +185,26 @@ ROOMS = (
      "w": 9.8, "d": 6.7, "level": -1, "cams": ["dvr2 ch1"],
      "kind": "openoffice", "style": {"layout": "rows", "acs": 2,
                                      "accent": ["#2f7d4a", "#b08a5a"]}},
-    {"name": "Basement Meeting Room", "id": "140H-B-04", "x": 20.8,
-     "z": 34.6, "w": 6.5, "d": 5.3, "level": -1, "cams": ["nvr4 ch22"],
+    {"name": "Basement Meeting Room", "id": "140H-B-04", "x": 0.3,
+     "z": 23.3, "w": 6.5, "d": 5.3, "level": -1, "cams": ["nvr4 ch22"],
      "kind": "openoffice", "style": {"layout": "meeting", "acs": 1,
                                      "walls": "concrete",
                                      # 5 Dec video: curtain, bamboo, flip chart
                                      "plantwall": True}},
-    {"name": "Room 17", "id": "140H-1F-06", "x": 0.0, "z": 30.3, "w": 5.5,
-     "d": 11.0, "level": 1, "cams": ["xvr3 ch3", "xvr3 ch5", "xvr3 ch8"],
+    {"name": "Room 17", "id": "140H-1F-06", "x": 0.1, "z": 23.2, "w": 5.5,
+     "d": 18.2, "level": 1, "cams": ["xvr3 ch3", "xvr3 ch5", "xvr3 ch8"],
      # 5 Dec: its own layout, from ch3 / ch5 (twin_rooms.js labsRoom)
      "kind": "openoffice", "style": {"layout": "labs", "acs": 3}},
-    {"name": "Room 18", "id": "140H-1F-08", "x": 5.9, "z": 30.7,
-     "w": 6.4, "d": 9.9, "level": 1, "cams": ["xvr3 ch11", "xvr3 ch13"],
+    {"name": "Room 18", "id": "140H-1F-08", "x": 5.7, "z": 36.1,
+     "w": 11.9, "d": 5.2, "level": 1, "cams": ["xvr3 ch11", "xvr3 ch13"],
      "kind": "openoffice", "style": {"layout": "rows", "acs": 3,
                                      "accent": ["#e0b020"]}},
-    {"name": "Prompt Cafe", "id": "140H-CF-06", "x": 4.3, "z": 32.6,
-     "w": 14.9, "d": 8.2, "level": 2, "cams": ["nvr4 ch13", "nvr4 ch14",
+    {"name": "Prompt Cafe", "id": "140H-CF-06", "x": 0.4, "z": 33.0,
+     "w": 18.9, "d": 8.0, "level": 2, "cams": ["nvr4 ch13", "nvr4 ch14",
                                               "nvr4 ch15", "nvr4 ch20"],
      "kind": "cafe"},
-    {"name": "Mosque", "id": "140H-CF-12", "x": 26.3, "z": 34.0, "w": 7.7,
-     "d": 6.9, "level": 2, "cams": ["nvr4 ch6"], "kind": "mosque"},
+    {"name": "Mosque", "id": "140H-CF-12", "x": 26.5, "z": 34.0, "w": 7.3,
+     "d": 7.5, "level": 2, "cams": ["nvr4 ch6"], "kind": "mosque"},
     # 1 Dec 02:30: the rest, from that night's frames -- the Pantry's grey
     # cabinets and black counter (nvr4 ch16-18), the Gaming Area's pool and
     # foosball tables and floor cushions (nvr4 ch2/8/12), the Commons' timber
@@ -197,11 +214,11 @@ ROOMS = (
     # lobby's brown armchairs with green bolsters on a timber floor (nvr1
     # ch22), the smoking garden and its steel stair (nvr1 ch12), the UPS
     # room's battery racks and its orange suppression ball (dvr2 ch5)
-    {"name": "Pantry", "id": "140H-CF-05", "x": 19.8, "z": 37.8, "w": 5.0,
+    {"name": "Pantry", "id": "140H-CF-05", "x": 19.6, "z": 38.0, "w": 5.0,
      "d": 3.0, "level": 2, "cams": ["nvr4 ch16", "nvr4 ch17", "nvr4 ch18"],
      "kind": "pantry"},
-    {"name": "Gaming Area", "id": "140H-CF-09", "x": 5.2, "z": 23.2,
-     "w": 16.5, "d": 5.1, "level": 2, "cams": ["nvr4 ch2", "nvr4 ch8",
+    {"name": "Gaming Area", "id": "140H-CF-09", "x": 0.2, "z": 15.8,
+     "w": 19.6, "d": 11.1, "level": 2, "cams": ["nvr4 ch2", "nvr4 ch8",
                                              "nvr4 ch12"], "kind": "gaming"},
     # 5 Dec evening, Shamroze: the Reception and the Board Room are a part
     # of their own at the way in, not the building, and the Commons is on
@@ -210,8 +227,8 @@ ROOMS = (
     # Commons video (21-25 s, from the garden): the glass rail, the canopy
     # and its laser-cut screen face the garden -- so the terrace opens to
     # the garden (+z) and its tiled wall and bench back onto the street
-    {"name": "140-H Commons", "id": "140H-1F-01", "x": 3.0, "z": -2.9,
-     "w": 17.6, "d": 5.6, "level": 1, "cams": ["nvr1 ch18", "nvr1 ch21"],
+    {"name": "140-H Commons", "id": "140H-1F-01", "x": 3.0, "z": -3.4,
+     "w": 18.4, "d": 5.8, "level": 1, "cams": ["nvr1 ch18", "nvr1 ch21"],
      "kind": "commons", "opens": "+z"},
     # ... then the garden between the annex and the building: lawn, the
     # diamond-laid stone path, two pools in raised stone walls with plants on
@@ -219,7 +236,7 @@ ROOMS = (
     # in -- the lobby where the sofas are -- and everything else behind it.
     # The building (every floor) stands 15.5 m further back than it was
     # drawn before (its outline [0, 15.5, 34, 26]; BUILDING in twin_rooms.js).
-    {"name": "Garden", "id": "140H-GF-97", "x": 0.4, "z": 3.0, "w": 22.9,
+    {"name": "Garden", "id": "140H-GF-97", "x": 0.4, "z": 3.1, "w": 22.9,
      "d": 12.3, "cams": [], "kind": "garden"},
     {"name": "Main Lobby", "id": "140H-GF-98", "x": 6.9, "z": 16.1,
      "w": 10.2, "d": 4.5, "cams": [], "kind": "hall"},
@@ -236,12 +253,12 @@ ROOMS = (
     # H Ground Floor Lobby's cameras (xvr3 ch10/14) look into it.
     {"name": "Courtyard", "id": "140H-GF-99", "x": 17.2, "z": 20.8,
      "w": 11.0, "d": 14.6, "cams": [], "kind": "courtyard"},
-    {"name": "Atrium Glass", "id": "140H-CF-04", "x": 21.8, "z": 24.8,
-     "w": 5.2, "d": 8.2, "level": 2, "cams": ["nvr4 ch9"], "kind": "skylight"},
-    {"name": "Data Centre Operations", "id": "140H-1F-07", "x": 27.2,
-     "z": 29.5, "w": 6.1, "d": 5.0, "level": 1, "cams": ["dvr2 ch6"],
+    {"name": "Atrium Glass", "id": "140H-CF-04", "x": 7.5, "z": 27.8,
+     "w": 7.6, "d": 5.2, "level": 2, "cams": ["nvr4 ch9"], "kind": "skylight"},
+    {"name": "Data Centre Operations", "id": "140H-1F-07", "x": 27.9,
+     "z": 25.0, "w": 6.1, "d": 5.8, "level": 1, "cams": ["dvr2 ch6"],
      "kind": "datacentre"},
-    {"name": "H First Floor Lobby", "id": "140H-1F-04", "x": 11.3, "z": 25.0,
+    {"name": "H First Floor Lobby", "id": "140H-1F-04", "x": 10.4, "z": 30.2,
      "w": 6.1, "d": 4.7, "level": 1, "cams": ["nvr1 ch22", "xvr3 ch16"],
      "kind": "lounge"},
     # 5 Dec, Shamroze's first-floor video and nvr1 ch22 (which sees it across
@@ -252,46 +269,46 @@ ROOMS = (
     # dispenser, a white shell chair. Which plan place holds the alcove is
     # a guess (no camera of ours shows it): First Floor Lobby, dvr2 ch7.
     # 5 Dec, his cafe-floor video: the solar plant's inverter room
-    {"name": "Inverter Room", "id": "140H-CF-01", "x": 28.0, "z": 16.3,
-     "w": 5.8, "d": 4.5, "level": 2, "cams": [], "kind": "inverter"},
+    {"name": "Inverter Room", "id": "140H-CF-01", "x": 28.0, "z": 15.8,
+     "w": 5.9, "d": 5.5, "level": 2, "cams": [], "kind": "inverter"},
     # 5 Dec, the same video: the stair up to the cafe floor (oak treads, the
     # landing's plaster wall, vase and window), the terracotta-pipe shoe rack,
     # the passage with the washroom doors (its wudu taps estimated), and the
     # "prompt.cafe" sign over the cafe's door. Places and sizes: the plan's.
     {"name": "Cafe Stairs", "id": "140H-CF-02", "x": 23.9, "z": 15.6,
      "w": 3.0, "d": 5.2, "level": 2, "cams": [], "kind": "cafestairs"},
-    {"name": "Prompt Cafe Gate", "id": "140H-CF-03", "x": 0.1, "z": 37.7,
+    {"name": "Prompt Cafe Gate", "id": "140H-CF-03", "x": 1.3, "z": 30.0,
      "w": 4.0, "d": 2.8, "level": 2, "cams": [], "kind": "cafegate"},
-    {"name": "Cafe Shoe Rack", "id": "140H-CF-07", "x": 29.3, "z": 23.2,
+    {"name": "Cafe Shoe Rack", "id": "140H-CF-07", "x": 29.2, "z": 21.5,
      "w": 4.7, "d": 4.0, "level": 2, "cams": [], "kind": "shoerack"},
-    {"name": "Ablution Area", "id": "140H-CF-10", "x": 28.5, "z": 27.6,
+    {"name": "Ablution Area", "id": "140H-CF-10", "x": 28.5, "z": 25.6,
      "w": 5.4, "d": 5.7, "level": 2, "cams": [], "kind": "ablution"},
-    {"name": "H First Floor Sitting Area", "id": "140H-1F-02", "x": 16.2,
-     "z": 19.8, "w": 6.2, "d": 4.7, "level": 1, "cams": ["xvr3 ch15"],
+    {"name": "H First Floor Sitting Area", "id": "140H-1F-02", "x": 12.1,
+     "z": 20.2, "w": 5.6, "d": 4.0, "level": 1, "cams": ["xvr3 ch15"],
      "kind": "poufs", "opens": "+z"},
-    {"name": "First Floor Lobby", "id": "140H-1F-03", "x": 12.3, "z": 32.8,
-     "w": 6.1, "d": 4.8, "level": 1, "cams": ["dvr2 ch7"],
+    {"name": "First Floor Lobby", "id": "140H-1F-03", "x": 17.8, "z": 36.9,
+     "w": 8.5, "d": 4.3, "level": 1, "cams": ["dvr2 ch7"],
      "kind": "coffee"},
     {"name": "H Ground Floor Lobby", "id": "140H-GF-20", "x": 7.0, "z": 24.4,
      "w": 9.9, "d": 2.8, "cams": ["xvr3 ch10", "xvr3 ch14"],
      "kind": "corridor"},
-    {"name": "H Smoking Area", "id": "140H-GF-12", "x": -5.6, "z": 6.0,
-     "w": 5.8, "d": 2.9, "cams": ["nvr1 ch12"], "kind": "smoking"},
-    {"name": "Genset Area", "id": "140H-GF-32", "x": -5.0, "z": -3.0,
-     "w": 4.7, "d": 4.9, "cams": [], "kind": "genset"},
+    {"name": "H Smoking Area", "id": "140H-GF-12", "x": -6.1, "z": 3.7,
+     "w": 6.0, "d": 11.5, "cams": ["nvr1 ch12"], "kind": "smoking"},
+    {"name": "Genset Area", "id": "140H-GF-32", "x": -5.9, "z": -3.0,
+     "w": 6.2, "d": 5.0, "cams": [], "kind": "genset"},
     # 5 Dec, Shamroze: two rooms of his walk-through videos that no camera
     # reads -- so not rooms of rooms.yaml, nor of twin_plan.yaml (whose
     # rooms are rooms.yaml's). The Advisor's room is the corner one at the
     # end of the HR room's line ("HR room ke saath ... uski line me kone
     # wala"), the GCR is under the H stairs ("GCR stairs ke neeche"). IDs
     # in the 90s, so the plan's own numbering never meets them.
-    {"name": "Advisor Room", "id": "140H-GF-91", "x": 0.2, "z": 16.0,
+    {"name": "Advisor Room", "id": "140H-GF-91", "x": 0.2, "z": 16.3,
      "w": 6.4, "d": 4.3, "cams": [], "kind": "advisor"},
     {"name": "GCR Room", "id": "140H-GF-92", "x": 30.9, "z": 15.5,
      "w": 3.1, "d": 2.6, "cams": [], "kind": "gcr"},
     # inside the Admin room (his walk): its door opens into Admin's left side
-    {"name": "UPS Room", "id": "140H-GF-31", "x": 31.1, "z": 37.2, "w": 2.9,
-     "d": 3.6, "cams": ["dvr2 ch5"], "kind": "ups", "opens": "+x"},
+    {"name": "UPS Room", "id": "140H-GF-31", "x": 31.8, "z": 33.5, "w": 2.0,
+     "d": 4.6, "cams": ["dvr2 ch5"], "kind": "ups", "opens": "+x"},
 )
 
 # What each room holds that draws power: (key, name, count, watts each,
@@ -687,12 +704,13 @@ def asset_id(room, key):
 
 
 def all_rooms():
-    """The detailed places, then every other place of the plan."""
+    """The detailed places, then every other place of the plan -- but none
+    Shamroze took out of the 3D (REMOVED_3D)."""
     try:
         rest = plan_rest()
     except Exception:                                       # noqa: BLE001
         rest = []
-    return list(ROOMS) + rest
+    return [r for r in list(ROOMS) + rest if r.get("id") not in REMOVED_3D]
 
 
 def day_hours(now_h):
@@ -900,14 +918,14 @@ border-radius:3px 3px 0 0}.hr small{font-size:10px;color:#7d8b9b}
 .hc{display:inline-flex;align-items:center;gap:6px;font-size:12px;
 font-weight:700;padding:3px 9px;border-radius:999px;margin:2px 0 6px}
 .hc i{width:8px;height:8px;border-radius:50%}
-.hd{border-top:1px solid #1b2431;margin-top:6px}
-.hd summary{cursor:pointer;padding:8px 0 6px;font-size:12px;font-weight:700;
-color:#60a5fa;list-style:none;touch-action:manipulation}
-.hd summary::-webkit-details-marker{display:none}
-.hd summary:before{content:"\25B8";display:inline-block;width:14px;
-transition:transform .15s}.hd[open] summary:before{transform:rotate(90deg)}
-.hd summary small{color:#7d8b9b;font-weight:600;margin-left:4px}
-.hd[open]{padding-bottom:4px}
+.hp{display:flex;gap:8px;padding:3px 0;font-size:13px}.hp b{flex:0 0 92px;
+color:#9aa4b1;font-weight:600}.hp span{flex:1;font-weight:600}
+.hx{margin-top:8px}.hx summary{list-style:none;cursor:pointer;
+touch-action:manipulation;text-align:center;padding:7px;border-radius:8px;
+background:#1f2a38;color:#60a5fa;font-size:12px;font-weight:700}
+.hx summary::-webkit-details-marker{display:none}
+.hx .hd2,.hx[open] .sh{display:none}.hx[open] .hd2{display:inline}
+.hx .hh small{color:#7d8b9b;text-transform:none;letter-spacing:0}
 #apop{position:absolute;right:10px;top:54px;z-index:7;width:310px;
 max-width:calc(100% - 20px);max-height:calc(100% - 120px);overflow-y:auto;
 background:rgba(18,24,33,.96);border:1px solid #2a3442;border-radius:12px;

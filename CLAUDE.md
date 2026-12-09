@@ -106,6 +106,23 @@ estimate), and the card and the chat compare it with the Hard FM sheet's
 gensets.local.yaml (laptop, git-ignored); its own service plan in
 service_plan.yaml under its asset ID.
 
+Bills on the page (9 Dec, Shamroze: "Claude na ho to bhi bill daal
+sakun"): the Energy tab's "Add a bill (from the paper bill)" --
+`rooms_dashboard.bill_form` / `write_bill`, rules in `bill_entry.py`
+(pure): meter, from / to (calendar months, as the table's bills are),
+units, rupees; the tariff, peak / off-peak units and MDI kW go at the head
+of `meter_bills.note` in one fixed shape (`compose_note` / `parse_note`);
+the back of the bill's past months as a row each. A rate outside Rs
+20-150 a unit, a repeat or peak+off-peak not adding up is held until Save
+is pressed again. The dashboard's role may write bills only after an admin
+runs `sql/13_bills_from_the_page.sql` once (the form says so till then).
+
+Presence audit (9 Dec): the machines' export ends 2 Dec (Odoo since), so
+the attendance part, the desk-less camera day and desk naming stand still;
+counts and the ranked strategy in the session notes
+(`presence_audit_2026-12-09.md`). A machines-only score now says "machines
+to 02 Dec"; a named desk unseen lately is no longer "not named".
+
 Water tank (9 Dec, Shamroze's own board: NodeMCU ESP8266 + JSN-SR04T probe
 over 140-H's underground tank; `tank_dashboard/`): the board serves its own
 page (`page.h`, built by `python tank_dashboard/build_page.py` from

@@ -146,7 +146,44 @@ def check_by_date():
           ev.units_label(6380))
 
 
+def check_bill_entry():
+    """9 Dec: the paper bill typed on the Energy tab (bill_entry)."""
+    from datetime import date
+    import bill_entry as be
+    note = be.compose_note("A-2(c) TOU", 1200, "5,400", 45.5, "paid 12 Dec")
+    check("bill: the note's fixed shape",
+          note == "tariff A-2(c) TOU | peak 1200 units | off-peak 5400 units"
+                  " | MDI 45.5 kW | paid 12 Dec", note)
+    p = be.parse_note(note)
+    check("bill: the note reads back",
+          (p["tariff"], p["peak"], p["offpeak"], p["mdi"], p["note"])
+          == ("A-2(c) TOU", 1200.0, 5400.0, 45.5, "paid 12 Dec"), p)
+    old = be.parse_note("Above the 19 kW ceiling for this many days.")
+    check("bill: an old free note stays a note",
+          old["tariff"] is None and old["note"].startswith("Above"), old)
+    check("bill: nothing typed, no note", be.compose_note() == "")
+    check("bill: last month", be.last_month(date(2026, 1, 9))
+          == (date(2025, 12, 1), date(2025, 12, 31)))
+    nov = (date(2026, 11, 1), date(2026, 11, 30))
+    e, w = be.check_bill(*nov, 11000, 820000)
+    check("bill: a usual bill passes quietly", (e, w) == ([], []), (e, w))
+    e, w = be.check_bill(nov[1], nov[0], 0, None)
+    check("bill: wrong dates and no numbers stop it", len(e) == 3, e)
+    e, w = be.check_bill(*nov, 1100, 820000, 600, 400, [nov])
+    check("bill: a far rate, peak+off-peak and a repeat are said",
+          not e and len(w) == 3, w)
+    rows, probs = be.back_rows([
+        {"month": "2026-10", "units": 11623, "amount": 887174.92},
+        {"month": None, "units": None, "amount": None},
+        {"month": "Oct 26", "units": 1, "amount": 1},
+        {"month": "2026-09", "units": 10430, "amount": None}])
+    check("bill: the back's months, blanks skipped, bad rows said",
+          rows == [(date(2026, 10, 1), date(2026, 10, 31), 11623.0,
+                    887174.92)] and len(probs) == 2, (rows, probs))
+
+
 def main():
+    check_bill_entry()
     check_reading_form()
     check_by_date()
     # ---- the panels -----------------------------------------------------

@@ -204,6 +204,16 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
     # Nov starts at 10:29), found once over the whole campus's export rows
     # -- never counted as absence or a late arrival; still shown (e["days"])
     gaps = export_gaps(rows)
+    # 9 Dec: the machines' export ends 2 Dec (Odoo since) -- a score from
+    # the machines alone says to when, so a week-old figure is not read as
+    # today's
+    end = max((d for r in rows or [] for d in (r.get("days") or {})),
+              default=None)
+    today = (now if now is not None else datetime.now()).strftime("%Y-%m-%d")
+    stale = (" to %s" % datetime.strptime(end, "%Y-%m-%d").strftime("%d %b")
+             if end and (datetime.strptime(today, "%Y-%m-%d")
+                         - datetime.strptime(end, "%Y-%m-%d")).days > 3
+             else "")
     rows = camera_attendance(drop_gaps(rows, gaps), people, now, gaps)
     board = {}
     for p in people or []:
@@ -258,7 +268,8 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
             "usual_out": r["usual_out"] if r else None,
             "hours": r["inside_h"] if r else None,
             "measured": (("desk camera + activity" if ac is not None else
-                          "desk camera" if ds is not None else "machines")
+                          "desk camera" if ds is not None
+                          else "machines" + stale)
                          + (", %d day%s by camera after the export" % (
                              r["camera_days"],
                              "" if r["camera_days"] == 1 else "s")
@@ -739,7 +750,12 @@ def missing(e):
     if e.get("attendance") is None:
         out.append("attendance")
     seen, placed = desk_seen(e), day_seen(e)
-    if e.get("desk") is None:
+    if e.get("desk") is None and e.get("board"):
+        # 9 Dec: their desk IS named; its camera has not shown them on a
+        # recent day (the recorder off, or they sat elsewhere)
+        out.append("desk camera (their named desk has not shown them on a "
+                   "recent day)")
+    elif e.get("desk") is None:
         out.append("desk camera (their desk not named in a camera yet)")
     elif seen is None or seen < DESK_SEEN_MIN:
         out.append("most of their day: the desk named for them shows them "

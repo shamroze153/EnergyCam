@@ -272,23 +272,23 @@ def _newest(events):
 RANK = {"no record": -1, "ok": 0, "due soon": 1, "due": 2, "overdue": 3}
 
 
-def top(tasks, today_line, key=""):
+def top(tasks, today_line, key=None):
     """The card's head (9 Dec, Shamroze: "bohat lambi row aa jati hai ...
-    main cheezen aani chahiye, headings aani chahiye, un ke peeche"): the
-    worst task's status, the next service, today's hours and one key
-    line; the rest of the card opens under its headings."""
+    main cheezen aani chahiye"; then "ye bhi bara hy ... bs point to point
+    ... details k lea nichey details dedo button"): a few short points --
+    the worst task's status, the next service (none while nothing is on
+    record: the chip says so), today's hours and one [label, text] key
+    point. Everything else is under the card's Details button."""
     seen = [t for t in tasks if t["status"] != "no record"]
     status = max((t["status"] for t in seen), key=RANK.get) if seen \
         else ("no record" if tasks else "")
+    nxt = ""
     if seen:
-        nxt = min(seen, key=lambda t: (-RANK[t["status"]],
-                                       t.get("left", 10 ** 6)))
-        nxt = "%s: %s" % (nxt["task"], nxt["text"])
-    elif tasks:
-        nxt = "not known until the FM team's first entry starts the clock"
-    else:
-        nxt = ""
-    return {"status": status, "next": nxt, "today": today_line, "key": key}
+        t = min(seen, key=lambda t: (-RANK[t["status"]],
+                                     t.get("left", 10 ** 6)))
+        nxt = "%s · %s" % (t["task"], t["text"].split("; ")[0])
+    return {"status": status, "next": nxt, "today": today_line,
+            "key": list(key) if key else None}
 
 
 # ------------------------------------------------------------------ genset
@@ -433,21 +433,19 @@ def genset_card(asset_id, gen, fuel_rs, fuel_date, records, plan, today,
             and (g.get("start") or g.get("stop")).date() == today]
     if runs:
         hs = [g["hours"] for g in runs if g.get("hours") is not None]
-        now = "ran %s today (the WhatsApp groups)" % _h(sum(hs)) if hs \
-            else "%d run%s reported today" % (len(runs), "s" * (len(runs) > 1))
+        now = "ran %s (WhatsApp)" % _h(sum(hs)) if hs \
+            else "%d run%s reported" % (len(runs), "s" * (len(runs) > 1))
     elif meters:
-        now = "no run reported today · hour meter %s on %s" % (
-            _h(meters[-1][1]), _d(meters[-1][0]))
+        now = "no run · hour meter %s (%s)" % (
+            _h(meters[-1][1]), meters[-1][0].strftime("%d %b"))
     else:
-        now = "today's run hours not known: no hour meter written down yet"
-    key = ""
+        now = "not known (no hour meter)"
+    key = None
     if curve and lph and load:
-        season = max(load, key=load.get)
-        key = "Fuel: the sheet charges %.1f L/h; Cat's table gives ~%.0f L/h " \
-              "at 140-H's %s load" % (lph, set_litres(gen, load[season])[0],
-                                      season)
+        key = ["Fuel", "sheet %.1f L/h · Cat ~%.0f L/h" % (
+            lph, set_litres(gen, max(load.values()))[0])]
     elif lph:
-        key = "Fuel: %.1f L every hour run (the sheet)" % lph
+        key = ["Fuel", "%.1f L/h (the sheet)" % lph]
     for f in (wa or {}).get("fuel") or []:
         qty = f.get("qty")
         events.append(_event(f["ts"], "diesel", "%s %s added" % (
@@ -522,18 +520,15 @@ def ac_card(asset_id, profile, run_days, records, plan, today,
     # the head: now, today's hours by the camera, the attention score
     td = [(h, eh) for d, h, eh, _s in run_days or [] if d == today]
     if not seen:
-        now = "not measured: no camera reads this room's units"
+        now = "not measured (no camera)"
     elif td:
-        now = "on %s today so far, %s of it with the room empty" % (
-            _h(td[-1][0]), _h(td[-1][1]))
+        now = "on %s, %s empty" % (_h(td[-1][0]), _h(td[-1][1]))
     else:
-        now = "no camera reading today yet"
+        now = "no reading yet"
     if p.get("now") and seen:
         now = ("running now" if p["now"] == "on" else "off now") + " · " + now
-    key = ""
-    if p.get("score") is not None:
-        key = "Attention %d, %s (measured use, not a failure prediction)" % (
-            p["score"], p["band"])
+    key = ["Attention", "%d, %s" % (p["score"], p["band"])] \
+        if p.get("score") is not None else None
     return {"id": asset_id, "kind": "ac", "facts": facts, "tasks": tasks,
             "events": _newest(events), "run": run, "records": len(records),
             "wa": wa_hist is not None, "top": top(tasks, now, key)}

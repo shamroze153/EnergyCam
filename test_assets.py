@@ -283,17 +283,15 @@ def test_history():
           (c0["top"]["status"], c0["top"]["next"][:24], c["top"]["status"],
            c["top"]["next"][:29], c["top"]["today"], ac["top"]["status"],
            ac["top"]["today"], blind["top"]["today"][:12], cc["top"]["key"]),
-          ("no record", "not known until the FM t", "ok",
-           "Oil and filter change: due 01", "no run reported today · hour "
-           "meter 2,500 h on 01 Dec 2026", "due soon", "running now · on 12 h "
-           "today so far, 1.0 h of it with the room empty", "not measured",
-           "Fuel: the sheet charges 28.8 L/h; Cat's table gives ~12 L/h at "
-           "140-H's summer load"))
+          ("no record", "", "ok", "Oil and filter change · due 0",
+           "no run · hour meter 2,500 h (01 Dec)", "due soon",
+           "running now · on 12 h, 1.0 h empty", "not measured",
+           ["Fuel", "sheet 28.8 L/h · Cat ~12 L/h"]))
     src = open("twin_rooms.js", encoding="utf-8").read()
     check("the 3D: the genset is clickable and a selected asset's history "
           "is drawn, its parts shut under headings", (
               "asset(gs, r, 'GS-01')" in src, "h += histHtml(a.id)" in src,
-              "<details class=\"hd\">" in src), (True, True, True))
+              "<details class=\"hx\">" in src), (True, True, True))
     import inspect
     check("asset_history stays pure",
           [m for m in ("streamlit", "psycopg2", "cv2")

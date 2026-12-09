@@ -2284,16 +2284,18 @@ function histHtml(id) {
   const HLAB = {overdue: 'Service overdue', due: 'Service due', 'due soon': 'Service due soon', ok: 'Service OK', 'no record': 'No service record yet'};
   const c = hist(id);
   if (!c) return '';
-  // 9 Dec (Shamroze: "bohat lambi row aa jati hai ... main cheezen aani
-  // chahiye, headings aani chahiye, un ke peeche khulne pe"): the head
-  // first, every other part shut under its heading, opened by a tap
+  // 9 Dec (Shamroze: "bohat lambi row aa jati hai", then "ye bhi bara hy
+  // ... bs point to point ... details k lea nichey details dedo button"):
+  // a few short points, and everything else under one Details button
   const t0 = c.top || {};
   let h = '<div class="hi">';
   if (t0.status) h += '<span class="hc" style="background:' + (HCOL[t0.status] || '#7d8b9b') + '22;color:' + (HCOL[t0.status] || '#9aa4b1') + '"><i style="background:' + (HCOL[t0.status] || '#7d8b9b') + '"></i>' + esc(HLAB[t0.status] || t0.status) + '</span>';
-  if (t0.next) h += '<div class="hk"><b>Next service</b><span>' + esc(t0.next) + '</span></div>';
-  if (t0.today) h += '<div class="hk"><b>Today</b><span>' + esc(t0.today) + '</span></div>';
-  if (t0.key) h += '<div class="hk"><b>Key</b><span>' + esc(t0.key) + '</span></div>';
-  const part = (title, n, body) => '<details class="hd"><summary>' + title + (n !== '' ? ' <small>' + n + '</small>' : '') + '</summary>' + body + '</details>';
+  const pt = (k, v) => '<div class="hp"><b>' + esc(k) + '</b><span>' + esc(v) + '</span></div>';
+  if (t0.next) h += pt('Next service', t0.next);
+  if (t0.today) h += pt('Today', t0.today);
+  if (t0.key) h += pt(t0.key[0], t0.key[1]);
+  h += '<details class="hx"><summary><span class="sh">Details &#9662;</span><span class="hd2">Hide details &#9652;</span></summary>';
+  const part = (title, n, body) => '<div class="hh">' + title + (n !== '' ? ' <small>' + n + '</small>' : '') + '</div>' + body;
   h += part('Facts', c.facts.length, c.facts.map(([k, v]) => '<div class="hk"><b>' + esc(k) + '</b><span>' + esc(v) + '</span></div>').join(''));
   if (c.tasks.length) {
     h += part('Service plan', c.tasks.length + ' task' + (c.tasks.length > 1 ? 's' : ''), '<div class="mut">Typical intervals until the FM team sets theirs.</div>' +
@@ -2310,7 +2312,7 @@ function histHtml(id) {
   h += part('Service records', svc.length, svc.length ? svc.map(ev).join('') : '<div class="mut">No service record from the FM team yet.</div>');
   h += part('WhatsApp', c.wa ? grp.length : '', !c.wa ? '<div class="mut">The facilities groups’ complaints and jobs are on the office laptop.</div>' :
     grp.length ? grp.map(ev).join('') : '<div class="mut">Nothing in the facilities groups about it yet.</div>');
-  h += '</div>';
+  h += '</details></div>';
   return h;
 }
 function panel() {

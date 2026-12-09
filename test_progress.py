@@ -2594,6 +2594,23 @@ def check_attendance():
           (len(em_), by_["90042"]["measured"], by_["90043"]["measured"],
            by_["90043"]["desk"]), (2, "desk camera + activity", "machines",
                                    None))
+    # 9 Dec: a score from the machines alone says to when the export ran,
+    # once it is days old; a named desk unseen lately is not "not named"
+    from datetime import datetime
+    rows_old =[dict(rows_[1], days={"2026-12-02": {
+        "first_in": None, "last_out": None, "inside_min": 0.0}}, days_in=1)]
+    em_old = prv.employees(rows_old, ros_, [],
+                           now=datetime(2026, 12, 9, 12, 0))
+    check("a machines-only score says to when (export days old)",
+          em_old[0]["measured"], "machines to 02 Dec")
+    em_new = prv.employees(rows_old, ros_, [],
+                           now=datetime(2026, 12, 3, 12, 0))
+    check("... and nothing while the export is fresh",
+          em_new[0]["measured"], "machines")
+    check("a named desk unseen lately is said so, not 'not named'",
+          "has not shown them" in prv.missing(
+              {"staff": "office", "attendance": 50, "desk": None,
+               "board": {"code": "X", "history": []}}), True)
     # 140-H's own: most of their punches at its machines; a 141-D employee
     # passing through is a visitor, not on the list (25 Nov: 84 of 228)
     import attendance as att2

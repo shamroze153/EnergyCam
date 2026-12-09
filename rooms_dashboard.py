@@ -2514,6 +2514,26 @@ def write_reading(meter, taken, reading, units, temp, note):
         conn.close()
 
 
+def write_bill(meter, start, end, units, amount, note):
+    """One bill (9 Dec, bill_entry): a bill for the same meter and dates is
+    replaced, as log_meter's command line does."""
+    conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
+                            connect_timeout=10)
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO meter_bills (meter, period_start, period_end, units,"
+            " amount_rs, note) VALUES (%s,%s,%s,%s,%s,%s)"
+            " ON CONFLICT (meter, period_start, period_end) DO UPDATE SET"
+            " units = EXCLUDED.units, amount_rs = EXCLUDED.amount_rs,"
+            " note = EXCLUDED.note",
+            (meter, start, end, units, amount, note or None))
+        conn.commit()
+        cur.close()
+    finally:
+        conn.close()
+
+
 def write_solar(taken, kwh, note):
     conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
                             connect_timeout=10)
@@ -2527,6 +2547,155 @@ def write_solar(taken, kwh, note):
         cur.close()
     finally:
         conn.close()
+
+
+def _bill_error(e):
+    """What to say when a bill could not be saved."""
+    if getattr(e, "pgcode", None) == "42501":
+        st.error("This page may not write bills yet. An administrator runs "
+                 "`sql/13_bills_from_the_page.sql` once in Supabase's SQL "
+                 "editor — it lets the page add and correct bills, and "
+                 "nothing else.")
+    else:
+        st.error("Could not save (%s)." % type(e).__name__)
+
+
+def bill_form(now, meters, bills):
+    """A paper electricity bill typed on the Energy tab (9 Dec, bill_entry):
+    the meter, from / to, units, rupees, and the tariff, peak / off-peak
+    units and MDI (kept in the row's note), with Rs a unit worked out; then
+    the back of the bill's past months, a row each; then the bills as
+    entered. Saved only on a button -- a typo far from the usual rate is
+    held until Save is pressed again."""
+    import bill_entry as be
+    if st.session_state.pop("bill_reset", False):
+        for k in ("bill_units", "bill_rs", "bill_tariff", "bill_peak",
+                  "bill_offpeak", "bill_mdi", "bill_note", "bill_back"):
+            st.session_state.pop(k, None)
+    local = pd.Timestamp.now(tz=PKT)
+    codes = list(meters["code"])
+    label = {c: METER_NAMES.get(c, (c,))[0] for c in codes}
+    done = st.session_state.pop("bill_saved", None)
+    if done:
+        st.success(done)
+    st.caption("Type what the bill says. Rupees: the bill's total for the "
+               "month (“payable within due date”). The tariff, peak "
+               "/ off-peak units and MDI are optional.")
+    first, last = be.last_month(local.date())
+    with st.form("bill_form", border=False, enter_to_submit=False):
+        top = st.columns(3)
+        code = top[0].selectbox("Meter", codes, format_func=label.get,
+                                key="bill_meter")
+        start = top[1].date_input("Bill from", value=first,
+                                  format="DD/MM/YYYY", key="bill_from")
+        end = top[2].date_input("Bill to", value=last, format="DD/MM/YYYY",
+                                key="bill_to")
+        mid = st.columns(3)
+        units = mid[0].number_input("Units (kWh)", min_value=0.0, value=None,
+                                    step=1.0, format="%.0f", key="bill_units")
+        amount = mid[1].number_input("Rupees (the bill's total)",
+                                     min_value=0.0, value=None, step=1.0,
+                                     format="%.0f", key="bill_rs")
+        tariff = mid[2].text_input("Tariff (optional)", key="bill_tariff",
+                                   placeholder="e.g. A-2(c) TOU")
+        low = st.columns(3)
+        peak = low[0].number_input("Peak units (optional)", min_value=0.0,
+                                   value=None, step=1.0, format="%.0f",
+                                   key="bill_peak")
+        offpeak = low[1].number_input("Off-peak units (optional)",
+                                      min_value=0.0, value=None, step=1.0,
+                                      format="%.0f", key="bill_offpeak")
+        mdi = low[2].number_input("MDI, kW (optional)", min_value=0.0,
+                                  value=None, step=0.1, format="%.1f",
+                                  key="bill_mdi")
+        note = st.text_input("Note (optional)", key="bill_note")
+        sent = st.form_submit_button("Save the bill", type="primary")
+    if sent:
+        mine = bills[bills["meter"] == code] if len(bills) else bills
+        have = [(pd.Timestamp(a).date(), pd.Timestamp(b).date())
+                for a, b in zip(mine.get("period_start", []),
+                                mine.get("period_end", []))]
+        errors, warns = be.check_bill(start, end, units, amount, peak,
+                                      offpeak, have)
+        sig = (code, start, end, units, amount)
+        if errors:
+            st.error(" ".join(errors))
+        elif warns and st.session_state.get("bill_confirm") != sig:
+            st.session_state["bill_confirm"] = sig
+            st.warning(" ".join(warns) + " If it is right, press Save again.")
+        else:
+            st.session_state.pop("bill_confirm", None)
+            try:
+                write_bill(code, start, end, units, amount, be.compose_note(
+                    tariff, peak, offpeak, mdi, note))
+            except psycopg2.Error as e:
+                _bill_error(e)
+                return
+            load_meters.clear()
+            st.session_state["bill_reset"] = True
+            st.session_state["bill_saved"] = (
+                "Saved: %s, %s to %s — %s units, Rs %s (Rs %.1f a unit)."
+                % (label[code], start.strftime("%d %b %Y"),
+                   end.strftime("%d %b %Y"), format(int(units), ","),
+                   format(int(amount), ","), amount / units))
+            st.rerun()
+
+    st.markdown("**From the back of the bill: past months**")
+    st.caption("The back of a KE bill lists the last twelve months. One row a "
+               "month: the month as 2026-10, its units and rupees. A month "
+               "already entered is replaced.")
+    back = st.data_editor(
+        pd.DataFrame({"month": pd.Series([], dtype="str"),
+                      "units": pd.Series([], dtype="float"),
+                      "amount": pd.Series([], dtype="float")}),
+        num_rows="dynamic", hide_index=True, key="bill_back",
+        column_config={
+            "month": st.column_config.TextColumn("Month (YYYY-MM)"),
+            "units": st.column_config.NumberColumn("Units", format="%.0f"),
+            "amount": st.column_config.NumberColumn("Rupees", format="%.0f")})
+    back_meter = st.selectbox("These months are for", codes,
+                              format_func=label.get, key="bill_back_meter")
+    if st.button("Save these months", key="bill_back_save"):
+        rows, problems = be.back_rows(back.to_dict("records"))
+        if problems:
+            st.error(" ".join(problems))
+        elif not rows:
+            st.warning("Add a month first.")
+        else:
+            try:
+                for a, b, u, rs in rows:
+                    write_bill(back_meter, a, b, u, rs, None)
+            except psycopg2.Error as e:
+                _bill_error(e)
+                return
+            load_meters.clear()
+            st.session_state["bill_reset"] = True
+            st.session_state["bill_saved"] = "Saved %d month%s for %s." % (
+                len(rows), "" if len(rows) == 1 else "s", label[back_meter])
+            st.rerun()
+
+    if len(bills):
+        shown = bills[bills["meter"].isin(codes)].copy()
+        if len(shown):
+            parsed = [be.parse_note(n) for n in shown.get(
+                "note", pd.Series([None] * len(shown)))]
+            st.markdown("**Bills as entered**")
+            st.dataframe(pd.DataFrame({
+                "Meter": [label.get(c, c) for c in shown["meter"]],
+                "From": pd.to_datetime(shown["period_start"]).dt.strftime(
+                    "%d %b %Y"),
+                "To": pd.to_datetime(shown["period_end"]).dt.strftime(
+                    "%d %b %Y"),
+                "Units": shown["units"].astype(float).round(0),
+                "Rupees": shown["amount_rs"].astype(float).round(0),
+                "Rs a unit": (shown["amount_rs"].astype(float)
+                              / shown["units"].astype(float)).round(1),
+                "Tariff": [p["tariff"] or "" for p in parsed],
+                "Peak units": [p["peak"] for p in parsed],
+                "Off-peak units": [p["offpeak"] for p in parsed],
+                "MDI kW": [p["mdi"] for p in parsed],
+                "Note": [p["note"] for p in parsed]}),
+                hide_index=True)
 
 
 METER_NAMES = {"gf_basement": ("Ground floor + basement", "TY75237"),
@@ -3125,6 +3294,11 @@ def show_meters(df, recent, now):
         mode, my_bills, mine, view or "a",
         ev.month_expected(est, mine, my_bills), heading=False) + "</div>",
         unsafe_allow_html=True)
+    # 9 Dec (Shamroze: "Claude na ho to bhi bill daal sakun"): the paper
+    # bill typed here -- its dates, units, rupees, tariff, peak / off-peak
+    # and MDI -- and the back of the bill's past months
+    with st.expander("Add a bill (from the paper bill)"):
+        guarded("Add a bill", lambda: bill_form(now, mine, bills))
     # 30 Nov (Shamroze): the readings by date -- a day filled in or fixed, a
     # forgotten one skipped and assumed. 1 Dec ("ajeeb si"): folded away,
     # opened only when a past day needs fixing
