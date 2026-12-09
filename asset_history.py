@@ -212,6 +212,7 @@ def due(task, records, today, run_h_since=None, run_basis=""):
         when = last.get("next_due") or date.fromordinal(
             last["date"].toordinal() + int(task["every_days"]))
         left = (when - today).days
+        out["left"] = left
         if left < 0:
             worst = worse("overdue")
             parts.append("%d days overdue (was due %s)" % (-left, _d(when)))
@@ -266,6 +267,28 @@ def _service_events(records):
 def _newest(events):
     events.sort(key=lambda e: e["t"], reverse=True)
     return events[:EVENTS]
+
+
+RANK = {"no record": -1, "ok": 0, "due soon": 1, "due": 2, "overdue": 3}
+
+
+def top(tasks, today_line, key=""):
+    """The card's head (9 Dec, Shamroze: "bohat lambi row aa jati hai ...
+    main cheezen aani chahiye, headings aani chahiye, un ke peeche"): the
+    worst task's status, the next service, today's hours and one key
+    line; the rest of the card opens under its headings."""
+    seen = [t for t in tasks if t["status"] != "no record"]
+    status = max((t["status"] for t in seen), key=RANK.get) if seen \
+        else ("no record" if tasks else "")
+    if seen:
+        nxt = min(seen, key=lambda t: (-RANK[t["status"]],
+                                       t.get("left", 10 ** 6)))
+        nxt = "%s: %s" % (nxt["task"], nxt["text"])
+    elif tasks:
+        nxt = "not known until the FM team's first entry starts the clock"
+    else:
+        nxt = ""
+    return {"status": status, "next": nxt, "today": today_line, "key": key}
 
 
 # ------------------------------------------------------------------ genset
@@ -404,6 +427,27 @@ def genset_card(asset_id, gen, fuel_rs, fuel_date, records, plan, today,
         txt = "ran %s" % _h(g["hours"]) if g.get("hours") is not None \
             else "run: " + (g.get("note") or "")
         events.append(_event(when, "run", txt))
+    # the head: today's runs (the groups) or the hour meter, and the fuel
+    runs = [g for g in (wa or {}).get("generator") or []
+            if (g.get("start") or g.get("stop"))
+            and (g.get("start") or g.get("stop")).date() == today]
+    if runs:
+        hs = [g["hours"] for g in runs if g.get("hours") is not None]
+        now = "ran %s today (the WhatsApp groups)" % _h(sum(hs)) if hs \
+            else "%d run%s reported today" % (len(runs), "s" * (len(runs) > 1))
+    elif meters:
+        now = "no run reported today · hour meter %s on %s" % (
+            _h(meters[-1][1]), _d(meters[-1][0]))
+    else:
+        now = "today's run hours not known: no hour meter written down yet"
+    key = ""
+    if curve and lph and load:
+        season = max(load, key=load.get)
+        key = "Fuel: the sheet charges %.1f L/h; Cat's table gives ~%.0f L/h " \
+              "at 140-H's %s load" % (lph, set_litres(gen, load[season])[0],
+                                      season)
+    elif lph:
+        key = "Fuel: %.1f L every hour run (the sheet)" % lph
     for f in (wa or {}).get("fuel") or []:
         qty = f.get("qty")
         events.append(_event(f["ts"], "diesel", "%s %s added" % (
@@ -411,7 +455,8 @@ def genset_card(asset_id, gen, fuel_rs, fuel_date, records, plan, today,
             if qty is not None else f.get("text")))
     return {"id": asset_id, "kind": "genset", "facts": facts, "tasks": tasks,
             "events": _newest(events), "run": [],
-            "records": len(records), "wa": wa is not None}
+            "records": len(records), "wa": wa is not None,
+            "top": top(tasks, now, key)}
 
 
 # ---------------------------------------------------------------------- AC
@@ -474,9 +519,24 @@ def ac_card(asset_id, profile, run_days, records, plan, today,
     run = [[d.strftime("%a %d"), round(float(h), 1), round(float(eh), 1),
             bool(so_far)] for d, h, eh, so_far in run_days or []] \
         if seen else []
+    # the head: now, today's hours by the camera, the attention score
+    td = [(h, eh) for d, h, eh, _s in run_days or [] if d == today]
+    if not seen:
+        now = "not measured: no camera reads this room's units"
+    elif td:
+        now = "on %s today so far, %s of it with the room empty" % (
+            _h(td[-1][0]), _h(td[-1][1]))
+    else:
+        now = "no camera reading today yet"
+    if p.get("now") and seen:
+        now = ("running now" if p["now"] == "on" else "off now") + " · " + now
+    key = ""
+    if p.get("score") is not None:
+        key = "Attention %d, %s (measured use, not a failure prediction)" % (
+            p["score"], p["band"])
     return {"id": asset_id, "kind": "ac", "facts": facts, "tasks": tasks,
             "events": _newest(events), "run": run, "records": len(records),
-            "wa": wa_hist is not None}
+            "wa": wa_hist is not None, "top": top(tasks, now, key)}
 
 
 def for_asset(records, asset_id):

@@ -2281,25 +2281,36 @@ function why(a) {
 function hist(id) { return id ? (D.hist || {})[id] : null; }
 function histHtml(id) {
   const HCOL = {overdue: '#f87171', due: '#f87171', 'due soon': '#f2b631', ok: '#22c55e', 'no record': '#7d8b9b'};
+  const HLAB = {overdue: 'Service overdue', due: 'Service due', 'due soon': 'Service due soon', ok: 'Service OK', 'no record': 'No service record yet'};
   const c = hist(id);
   if (!c) return '';
+  // 9 Dec (Shamroze: "bohat lambi row aa jati hai ... main cheezen aani
+  // chahiye, headings aani chahiye, un ke peeche khulne pe"): the head
+  // first, every other part shut under its heading, opened by a tap
+  const t0 = c.top || {};
   let h = '<div class="hi">';
-  h += c.facts.map(([k, v]) => '<div class="hk"><b>' + esc(k) + '</b><span>' + esc(v) + '</span></div>').join('');
+  if (t0.status) h += '<span class="hc" style="background:' + (HCOL[t0.status] || '#7d8b9b') + '22;color:' + (HCOL[t0.status] || '#9aa4b1') + '"><i style="background:' + (HCOL[t0.status] || '#7d8b9b') + '"></i>' + esc(HLAB[t0.status] || t0.status) + '</span>';
+  if (t0.next) h += '<div class="hk"><b>Next service</b><span>' + esc(t0.next) + '</span></div>';
+  if (t0.today) h += '<div class="hk"><b>Today</b><span>' + esc(t0.today) + '</span></div>';
+  if (t0.key) h += '<div class="hk"><b>Key</b><span>' + esc(t0.key) + '</span></div>';
+  const part = (title, n, body) => '<details class="hd"><summary>' + title + (n !== '' ? ' <small>' + n + '</small>' : '') + '</summary>' + body + '</details>';
+  h += part('Facts', c.facts.length, c.facts.map(([k, v]) => '<div class="hk"><b>' + esc(k) + '</b><span>' + esc(v) + '</span></div>').join(''));
   if (c.tasks.length) {
-    h += '<div class="hh">Service plan <small>(typical intervals until the FM team sets theirs)</small></div>';
-    h += c.tasks.map(t => '<div class="ht"><i style="background:' + (HCOL[t.status] || '#7d8b9b') + '"></i><div><b>' + esc(t.task) + '</b> · every ' + esc(t.every) +
-      (t.note ? ' <small>(' + esc(t.note) + ')</small>' : '') + '<br><small>' + (t.last ? 'last ' + esc(t.last) + ' · ' : '') + esc(t.text) + '</small></div></div>').join('');
+    h += part('Service plan', c.tasks.length + ' task' + (c.tasks.length > 1 ? 's' : ''), '<div class="mut">Typical intervals until the FM team sets theirs.</div>' +
+      c.tasks.map(t => '<div class="ht"><i style="background:' + (HCOL[t.status] || '#7d8b9b') + '"></i><div><b>' + esc(t.task) + '</b> · every ' + esc(t.every) +
+      (t.note ? ' <small>(' + esc(t.note) + ')</small>' : '') + '<br><small>' + (t.last ? 'last ' + esc(t.last) + ' · ' : '') + esc(t.text) + '</small></div></div>').join(''));
   }
   if (c.run && c.run.length) {
     const mx = Math.max(1, ...c.run.map(r => r[1]));
-    h += '<div class="hh">Running, day by day <small>(the camera; grey: room empty)</small></div><div class="hr">' + c.run.map(([d, on, em, sf]) =>
-      '<div title="' + esc(d) + ': on ' + on + ' h, ' + em + ' h empty' + (sf ? ' (so far)' : '') + '"><span style="height:' + Math.round(48 * on / mx) + 'px"><em style="height:' + Math.round(48 * Math.min(em, on) / mx) + 'px"></em></span><small>' + esc(d.split(' ')[1]) + '</small><small>' + on.toFixed(0) + 'h</small></div>').join('') + '</div>';
+    h += part('Running, day by day', c.run.length + ' days', '<div class="mut">The camera; grey: the room empty.</div><div class="hr">' + c.run.map(([d, on, em, sf]) =>
+      '<div title="' + esc(d) + ': on ' + on + ' h, ' + em + ' h empty' + (sf ? ' (so far)' : '') + '"><span style="height:' + Math.round(48 * on / mx) + 'px"><em style="height:' + Math.round(48 * Math.min(em, on) / mx) + 'px"></em></span><small>' + esc(d.split(' ')[1]) + '</small><small>' + on.toFixed(0) + 'h</small></div>').join('') + '</div>');
   }
-  h += '<div class="hh">History</div>';
-  h += c.events.length ? c.events.map(e => '<div class="he"><small>' + esc(e.day) + ' · ' + esc(e.kind) + (e.status ? ' · ' + esc(e.status) : '') + '</small><br>' + esc(e.text) + '</div>').join('') :
-    '<div class="mut">Nothing recorded yet.</div>';
-  h += '<div class="mut" style="margin-top:6px">' + (c.records ? c.records + ' service record' + (c.records > 1 ? 's' : '') + ' from the FM team. ' : 'No service record from the FM team yet. ') +
-    (c.wa ? 'Complaints and jobs: the facilities WhatsApp groups.' : 'The WhatsApp groups’ complaints and jobs are on the office laptop.') + '</div></div>';
+  const ev = e => '<div class="he"><small>' + esc(e.day) + ' · ' + esc(e.kind) + (e.status ? ' · ' + esc(e.status) : '') + '</small><br>' + esc(e.text) + '</div>';
+  const svc = c.events.filter(e => e.kind === 'service'), grp = c.events.filter(e => e.kind !== 'service');
+  h += part('Service records', svc.length, svc.length ? svc.map(ev).join('') : '<div class="mut">No service record from the FM team yet.</div>');
+  h += part('WhatsApp', c.wa ? grp.length : '', !c.wa ? '<div class="mut">The facilities groups’ complaints and jobs are on the office laptop.</div>' :
+    grp.length ? grp.map(ev).join('') : '<div class="mut">Nothing in the facilities groups about it yet.</div>');
+  h += '</div>';
   return h;
 }
 function panel() {
@@ -2366,6 +2377,10 @@ function popAsset(from3d) {
     '<div class="mut">' + esc(selected) + (room ? ' · ' + esc(room.replace('140-H ', '')) : '') + '</div>' + histHtml(selected);
   el.classList.add('on'); el.scrollTop = 0;
   el.querySelector('.x').onclick = ev => { ev.stopPropagation(); select(selected); };
+  // a part opened by a tap comes into view (a phone's card is short)
+  el.querySelectorAll('details').forEach(dt => dt.addEventListener('toggle', () => {
+    if (dt.open) el.scrollTo({top: Math.max(0, dt.offsetTop - 36), behavior: 'smooth'});
+  }));
 }
 
 // ------------------------------------------------------- views and bar
