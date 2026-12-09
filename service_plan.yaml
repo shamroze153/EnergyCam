@@ -11,7 +11,19 @@
 # The FM team's records go in service_log.csv (this laptop only,
 # git-ignored; service_log.example.csv shows the columns). A task is
 # matched to a record by its name, so write the same name there.
+#
+# A list under an asset's own ID (from the 3D) is used for that asset
+# instead of its type's.
 types:
+  # 140-H's Cat DE200E0 (C7.1 engine), standby: Cat's generator-set
+  # interval is 500 service hours (a standard oil sump -- check the C7.1
+  # Operation & Maintenance Manual for its serial prefix), and Cat dealers
+  # set at most 12 months between oil and filter changes on a standby set
+  140H-GF-32-GS-01:
+    - {task: Oil and filter change, every_run_h: 500, every_days: 365, note: "Cat: 500 h on a standard sump; at most 12 months on a standby set"}
+    - {task: Fuel filter and water separator, every_run_h: 500, every_days: 365}
+    - {task: Annual service, every_days: 365, note: "air filter, coolant test, belts, battery, a run on load"}
+    - {task: Run on load, every_days: 30, note: "typical: a monthly run at 30%+ load keeps a lightly loaded set from wet-stacking"}
   AC:
     - {task: Filter clean, every_run_h: 250, every_days: 30}
     - {task: Full service, every_days: 180, note: "coil wash, gas and drain check"}

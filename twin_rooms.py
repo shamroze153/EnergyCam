@@ -478,7 +478,8 @@ ASSETS = {
         ("LT-01", "Yard lights", 2, 20, "night"),
         # 9 Dec: the set itself, clickable for its history (asset_history);
         # diesel, so no meter's rupees
-        ("GS-01", "Standby generator (200 kVA, diesel)", 1, None, "diesel"),
+        ("GS-01", "Cat DE200E0 standby generator (200 kVA)", 1, None,
+         "diesel"),
     ],
     # (no camera reads either room: their AC stays "not read", and what
     # runs while people are in counts nothing)

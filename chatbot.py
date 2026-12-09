@@ -325,6 +325,7 @@ def genset_rows(cfg):
     one costs, how long it lasts), and -- where its load is known -- per
     season: the kW it carries, Rs a unit at the diesel bought, and what a
     usual engine would burn at that load and Rs a unit then."""
+    import asset_history as ah
     rate = float(cfg.get("fuel_rs_per_litre") or 0)
     out = []
     for g in cfg.get("gensets") or []:
@@ -332,19 +333,26 @@ def genset_rows(cfg):
         kva = float(g.get("kva") or 0)
         kw = kva * 0.8
         tank = float(g.get("tank_litres") or 0)
+        # 9 Dec: a set whose maker's fuel table is known (140-H's Cat
+        # DE200E0) is reckoned on it, not on a usual engine's
+        maker = bool(ah.set_curve(g))
         seasons = []
         for season, load in (g.get("load_kw") or {}).items():
             load = float(load or 0)
             if load <= 0:
                 continue
-            eng = engine_litres(kw, load)
+            eng = ah.set_litres(g, load)[0] if maker else \
+                engine_litres(kw, load)
             seasons.append({"season": season, "kw": load,
                             "share": load / kw if kw else 0.0,
                             "rs_unit": lph * rate / load,
                             "engine_lph": eng,
                             "engine_rs_unit": eng * rate / load
                             if eng else None})
-        out.append({"site": g.get("site"), "kva": kva, "kw": kw, "lph": lph,
+        out.append({"site": g.get("site"), "model": g.get("model"),
+                    "maker": maker, "sheet_kw": ah.load_for_litres(g, lph)
+                    if maker and lph else None,
+                    "kva": kva, "kw": kw, "lph": lph,
                     "rs_h": lph * rate, "tank": tank, "tank_rs": tank * rate,
                     "tank_h": tank / lph if lph else 0.0,
                     "seasons": seasons})
@@ -392,7 +400,15 @@ def price_lines(ke_rate, ke_from, cfg, solar_kwh=None, solar_span=""):
                                     100 * s["share"]) for s in g["seasons"]]
             head += " → " + "; ".join(parts) + "."
             s0 = g["seasons"][0]
-            if s0.get("engine_lph"):
+            if s0.get("engine_lph") and g.get("maker"):
+                head += (" Cat's own table for this set (%s) gives ~%.0f L an "
+                         "hour at that load (Rs %s a unit); the sheet's %g L "
+                         "is what it burns at about %s kW. A fuel-dip test at "
+                         "the next outage settles it." % (
+                             g.get("model") or "its model", s0["engine_lph"],
+                             n(s0["engine_rs_unit"]), g["lph"],
+                             n(g["sheet_kw"]) if g.get("sheet_kw") else "?"))
+            elif s0.get("engine_lph"):
                 head += (" At that load a usual %s kVA engine burns only ~%.0f "
                          "L an hour (Rs %s a unit): the sheet's %g L may be "
                          "high — a fuel-dip test at the next outage "

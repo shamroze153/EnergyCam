@@ -86,7 +86,14 @@ git-ignored; `service_log.example.csv` shows the columns) and, laptop only,
 the WhatsApp groups' entries (genset: category Generator naming only this
 campus; AC: the room's HVAC ones). No record is "no service record yet",
 never a made-up date; a genset's run hours only from hour meters written
-down.
+down. Same day, 140-H's nameplate (Shamroze's photo): a Cat DE200E0 (C7.1,
+2021) -- gensets.yaml holds its ratings and Cat's fuel table (spec sheet
+LEHE1795-00), `asset_history.set_curve` reckons the litres at the
+building's load (below Cat's 50% the usual curve's shape, said as an
+estimate), and the card and the chat compare it with the Hard FM sheet's
+28.8 L/h (= ~106 kW on Cat's curve); serial numbers only in
+gensets.local.yaml (laptop, git-ignored); its own service plan in
+service_plan.yaml under its asset ID.
 
 Water tank (9 Dec, Shamroze's own board: NodeMCU ESP8266 + JSN-SR04T probe
 over 140-H's underground tank; `tank_dashboard/`): the board serves its own

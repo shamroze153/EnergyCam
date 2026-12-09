@@ -217,7 +217,7 @@ def test_history():
     c0 = ah.genset_card(gid, gen, 385.32, "2026-08-16", [], plan, today)
     check("no record: never a made-up date, the clock waits for the FM team",
           [(t["status"], t["last"]) for t in c0["tasks"]],
-          [("no record", None), ("no record", None)])
+          [("no record", None)] * 4)
     wa = {"complaints": [{"opened": datetime(2026, 8, 18, 10), "text": "c",
                           "status": "open"}],
           "maintenance": [], "fuel": [],
@@ -257,6 +257,27 @@ def test_history():
     check("an AC no camera reads: no run bars, its run hours not known",
           (blind["run"], "not known" in blind["tasks"][0]["text"]),
           ([], True))
+    cat = {"kva": 200, "standby_kw": 160, "litres_per_hour": 28.8,
+           "fuel_curve_lph": {0.5: 21.5, 0.75: 32.8, 1.0: 41.8},
+           "load_kw": {"summer": 36}, "model": "Cat DE200E0", "made": 2021}
+    check("Cat's table where it goes; below half load the usual shape "
+          "scaled to Cat's 50% (said as an estimate); the sheet's 28.8 L "
+          "is ~106 kW", (ah.set_litres(cat, 120), round(ah.set_litres(
+              cat, 36)[0], 1), ah.set_litres(cat, 36)[1],
+              round(ah.load_for_litres(cat, 28.8)), ah.set_litres(gen, 36)),
+          ((32.8, False), 11.6, True, 106, (None, False)))
+    cc = ah.genset_card(gid, cat, 385.32, "2026-08-16", [], plan, today,
+                        None, {"set_serial": "S1"})
+    f = dict(cc["facts"])
+    check("the Cat card: age, Rs a unit by Cat's curve and by the sheet, "
+          "light load, serials only when given, the set's own plan",
+          (f["Set"], "Rs 124 a unit" in f["At 140-H's load"],
+           "Rs 308 a unit" in f["By the sheet"], "Light load" in f,
+           f["Serials"], len(cc["tasks"]),
+           "Serials" in dict(ah.genset_card(gid, cat, 385.32, "", [], plan,
+                                            today)["facts"])),
+          ("Cat DE200E0, made 2021 (5 years old)", True, True, True,
+           "set S1 (this laptop only)", 4, False))
     src = open("twin_rooms.js", encoding="utf-8").read()
     check("the 3D: the genset is clickable and a selected asset's history "
           "is drawn", ("asset(gs, r, 'GS-01')" in src,

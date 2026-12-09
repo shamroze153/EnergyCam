@@ -270,6 +270,15 @@ ok("140-H engine check", "~16 L an hour" in h and "fuel-dip" in h)
 ok("140-H tank", "Full tank 418 L = Rs 161,064, lasts ~15 hours" in h)
 c_ = next(x for x in txt if x.startswith("• **141-C**"))
 ok("141-C needs its load", "no electricity meter" in c_)
+# 9 Dec: a set with its maker's fuel table is reckoned on it
+CAT = dict(CFG, gensets=[dict(CFG["gensets"][0], model="Cat DE200E0",
+                              standby_kw=160, fuel_curve_lph={
+                                  0.5: 21.5, 0.75: 32.8, 1.0: 41.8})])
+hc = next(x for x in cb.price_lines(77.5, "the last bills", CAT)
+          if x.startswith("• **140-H**"))
+ok("140-H on Cat's own table", "Cat's own table for this set (Cat DE200E0) "
+   "gives ~12 L an hour" in hc and "about 106 kW" in hc and "fuel-dip" in hc
+   and "usual" not in hc)
 ok("times KE", any("4× to 6× a KE unit" in x for x in txt))
 chart = [x for x in lines if isinstance(x, dict)][0]["chart"]
 check("price chart", chart, [("KE", 78), ("140-H summer", 308),

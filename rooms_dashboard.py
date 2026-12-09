@@ -6614,9 +6614,13 @@ def twin_genset_card(aid, campus_, log, plan, today, d):
               "generator": [g for g in d["generator"]
                             if g.get("campus") == campus_],
               "fuel": [f for f in d["fuel"] if f.get("campus") == campus_]}
+    import progress_data
+    # the nameplate's serial numbers: this laptop only
+    serials = None if not os.path.exists(progress_data.CONFIG) else \
+        ah.load_local().get(campus_)
     return ah.genset_card(aid, gen, gy.get("fuel_rs_per_litre"),
                           str(gy.get("fuel_rate_date") or ""),
-                          ah.for_asset(log, aid), plan, today, wa)
+                          ah.for_asset(log, aid), plan, today, wa, serials)
 
 
 # 7 Dec (Shamroze: "3d shayad live nai h use live to kro ... jese x room e 2

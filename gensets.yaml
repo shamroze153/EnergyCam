@@ -23,9 +23,27 @@ gensets:
   - site: 140-H
     campus: 140-H
     kva: 200
-    litres_per_hour: 28.8
+    litres_per_hour: 28.8          # what the Hard FM sheet charges an hour
     tank_litres: 418
     load_kw: {summer: 36, winter: 24}
+    # 9 Dec, from its nameplate (Shamroze's photo) and Cat's spec sheet for
+    # the model (LEHE1795-00, 10/18). Serial numbers stay off the repo:
+    # gensets.local.yaml (git-ignored) on the laptop.
+    model: Cat DE200E0
+    made: 2021
+    standby_kw: 160                # 200 kVA at 0.8
+    prime: 180 kVA / 144 kW
+    electrical: 400/230 V, 3-phase, 50 Hz, 289 A, 1500 rpm
+    engine: Cat C7.1, 6 cylinders, 7.0 L, turbocharged, mechanical governor; coolant 27 L
+    alternator: frame R2455L4, star, IP23, insulation class H, Mark V AVR
+    dealer: Allied (aesl.com.pk), Cat's dealer, UAN 111-250-250
+    # Cat: standby is "typically 200 hours a year, at most 500"; more than
+    # that is prime duty (180 kVA)
+    standby_hours_year: [200, 500]
+    # Cat's table, litres an hour at a share of the standby rating (50%,
+    # 75%, 100%); below half load asset_history.set_curve takes the usual
+    # curve's shape, scaled to meet Cat's 50% figure
+    fuel_curve_lph: {0.5: 21.5, 0.75: 32.8, 1.0: 41.8}
   - site: 141-D
     campus: 141-C/D
     kva: 165

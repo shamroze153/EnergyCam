@@ -51,6 +51,72 @@ def load_gensets(path=os.path.join(HERE, "gensets.yaml")):
         return {}
 
 
+# serial numbers off the nameplates: this laptop only (git-ignored)
+LOCAL = os.path.join(HERE, "gensets.local.yaml")
+
+
+def load_local(path=LOCAL):
+    """{site: {set_serial, alternator_serial, engine_serial, made}}; {}
+    without the file (the hosted page)."""
+    return load_gensets(path)
+
+
+def plan_for(plan, kind, asset_id):
+    """The asset's own tasks where service_plan.yaml lists its ID, else
+    its type's."""
+    return plan.get(asset_id) or plan.get(kind) or []
+
+
+# A usual diesel set's fuel, litres an hour per kW of its rating, at no /
+# quarter / half / three-quarter / full load (chatbot.ENGINE_CURVE's table)
+USUAL = ((0.0, 0.0299), (0.25, 0.1086), (0.5, 0.1873), (0.75, 0.2676),
+         (1.0, 0.3433))
+
+
+def _interp(pts, x):
+    x = max(pts[0][0], min(pts[-1][0], x))
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+    return pts[-1][1]
+
+
+def set_curve(gen):
+    """[(share of the standby rating, litres an hour)] for a set with its
+    maker's table (gensets.yaml fuel_curve_lph): the table where it goes,
+    and below its lowest load the usual curve's shape scaled to meet it.
+    None without a table."""
+    tab = gen.get("fuel_curve_lph") or {}
+    kw = float(gen.get("standby_kw") or 0.0)
+    if not tab or not kw:
+        return None
+    pts = sorted((float(k), float(v)) for k, v in tab.items())
+    low = pts[0][0]
+    k = pts[0][1] / (kw * _interp(USUAL, low))
+    return [(f, kw * per * k) for f, per in USUAL if f < low] + pts
+
+
+def set_litres(gen, load_kw):
+    """(litres an hour at load_kw, True where below the maker's table) or
+    (None, False) without a table."""
+    c = set_curve(gen)
+    if not c:
+        return None, False
+    share = float(load_kw) / float(gen["standby_kw"])
+    lowest = min(float(k) for k in gen["fuel_curve_lph"])
+    return _interp(c, share), share < lowest
+
+
+def load_for_litres(gen, lph):
+    """The kW at which the set burns `lph` by its curve (None without one,
+    or past full load)."""
+    c = set_curve(gen)
+    if not c or lph > c[-1][1]:
+        return None
+    inv = [(l, f) for f, l in c]
+    return _interp(inv, lph) * float(gen["standby_kw"])
+
+
 def _day(v):
     """A date from '2026-12-01', '01/12/2026' or '1 Dec 2026'; else None."""
     if isinstance(v, datetime):
@@ -204,28 +270,104 @@ def _newest(events):
 
 # ------------------------------------------------------------------ genset
 def genset_card(asset_id, gen, fuel_rs, fuel_date, records, plan, today,
-                wa=None):
+                wa=None, serials=None):
     """The genset's card. gen: its gensets.yaml entry; records: its rows of
     the service log; wa: {"complaints", "maintenance", "generator", "fuel"}
-    of wa_store.derive, this campus's only, or None (the hosted page)."""
+    of wa_store.derive, this campus's only, or None (the hosted page);
+    serials: its gensets.local.yaml entry (this laptop only) or None."""
     lph = float(gen.get("litres_per_hour") or 0.0)
-    facts = [["Set", "%s kVA diesel standby generator" % gen.get("kva", "?")]]
+    rate = float(fuel_rs or 0.0)
+    facts = []
+    if gen.get("model"):
+        age = today.year - int(gen["made"]) if gen.get("made") else None
+        facts.append(["Set", "%s, made %s%s" % (
+            gen["model"], gen.get("made", "?"),
+            " (%d years old)" % age if age is not None else "")])
+        facts.append(["Rating", "standby %s kVA / %s kW · prime %s" % (
+            gen.get("kva", "?"), gen.get("standby_kw", "?"),
+            gen.get("prime", "?"))])
+        for k, label in (("electrical", "Electrical"), ("engine", "Engine"),
+                         ("alternator", "Alternator"),
+                         ("dealer", "Service")):
+            if gen.get(k):
+                facts.append([label, str(gen[k])])
+        hy = gen.get("standby_hours_year")
+        if hy:
+            facts.append(["Standby duty", "Cat: typically %s h a year, at "
+                          "most %s; more than that is prime duty (%s)"
+                          % (hy[0], hy[1], gen.get("prime", "a lower rating"))])
+    else:
+        facts.append(["Set", "%s kVA diesel standby generator"
+                      % gen.get("kva", "?")])
+    curve = set_curve(gen)
+    if curve:
+        tab = sorted((float(k), float(v))
+                     for k, v in gen["fuel_curve_lph"].items())
+        facts.append(["Fuel (Cat)", ", ".join(
+            "%g L/h at %d%%" % (v, round(100 * k)) for k, v in
+            reversed(tab)) + " of its rating"])
     if lph:
-        facts.append(["Fuel", "%.1f L an hour (the Hard FM sheet's rule, "
-                              "0.144 L per kVA; not measured)" % lph])
-    if lph and fuel_rs:
-        hour = lph * float(fuel_rs)
-        facts.append(["An hour run", "%s at Rs %.2f a litre (%s)"
-                      % (_rs(hour), float(fuel_rs),
-                         _d(_day(fuel_date)) or fuel_date or "")])
-        load = gen.get("load_kw") or {}
-        if load:
-            facts.append(["A unit", " · ".join(
-                "%s %s (%s kW)" % (k, _rs(hour / float(v)), v)
-                for k, v in load.items() if v)])
-    if gen.get("tank_litres") and lph:
-        facts.append(["Tank", "%s L, about %.0f h at that rate"
-                      % (gen["tank_litres"], float(gen["tank_litres"]) / lph)])
+        at = load_for_litres(gen, lph) if curve else None
+        facts.append(["Fuel (sheet)", "%.1f L every hour run (the Hard FM "
+                      "sheet's rule, 0.144 L per kVA; not measured)%s" % (
+                          lph, "" if at is None else
+                          " -- what this engine burns at about %.0f kW, %d%% "
+                          "of its rating" % (at, round(100 * at /
+                                                      float(gen["standby_kw"]))
+                                             ))])
+    load = {k: float(v) for k, v in (gen.get("load_kw") or {}).items() if v}
+    if load and rate and (curve or lph):
+        parts = []
+        for season, kw in load.items():
+            if curve:
+                l, est = set_litres(gen, kw)
+                parts.append("%s ~%.0f kW (%d%%): ~%.1f L/h%s, %s an hour, "
+                             "%s a unit" % (
+                                 season, kw,
+                                 round(100 * kw / float(gen["standby_kw"])),
+                                 l, " (estimated below Cat's 50%)" if est
+                                 else "", _rs(l * rate), _rs(l * rate / kw)))
+            else:
+                parts.append("%s %s a unit (%.0f kW)" % (
+                    season, _rs(lph * rate / kw), kw))
+        facts.append(["At 140-H's load" if curve else "A unit",
+                      " · ".join(parts)])
+        if curve and lph:
+            facts.append(["By the sheet", "%s an hour at Rs %.2f a litre (%s)"
+                          ": %s" % (
+                              _rs(lph * rate), rate,
+                              _d(_day(fuel_date)) or fuel_date or "",
+                              " · ".join("%s %s a unit" % (
+                                  s, _rs(lph * rate / kw))
+                                  for s, kw in load.items()))])
+            share = max(load.values()) / float(gen["standby_kw"])
+            if share < 0.3:
+                facts.append(["Light load", "%d%% of its rating at most: a "
+                              "diesel run long under ~30%% glazes and wet-"
+                              "stacks, so a monthly run on load is in its plan"
+                              % round(100 * share)])
+            facts.append(["To settle", "a fuel-dip test at the next outage: "
+                          "litres before and after, the hours, and the kW "
+                          "on its control panel"])
+    elif lph and rate:
+        facts.append(["An hour run", "%s at Rs %.2f a litre"
+                      % (_rs(lph * rate), rate)])
+    if gen.get("tank_litres") and (lph or curve):
+        t = float(gen["tank_litres"])
+        bits = []
+        if curve and load:
+            l, _e = set_litres(gen, max(load.values()))
+            bits.append("about %.0f h at %s's load (Cat)" % (
+                t / l, max(load, key=load.get)))
+        if lph:
+            bits.append("%.0f h at the sheet's rate" % (t / lph))
+        facts.append(["Tank", "%s L: %s" % (gen["tank_litres"],
+                                             ", ".join(bits))])
+    if serials:
+        facts.append(["Serials", " · ".join(
+            "%s %s" % (k.replace("_serial", ""), v)
+            for k, v in serials.items() if k.endswith("serial") and v) +
+            " (this laptop only)"])
     meters = [(r["date"], r["hour_meter"]) for r in records
               if r["hour_meter"] is not None]
     for g in (wa or {}).get("generator") or []:
@@ -247,7 +389,7 @@ def genset_card(asset_id, gen, fuel_rs, fuel_date, records, plan, today,
         later = [m for d, m in meters if d > last["date"]]
         return max(0.0, max(later) - last["hour_meter"]) if later else None
     tasks = [due(t, records, today, ran, "hour meter")
-             for t in plan.get("GS") or []]
+             for t in plan_for(plan, "GS", asset_id)]
     events = _service_events(records)
     for c in (wa or {}).get("complaints") or []:
         events.append(_event(c["opened"], "complaint", c.get("text"),
@@ -321,7 +463,8 @@ def ac_card(asset_id, profile, run_days, records, plan, today,
         gap = (whole[0][0] - last["date"]).days
         return sum(since) + pace * gap
     basis = "the camera" if seen else ""
-    tasks = [due(t, records, today, ran, basis) for t in plan.get("AC") or []]
+    tasks = [due(t, records, today, ran, basis)
+             for t in plan_for(plan, "AC", asset_id)]
     events = _service_events(records)
     for e in wa_hist or []:
         if e.get("category") not in (None, "HVAC"):
