@@ -1,4 +1,4 @@
-# EnergyCam: handoff -- START HERE (updated 4 Dec 2026, morning; section 00's first paragraph)
+# EnergyCam: handoff -- START HERE (updated 9 Dec 2026: section 000, then 00)
 
 > **2 Dec 2026, midday: the last session wound up here** (Shamroze: "sab kuch git pe ya folder pe
 > upload kardena, handoff bhi, taake doosre Claude me folder open karun wo samajh jaye aur kaam
@@ -7,7 +7,36 @@
 > of `docs/night_log.md`. Local-only state (names, faces, desk names) is in
 > `people/session_handoff/night_plan.md` on the laptop (items 81-97).
 
-## 00. State on 2 Dec, midday (newest -- read this first)
+## 000. 5-9 Dec (newest -- read this first, then 00)
+
+**Built and pushed 5-8 Dec** (details in CLAUDE.md):
+* **Recorders by MAC (5 Dec):** DHCP moved dvr2 and xvr3; every recorder has `mac:` in rooms.yaml and
+  `recorder_find.py` finds it by ARP + TCP only (new address kept in `recorder_hosts.json`, local).
+  IT should still reserve the addresses.
+* **Today's Cameras card (7 Dec):** counts cameras, not rooms.
+* **Corner chat (7-8 Dec):** `chatbot.py`, a button on every campus tab: meter readings, bills, AC
+  stats, team hours; v2 opens anywhere, bills chart, solar vs genset vs KE (`gensets.yaml`: update it
+  when the diesel rate changes).
+* **Live 3D (7 Dec):** `twin_watch.py`, a thread in the loop, reads 140-H's 3D places' cameras in office
+  hours and writes `progress/twin_live.json` + the `_twin_live` row; the 3D moves only changed rooms.
+* **Camera view (7 Dec, laptop only):** the real camera picture on the 3D for `twin_watch.PHOTO_ROOMS`.
+
+**9 Dec morning:**
+* Office-hour passes were 10-14 min (5 min before 7 Dec). The time outside waiting and counting (the
+  batch's pulse: progress_follow, face_sweep) rose from ~110 s to 340-510 s once twin_watch ran beside
+  it. Fix a9b9679: twin_watch's BUSY now covers the pulse too. Loop restarted 10:53 (WMI, one loop,
+  --evidence --alerts). Check `cycles.csv` office-hour passes come back near 5-6 min; if not, cap the
+  pulse (progress_follow / face_sweep) per pass.
+* All 11 recorders answer on TCP 554, **xvr3 included (192.168.67.86)** -- open item 1 below is closed.
+* The night jobs run to 08:30; passes 07:00-08:30 are slower while they run (expected).
+
+**Next phase (Shamroze, 7-8 Dec, "execute later"):** an asset twin like the X video (asset grid, fly-to
+on click, lockout tag, service due / report), and Gemini's ideas: WhatsApp voice notes to work orders,
+3D energy X-ray with a 24 h scrubber, auto-calibration, passes under 60 s, tomorrow's bill forecast;
+plus HSE (find a desk by employee ID, fire-drill routes -- needs the fire-exit plans). Build on
+`asset_intel`, the 3D "Issues & assets" view and `issue_register`. Credit is short: ask before big pieces.
+
+## 00. State on 2 Dec, midday
 
 **4 Dec, morning (newest): wound up and audited** (`docs/audit_2026-12-04.md`). All six phases of the
 product master prompt are pushed (AI Facility Manager, Assets, 3D control centre, Action Centre,
