@@ -8038,6 +8038,15 @@ def show_today(df, now):
             st.markdown(today_view.power_html(mode, p, campus),
                         unsafe_allow_html=True)
     guarded("Electricity", _power)
+    # 9 Dec: the water tank's board (water_tank.py; tank/latest.json, this
+    # laptop only until its table is made)
+    def _tank():
+        import water_tank
+        if str(campus).startswith(water_tank.CAMPUS):
+            st.markdown(today_view.tank_html(mode, water_tank.card(
+                local.tz_localize(None).to_pydatetime())),
+                unsafe_allow_html=True)
+    guarded("Water tank", _tank)
     # The doors to the detail, one tap each.
     cols = st.columns(3)
     for col, (label, target) in zip(cols, (("Rooms now", "Overview"),
@@ -9726,9 +9735,16 @@ def chat_context(df, now):
             raise
         load_meters.clear()
 
+    def tank():
+        # the water tank (9 Dec): tank/latest.json, this laptop only
+        import water_tank
+        return water_tank.chat_lines(water_tank.card(
+            local.replace(tzinfo=None)))
+
     return {"meters": order, "now": local, "hours_ok": not ENERGY_ONLY,
             "bills": bills, "bill_meters": bill_meters, "ac": ac,
             "hours": hours, "prices": prices,
+            "tank": tank,
             "last": lambda c: ev.last_reading(readings, c),
             "check": lambda c, v, at: chatbot.check_reading(
                 readings, c, v, at, usual(c)),

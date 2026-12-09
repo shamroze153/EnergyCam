@@ -1,6 +1,9 @@
 # secrets
 .env
 .streamlit/secrets.toml
+tank_dashboard/secrets.h
+# the water tank's readings (water_tank.py), this laptop only
+/tank/
 
 # model weights, local database
 *.pt

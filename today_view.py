@@ -515,6 +515,48 @@ def headcount_html(mode, counts, age_min=None):
                      % dark) if dark else "Every room answered.", rows))
 
 
+TANK_BADGE = {"ok": ("good", "Good level"), "low": ("crit", "Low water"),
+              "full": ("warn", "Tank full: pump off"),
+              "no_echo": ("warn", "Probe not reading"),
+              "offline": ("info", "No signal")}
+
+
+def tank_html(mode, c):
+    """The water tank (9 Dec): water_tank.card's dict as one card -- the
+    level, litres where the tank's size is known, which way it is going,
+    and how fresh the reading is."""
+    if not c:
+        return ""
+    t = _t(mode)
+    kind, word = TANK_BADGE.get(c["state"], ("info", c["state"]))
+    pct = c["pct"]
+    big = ("%d%%" % pct) if pct is not None else "--"
+    litres = ""
+    if c.get("litres") is not None:
+        litres = (' <span style="color:%s;font-size:14px">about %s of %s '
+                  'litres</span>' % (t["muted"], format(c["litres"], ","),
+                                     format(int(c["cap"]), ",")))
+    if c["state"] == "offline":
+        fresh = ("Last reading %d min ago; %s." % (round(c["seen_min"]),
+                                                    c["why_offline"])
+                 if c.get("seen_min") is not None else
+                 "No reading yet; %s." % c["why_offline"])
+    else:
+        fresh = ("Read just now." if (c.get("seen_min") or 0) < 1 else
+                 "Read %d min ago." % round(c["seen_min"]))
+    trend = ('<div style="margin-top:4px">%s</div>' % esc(c["trend"])
+             if c.get("trend") and c["state"] != "offline" else "")
+    bar = _meter(t, pct, 100, "Tank %s full" % big) if pct is not None else ""
+    return _card(t, '<div style="display:flex;justify-content:space-between;'
+                    'align-items:center;gap:8px;flex-wrap:wrap"><span style='
+                    '"font-weight:700">\U0001F4A7 %s</span>%s</div><div style='
+                    '"font-size:30px;font-weight:700;line-height:1.2;margin-top:'
+                    '6px">%s%s</div>%s%s<div style="font-size:12px;color:%s;'
+                    'margin-top:6px">%s</div>'
+                 % (esc(c["name"]), _badge(t, kind, word), big, litres, bar,
+                    trend, t["muted"], esc(fresh)))
+
+
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri")
 
 

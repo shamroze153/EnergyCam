@@ -55,6 +55,9 @@ KEYWORDS = {
                "price", "prices", "rate", "rates", "sasta", "mehnga",
                "mehenga", "ke", "kesc", "unit price", "per unit",
                "k electric", "fuel average", "kitne ka unit"],
+    # 9 Dec: the water tank -- typed only, no chip (five fit a phone)
+    "tank": ["tank", "tanki", "tankee", "pani", "paani", "water", "bhara",
+             "bhari", "khali", "level", "pani kitna", "tank kitna"],
 }
 MENU_WORDS = {"menu", "help", "hi", "hello", "salam", "aoa", "assalam",
               "start", "back", "wapas", "cancel", "band", "stop", "nahi",
@@ -88,7 +91,7 @@ def intent(text):
     best = max(scores.values())
     if best == 0:
         return "menu" if set(words) & MENU_WORDS else None
-    for key, _ in CHOICES:
+    for key in [k for k, _ in CHOICES] + ["tank"]:
         if scores[key] == best:
             return key
     return None
@@ -552,6 +555,11 @@ def step(state, said, ctx):
             return state, ctx["ac"](), menu
         if choice == "prices":
             return state, ctx["prices"](), menu
+        if choice == "tank":
+            if not ctx.get("tank"):
+                return state, ["No water tank is connected to this page "
+                               "yet."], menu
+            return state, ctx["tank"](), menu
         if choice == "hours":
             if not hours_ok:
                 return state, ["That is not part of this page."], menu

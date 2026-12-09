@@ -130,6 +130,12 @@ try:
     import twin_watch
 except Exception:                                           # noqa: BLE001
     twin_watch = None
+# The water tank's board (water_tank.py, 9 Dec): a thread that reads its
+# /data once a minute when TANK_URL is set. Guarded.
+try:
+    import water_tank
+except Exception:                                           # noqa: BLE001
+    water_tank = None
 # A recorder found by its network card when DHCP moves it (recorder_find.py,
 # 5 Dec): only for recorders with `mac:` in rooms.yaml. Guarded the same way.
 try:
@@ -2519,6 +2525,13 @@ def main():
                      progress_track.regular_seats(day).get(
                          (key[0], int(key[1]))) or []]
         cctv_faces.observe(room.name, key, big, counted, spots=spots)
+
+    if water_tank is not None and not args.once:
+        # The water tank (9 Dec): its own thread, a reading a minute, mails
+        # (low / full / pump / night drop / silent) only with --alerts
+        if water_tank.start(send=args.alerts) is not None:
+            print(">> water tank: reading %s every minute (tank/)"
+                  % water_tank.url())
 
     if twin_watch is not None and not args.once:
         # The 3D's own quick look (7 Dec): 140-H's 3D places' cameras round

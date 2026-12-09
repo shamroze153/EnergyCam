@@ -71,7 +71,25 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_places.py`, `test_faces.py`, `test_follow.py`, `test_management.py`,
 `test_meeting_rooms.py`, `test_floor_intel.py`, `test_proof.py`,
 `test_facility_manager.py`, `test_assets.py`, `test_wa_ops.py`,
-`test_simulator.py`, `test_reports.py`, `test_chatbot.py`, `test_twin_watch.py`.
+`test_simulator.py`, `test_reports.py`, `test_chatbot.py`, `test_twin_watch.py`,
+`test_tank.py`.
+
+Water tank (9 Dec, Shamroze's own board: NodeMCU ESP8266 + JSN-SR04T probe
+over 140-H's underground tank; `tank_dashboard/`): the board serves its own
+page (`page.h`, built by `python tank_dashboard/build_page.py` from
+`dashboard.html` + `assets/` -- edit dashboard.html, never page.h; all
+inline, its WiFi "Tank-Monitor" has no internet) and `/data` (JSON: name, ok,
+pct, waterCm, distCm, depthCm, maxCm, cap, low, hist -- never change its
+shape). The office WiFi's name/password go in `tank_dashboard/secrets.h`
+(git-ignored; `secrets.example.h` shows it); the sketch runs WIFI_AP_STA.
+The probe cannot read nearer than ~22 cm: `SENSOR_ABOVE_CM`. Flashing is
+Shamroze's (Arduino IDE). `water_tank.py`: a thread the loop starts when
+`TANK_URL` (.env) is set -- a reading a minute to `tank/<date>.csv` and
+`tank/latest.json` (laptop only, git-ignored), mails with --alerts (low,
+full, pump rising 90+ min, a 5% drop over 2 h at night, silent 30 min; each
+once, 2 h cooldown). The Today page's card (`today_view.tank_html`, 140-H)
+and the chat ("tank kitna bhara hai") read latest.json. Hosted page: only
+after an admin runs `sql/12_water_tank.sql` and a writer is added.
 
 Live 3D (7 Dec, Shamroze: "x room e 2 banday dekhara 3d me zero thay ... jo
 camera picture me arahe hyn unko to 1 dam live krdo"): `twin_watch.py`, a
