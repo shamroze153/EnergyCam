@@ -1,0 +1,20 @@
+# Service intervals for the 3D's asset history (asset_history.py; 9 Dec
+# 2026, Shamroze: "fm team service ham dedengy"). These are TYPICAL figures
+# for a split AC in Karachi's dust and a standby diesel set -- the card says
+# so -- until the FM team sends their own: change them here.
+#
+# every_run_h: run hours between services. An AC's are the hours a camera
+# saw it running (only where a camera reads it); a genset's come from its
+# hour meter, written in each service record. every_days: days between
+# services. Whichever comes first makes a task due.
+#
+# The FM team's records go in service_log.csv (this laptop only,
+# git-ignored; service_log.example.csv shows the columns). A task is
+# matched to a record by its name, so write the same name there.
+types:
+  AC:
+    - {task: Filter clean, every_run_h: 250, every_days: 30}
+    - {task: Full service, every_days: 180, note: "coil wash, gas and drain check"}
+  GS:
+    - {task: Oil and filter change, every_run_h: 250, every_days: 180}
+    - {task: Annual service, every_days: 365, note: "battery, coolant, belts, load test"}

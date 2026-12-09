@@ -1,0 +1,2 @@
+asset_id,date,task,work,hour_meter,by,cost_rs,findings,next_due
+140H-GF-32-GS-01,2026-12-01,Oil and filter change,EXAMPLE ROW - copy the columns into service_log.csv; never real data here,2450,Service company (not a person's name),0,,

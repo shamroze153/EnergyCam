@@ -1930,6 +1930,7 @@ function buildGenset(r, g) {
   box(0.32, 0.12, 0.01, new THREE.MeshBasicMaterial({color: 0xf2c200}), 0.5, 1.35, -0.612, gs);
   for (let k = 0; k < 6; k++) box(0.5, 0.02, 0.01, M.dark, -1.05, 0.6 + k * 0.1, -0.612, gs);
   cyl(0.07, 0.07, 0.5, M.dark, 1.0, 1.95, 0.2, gs, 12); cyl(0.1, 0.07, 0.06, M.dark, 1.0, 2.22, 0.2, gs, 12);
+  asset(gs, r, 'GS-01');   // 9 Dec: a click opens its history (asset_history)
   // the stair: black stringers, grating treads, a rail, rising along the right wall
   const st = new THREE.Group(); g.add(st); const grate = new THREE.MeshStandardMaterial({color: 0x2a2d31, roughness: 0.6, metalness: 0.5});
   const n = 12, run = 0.27, rise = 0.22, sx = r.w - 0.55, z0 = 0.5;
@@ -2259,7 +2260,7 @@ function acColour(ac) { return ac === 'on' ? 0x2dd4bf : ac === 'off' ? 0x9aa4b1 
 
 // ---------------------------------------------------------- the panel
 const fmt = n => n == null ? '&ndash;' : 'Rs ' + Math.round(n).toLocaleString('en');
-const icon = k => ({AC: '&#10052;', TV: '&#128250;', LT: '&#128161;', DR: '&#128682;', PC: '&#128187;', CF: '&#9749;', TS: '&#128679;', AT: '&#128100;', GB: '&#128110;', IC: '&#128222;', MN: '&#128421;', PR: '&#128424;', WD: '&#128167;', FR: '&#129482;', KT: '&#9749;', SR: '&#128452;', UP: '&#128267;'})[k.slice(0, 2)] || '&#9632;';
+const icon = k => ({AC: '&#10052;', TV: '&#128250;', LT: '&#128161;', DR: '&#128682;', PC: '&#128187;', CF: '&#9749;', TS: '&#128679;', AT: '&#128100;', GB: '&#128110;', IC: '&#128222;', MN: '&#128421;', PR: '&#128424;', WD: '&#128167;', FR: '&#129482;', KT: '&#9749;', SR: '&#128452;', UP: '&#128267;', GS: '&#9981;'})[k.slice(0, 2)] || '&#9632;';
 // opens on the first place (the entrance), not on all of them at once: with
 // twenty places drawn together a phone would labour on the first frame
 let view = D.rooms.length > 3 ? D.rooms[0].name : 'both', selected = null;
@@ -2271,10 +2272,39 @@ let phOn = null, phG = null, phSaved = null, phTex = null, phJpg = null;
 function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
 function why(a) {
   if (a.basis === 'ac') return a.rs == null ? 'no AC figures yet today' : 'the cameras: on ' + (a.on_h || 0).toFixed(1) + ' h today, shared over the room’s units';
+  if (a.basis === 'diesel') return 'runs on diesel when KE is off: not on the meters';
   return 'estimated: ' + a.count + ' × ' + a.watts + ' W for ' + (a.hours || 0).toFixed(1) + ' h (' + ({people: 'while people were in', day: 'office hours', night: 'after dark', all: 'round the clock'}[a.basis] || a.basis) + ')';
 }
+// 9 Dec (Shamroze: "genset p click krun or history ajae uski sb"): the
+// selected genset's or AC's history -- asset_history's card, D.hist[id]
+// (a function, not a const: panel() can run before this line is reached)
+function hist(id) { return id ? (D.hist || {})[id] : null; }
+function histHtml(id) {
+  const HCOL = {overdue: '#f87171', due: '#f87171', 'due soon': '#f2b631', ok: '#22c55e', 'no record': '#7d8b9b'};
+  const c = hist(id);
+  if (!c) return '';
+  let h = '<div class="hi">';
+  h += c.facts.map(([k, v]) => '<div class="hk"><b>' + esc(k) + '</b><span>' + esc(v) + '</span></div>').join('');
+  if (c.tasks.length) {
+    h += '<div class="hh">Service plan <small>(typical intervals until the FM team sets theirs)</small></div>';
+    h += c.tasks.map(t => '<div class="ht"><i style="background:' + (HCOL[t.status] || '#7d8b9b') + '"></i><div><b>' + esc(t.task) + '</b> · every ' + esc(t.every) +
+      (t.note ? ' <small>(' + esc(t.note) + ')</small>' : '') + '<br><small>' + (t.last ? 'last ' + esc(t.last) + ' · ' : '') + esc(t.text) + '</small></div></div>').join('');
+  }
+  if (c.run && c.run.length) {
+    const mx = Math.max(1, ...c.run.map(r => r[1]));
+    h += '<div class="hh">Running, day by day <small>(the camera; grey: room empty)</small></div><div class="hr">' + c.run.map(([d, on, em, sf]) =>
+      '<div title="' + esc(d) + ': on ' + on + ' h, ' + em + ' h empty' + (sf ? ' (so far)' : '') + '"><span style="height:' + Math.round(48 * on / mx) + 'px"><em style="height:' + Math.round(48 * Math.min(em, on) / mx) + 'px"></em></span><small>' + esc(d.split(' ')[1]) + '</small><small>' + on.toFixed(0) + 'h</small></div>').join('') + '</div>';
+  }
+  h += '<div class="hh">History</div>';
+  h += c.events.length ? c.events.map(e => '<div class="he"><small>' + esc(e.day) + ' · ' + esc(e.kind) + (e.status ? ' · ' + esc(e.status) : '') + '</small><br>' + esc(e.text) + '</div>').join('') :
+    '<div class="mut">Nothing recorded yet.</div>';
+  h += '<div class="mut" style="margin-top:6px">' + (c.records ? c.records + ' service record' + (c.records > 1 ? 's' : '') + ' from the FM team. ' : 'No service record from the FM team yet. ') +
+    (c.wa ? 'Complaints and jobs: the facilities WhatsApp groups.' : 'The WhatsApp groups’ complaints and jobs are on the office laptop.') + '</div></div>';
+  return h;
+}
 function panel() {
-  if (typeof intelPanel === 'function' && mode !== 'live') { intelPanel(); return; }
+  // an asset with a history opens it, whichever view is on
+  if (typeof intelPanel === 'function' && mode !== 'live' && !hist(selected)) { intelPanel(); return; }
   livePanel();
 }
 function livePanel() {
@@ -2294,7 +2324,9 @@ function livePanel() {
     for (const a of r.assets) {
       h += '<div class="a' + (selected === a.id ? ' sel' : '') + '" data-id="' + a.id + '"><div class="ic">' + icon(a.key) + '</div><div class="n">' + esc(a.name) +
         (a.count > 1 ? ' ×' + a.count : '') + '<small>' + esc(a.id) + '</small>' + (selected === a.id ? '<div class="mut">' + esc(why(a)) + '</div>' : '') +
+        (hist(a.id) && selected !== a.id ?'<div class="mut">tap for its history</div>' : '') +
         '</div><div class="r' + (a.rs == null ? ' m' : '') + '">' + fmt(a.rs) + '</div></div>';
+      if (selected === a.id) h += histHtml(a.id);
     }
   }
   h += '<div class="mut" style="margin-top:12px">Drawn from the rooms’ own cameras; sizes from the plan, not yet measured. ' +

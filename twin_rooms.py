@@ -476,6 +476,9 @@ ASSETS = {
     # (the set itself runs on diesel, not on the meters)
     "Genset Area": [
         ("LT-01", "Yard lights", 2, 20, "night"),
+        # 9 Dec: the set itself, clickable for its history (asset_history);
+        # diesel, so no meter's rupees
+        ("GS-01", "Standby generator (200 kVA, diesel)", 1, None, "diesel"),
     ],
     # (no camera reads either room: their AC stays "not read", and what
     # runs while people are in counts nothing)
@@ -749,6 +752,8 @@ def costs(room, ac_today, occ_h, now_h, tariff):
                 a["rs"] = float(ac_today.get("rs") or 0.0) / max(1, n_ac)
                 a["on_h"] = float(ac_today.get("on_h") or 0.0)
                 a["kw"] = float(ac_today.get("kw") or 0.0) / max(1, n_ac)
+        elif basis == "diesel":
+            pass                  # burns diesel, not the meters' units
         else:
             hours = basis_hours(basis, now_h, occ_h)
             a["hours"] = hours
@@ -877,6 +882,20 @@ color:#7d8b9b}
 .a .r{font-size:13px;font-weight:750;color:#f2b631;white-space:nowrap}
 .a .r.m{color:#7d8b9b;font-weight:500}
 .mut{color:#7d8b9b;font-size:11.5px;line-height:1.5}
+.hi{margin:2px 0 10px 8px;padding:8px 10px;border-left:2px solid #3b82f6;
+background:#0f151d;border-radius:0 8px 8px 0;font-size:12px;color:#cfd8e3}
+.hk{display:flex;gap:8px;padding:2px 0}.hk b{flex:0 0 88px;color:#9aa4b1;
+font-weight:600}.hk span{flex:1}
+.hh{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#60a5fa;
+margin:10px 0 4px}.hh small{text-transform:none;letter-spacing:0;color:#7d8b9b}
+.ht{display:flex;gap:7px;padding:3px 0}.ht i{flex:0 0 8px;height:8px;
+border-radius:50%;margin-top:4px}.ht small,.he small{color:#9aa4b1}
+.hr{display:flex;gap:4px;align-items:flex-end}.hr div{flex:1;display:flex;
+flex-direction:column;align-items:center}.hr span{width:100%;max-width:22px;
+background:#2dd4bf;border-radius:3px 3px 0 0;display:flex;align-items:flex-end;
+min-height:1px}.hr em{display:block;width:100%;background:#7d8b9b;
+border-radius:3px 3px 0 0}.hr small{font-size:10px;color:#7d8b9b}
+.he{padding:4px 0;border-top:1px solid #1b2431}
 .st{font-size:12.5px;margin:2px 0 8px;color:#cfd8e3}
 .err,.load{position:absolute;inset:0;display:none;align-items:center;
 justify-content:center;color:#9fb0c3;font-size:13px;padding:20px;

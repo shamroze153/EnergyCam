@@ -24,7 +24,7 @@ TYPES = {"AC": "Air conditioner", "LT": "Lighting", "TV": "Display",
          "IC": "Intercom", "CF": "Coffee machine", "TS": "Turnstile",
          "AT": "Attendance machine", "GB": "Guard booth", "PR": "Printer",
          "WD": "Water dispenser", "FR": "Fridge", "KT": "Kitchen",
-         "SR": "Server rack", "UP": "UPS"}
+         "SR": "Server rack", "UP": "UPS", "GS": "Generator"}
 FIELDS = ("room_id", "room", "campus", "floor", "asset_id", "asset",
           "asset_type", "count", "source", "maintenance_status",
           "open_complaints", "complaint_history", "repair_history",

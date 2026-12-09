@@ -6543,6 +6543,82 @@ def twin_ops(df, now, campus_):
             if v["issues"] or v["asset"] or v["history"]}
 
 
+def twin_asset_history(df, now, campus_):
+    """{3D asset ID: its history card} for 140-H's genset and ACs
+    (asset_history; 9 Dec, Shamroze: "genset p click krun or history ajae
+    uski sb"): the service plan and what is due, the FM team's records
+    (service_log.csv, this laptop), the camera's run day by day and -- on
+    this laptop only -- the facilities WhatsApp groups' entries."""
+    import asset_history as ah
+    import progress_data
+    import twin_rooms as trm
+    if str(campus_).startswith("141"):
+        return {}
+    local = now.tz_convert(PKT)
+    today = local.date()
+    plan, log = ah.load_plan(), ah.load_log()
+    try:
+        days = week_ledgers(local, campus_)
+    except psycopg2.Error:
+        days = []
+    profiles = {p["room"]: p for p in asset_profiles(df, now, days)}
+    runs = {}
+    for d, rows, so_far in days:
+        for r in rows or []:
+            runs.setdefault(r.get("room"), []).append(
+                (d, float(r.get("on_h") or 0.0),
+                 float(r.get("empty_on_h") or 0.0), bool(so_far)))
+    hosted = not os.path.exists(progress_data.CONFIG)
+    d = None if hosted else wa_derived()
+    room_hist = {}
+    if d:
+        import wa_ops
+        cfg = load_rooms_config()
+        room_hist = wa_ops.room_history(d, cfg[["room", "campus", "floor"]]
+                                        .to_dict("records"))
+    out = {}
+    for place in trm.campus_rooms(campus_):
+        members = place.get("members") or [place["name"]]
+        for key, _n, _c, _w, basis in trm.assets_of(place):
+            aid = trm.asset_id(place, key)
+            if basis == "ac":
+                room = next((m for m in members if m in profiles),
+                            members[0])
+                out[aid] = ah.ac_card(
+                    aid, profiles.get(room), runs.get(room, []),
+                    ah.for_asset(log, aid), plan, today,
+                    None if d is None else room_hist.get(room, []))
+            elif key == ah.GENSET:
+                out[aid] = twin_genset_card(aid, campus_, log, plan, today,
+                                            d)
+    return out
+
+
+def twin_genset_card(aid, campus_, log, plan, today, d):
+    """The campus's genset card (gensets.yaml; the WhatsApp groups'
+    generator complaints, jobs, runs and diesel that name only this
+    campus)."""
+    import asset_history as ah
+    gy = ah.load_gensets()
+    gen = next((g for g in gy.get("gensets") or []
+                if g.get("site") == campus_), {})
+    wa = None
+    if d:
+        def only(e):
+            return list(e.get("campuses") or []) == [campus_]
+        wa = {"complaints": [c for c in d["complaints"]
+                             if c.get("category") == "Generator" and only(c)],
+              "maintenance": [m for m in d["maintenance"]
+                              if m.get("category") == "Generator"
+                              and only(m)],
+              "generator": [g for g in d["generator"]
+                            if g.get("campus") == campus_],
+              "fuel": [f for f in d["fuel"] if f.get("campus") == campus_]}
+    return ah.genset_card(aid, gen, gy.get("fuel_rs_per_litre"),
+                          str(gy.get("fuel_rate_date") or ""),
+                          ah.for_asset(log, aid), plan, today, wa)
+
+
 # 7 Dec (Shamroze: "3d shayad live nai h use live to kro ... jese x room e 2
 # banday dekhara 3d me zero thay"): the 3D was drawn once from the latest
 # pass and never refreshed (not a live view: a rerun rebuilt the scene). Now
@@ -6699,6 +6775,13 @@ def show_twin(df=None, now=None, campus_="140-H"):
             data["ops"] = None
             st.caption("The issues and assets layer could not be worked "
                        "out (%s)." % type(e).__name__)
+        # 9 Dec: a click on the genset or an AC opens its history
+        try:
+            data["hist"] = twin_asset_history(df, now, campus_)
+        except Exception as e:                              # noqa: BLE001
+            data["hist"] = {}
+            st.caption("The assets' history could not be worked out (%s)."
+                       % type(e).__name__)
         # the 3D first and Replay's day under it (3 Dec: on a phone the date
         # box above pushed the building half a screen down)
         holder = st.container()

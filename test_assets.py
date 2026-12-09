@@ -182,11 +182,97 @@ def test_wiring():
            if "import %s" % m in inspect.getsource(ai)], [])
 
 
+def test_history():
+    """asset_history (9 Dec): the genset's and an AC's card in the 3D."""
+    import json
+    import os
+    import tempfile
+    from datetime import date, datetime
+    import asset_history as ah
+    import twin_rooms as trm
+    plan = ah.load_plan()
+    check("the service plan: two tasks each for the ACs and the genset",
+          (len(plan.get("AC") or []), len(plan.get("GS") or [])), (2, 2))
+    gid = trm.asset_id(next(r for r in trm.all_rooms()
+                            if r["name"] == "Genset Area"), ah.GENSET)
+    a = {x["key"]: x for x in trm.costs(next(
+        r for r in trm.all_rooms() if r["name"] == "Genset Area"),
+        None, 0.0, 12.0, 74.0)}["GS-01"]
+    check("140-H's genset is a 3D asset with no meter rupees (diesel)",
+          (gid, a["basis"], a["rs"], a["kwh"]),
+          ("140H-GF-32-GS-01", "diesel", None, None))
+    tmp = os.path.join(tempfile.mkdtemp(), "log.csv")
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write("asset_id,date,task,work,hour_meter,by,cost_rs,findings,"
+                "next_due\n%s,01/09/2026,Oil and filter change,oil,2400,,"
+                "12000,,\n,2026-09-02,x,,,,,,\n%s,soon,x,,,,,,\n"
+                "%s,2026-11-30,Annual service,,2460,,,,\n" % (gid, gid, gid))
+    log = ah.load_log(tmp)
+    check("the log: rows without an ID or a date are left out, dates read",
+          [(r["date"], r["task"]) for r in log],
+          [(date(2026, 9, 1), "Oil and filter change"),
+           (date(2026, 11, 30), "Annual service")])
+    gen = {"kva": 200, "litres_per_hour": 28.8, "tank_litres": 418}
+    today = date(2026, 12, 9)
+    c0 = ah.genset_card(gid, gen, 385.32, "2026-08-16", [], plan, today)
+    check("no record: never a made-up date, the clock waits for the FM team",
+          [(t["status"], t["last"]) for t in c0["tasks"]],
+          [("no record", None), ("no record", None)])
+    wa = {"complaints": [{"opened": datetime(2026, 8, 18, 10), "text": "c",
+                          "status": "open"}],
+          "maintenance": [], "fuel": [],
+          "generator": [{"start": datetime(2026, 12, 1, 9),
+                         "stop": datetime(2026, 12, 1, 12), "hours": 3.0,
+                         "stop_meter": 2500.0}]}
+    c = ah.genset_card(gid, gen, 385.32, "2026-08-16", log, plan, today, wa)
+    oil = c["tasks"][0]
+    check("the oil change: by date (180 days) and by the hour meter written "
+          "since (2500 - 2400)", (oil["status"], oil["last"],
+                                  "100 h run since" in oil["text"]),
+          ("ok", "01 Sep 2026", True))
+    check("the card: the hour meter's last reading, events newest first, "
+          "JSON-safe", (c["facts"][-1][1].startswith("2,500 h"),
+                        [e["kind"] for e in c["events"]][:3],
+                        bool(json.dumps(c))),
+          (True, ["run", "service", "service"], True))
+    p = {"units": 2, "tons": 3, "read": 1, "labels": [], "now": "on",
+         "usage": {"days": 6, "on_h": 10.0, "empty_on_h": 2.0},
+         "score": 35, "band": "medium"}
+    runs = [(date(2026, 12, d), 12.0, 1.0, d == 9) for d in range(3, 10)]
+    rec = [{"asset_id": "x", "date": date(2026, 11, 20), "task":
+            "filter clean", "work": "", "hour_meter": None, "by": "",
+            "cost_rs": None, "findings": "", "next_due": None}]
+    ac = ah.ac_card("x", p, runs, rec, plan, today,
+                    [{"ts": datetime(2026, 12, 2), "kind": "complaint",
+                      "category": "Electrical", "text": "light"},
+                     {"ts": datetime(2026, 12, 1), "kind": "complaint",
+                      "category": "HVAC", "text": "no cooling"}])
+    check("an AC: filter run hours from the camera (6 whole days of 12 h + "
+          "the 13 days before them at that pace), only HVAC entries beside "
+          "the record, today so far marked",
+          ("228 h run since (the camera)" in ac["tasks"][0]["text"],
+           [e["text"] for e in ac["events"]], ac["run"][-1][3]),
+          (True, ["no cooling", "filter clean"], True))
+    blind = ah.ac_card("y", dict(p, read=0), runs, rec, plan, today)
+    check("an AC no camera reads: no run bars, its run hours not known",
+          (blind["run"], "not known" in blind["tasks"][0]["text"]),
+          ([], True))
+    src = open("twin_rooms.js", encoding="utf-8").read()
+    check("the 3D: the genset is clickable and a selected asset's history "
+          "is drawn", ("asset(gs, r, 'GS-01')" in src,
+                       "h += histHtml(a.id)" in src), (True, True))
+    import inspect
+    check("asset_history stays pure",
+          [m for m in ("streamlit", "psycopg2", "cv2")
+           if "import %s" % m in inspect.getsource(ah)], [])
+
+
 def main():
     test_ledger_coverage()
     test_usage_and_score()
     test_book_and_profiles()
     test_wiring()
+    test_history()
     print("\n%d failed" % len(FAILED) if FAILED else "\nall passed")
     return 1 if FAILED else 0
 

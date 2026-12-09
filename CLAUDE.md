@@ -74,6 +74,20 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_simulator.py`, `test_reports.py`, `test_chatbot.py`, `test_twin_watch.py`,
 `test_tank.py`.
 
+Asset history in the 3D (9 Dec, Shamroze: "genset p click krun or history
+ajae uski sb"; 140-H only): a click on the genset (`GS-01` in Genset Area,
+basis "diesel" -- no meter rupees) or an AC opens its card
+(`asset_history.py`, pure; `rooms_dashboard.twin_asset_history` ->
+`data["hist"]`; `twin_rooms.js` `histHtml`): facts (gensets.yaml), the
+service plan (`service_plan.yaml`, TYPICAL intervals until the FM team
+sends theirs) and what is due, an AC's camera hours day by day, and the
+history -- the FM team's records (`service_log.csv`, laptop only,
+git-ignored; `service_log.example.csv` shows the columns) and, laptop only,
+the WhatsApp groups' entries (genset: category Generator naming only this
+campus; AC: the room's HVAC ones). No record is "no service record yet",
+never a made-up date; a genset's run hours only from hour meters written
+down.
+
 Water tank (9 Dec, Shamroze's own board: NodeMCU ESP8266 + JSN-SR04T probe
 over 140-H's underground tank; `tank_dashboard/`): the board serves its own
 page (`page.h`, built by `python tank_dashboard/build_page.py` from
