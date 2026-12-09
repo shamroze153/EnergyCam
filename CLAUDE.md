@@ -72,7 +72,18 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_meeting_rooms.py`, `test_floor_intel.py`, `test_proof.py`,
 `test_facility_manager.py`, `test_assets.py`, `test_wa_ops.py`,
 `test_simulator.py`, `test_reports.py`, `test_chatbot.py`, `test_twin_watch.py`,
-`test_tank.py`.
+`test_tank.py`, `test_fire_drill.py`.
+
+Fire drill (9 Dec, Shamroze: "140H Fire drill ham virtually krwana chahte
+hyn game wale mode me"; `docs/fire_drill.md`): a game in the 3D walk --
+`fire_drill.yaml` (stairs, exits, assembly point; all `source: andaza`
+until the fire-exit plans come; never draw a stair or exit the building
+lacks), `fire_drill.py` (checks it; a problem = no drill, the 3D
+unchanged), `fire_drill.js` (reads the walk only through
+`window.twinWalk`, one line in twin_rooms.js; added by one guarded line in
+twin_rooms.page()). Always labelled "Drill / Training Simulation"; no
+person, desk or score kept or sent; never `__` in the drill (twin_rooms'
+placeholders). Cafe floor not in it yet (islands in the walk).
 
 Asset history in the 3D (9 Dec, Shamroze: "genset p click krun or history
 ajae uski sb"; 140-H only): a click on the genset (`GS-01` in Genset Area,

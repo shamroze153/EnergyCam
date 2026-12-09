@@ -1034,5 +1034,9 @@ def page(data, height=640, phone_height=420, js=None):
     for k, v in (("__H__", str(int(height))), ("__HP__", str(int(phone_height))),
                  ("__IMPORTS__", json.dumps({"imports": twin_real.IMPORTS}))):
         out = out.replace(k, v)
+    try:  # 9 Dec: the fire drill (fire_drill.py), never in the 3D's way
+        out = out.replace("</body>", __import__("fire_drill").script_tag() + "</body>")
+    except Exception:  # noqa: BLE001
+        pass
     js = js.replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
     return out.replace("__JS__", js)

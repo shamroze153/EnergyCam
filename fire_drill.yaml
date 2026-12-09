@@ -1,0 +1,105 @@
+# The 140-H fire drill (fire_drill.py, fire_drill.js): a game on the 3D
+# tab's walk mode, for training. It is a Drill / Training Simulation and
+# never a replacement for the building's real fire drill.
+#
+# 9 Dec 2026, Shamroze: "140H Fire drill ham virtually krwana chahte hyn
+# game wale mode me". No fire-exit plan has come yet, so EVERY place here
+# is a guess (`source: andaza`) from the cameras, his walk-through videos
+# and the 3D's facade openings (twin_rooms.js MAINW). When the plan
+# photos come: change the rects, set `source: plan`, and add what the
+# plan shows (a second stair, the extinguishers, the call points, a lift).
+# Never draw a stair or an exit the building does not have: a drill that
+# teaches a way out that is not there is worse than none.
+#
+# Same metres as twin_plan.yaml and twin_rooms.js: x across the front from
+# the left, z back from the street; rect = [x, z, width, depth]; level
+# -1 Basement, 0 Ground, 1 First, 2 Cafe floor.
+# test_fire_drill.py checks it (python fire_drill.py says the same).
+
+label: "Drill / Training Simulation -- asli fire drill ka badal nahi"
+
+# Walking pace and a flight of stairs, for "the longest way out" (a
+# planning guess, not a measurement).
+walk_mps: 1.2
+flight_s: 10
+
+# The floors a drill may start on. The Cafe floor waits: in the walk its
+# places are islands (no floor between them and the Cafe Stairs), so no way
+# out can be walked there yet -- the plan photos will join them.
+drill_floors: [-1, 0, 1]
+
+# A stair core: where its landing is on each floor it serves. The walk's
+# floors do not line up exactly (the 3D is drawn from cameras), so the
+# first floor's landing is under the Cafe Stairs, where that floor is open.
+stairs:
+  - id: main
+    name: H Stairs
+    plan_id: 140H-GF-15
+    source: andaza
+    at:
+      "-1": [28.3, 15.7, 2.7, 4.6]
+      "0": [28.3, 15.7, 2.7, 4.6]
+      "1": [23.9, 15.7, 3.0, 4.8]
+      "2": [23.9, 15.7, 3.0, 4.8]
+    # where the figure steps off on the ground floor (the treads are drawn there)
+    arrive:
+      "0": [26.2, 16.8]
+  # The Commons' black steel stair, terrace to garden: the walk itself
+  # takes the figure down it (twin_rooms.js STAIR_TOP), so it is only a
+  # sign and a way out for the Commons here.
+  - id: commons
+    name: Commons steel stair
+    source: andaza
+    walk: true
+    at:
+      "1": [21.3, -3.1, 1.0, 1.2]
+      "0": [21.0, 2.4, 1.3, 1.0]
+
+# Ways out of the building on the ground floor (the facade's openings).
+# One of those with `can_block: true` is blocked in each drill; at least
+# two stay open, so there is always another way.
+exits:
+  - id: front
+    name: Main entrance (Main Lobby)
+    plan_id: 140H-GF-98
+    source: andaza
+    rect: [6.9, 14.3, 10.2, 1.0]
+    can_block: true
+  - id: lobby
+    name: Lobby Area door
+    plan_id: 140H-GF-16
+    source: andaza
+    rect: [24.0, 14.5, 4.3, 0.9]
+    can_block: true
+  - id: back
+    name: Emergency Exit (back)
+    plan_id: 140H-GF-35
+    source: andaza
+    rect: [30.2, 41.75, 1.9, 1.0]
+    can_block: true
+
+# Where everybody gathers, outside the gate (a guess: ask Shamroze).
+assembly:
+  name: Assembly Point
+  source: andaza
+  rect: [24.5, -11.5, 9.0, 4.5]
+
+# Where a drill's fire starts more often (the 3D's room kinds): the UPS,
+# the inverter, the data centre, the pantry and the cafe's kitchen.
+fire_weight:
+  ups: 4
+  admin: 3
+  inverter: 4
+  datacentre: 4
+  pantry: 4
+  cafe: 3
+  genset: 4
+# Never a fire, never a start: outside, stairs, lanes, the skylight.
+not_rooms: [garden, courtyard, lane, skylight, cafestairs, entrance, generic]
+
+# Fire extinguishers seen so far (none placed from a plan yet). The Cafe
+# Stairs' landing has one in Shamroze's video (twin_rooms.js buildCafeStairs).
+extinguishers:
+  - level: 2
+    at: [24.3, 20.2]
+    source: video

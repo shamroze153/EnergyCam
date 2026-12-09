@@ -3762,6 +3762,8 @@ if (!is141) {
   st.toggle = () => st.on ? st.exit() : enter();
   st.tryMove = (x, z, dx, dz, n) => { st.p = [x, z]; for (let i = 0; i < n; i++) move(dx, dz); pose(0); placeCam(); fadeT = 0; fadeCheck(performance.now(), 1); invalidate(300); return st.p.map(v => +v.toFixed(2)); };
   st.floor = floor; st.toRoom = toRoom; st.camMode = camMode;
+  // 9 Dec: the fire drill (fire_drill.js, a layer of its own) is handed the walk
+  window.twinWalk = {st, THREE, root, D, cx, cz, LEVEL, BUILDING, ANNEX, wrap, fig, beacons, walkable, floorSegs, popup, floorTitle, invalidate: ms => invalidate(ms), go: (l, p, yaw, sub, after) => later(floorTitle(l), () => { go(l, p, yaw); if (after) after(); }, sub)};
   st.info = () => ({mode: st.mode, dist: +st.dist.toFixed(1), pitch: +st.pitch.toFixed(2), found: found.size, goal: GOAL.length, beacons: beaconList.length, busy: st.busy});
   cv.tabIndex = 0;
   const KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
