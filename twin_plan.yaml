@@ -25,8 +25,15 @@
 # or is reused: the live numbers and, later, the scans and the
 # fire-exit plans join a room by it. When a room is measured, change
 # its rect and set `source` (cameras / plan / tape / scan).
+# 9 Dec, Shamroze laid all four floors out again on the rebuilt layout
+# page: the rects are his. `removed: true` = he deleted the place there:
+# it stays a room here (and in rooms.yaml, the loop, the ledger) but the
+# 3D no longer draws it (twin_rooms.removed_3d). Outside H and H Outside
+# Area keep his x and size, set just clear of P1-P3 Parking (not shown
+# on his page).
 # test_management.py checks: every 140-H room once, IDs sound, indoor
-# rooms inside the outline, no two rooms on a floor overlapping.
+# rooms inside the outline, no two rooms on a floor overlapping (a
+# removed one is not drawn, so not counted).
 
 campus: 140-H
 source: cameras
@@ -37,67 +44,67 @@ floors:
   - {name: Cafe floor, outline: [0, 0, 34, 41.5]}
 rooms:
   # --- Basement
-  - {id: 140H-B-01, name: H Basement Parking, floor: Basement, kind: parking, rect: [0, 15.5, 18.9, 9.4], source: cameras}
-  - {id: 140H-B-02, name: Basement, floor: Basement, kind: office, rect: [10.3, 25.4, 12.6, 8.6], source: cameras}
-  - {id: 140H-B-03, name: DL Department, floor: Basement, kind: office, rect: [3.4, 34.6, 9.8, 6.7], source: cameras}
-  - {id: 140H-B-04, name: Basement Meeting Room, floor: Basement, kind: meeting, rect: [20.8, 34.6, 6.5, 5.3], source: cameras}
+  - {id: 140H-B-01, name: H Basement Parking, floor: Basement, kind: parking, rect: [0, 15.5, 18.9, 9.4], source: cameras, removed: true}
+  - {id: 140H-B-02, name: Basement, floor: Basement, kind: office, rect: [0.3, 28.8, 33.4, 12.3], source: cameras}
+  - {id: 140H-B-03, name: DL Department, floor: Basement, kind: office, rect: [3.4, 34.6, 9.8, 6.7], source: cameras, removed: true}
+  - {id: 140H-B-04, name: Basement Meeting Room, floor: Basement, kind: meeting, rect: [0.3, 23.3, 6.5, 5.3], source: cameras}
   # --- Ground floor
   - {id: 140H-GF-01, name: P1 Parking, floor: Ground floor, kind: parking, rect: [-10, -13, 8.5, 4.4], source: cameras, out: true}
   - {id: 140H-GF-02, name: P2 Parking, floor: Ground floor, kind: parking, rect: [-1, -13, 8.5, 4.4], source: cameras, out: true}
   - {id: 140H-GF-03, name: P3 Parking, floor: Ground floor, kind: parking, rect: [8, -13, 8.5, 4.4], source: cameras, out: true}
   - {id: 140H-GF-04, name: H Street, floor: Ground floor, kind: outside, rect: [-14, -18, 52, 4.6], source: cameras, out: true}
-  - {id: 140H-GF-05, name: Outside H, floor: Ground floor, kind: outside, rect: [-5.5, -8, 6, 4.4], source: cameras, out: true}
+  - {id: 140H-GF-05, name: Outside H, floor: Ground floor, kind: outside, rect: [-1.7, -8.6, 6, 4.4], source: cameras, out: true}
   - {id: 140H-GF-06, name: 140-H Entry Area, floor: Ground floor, kind: outside, rect: [25.8, -3.7, 2.8, 3.4], source: cameras, out: true}
   - {id: 140H-GF-07, name: Entry H, floor: Ground floor, kind: outside, rect: [28.7, -3.7, 2.8, 3.4], source: cameras, out: true}
   - {id: 140H-GF-08, name: 140-H After Entrance, floor: Ground floor, kind: outside, rect: [31.6, -3.7, 2.7, 3.4], source: cameras, out: true}
   - {id: 140H-GF-09, name: Smoking Area Street, floor: Ground floor, kind: outside, rect: [40.2, 0, 5, 8], source: cameras, out: true}
   - {id: 140H-GF-10, name: Attendance Machine H, floor: Ground floor, kind: entrance, rect: [26, 0, 3, 2.6], source: cameras}
-  - {id: 140H-GF-11, name: H Outside Area, floor: Ground floor, kind: outside, rect: [1.4, -8.3, 6, 5], source: cameras, out: true}
-  - {id: 140H-GF-12, name: H Smoking Area, floor: Ground floor, kind: outside, rect: [-5.6, 6, 5.8, 2.9], source: cameras, out: true}
+  - {id: 140H-GF-11, name: H Outside Area, floor: Ground floor, kind: outside, rect: [4.6, -8.6, 6, 5], source: cameras, out: true}
+  - {id: 140H-GF-12, name: H Smoking Area, floor: Ground floor, kind: outside, rect: [-6.1, 3.7, 6, 11.5], source: cameras, out: true}
   - {id: 140H-GF-13, name: 140-H Reception, floor: Ground floor, kind: lobby, rect: [9.5, -2.3, 11.1, 5], source: cameras}
-  - {id: 140H-GF-14, name: 140-H Board Room, floor: Ground floor, kind: meeting, rect: [3, -2.9, 6.4, 5.6], source: cameras}
+  - {id: 140H-GF-14, name: 140-H Board Room, floor: Ground floor, kind: meeting, rect: [3.1, -2.7, 6.4, 5.6], source: cameras}
   - {id: 140H-GF-15, name: H Stairs, floor: Ground floor, kind: stairs, rect: [28.3, 15.4, 2.7, 5], source: cameras}
-  - {id: 140H-GF-16, name: 140-H Lobby Area, floor: Ground floor, kind: lobby, rect: [24, 10.8, 4.3, 5], source: cameras}
-  - {id: 140H-GF-17, name: Lobby, floor: Ground floor, kind: lobby, rect: [8.7, 21, 3.2, 3.2], source: cameras}
-  - {id: 140H-GF-18, name: HR Room, floor: Ground floor, kind: office, rect: [0.4, 32.9, 5.4, 4.1], source: cameras}
+  - {id: 140H-GF-16, name: 140-H Lobby Area, floor: Ground floor, kind: lobby, rect: [24, 10.8, 4.3, 5], source: cameras, removed: true}
+  - {id: 140H-GF-17, name: Lobby, floor: Ground floor, kind: lobby, rect: [8.7, 21, 3.2, 3.2], source: cameras, removed: true}
+  - {id: 140H-GF-18, name: HR Room, floor: Ground floor, kind: office, rect: [0.2, 33, 5.4, 4.1], source: cameras}
   - {id: 140H-GF-19, name: Outside, floor: Ground floor, kind: outside, rect: [40.2, 24.5, 5, 6], source: cameras, out: true}
   - {id: 140H-GF-20, name: H Ground Floor Lobby, floor: Ground floor, kind: lobby, rect: [7, 24.4, 9.9, 2.8], source: cameras}
   - {id: 140H-1F-10, name: Cyber Security Room, floor: First floor, kind: office, rect: [27.9, 15.7, 6, 4.6], source: cameras}
-  - {id: 140H-GF-22, name: Lobby 1, floor: Ground floor, kind: lobby, rect: [12.6, 21.6, 3.4, 2.3], source: cameras}
-  - {id: 140H-GF-23, name: Wellows, floor: Ground floor, kind: office, rect: [0.2, 23, 5.4, 9.6], source: cameras}
-  - {id: 140H-1F-09, name: Old Finance Room, floor: First floor, kind: office, rect: [27, 34.7, 6.3, 4.3], source: cameras}
-  - {id: 140H-GF-25, name: H Backside, floor: Ground floor, kind: outside, rect: [34.6, 31.5, 5, 8], source: cameras, out: true}
-  - {id: 140H-GF-26, name: IT Head Room, floor: Ground floor, kind: office, rect: [12.5, 32.2, 3.2, 2.9], source: cameras}
-  - {id: 140H-GF-27, name: Marketing, floor: Ground floor, kind: office, rect: [0.5, 37.3, 4.5, 4.1], source: cameras}
-  - {id: 140H-GF-28, name: AutoOS, floor: Ground floor, kind: office, rect: [28.3, 23, 5.5, 4.4], source: cameras}
-  - {id: 140H-GF-29, name: Creative Room, floor: Ground floor, kind: office, rect: [28.2, 27.7, 5.6, 7], source: cameras}
-  - {id: 140H-GF-30, name: Admin Room, floor: Ground floor, kind: office, rect: [26.9, 36.8, 4.2, 4.4], source: cameras}
-  - {id: 140H-GF-31, name: UPS Room, floor: Ground floor, kind: server, rect: [31.1, 37.2, 2.9, 3.6], source: cameras}
-  - {id: 140H-GF-32, name: Genset Area, floor: Ground floor, kind: plant, rect: [-5, -3, 4.7, 4.9], source: cameras, out: true}
+  - {id: 140H-GF-22, name: Lobby 1, floor: Ground floor, kind: lobby, rect: [12.6, 21.6, 3.4, 2.3], source: cameras, removed: true}
+  - {id: 140H-GF-23, name: Wellows, floor: Ground floor, kind: office, rect: [0.2, 23.3, 5.4, 9.6], source: cameras}
+  - {id: 140H-1F-09, name: Old Finance Room, floor: First floor, kind: office, rect: [27.6, 31.5, 6.3, 6.5], source: cameras}
+  - {id: 140H-GF-25, name: H Backside, floor: Ground floor, kind: outside, rect: [34.6, 31.5, 5, 8], source: cameras, out: true, removed: true}
+  - {id: 140H-GF-26, name: IT Head Room, floor: Ground floor, kind: office, rect: [11.7, 32.1, 5.1, 3.3], source: cameras}
+  - {id: 140H-GF-27, name: Marketing, floor: Ground floor, kind: office, rect: [0.5, 37.3, 15.7, 4], source: cameras}
+  - {id: 140H-GF-28, name: AutoOS, floor: Ground floor, kind: office, rect: [28.3, 21.8, 5.5, 4.4], source: cameras}
+  - {id: 140H-GF-29, name: Creative Room, floor: Ground floor, kind: office, rect: [28.2, 26.4, 5.6, 7], source: cameras}
+  - {id: 140H-GF-30, name: Admin Room, floor: Ground floor, kind: office, rect: [27.9, 33.5, 3.8, 4.3], source: cameras}
+  - {id: 140H-GF-31, name: UPS Room, floor: Ground floor, kind: server, rect: [31.8, 33.5, 2, 4.6], source: cameras}
+  - {id: 140H-GF-32, name: Genset Area, floor: Ground floor, kind: plant, rect: [-5.9, -3, 6.2, 5], source: cameras, out: true}
   - {id: 140H-GF-33, name: H Backside Street, floor: Ground floor, kind: outside, rect: [41.4, 31.5, 5, 10], source: cameras, out: true}
-  - {id: 140H-GF-34, name: RO Plant, floor: Ground floor, kind: plant, rect: [35.2, 40.2, 6, 4.6], source: cameras, out: true}
-  - {id: 140H-GF-35, name: Emergency Exit, floor: Ground floor, kind: outside, rect: [29.4, 41.7, 4.4, 3], source: cameras, out: true}
-  - {id: 140H-GF-36, name: RO Street, floor: Ground floor, kind: outside, rect: [28.7, 45.1, 14, 4], source: cameras, out: true}
+  - {id: 140H-GF-34, name: RO Plant, floor: Ground floor, kind: plant, rect: [33.8, 35.2, 6.7, 5.9], source: cameras, out: true}
+  - {id: 140H-GF-35, name: Emergency Exit, floor: Ground floor, kind: outside, rect: [29.4, 41.7, 4.4, 3], source: cameras, out: true, removed: true}
+  - {id: 140H-GF-36, name: RO Street, floor: Ground floor, kind: outside, rect: [28.7, 45.1, 14, 4], source: cameras, out: true, removed: true}
   # --- First floor
-  - {id: 140H-1F-01, name: 140-H Commons, floor: First floor, kind: terrace, rect: [3, -2.9, 17.6, 5.6], source: cameras}
-  - {id: 140H-1F-02, name: H First Floor Sitting Area, floor: First floor, kind: lobby, rect: [16.2, 19.8, 6.2, 4.7], source: cameras}
-  - {id: 140H-1F-03, name: First Floor Lobby, floor: First floor, kind: lobby, rect: [12.3, 32.8, 6.1, 4.8], source: cameras}
-  - {id: 140H-1F-04, name: H First Floor Lobby, floor: First floor, kind: lobby, rect: [11.3, 25, 6.1, 4.7], source: cameras}
+  - {id: 140H-1F-01, name: 140-H Commons, floor: First floor, kind: terrace, rect: [3, -3.4, 18.4, 5.8], source: cameras}
+  - {id: 140H-1F-02, name: H First Floor Sitting Area, floor: First floor, kind: lobby, rect: [12.1, 20.2, 5.6, 4], source: cameras}
+  - {id: 140H-1F-03, name: First Floor Lobby, floor: First floor, kind: lobby, rect: [17.8, 36.9, 8.5, 4.3], source: cameras}
+  - {id: 140H-1F-04, name: H First Floor Lobby, floor: First floor, kind: lobby, rect: [10.4, 30.2, 6.1, 4.7], source: cameras}
   - {id: 140H-1F-05, name: DR Rooms Lobby, floor: First floor, kind: lobby, rect: [0.2, 15.5, 16, 4.5], source: cameras}
-  - {id: 140H-1F-06, name: Room 17, floor: First floor, kind: office, rect: [0, 30.3, 5.5, 11], source: cameras}
-  - {id: 140H-1F-07, name: Data Centre Operations, floor: First floor, kind: server, rect: [27.2, 29.5, 6.1, 5], source: cameras}
-  - {id: 140H-1F-08, name: Room 18, floor: First floor, kind: office, rect: [5.9, 30.7, 6.4, 9.9], source: cameras}
+  - {id: 140H-1F-06, name: Room 17, floor: First floor, kind: office, rect: [0.1, 23.2, 5.5, 18.2], source: cameras}
+  - {id: 140H-1F-07, name: Data Centre Operations, floor: First floor, kind: server, rect: [27.9, 25, 6.1, 5.8], source: cameras}
+  - {id: 140H-1F-08, name: Room 18, floor: First floor, kind: office, rect: [5.7, 36.1, 11.9, 5.2], source: cameras}
   # --- Cafe floor
-  - {id: 140H-CF-01, name: Inverter Room, floor: Cafe floor, kind: server, rect: [28, 16.3, 5.8, 4.5], source: cameras, out: true}
+  - {id: 140H-CF-01, name: Inverter Room, floor: Cafe floor, kind: server, rect: [28, 15.8, 5.9, 5.5], source: cameras, out: true}
   - {id: 140H-CF-02, name: Cafe Stairs, floor: Cafe floor, kind: stairs, rect: [23.9, 15.6, 3, 5.2], source: cameras}
-  - {id: 140H-CF-03, name: Prompt Cafe Gate, floor: Cafe floor, kind: cafe, rect: [0.1, 37.7, 4, 2.8], source: cameras}
-  - {id: 140H-CF-04, name: Atrium Glass, floor: Cafe floor, kind: outside, rect: [21.8, 24.8, 5.2, 8.2], source: cameras, out: true}
-  - {id: 140H-CF-05, name: Pantry, floor: Cafe floor, kind: cafe, rect: [19.8, 37.8, 5, 3], source: cameras}
-  - {id: 140H-CF-06, name: Prompt Cafe, floor: Cafe floor, kind: cafe, rect: [4.3, 32.6, 14.9, 8.2], source: cameras}
-  - {id: 140H-CF-07, name: Cafe Shoe Rack, floor: Cafe floor, kind: wash, rect: [29.3, 23.2, 4.7, 4], source: cameras}
-  - {id: 140H-CF-08, name: Cafe Hand Washing, floor: Cafe floor, kind: wash, rect: [19.7, 33.1, 2.5, 3.3], source: cameras}
-  - {id: 140H-CF-09, name: Gaming Area, floor: Cafe floor, kind: cafe, rect: [5.2, 23.2, 16.5, 5.1], source: cameras}
-  - {id: 140H-CF-10, name: Ablution Area, floor: Cafe floor, kind: wash, rect: [28.5, 27.6, 5.4, 5.7], source: cameras}
+  - {id: 140H-CF-03, name: Prompt Cafe Gate, floor: Cafe floor, kind: cafe, rect: [1.3, 30, 4, 2.8], source: cameras}
+  - {id: 140H-CF-04, name: Atrium Glass, floor: Cafe floor, kind: outside, rect: [7.5, 27.8, 7.6, 5.2], source: cameras, out: true}
+  - {id: 140H-CF-05, name: Pantry, floor: Cafe floor, kind: cafe, rect: [19.6, 38, 5, 3], source: cameras}
+  - {id: 140H-CF-06, name: Prompt Cafe, floor: Cafe floor, kind: cafe, rect: [0.4, 33, 18.9, 8], source: cameras}
+  - {id: 140H-CF-07, name: Cafe Shoe Rack, floor: Cafe floor, kind: wash, rect: [29.2, 21.5, 4.7, 4], source: cameras}
+  - {id: 140H-CF-08, name: Cafe Hand Washing, floor: Cafe floor, kind: wash, rect: [17.2, 27.2, 2.5, 3.3], source: cameras}
+  - {id: 140H-CF-09, name: Gaming Area, floor: Cafe floor, kind: cafe, rect: [0.2, 15.8, 19.6, 11.1], source: cameras}
+  - {id: 140H-CF-10, name: Ablution Area, floor: Cafe floor, kind: wash, rect: [28.5, 25.6, 5.4, 5.7], source: cameras}
   - {id: 140H-CF-11, name: AC Outdoor Units, floor: Cafe floor, kind: plant, rect: [-7.1, 33.4, 5.9, 4.9], source: cameras, out: true}
-  - {id: 140H-CF-12, name: Mosque, floor: Cafe floor, kind: prayer, rect: [26.3, 34, 7.7, 6.9], source: cameras}
+  - {id: 140H-CF-12, name: Mosque, floor: Cafe floor, kind: prayer, rect: [26.5, 34, 7.3, 7.5], source: cameras}
   - {id: 140H-CF-13, name: Solar Array, floor: Cafe floor, kind: plant, rect: [-1.5, 42.3, 11.3, 9.4], source: cameras, out: true}

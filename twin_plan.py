@@ -138,7 +138,8 @@ def problems(plan, rooms):
     for name in rooms:
         if name not in names:
             out.append("room %r is not on the plan" % name)
-    rs = [r for r in plan.get("rooms") or [] if _rect_ok(r)]
+    # a place taken out of the 3D (removed: true) is not drawn: no overlap
+    rs = [r for r in plan.get("rooms") or [] if _rect_ok(r) and not r.get("removed")]
     for i, a in enumerate(rs):
         for b in rs[i + 1:]:
             if a.get("floor") == b.get("floor") and \

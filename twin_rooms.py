@@ -40,21 +40,6 @@ ENTRANCE = "140-H Entrance"
 LOBBY_AREA = "140-H Lobby Area"
 LOBBY = "Lobby"
 MARKETING = "Marketing"
-# 9 Dec, Shamroze on the layout page (his "Copy as text" of the four floors,
-# "DELETED" lines): places taken out of the 3D. Only the 3D: rooms.yaml, the
-# loop, the AC ledger and twin_plan.yaml keep them (their entries below stay,
-# so the IDs are never given again), and the 3D's live look (twin_watch reads
-# campus_rooms) no longer shows their people. Put an ID back to draw it again.
-REMOVED_3D = frozenset({
-    "140H-B-01",    # H Basement Parking
-    "140H-B-03",    # DL Department (dvr2 ch1)
-    "140H-GF-16",   # 140-H Lobby Area (xvr3 ch4)
-    "140H-GF-17",   # Lobby (dvr2 ch12)
-    "140H-GF-22",   # Lobby 1
-    "140H-GF-25",   # H Backside
-    "140H-GF-35",   # Emergency Exit (the place outside; the drill's door stays)
-    "140H-GF-36",   # RO Street
-})
 ROOMS = (
     # name, plan ID, x, z (m, twin_plan.yaml), width, depth, cameras;
     # `members`: the loop's rooms an area is made of (their people summed)
@@ -703,14 +688,27 @@ def asset_id(room, key):
     return "%s-%s" % (rid, key)
 
 
+def removed_3d(plan=None):
+    """9 Dec, Shamroze on the layout page ("DELETED" lines of his four
+    floors): the places taken out of the 3D -- `removed: true` in
+    twin_plan.yaml. Only the 3D: rooms.yaml, the loop, the AC ledger and the
+    plan keep them (their ROOMS entries stay too, so an ID is never given
+    again), and the 3D's live look (twin_watch reads campus_rooms) no longer
+    shows their people. Take the flag off to draw one again."""
+    import twin_plan
+    plan = twin_plan.load() if plan is None else plan
+    return {p.get("id") for p in (plan or {}).get("rooms") or []
+            if p.get("removed")}
+
+
 def all_rooms():
     """The detailed places, then every other place of the plan -- but none
-    Shamroze took out of the 3D (REMOVED_3D)."""
+    Shamroze took out of the 3D (removed_3d)."""
     try:
-        rest = plan_rest()
+        rest, gone = plan_rest(), removed_3d()
     except Exception:                                       # noqa: BLE001
-        rest = []
-    return [r for r in list(ROOMS) + rest if r.get("id") not in REMOVED_3D]
+        rest, gone = [], set()
+    return [r for r in list(ROOMS) + rest if r.get("id") not in gone]
 
 
 def day_hours(now_h):
