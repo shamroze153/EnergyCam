@@ -36,6 +36,9 @@ const wait = setInterval(() => {
 function init(W) {
 const {THREE, st, root, D, cx, cz, LEVEL, BUILDING, ANNEX} = W;
 const CELL = 0.2, CLEAR = 0.24, CROUCH_K = 0.55, SQ = Math.SQRT2;
+// 9 Dec, Shamroze on his phone: "hang bht horaha h" -- a phone draws one smoke
+// layer, the fire at 12 frames a second, and nothing at all while it stands still
+const PHONE = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent);
 const WALK = DATA.walk_mps || 1.2, FLIGHT = DATA.flight_s || 10;
 const NOT = new Set(DATA.not_rooms || []);
 const inR = (x, z, r, m) => x > r[0] + (m || 0) && x < r[0] + r[2] - (m || 0) && z > r[1] + (m || 0) && z < r[1] + r[3] - (m || 0);
@@ -282,11 +285,18 @@ function smokeLayers(g, l) {
   const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
   const vn = (x, z) => { const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
     return (hash(xi, zi) * (1 - u) + hash(xi + 1, zi) * u) * (1 - v) + (hash(xi, zi + 1) * (1 - u) + hash(xi + 1, zi + 1) * u) * v; };
-  smoke.vn = vn; smoke.noise = new Float32Array(w * h);
+  // worked out once a floor (it was every tick: 8 sines a cell, a phone's stutter)
+  smoke.noise = new Float32Array(w * h); smoke.b = new Float32Array(w * h); smoke.walls = [];
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = (i0 + i) * CELL, z = (j0 + j) * CELL;
+    smoke.noise[j * w + i] = 0.3 + 0.5 * vn(x / 2.4, z / 2.4) + 0.2 * vn(x / 0.9, z / 0.9 + 7);
+    if (i && j && i < w - 1 && j < h - 1 && !g.free[(j0 + j) * g.nx + i0 + i]) smoke.walls.push(j * w + i);
+  }
+  smoke.full = false;
   smoke.tex = new THREE.CanvasTexture(smoke.cv); smoke.tex.colorSpace = THREE.SRGBColorSpace;
   const x = g.x0 + (i0 + w / 2) * CELL, z = g.z0 + (j0 + h / 2) * CELL;
   // light grey billows read as smoke over the dark floors (a dark layer only looked like dusk)
-  for (const [y, o, c] of [[1.5, 0.72, 0x8d8d99], [2.3, 0.62, 0xc9c9d2]]) {
+  for (const [y, o, c] of PHONE ? [[1.6, 0.8, 0xa9a9b3]] : [[1.5, 0.72, 0x8d8d99], [2.3, 0.62, 0xc9c9d2]]) {
     const geo = new THREE.PlaneGeometry(w * CELL, h * CELL); geo.rotateX(-Math.PI / 2);
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({map: smoke.tex, color: c, transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide}));
     m.position.set(x - cx, l * LEVEL + y, z - cz); m.userData.l = l; m.visible = false; m.renderOrder = 2; drillG.add(m); smoke.planes.push(m);
@@ -297,30 +307,27 @@ function smokeTick(g, T) {
   if (!S || !B || !smoke.a || !smoke.planes.length) { smoke.planes.forEach(p => { p.visible = false; }); return; }
   const front = S.v * (T - S.delay);
   if (front <= 0) { smoke.planes.forEach(p => { p.visible = false; }); smoke.a.fill(0); return; }
+  if (smoke.full) return false;                    // every cell already thick: nothing to redraw
   const {i0, j0, w, h} = B, a = smoke.a, d = smoke.img.data;
+  let full = true;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const ds = S.dist[(j0 + j) * g.nx + i0 + i];
-    a[j * w + i] = ds < Infinity ? Math.max(0, Math.min(1, (front - ds) / 1.6)) : 0;
+    const v = ds < Infinity ? Math.max(0, Math.min(1, (front - ds) / 1.6)) : 0;
+    if (ds < Infinity && v < 1) full = false;
+    a[j * w + i] = v;
   }
   // the walls' own cells take their neighbours' smoke (twice), so the layer has no seams
+  const b = smoke.b;
   for (let pass = 0; pass < 2; pass++) {
-    const b = a.slice();
-    for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
-      const k = j * w + i;
-      if (b[k] > 0 || g.free[(j0 + j) * g.nx + i0 + i]) continue;
-      a[k] = Math.max(b[k - 1], b[k + 1], b[k - w], b[k + w]) * 0.92;
-    }
+    b.set(a);
+    for (const k of smoke.walls) if (!b[k]) a[k] = Math.max(b[k - 1], b[k + 1], b[k - w], b[k + w]) * 0.92;
   }
-  // billows about 2 m across, drifting slowly
-  const n = smoke.noise, vn = smoke.vn, dx = T * 0.12, dz = T * 0.05;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const k = j * w + i; if (!a[k]) { n[k] = 0; continue; }
-    const x = (i0 + i) * CELL, z = (j0 + j) * CELL;
-    n[k] = 0.3 + 0.5 * vn(x / 2.4 + dx, z / 2.4 + dz) + 0.2 * vn(x / 0.9 - dx * 2, z / 0.9 + 7);
-  }
+  const n = smoke.noise;
   for (let k = 0; k < w * h; k++) { const o = k * 4; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = Math.round(Math.min(1, a[k] * n[k] * 1.25) * 255); }
   smoke.ctx.putImageData(smoke.img, 0, 0); smoke.tex.needsUpdate = true;
   smoke.planes.forEach(p => { p.visible = true; });
+  smoke.full = full;
+  return true;
 }
 function smokeAt(g, x, z) {
   const B = smoke.box; if (!B || !smoke.a) return 0;
@@ -387,7 +394,10 @@ color:#fff;font:800 13px/1.1 system-ui,sans-serif;cursor:pointer;touch-action:ma
 #fdStair button{background:#15803d;border-color:#4ade80;font-size:15px;box-shadow:0 0 16px rgba(34,197,94,.6)}
 html.touch #fdBtns{left:auto;right:78px;transform:none}
 html.touch #fdStair{left:auto;right:78px;transform:none;bottom:90px}
-html.touch #fdHud{width:170px;right:8px;top:54px;padding:8px 9px}
+html.touch #fdHud{width:170px;right:8px;top:96px;padding:8px 9px}
+html.touch #fdTag{left:8px;top:6px;transform:none;max-width:calc(100% - 16px)}
+html.touch #fdTag>div{font-size:11px;padding:5px 8px;white-space:nowrap}
+html.touch #fdTag .more,html.touch #fdBtns .k{display:none}
 html.touch #fdHud .t{font-size:24px}
 #fdFlash{inset:0;z-index:4;pointer-events:none;display:none;background:rgba(220,38,38,.0)}
 #fdFlash.go{display:block;animation:fdf .65s ease-in-out 4}
@@ -421,12 +431,13 @@ max-height:calc(100% - 28px);overflow:auto;padding:18px 18px 16px;box-shadow:0 1
 document.head.appendChild(css);
 const ui = document.createElement('div');
 ui.innerHTML = '<button type="button" class="fd" id="fdGo">🔥 Fire drill</button>' +
-  '<div class="fd" id="fdTag"><div><span>⚠ ' + esc(DATA.label || 'Drill / Training Simulation') + '</span>' +
+  // (a phone shows the label's first part, one line: the rest is on the brief and the card)
+  '<div class="fd" id="fdTag"><div><span>⚠ ' + esc(DATA.label || 'Drill / Training Simulation').replace(' -- ', '<i class="more"> -- ') + (/ -- /.test(DATA.label || '') ? '</i>' : '') + '</span>' +
   '<button type="button" id="fdMute">🔊</button><button type="button" id="fdStop">■ Stop</button></div></div>' +
   '<div class="fd" id="fdHud"><div class="t" id="fdTime">0:00<small>time</small></div><div class="hp"><i id="fdHp"></i></div>' +
   '<div class="obj" id="fdObj"></div><div class="fire" id="fdFire"></div></div>' +
   '<div class="fd" id="fdStair"><button type="button" id="fdStairBtn"></button></div>' +
-  '<div class="fd" id="fdBtns"><button type="button" id="fdCrouch">⬇ Jhuko<br><small>C</small></button><button type="button" id="fdHint">💡 Raasta<br><small>H · −150</small></button></div>' +
+  '<div class="fd" id="fdBtns"><button type="button" id="fdCrouch">⬇ Jhuko<small class="k"><br>C</small></button><button type="button" id="fdHint">💡 Raasta<br><small><span class="k">H · </span>−150</small></button></div>' +
   '<div class="fd" id="fdFlash"></div><div class="fd" id="fdCard"><div class="in" id="fdIn"></div></div>';
 const wrap = W.wrap;
 while (ui.firstChild) wrap.appendChild(ui.firstChild);
@@ -510,13 +521,13 @@ function frame(now) {
   if (withBarrier()) G.segs = null;
   if (st.segs !== G.segs) floorChanged();
   const dt = Math.min(0.1, (now - (G.last || now)) / 1000); G.last = now;
-  if (G.phase !== 'run') { animFire(G.fire, now, G.t || 0); W.invalidate(120); return; }
+  if (G.phase !== 'run') { fireFrame(now, G.t || 0); return; }
   G.t = (now - G.t0) / 1000;
   if (G.t > 3 && !G.calm) { G.calm = true; if (siren) sirenOn(true, false); }
   // the way walked
   const tr = G.trail[st.l] || (G.trail[st.l] = [[]]), seg = tr[tr.length - 1], last = seg[seg.length - 1];
   if (!last || Math.hypot(st.p[0] - last[0], st.p[1] - last[1]) > 0.4) seg.push([st.p[0], st.p[1]]);
-  if (now > smokeT) { smokeT = now + 300; smokeTick(G.grid, G.t); }
+  if (now > smokeT) { smokeT = now + (PHONE ? 600 : 400); if (smokeTick(G.grid, G.t)) W.invalidate(1); }
   // smoke and heat
   const dens = smokeAt(G.grid, st.p[0], st.p[1]);
   if (dens > 0.12) {
@@ -537,12 +548,20 @@ function frame(now) {
   if (st.l === 0 && inR(st.p[0], st.p[1], DATA.assembly.rect)) { finish('done'); return; }
   // a stair underfoot: its button
   const s = onStair(), sb = $('fdStairBtn');
-  if (s && st.l !== 0) { sb.textContent = st.l > 0 ? '🪜 ▼ Neeche jao  (Q)' : '🪜 ▲ Upar jao  (E)'; sb.dataset.dir = st.l > 0 ? '-1' : '1'; on('fdStair', true); }
+  if (s && st.l !== 0) { sb.textContent = st.l > 0 ? '🪜 ▼ Neeche jao' + (coarse() ? '' : '  (Q)') : '🪜 ▲ Upar jao' + (coarse() ? '' : '  (E)'); sb.dataset.dir = st.l > 0 ? '-1' : '1'; on('fdStair', true); }
   else on('fdStair', false);
-  if (hintG.visible && now > (G.hintUntil || 0)) hintG.visible = false;
-  animFire(f, now, G.t);
-  if (now > hudT) { hudT = now + 120; hud(); }
-  W.invalidate(150);
+  if (hintG.visible && now > (G.hintUntil || 0)) { hintG.visible = false; W.invalidate(1); }
+  fireFrame(now, G.t);
+  if (now > hudT) { hudT = now + 120; hud(); }   // the HUD is the page's, not the 3D's: no redraw
+}
+// the 3D is redrawn for the fire only when it is on this floor, and not every frame
+// (the walk redraws by itself while moving; it was redrawn non-stop, standing still too)
+let fireT = 0;
+function fireFrame(now, t) {
+  const f = G.fire;
+  if (!f || f.l !== st.l || now < fireT) return;
+  fireT = now + (PHONE ? 83 : 33);
+  animFire(f, now, t); W.invalidate(1);
 }
 const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 function hud() {
