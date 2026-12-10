@@ -304,6 +304,15 @@ def room_history(derived, rooms):
             out += by_campus.get(key, [])
         return out
 
+    # 10 Dec: a room's name normalised once, not once per entry (73,000
+    # calls, 2.5 s of each 3D open)
+    normed = {}
+
+    def norm(x):
+        if x not in normed:
+            normed[x] = wc.normalize(x)
+        return normed[x]
+
     def fit(e):
         names = campus_rooms(e["campuses"])
         if e.get("floor"):
@@ -323,7 +332,7 @@ def room_history(derived, rooms):
             hits = [x for x in names if re.search(rx, x, re.I)]
         elif e.get("area"):
             a = wc.normalize(e["area"])
-            hits = [x for x in names if a and a in wc.normalize(x)]
+            hits = [x for x in names if a and a in norm(x)]
         return hits[0] if len(hits) == 1 else None
     out = {}
     for c in derived["complaints"]:

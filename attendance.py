@@ -224,13 +224,16 @@ def _summary(campus=CAMPUS, data=None, start=10.0, grace=60, workdays=None,
     d = data[data["place"].str.startswith(campus)]
     shares = home_shares(campus, data)
     out = []
-    for eid in sorted(d["eid"].unique()):
+    # 10 Dec: grouped once -- day() filtered the whole export again for
+    # every employee and every day (4250 calls, 80 s of a cold Today); the
+    # same rows in the same order go to the same arithmetic (_day_of)
+    d = d.assign(_day=d["at"].dt.strftime("%Y-%m-%d"))
+    for eid, mine in d.groupby("eid", sort=True):
         if shares.get(eid, 1.0) < home:
             continue                    # mostly another campus's: a visitor
-        mine = d[d["eid"] == eid]
         per = {}
-        for day_ in sorted(mine["at"].dt.strftime("%Y-%m-%d").unique()):
-            s = day(eid, day_, campus, mine)
+        for day_, rows in mine.groupby("_day", sort=True):
+            s = _day_of(rows)
             if s and s["first_in"] is not None:
                 per[day_] = s
         work = [per[x] for x in workdays if x in per]
@@ -275,27 +278,33 @@ def day(employee_id, day_, campus=CAMPUS, data=None):
     mine = data[(data["eid"] == code(employee_id))
                 & (data["at"].dt.strftime("%Y-%m-%d") == day_)
                 & data["place"].str.startswith(campus)]
+    return _day_of(mine)
+
+
+def _day_of(mine):
+    """day()'s arithmetic over one employee's one day's rows (in order)."""
     if not len(mine):
         return None
-    ins = mine[mine["kind"] == "in"]["at"].tolist()
-    outs = mine[mine["kind"] == "out"]["at"].tolist()
+    kinds, ats = mine["kind"].tolist(), mine["at"].tolist()
+    ins = [t for k, t in zip(kinds, ats) if k == "in"]
+    outs = [t for k, t in zip(kinds, ats) if k == "out"]
     first_in = ins[0] if ins else None
     last_out = outs[-1] if outs and (not ins or outs[-1] > ins[0]) else None
     inside, outings = 0.0, []
     t_in = None
     last_out_at = None
-    for _, r in mine.iterrows():
-        if r["kind"] == "in":
-            if last_out_at is not None and r["at"] - last_out_at > BLIP:
-                outings.append((last_out_at, r["at"]))
+    for kind, at in zip(kinds, ats):
+        if kind == "in":
+            if last_out_at is not None and at - last_out_at > BLIP:
+                outings.append((last_out_at, at))
             last_out_at = None
             if t_in is None:
-                t_in = r["at"]
+                t_in = at
         else:
             if t_in is not None:
-                inside += (r["at"] - t_in).total_seconds() / 60.0
+                inside += (at - t_in).total_seconds() / 60.0
                 t_in = None
-            last_out_at = r["at"]
+            last_out_at = at
     # closed: every IN met an OUT after it -- only then is inside_min the
     # day's time in the building (25 Nov: a day ending on an IN counted as
     # a morning, or nothing, and pulled the hours of whoever never punches

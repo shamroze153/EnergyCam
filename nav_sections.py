@@ -130,7 +130,16 @@ def css(t):
         " !important; border: 1px solid %(line)s !important;"
         " border-radius: 16px !important; padding: 5px !important;"
         " gap: 4px !important; box-shadow: %(lift)s; flex-wrap: nowrap"
-        " !important; width: fit-content; max-width: 100%%; }"
+        " !important; width: fit-content; max-width: 100%%; overflow-x: auto;"
+        " scrollbar-width: none; }"
+        # 10 Dec audit: at 700-1000 px beside the sidebar the pills shrank
+        # to "T..." / "En..."; now each keeps its word and the tray scrolls
+        " .st-key-nav_section div[data-testid='stButtonGroup'] button"
+        " { flex: 0 0 auto; }"
+        " .st-key-nav_sub [role='radiogroup'], .st-key-nav_sub [role='group']"
+        " { overflow-x: auto; scrollbar-width: none; }"
+        " .st-key-nav_sub div[data-testid='stButtonGroup'] button"
+        " { flex: 0 0 auto; }"
         " .st-key-nav_section div[data-testid='stButtonGroup'] button { min-height: 42px !important;"
         " padding: 0 16px !important; border-radius: 11px !important;"
         " transition: background .15s ease; }"
@@ -235,9 +244,13 @@ MOTION = (
     " @keyframes ec-pop { from { opacity: 0; transform: translateY(8px)"
     " scale(.97); } to { opacity: 1; transform: none; } }"
     " @keyframes ec-fade { from { opacity: 0; } to { opacity: 1; } }"
+    # opacity only: a transform here would hold the page's fixed parts
+    # (the opening curtain, the chat button, the phone's tab bar) inside
+    # their block while it ran (10 Dec audit: the curtain's words over the
+    # header)
     " div[data-testid='stMainBlockContainer'] > div"
-    "[data-testid='stVerticalBlock'] > div { animation: ec-in .22s"
-    " cubic-bezier(.2,.8,.2,1) both; }"
+    "[data-testid='stVerticalBlock'] > div { animation: ec-fade .22s"
+    " ease-out; }"
     " div[data-testid='stPopoverBody'] { animation: ec-pop .2s"
     " cubic-bezier(.2,.8,.2,1) both; transform-origin: bottom right; }"
     " div[data-baseweb='popover'] > div, div[role='dialog'] { animation:"
