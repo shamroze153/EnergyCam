@@ -262,6 +262,7 @@ _fresh_modules()
 from schedule import (AFTER_HOURS, DAY_NAMES, WEEKEND, WORKING,  # noqa: E402
                       describe, split_by_period, wait_before_reporting)
 import overview  # noqa: E402  (the front pages: welcome and campus overview)
+import nav_sections  # noqa: E402  (9 Dec: six sections, each a row of chips)
 
 PKT = timezone(timedelta(hours=5))
 
@@ -3573,7 +3574,7 @@ def app_chrome(mode):
         " { flex: 0 0 auto; }"
         " div[data-testid='stMainBlockContainer'], .block-container"
         " { padding-top: .6rem; } }"
-        "</style>" % t)
+        "" % t) + nav_sections.css(t) + "</style>"
 
 
 def _beats_query(start, end):
@@ -9812,51 +9813,75 @@ def _leave_walk_list():
         pass
 
 
-def _picked_primary():
-    picked = st.session_state.get("nav_primary")
-    if picked:
-        st.session_state["view"] = picked
-    _leave_walk_list()
-
-
 def _go(target):
     st.session_state["view"] = target
     _leave_walk_list()
 
 
+# 9 Dec (Shamroze: "bohat saare tabs ... messy", "international level"):
+# the views as six sections (nav_sections.py) -- a tray along the top, an
+# app's tab bar along the bottom on a phone -- and the open section's views
+# as chips under it. Views keep their names, so ?view= links still work.
+SECTIONS = nav_sections.sections(VIEWS)
+
+
+def _picked_section():
+    # a section opens on the view last open in it, else its first
+    picked = st.session_state.get("nav_section")
+    if picked:
+        last = st.session_state.get("_nav_last", {}).get(picked)
+        subs = nav_sections.views_of(picked, SECTIONS)
+        st.session_state["view"] = last if last in subs else subs[0]
+    _leave_walk_list()
+
+
+def _picked_sub():
+    picked = st.session_state.get("nav_sub")
+    if picked:
+        st.session_state["view"] = picked
+    _leave_walk_list()
+
+
 current = st.session_state["view"]
-st.session_state["nav_primary"] = current if current in PRIMARY else None
-nav_col, more_col = st.columns([6, 1], vertical_alignment="center")
-with nav_col:
-    if hasattr(st, "segmented_control"):
-        st.segmented_control("View", PRIMARY, key="nav_primary",
-                             on_change=_picked_primary,
-                             label_visibility="collapsed")
+here = nav_sections.section_of(current, SECTIONS)
+st.session_state.setdefault("_nav_last", {})[here] = current
+st.session_state["nav_section"] = here
+_section_names = [s[0] for s in SECTIONS]
+if hasattr(st, "segmented_control"):
+    st.segmented_control(
+        "Section", _section_names, key="nav_section",
+        format_func=lambda n: nav_sections.section_label(n, SECTIONS),
+        on_change=_picked_section, label_visibility="collapsed")
+else:
+    st.radio("Section", _section_names, key="nav_section", horizontal=True,
+             on_change=_picked_section, label_visibility="collapsed")
+_subs = nav_sections.views_of(here, SECTIONS)
+if len(_subs) > 1:
+    st.session_state["nav_sub"] = current
+    _chips = getattr(st, "pills", None) or getattr(st, "segmented_control",
+                                                   None)
+    if _chips is not None:
+        _chips("Part", _subs, key="nav_sub",
+               format_func=nav_sections.label, on_change=_picked_sub,
+               label_visibility="collapsed")
     else:
-        if st.session_state["nav_primary"] is None:
-            st.session_state["nav_primary"] = PRIMARY[0]
-        st.radio("View", PRIMARY, key="nav_primary", horizontal=True,
-                 on_change=_picked_primary, label_visibility="collapsed")
-with more_col:
-    label = current if current in SECONDARY else "More"
-    with stretch(st.popover, label):
-        for target in SECONDARY:
-            stretch(st.button, target, key="go_" + target, on_click=_go,
-                    args=(target,),
-                    type="primary" if target == current else "secondary")
-# On a phone the tabs are one row that scrolls (app_chrome): a tab opened
-# by a link (?view=Savings & peak) is brought into the row's view.
-with st.container(key="nav_scroll"):
-    import streamlit.components.v1 as components
-    components.html(
-        "<script>(function(){var d=window.parent.document;function go(){"
-        "var g=d.querySelector('.st-key-nav_primary [role=radiogroup]');"
-        "if(!g||g.scrollWidth<=g.clientWidth)return;var b=g.querySelector("
-        "'button[aria-checked=true]');if(!b)return;g.scrollLeft=Math.max(0,"
-        "b.offsetLeft-(g.clientWidth-b.offsetWidth)/2);}"
-        "setTimeout(go,60);setTimeout(go,500);})();</script>", height=0)
-# A left sidebar of every section, Envoy's way (17 Nov). The tabs above
-# stay: on a phone the sidebar folds away and they are the way round.
+        st.radio("Part", _subs, key="nav_sub", horizontal=True,
+                 format_func=lambda v: nav_sections.label(v, icon=False),
+                 on_change=_picked_sub, label_visibility="collapsed")
+    # On a phone the chips are one row that scrolls (nav_sections.css): a
+    # view opened by a link (?view=Savings & peak) is brought into view.
+    with st.container(key="nav_scroll"):
+        import streamlit.components.v1 as components
+        components.html(
+            "<script>(function(){var d=window.parent.document;function go(){"
+            "var g=d.querySelector('.st-key-nav_sub [role=radiogroup],"
+            ".st-key-nav_sub [role=group]');if(!g||g.scrollWidth<="
+            "g.clientWidth)return;var b=g.querySelector('button[aria-checked"
+            "=true],button[kind*=Active]');if(!b)return;g.scrollLeft="
+            "Math.max(0,b.offsetLeft-(g.clientWidth-b.offsetWidth)/2);}"
+            "setTimeout(go,60);setTimeout(go,500);})();</script>", height=0)
+# A left sidebar of every section, Envoy's way (17 Nov); on a phone it folds
+# away and the tab bar is the way round. The same six sections (9 Dec).
 with st.sidebar:
     st.markdown("**Disrupt Workplace**")
     st.caption("Campus")
@@ -9868,11 +9893,12 @@ with st.sidebar:
            "background:rgba(229,56,59,0.10)" if name == campus else "",
            html.escape(name)) for name in campuses),
         unsafe_allow_html=True)
-    st.caption("Sections")
-    for target in VIEWS:
-        stretch(st.button, target, key="side_" + target, on_click=_go,
-                args=(target,),
-                type="primary" if target == current else "secondary")
+    for _name, _icon, _views in SECTIONS:
+        st.caption(_name)
+        for target in _views:
+            stretch(st.button, nav_sections.label(target), key="side_" + target,
+                    on_click=_go, args=(target,),
+                    type="primary" if target == current else "secondary")
     st.caption("Counts are what the cameras see. No picture leaves the "
                "building.")
 

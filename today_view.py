@@ -980,15 +980,62 @@ def headline(s):
     return kind, word, lead + rest
 
 
-def _kpi(t, label, value, parts):
-    """One KPI card: the label, the figure, then its lines."""
+# 9 Dec (Shamroze: "UI/UX ... international level"): each KPI card carries
+# a small line icon in a tinted circle -- drawn here, stroke only, so it
+# takes the card's colours in both themes; decoration, hidden from readers
+_KPI_ICON = {
+    "ac": ('<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.5'
+           ' 4.5 12 6.5l2.5-2M9.5 19.5 12 17.5l2.5 2"/>'),
+    "people": ('<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.7-3.3 3-5.1'
+               ' 6-5.1s5.3 1.8 6 5.1"/><circle cx="17" cy="9.3" r="2.5"/><path'
+               ' d="M16.2 14.3c2.5.2 4.2 1.9 4.8 4.9"/>'),
+    "heat": ('<path d="M10 14.6V5.2a2 2 0 1 1 4 0v9.4a4 4 0 1 1-4 0z"/><path'
+             ' d="M12 9.5v6.5"/>'),
+    "camera": ('<rect x="2.5" y="7" width="13" height="10" rx="2.2"/><path'
+               ' d="M15.5 10.6 21 7.6v8.8l-5.5-3"/>'),
+}
+
+
+def _kpi_icon(t, kind, tone="info"):
+    fg, wash = t[tone]
+    return ('<span aria-hidden="true" style="flex:0 0 34px;width:34px;'
+            'height:34px;border-radius:11px;background:%s;display:inline-flex;'
+            'align-items:center;justify-content:center"><svg viewBox="0 0 24 '
+            '24" width="19" height="19" fill="none" stroke="%s" stroke-width='
+            '"1.8" stroke-linecap="round" stroke-linejoin="round">%s</svg>'
+            '</span>' % (wash, fg, _KPI_ICON[kind]))
+
+
+def _kpi(t, label, value, parts, icon=None, tone="info"):
+    """One KPI card: the label (and its icon), the figure, then its lines."""
+    head = ('<div style="font-size:12.5px;font-weight:600;color:%s;min-width:0;'
+            'flex:1">%s</div>' % (t["muted"], esc(label)))
+    if icon:
+        head = ('<div style="display:flex;align-items:flex-start;gap:8px;'
+                'min-width:0">%s%s</div>' % (head, _kpi_icon(t, icon, tone)))
     return _card(t, (
         '<div style="display:flex;flex-direction:column;gap:4px;min-width:0">'
-        '<div style="font-size:12px;color:%s;min-width:0">%s</div><div style="'
-        'font-size:clamp(28px,7vw,34px);font-weight:700;line-height:1.1;'
-        'font-variant-numeric:tabular-nums;color:%s;min-width:0">%s</div>%s'
-        '</div>' % (t["muted"], esc(label), t["t1"], esc(value),
-                    "".join(x for x in parts if x))))
+        '%s<div style="font-size:clamp(30px,7.4vw,38px);font-weight:750;'
+        'line-height:1.05;letter-spacing:-.02em;font-variant-numeric:'
+        'tabular-nums;color:%s;min-width:0">%s</div>%s</div>'
+        % (head, t["t1"], esc(value), "".join(x for x in parts if x))),
+        pad="15px 16px", extra=";border-radius:18px")
+
+
+def _hero(t, kind, inner):
+    """Today's opening card (9 Dec): the status's own wash fading into the
+    card, a large faint status mark at its corner, the sentence inside."""
+    fg, wash = t[kind]
+    mark = ('<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" '
+            'style="position:absolute;right:-14px;top:-14px;width:118px;'
+            'height:118px;opacity:.08">%s</svg>'
+            % (_GLYPH[kind] % {"fg": fg, "bg": t["s1"]}))
+    return ('<div style="position:relative;overflow:hidden;border-radius:22px;'
+            'padding:16px 18px 14px;margin:2px 0 14px;border:1px solid %s;'
+            'background:linear-gradient(140deg,%s 0%%,%s 62%%);box-shadow:%s;'
+            'min-width:0">%s<div style="position:relative;min-width:0">%s'
+            '</div></div>' % (t["line"], wash, t["s1"], t["shadow"], mark,
+                              inner))
 
 
 def _sub(t, html, muted=True):
@@ -1007,15 +1054,18 @@ def page(mode, s, campus, when):
     t = _t(mode)
     muted, line = t["muted"], t["line"]
     kind, word, sentence = headline(s)
-    top = ('<div style="font-size:12px;color:%s;margin:2px 0 6px">Today at %s '
-           '&middot; %s</div>%s<div style="font-size:clamp(20px,5.4vw,26px);'
-           'font-weight:700;line-height:1.25;letter-spacing:-.01em;overflow-'
-           'wrap:anywhere;margin:8px 0 10px;color:%s">%s</div>' % (
+    top = ('<div style="font-size:12px;font-weight:600;letter-spacing:.02em;'
+           'color:%s;margin:0 0 8px">Today at %s &middot; %s</div>%s<div style'
+           '="font-size:clamp(21px,5.6vw,28px);font-weight:750;line-height:'
+           '1.22;letter-spacing:-.018em;overflow-wrap:anywhere;margin:10px 0 '
+           '12px;color:%s">%s</div>' % (
                muted, esc(campus), esc(when), _badge(t, kind, word), t["t1"],
                sentence))
-    chips = ('<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px">'
+    chips = ('<div style="display:flex;flex-wrap:wrap;gap:6px;margin:0">'
              '%s</div>' % "".join(_badge(t, "good" if ok else "warn", txt)
                                   for ok, txt in s["health"]))
+    # 9 Dec: the sentence and the data's health as one opening card
+    top, chips = _hero(t, kind, top + chips), ""
     lines = _changes(s.get("changed"))
     seen = [c for c in lines if c.get("key") == "seen_waste_rs"]
     other = [c for c in lines if c.get("key") != "seen_waste_rs"]
@@ -1060,11 +1110,15 @@ def page(mode, s, campus, when):
     tiles = ('<div style="display:grid;grid-template-columns:repeat(auto-fit,'
              'minmax(min(100%%,140px),1fr));gap:12px;margin:0 0 12px">%s</div>'
              % "".join((
-                 _kpi(t, "AC cooling empty rooms", "%d" % len(waste), c1),
-                 _kpi(t, "People in now", "%d" % s["people"], c2),
-                 _kpi(t, "People in, AC read off", "%d" % len(hot), c3),
+                 _kpi(t, "AC cooling empty rooms", "%d" % len(waste), c1,
+                      icon="ac", tone="crit" if waste else "info"),
+                 _kpi(t, "People in now", "%d" % s["people"], c2,
+                      icon="people"),
+                 _kpi(t, "People in, AC read off", "%d" % len(hot), c3,
+                      icon="heat", tone="warn" if hot else "info"),
                  _kpi(t, "Cameras answering", "%d/%d" % (cams_up, cams),
-                      c4))))
+                      c4, icon="camera",
+                      tone="warn" if down or silent else "info"))))
     changed = ""
     if other:
         changed = _card(t, (

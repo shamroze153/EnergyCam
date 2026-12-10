@@ -661,6 +661,52 @@ def check_head_count(namespace):
           ">people<" in html.replace("</span>", "<"))
 
 
+def check_sections(source):
+    """9 Dec: the views as six sections (nav_sections). Every view the page
+    offers sits in exactly one section, Today first, and the CSS keeps its
+    literal percent signs."""
+    print("-- the six sections")
+    import re
+    import nav_sections as ns
+    block = source.split("\nPRIMARY = ", 1)[1].split("\nVIEWS = ", 1)[0]
+    consts = dict(re.findall(r'^(\w+_VIEW) = "([^"]+)"', source, re.M))
+    offered = re.findall(r'"([^"]+)"', block) + [
+        consts[c] for c in re.findall(r"\b(\w+_VIEW)\b", block)]
+    offered = [v for v in dict.fromkeys(offered)
+               if v not in ("campus", "Section", "Part")]
+    secs = ns.sections(offered)
+    placed = [v for _, _, vs in secs for v in vs]
+    check("every view the page offers is in exactly one section",
+          sorted(placed) == sorted(offered)
+          and len(placed) == len(set(placed)) and len(offered) >= 20,
+          offered)
+    named = {v for _, _, vs in ns.SECTIONS for v in vs}
+    stray = [v for v in offered if v not in named]
+    check("none of them only by the stray rule (a section names each)",
+          not stray, stray)
+    check("Today first, and the page still opens on it",
+          (secs[0][0], secs[0][2][0],
+           'st.session_state["view"] = "Today"' in source)
+          == ("Today", "Today", True), secs[0])
+    check("a view keeps its name: section_of finds it, ?view= still routes",
+          (ns.section_of("Savings & peak", secs),
+           ns.section_of("Progress", secs), "wanted_view in VIEWS" in source)
+          == ("Energy", "Presence", True))
+    lean = ns.sections([v for v in offered if v not in (
+        "Management Preview", "Progress", "Look at the rooms")])
+    check("without the people pages (energy edition) no empty section, "
+          "and no Presence", all(s[2] for s in lean)
+          and "Presence" not in [s[0] for s in lean], lean)
+    t = {"page": "#f4f4f1", "surface": "#fcfcfb", "sunken": "#f0efec",
+         "line": "#e1e0d9", "text": "#0b0b0b", "muted": "#6b6a64",
+         "ink": {"Cool": {"bg": "#edf3fa", "fg": "#184f95",
+                          "bar": "#2a78d6"}}}
+    css = ns.css(t)
+    check("the CSS is filled in: no %( left, 100% said once, a phone's "
+          "tab bar", ("%(" in css, "%%" in css, "100%" in css,
+                      "position: fixed" in css) == (False, False, True, True))
+
+
 def main():
     install_stubs()
     source = open("rooms_dashboard.py", encoding="utf-8").read()
@@ -1013,6 +1059,8 @@ def main():
     check("and its data is valid JSON",
        bool(json.loads(html.split("const PAGE = ", 1)[1]
                        .split(";\nconst ROOMS", 1)[0].replace("<\\/", "</"))))
+
+    check_sections(source)
 
     print()
     if FAILURES:
