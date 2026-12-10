@@ -474,7 +474,15 @@ function roomSign(r, g) {
   m.userData.noAO = true; g.add(m);
 }
 function buildVisible() {
-  D.rooms.forEach(r => { if (inView(r)) { try { buildRoom(r); } catch (e) {} } });
+  D.rooms.forEach(r => { if (inView(r) && !hidden(r)) { try { buildRoom(r); } catch (e) {} } });
+}
+// 10 Dec: from outside, a place inside the main building is behind its walls
+// -- not built for "Outside" (the campus opens there; built all, a phone drew
+// 2,360 meshes a frame); its floor or the place itself builds it when chosen
+function hidden(r) {
+  if (view !== 'outside') return false;
+  const x = r.x + r.w / 2, z = r.z + r.d / 2;
+  return x > BUILDING[0] && x < BUILDING[0] + BUILDING[2] && z > BUILDING[1] && z < BUILDING[1] + BUILDING[3];
 }
 // 1 Dec (Shamroze: "reception achha bana tha real color, baqi sab fake"): each
 // room's floor, walls and chairs take the colours measured from its own
@@ -560,7 +568,7 @@ const baked = {};
 function bakeVisible() {
   let fresh = true;
   D.rooms.forEach(r0 => {
-    if (baked[r0.name] || !inView(r0)) return;
+    if (baked[r0.name] || !built[r0.name] || !inView(r0)) return;
     if (fresh) { root.updateMatrixWorld(true); fresh = false; }
     baked[r0.name] = 1;
     const r = local(r0);            // its own frame, as it was built
@@ -2385,9 +2393,12 @@ function acColour(ac) { return ac === 'on' ? 0x2dd4bf : ac === 'off' ? 0x9aa4b1 
 // ---------------------------------------------------------- the panel
 const fmt = n => n == null ? '&ndash;' : 'Rs ' + Math.round(n).toLocaleString('en');
 const icon = k => ({AC: '&#10052;', TV: '&#128250;', LT: '&#128161;', DR: '&#128682;', PC: '&#128187;', CF: '&#9749;', TS: '&#128679;', AT: '&#128100;', GB: '&#128110;', IC: '&#128222;', MN: '&#128421;', PR: '&#128424;', WD: '&#128167;', FR: '&#129482;', KT: '&#9749;', SR: '&#128452;', UP: '&#128267;', GS: '&#9981;'})[k.slice(0, 2)] || '&#9632;';
-// opens on the first place (the entrance), not on all of them at once: with
-// twenty places drawn together a phone would labour on the first frame
-let view = D.rooms.length > 3 ? D.rooms[0].name : 'both', selected = null;
+// 10 Dec (Shamroze: "jb 3d open hoti to wo entry dekhati usko chayye pora
+// campus view dekhae"): 140-H opens on the whole campus from outside; 141,
+// which has no Outside view, on the whole campus. The 1 Dec phone rule
+// holds: the first frame is the campus's shell and its outdoor places, the
+// places inside are built after it, a little at a time (lazyBuild)
+let view = D.rooms.length > 3 && !String(D.campus || '').startsWith('141') ? 'outside' : 'both', selected = null;
 // "Whole building" and (5 Dec night) "Outside": every place at once
 const wide = v => v === 'both' || v === 'outside';
 // 7 Dec: the rooms with a Camera view (this laptop only; see cameraView)
@@ -2897,7 +2908,7 @@ const backdropList = [];
 function backdrops() { backdropList.forEach(m => { m.visible = view === m.userData.backdrop; }); }
 function show(v) { if (phOn) leaveCameraView(true);
   if (walkSt && walkSt.on && v !== 'floor:' + walkSt.l) walkSt.exit(true);
-  view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r); }); through(); backdrops(); showShells(); bakeVisible(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; }
+  view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r) && !hidden(r); }); through(); backdrops(); showShells(); bakeVisible(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; }
 function frame() {
   // from the front, through the glass (as his FM-Twin looks in)
   // 5 Dec night: "Outside" -- the annex, the garden and the building from the
@@ -4137,13 +4148,32 @@ if (!phone) {
   } catch (e) {}
 }
 
-buildVisible();
-D.rooms.forEach(r => { groups[r.name].visible = inView(r); });
+// opening on the whole campus: its shell first, then (lazyBuild) the places
+// seen from outside
+let lazyQ = wide(view) ? D.rooms.filter(r => !hidden(r)) : null;
+if (!lazyQ) buildVisible();
+D.rooms.forEach(r => { groups[r.name].visible = inView(r) && !hidden(r); });
 through(); backdrops(); showShells();
 bakeVisible();
 drawBar(); panel(); frame();
 R.shadowMap.needsUpdate = true;
 document.getElementById('load').style.display = 'none';
+// ~12 ms of building at a time, so a phone keeps drawing and can be turned
+// meanwhile; a place shown already (a view chosen meanwhile) is skipped
+function lazyBuild() {
+  if (!lazyQ) return;
+  const t0 = performance.now(); let fresh = true, n = 0;
+  while (lazyQ.length && performance.now() - t0 < 12) {
+    const r = lazyQ.shift(); if (built[r.name] || hidden(r)) continue;
+    try { buildRoom(r); n++; groups[r.name].visible = inView(r) && !hidden(r);
+      if (inView(r) && !baked[r.name]) { if (fresh) { root.updateMatrixWorld(true); fresh = false; } baked[r.name] = 1; bakeAO(local(r), groups[r.name]); compactRoom(r.name); }
+    } catch (e) {}
+  }
+  if (n) { R.shadowMap.needsUpdate = true; invalidate(400); }
+  if (!lazyQ.length) { lazyQ = null; cutaway(); paint(); return; }
+  setTimeout(lazyBuild, phone ? 60 : 30);
+}
+if (lazyQ) requestAnimationFrame(() => setTimeout(lazyBuild, 250));
 let t0 = performance.now();
 (function loop(now) {
   requestAnimationFrame(loop);
