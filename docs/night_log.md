@@ -1870,3 +1870,4 @@ camera places live (oldest 5 min). Walk: Marketing and Admin Room get doors the 
 his 3 photos: a little cleaner, still broken -- kept off the 3D until the full photo set (40-60, inside, empty room).
 
 10 Dec, UI step 1: the corner chat's robot comes alive (CSS/SVG inside its own picture, nothing fetched): blinks, antenna glows, bobs; mouth moves and typing dots show while an answer is worked out; the newest answer types in. Still for prefers-reduced-motion. Rule added to HANDOFF: never start anything through WMI (antivirus).
+10 Dec, UI step 2: quiet motion (nav_sections.MOTION, every campus page): a view fades up 220 ms when it opens or the tab changes, the chat and other popovers grow in 200 ms, menus and dialogs fade 160 ms, an expander's body slides open (and shut where the browser has ::details-content). None of it for prefers-reduced-motion. Checked on the laptop page at phone size: the chat's typing dots show, then the answer.

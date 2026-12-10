@@ -220,4 +220,38 @@ def css(t):
         " .ec-live, .ec-theme { font-size: 11.5px !important; padding: 3px"
         " 9px !important; }"
         " .ec-title { margin: 0 0 2px !important; gap: 10px !important; }"
-        " }" % k)
+        " }" % k) + MOTION
+
+
+# 10 Dec (Shamroze: "bohat khoobsurat, achha, fast"): short, quiet motion --
+# 150-250 ms, opacity and a few pixels only (cheap on a phone). A view
+# fades up when it opens (a tab change draws it new); the chat and other
+# popovers, menus and dialogs grow in from their button; an expander's
+# body slides open and, where the browser can (::details-content), shut.
+# A reader who asked for less motion gets none of it.
+MOTION = (
+    " @keyframes ec-in { from { opacity: 0; transform: translateY(6px); }"
+    " to { opacity: 1; transform: none; } }"
+    " @keyframes ec-pop { from { opacity: 0; transform: translateY(8px)"
+    " scale(.97); } to { opacity: 1; transform: none; } }"
+    " @keyframes ec-fade { from { opacity: 0; } to { opacity: 1; } }"
+    " div[data-testid='stMainBlockContainer'] > div"
+    "[data-testid='stVerticalBlock'] > div { animation: ec-in .22s"
+    " cubic-bezier(.2,.8,.2,1) both; }"
+    " div[data-testid='stPopoverBody'] { animation: ec-pop .2s"
+    " cubic-bezier(.2,.8,.2,1) both; transform-origin: bottom right; }"
+    " div[data-baseweb='popover'] > div, div[role='dialog'] { animation:"
+    " ec-fade .16s ease-out both; }"
+    " details[open] [data-testid='stExpanderDetails'] { animation: ec-in"
+    " .2s ease-out both; }"
+    " div[data-testid='stVerticalBlockBorderWrapper'] { transition:"
+    " box-shadow .2s ease, transform .2s ease; }"
+    " @supports selector(::details-content) {"
+    " [data-testid='stExpander'] details::details-content { transition:"
+    " opacity .18s ease, content-visibility .18s allow-discrete; opacity: 0; }"
+    " [data-testid='stExpander'] details[open]::details-content { opacity:"
+    " 1; } }"
+    " @media (prefers-reduced-motion: reduce) { *, *::before, *::after"
+    " { animation-duration: .01ms !important; animation-iteration-count: 1"
+    " !important; transition-duration: .01ms !important; scroll-behavior:"
+    " auto !important; } }")
