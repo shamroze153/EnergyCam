@@ -1458,6 +1458,13 @@ rooms:
     ignore:
       22:
         - [0, 850, 175, 1080]   # the plant, bottom-left corner
+        # 10 Dec audit (verify GHOST 16:23): through the open glass door
+        # the camera sees a desk chair in the basement office beyond, and
+        # its sitter was counted here (16:06, 0.89; 14:47, 0.38) with the
+        # meeting room empty. The doorway only: the meeting room's own
+        # seats (the grey chair beside the door, x 770-970) reach well
+        # outside it, and somebody walking in stands below its foot line.
+        - [645, 95, 890, 560]   # the next room, seen through the door
     ac: hidden
     ac_tons: [2]   # survey 12 Nov: the basement's 2 ton unit, Shamroze 12 Nov
     empty_after_minutes: 30
