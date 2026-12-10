@@ -59,7 +59,7 @@ ROOMS = (
     # and both its cameras see the lawn and the diamond path through the glass
     # (ch16 from the jali end with the glass on its left, so the lounge end is
     # toward the Entrance and the jali end's door leads to the Board Room)
-    {"name": RECEPTION, "id": "140H-GF-13", "x": 9.5, "z": -2.3, "w": 11.1,
+    {"name": RECEPTION, "id": "140H-GF-13", "x": 9.7, "z": -2.2, "w": 11.1,
      "d": 5.0, "cams": ["nvr1 ch11", "nvr1 ch16"], "kind": "reception",
      "opens": "+z"},
     {"name": BOARD, "id": "140H-GF-14", "x": 3.1, "z": -2.7, "w": 6.4,
@@ -96,7 +96,7 @@ ROOMS = (
     # Head's room open onto the courtyard, the poufs ledge onto the void.
     # 9 Dec: he laid all four floors out again on the rebuilt layout page
     # (drawn from that day's 3D); every rect and door side here is his.
-    {"name": MARKETING, "id": "140H-GF-27", "x": 0.5, "z": 37.3, "w": 15.7,
+    {"name": MARKETING, "id": "140H-GF-27", "x": 0.2, "z": 37.3, "w": 15.7,
      "d": 4.0, "cams": ["dvr2 ch3", "dvr2 ch13"], "kind": "openoffice",
      "style": {"layout": "rows", "acs": 3}},
     # 1 Dec night: the other offices of the ground floor, each from its own
@@ -117,7 +117,7 @@ ROOMS = (
      "opens": "+x",
      # 5 Dec: its own layout, from ch15 / ch16 (twin_rooms.js wellowsDress)
      "style": {"layout": "wellows", "acs": 2}},
-    {"name": "IT Head Room", "id": "140H-GF-26", "x": 11.7, "z": 32.1,
+    {"name": "IT Head Room", "id": "140H-GF-26", "x": 10.9, "z": 30.5,
      "w": 5.1, "d": 3.3, "cams": ["dvr2 ch11"], "kind": "openoffice",
      "opens": "+x",
      "style": {"layout": "meeting", "acs": 1}},
@@ -145,10 +145,10 @@ ROOMS = (
     # Advisor's and the GCR's): the small meeting room where the TV is, the
     # washroom by the Admin room, the lane to the left-most rooms and the
     # passage behind the offices
-    {"name": "Small Meeting Room", "id": "140H-GF-94", "x": 12.7, "z": 27.9,
+    {"name": "Small Meeting Room", "id": "140H-GF-94", "x": 11.9, "z": 26.6,
      "w": 3.8, "d": 3.8, "cams": [], "kind": "openoffice",
      "style": {"layout": "meeting", "acs": 1}},
-    {"name": "Washroom", "id": "140H-GF-93", "x": 27.0, "z": 37.7, "w": 6.8,
+    {"name": "Washroom", "id": "140H-GF-93", "x": 26.9, "z": 37.7, "w": 6.8,
      "d": 3.7, "cams": [], "kind": "washroom"},
     {"name": "Left Lane", "id": "140H-GF-95", "x": 5.8, "z": 23.3, "w": 1.2,
      "d": 13.9, "cams": [], "kind": "lane"},
@@ -164,17 +164,17 @@ ROOMS = (
     # first floor's big white tables (xvr3 ch3, ch11); the Prompt Cafe's
     # oak tables, orange and blue shell chairs, track spots and stone wall
     # (nvr4 ch14); the Mosque's prayer lines, green jali and red niche (ch6)
-    {"name": "Basement", "id": "140H-B-02", "x": 0.3, "z": 28.8, "w": 33.4,
-     "d": 12.3, "level": -1, "cams": ["nvr4 ch21", "nvr4 ch23", "nvr4 ch24",
+    {"name": "Basement", "id": "140H-B-02", "x": 9.7, "z": 27.6, "w": 24.2,
+     "d": 6.8, "level": -1, "cams": ["nvr4 ch21", "nvr4 ch23", "nvr4 ch24",
                                      "nvr4 ch25"], "kind": "openoffice",
      "style": {"layout": "rows", "acs": 3, "walls": "concrete",
                "pendants": True, "plants": True, "brick": True}},
-    {"name": "DL Department", "id": "140H-B-03", "x": 3.4, "z": 34.6,
-     "w": 9.8, "d": 6.7, "level": -1, "cams": ["dvr2 ch1"],
+    {"name": "DL Department", "id": "140H-B-03", "x": 0.5, "z": 34.5,
+     "w": 33.3, "d": 6.7, "level": -1, "cams": ["dvr2 ch1"],
      "kind": "openoffice", "style": {"layout": "rows", "acs": 2,
                                      "accent": ["#2f7d4a", "#b08a5a"]}},
-    {"name": "Basement Meeting Room", "id": "140H-B-04", "x": 0.3,
-     "z": 23.3, "w": 6.5, "d": 5.3, "level": -1, "cams": ["nvr4 ch22"],
+    {"name": "Basement Meeting Room", "id": "140H-B-04", "x": 0.5,
+     "z": 27.9, "w": 9.1, "d": 6.2, "level": -1, "cams": ["nvr4 ch22"],
      "kind": "openoffice", "style": {"layout": "meeting", "acs": 1,
                                      "walls": "concrete",
                                      # 5 Dec video: curtain, bamboo, flip chart
@@ -226,7 +226,7 @@ ROOMS = (
     # drawn before (its outline [0, 15.5, 34, 26]; BUILDING in twin_rooms.js).
     {"name": "Garden", "id": "140H-GF-97", "x": 0.4, "z": 3.1, "w": 22.9,
      "d": 12.3, "cams": [], "kind": "garden"},
-    {"name": "Main Lobby", "id": "140H-GF-98", "x": 6.9, "z": 16.1,
+    {"name": "Main Lobby", "id": "140H-GF-98", "x": 6.8, "z": 16.3,
      "w": 10.2, "d": 4.5, "cams": [], "kind": "hall"},
     # 5 Dec night, his overview video (42-95 s) and the basement one (12-19
     # s): behind the lobby the courtyard -- dark timber-look planks, the
@@ -277,7 +277,7 @@ ROOMS = (
     {"name": "First Floor Lobby", "id": "140H-1F-03", "x": 17.8, "z": 36.9,
      "w": 8.5, "d": 4.3, "level": 1, "cams": ["dvr2 ch7"],
      "kind": "coffee"},
-    {"name": "H Ground Floor Lobby", "id": "140H-GF-20", "x": 7.0, "z": 24.4,
+    {"name": "H Ground Floor Lobby", "id": "140H-GF-20", "x": 7.1, "z": 21.7,
      "w": 9.9, "d": 2.8, "cams": ["xvr3 ch10", "xvr3 ch14"],
      "kind": "corridor"},
     {"name": "H Smoking Area", "id": "140H-GF-12", "x": -6.1, "z": 3.7,
