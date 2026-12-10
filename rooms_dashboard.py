@@ -166,6 +166,26 @@ def opening_note(mode, what):
            what))
 
 
+def skeleton_html(height, words):
+    """A grey shimmering block of the size of what is coming, with a line
+    saying what is being built (10 Dec: a page is never blank). Light on
+    either theme; still for a reader who asked for less motion."""
+    words = str(words).replace("&", "&amp;").replace("<", "&lt;")
+    return (
+        "<style>@keyframes ecshim{0%%{background-position:120%% 0}"
+        "100%%{background-position:-20%% 0}}"
+        "@media (prefers-reduced-motion:reduce){.ec-skel{animation:none"
+        " !important}}</style>"
+        "<div class='ec-skel' role='status' style='height:%dpx;"
+        "border-radius:16px;display:flex;align-items:center;"
+        "justify-content:center;text-align:center;padding:0 24px;"
+        "font:600 14px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;"
+        "color:rgba(127,127,127,.95);background:linear-gradient(100deg,"
+        "rgba(127,127,127,.10) 30%%,rgba(127,127,127,.22) 50%%,"
+        "rgba(127,127,127,.10) 70%%);background-size:250%% 100%%;"
+        "animation:ecshim 1.4s linear infinite'>%s</div>" % (height, words))
+
+
 st.set_page_config(page_title="Disrupt Workplace", layout="wide", page_icon="🏢")
 # Only a visit's first run: the half-minute refresh and a click on a tab
 # rerun with the old page still on screen, and need no curtain.
@@ -6941,6 +6961,13 @@ def show_twin(df=None, now=None, campus_="140-H"):
         except Exception:                                   # noqa: BLE001
             ua = ""
         phone = twin_real.is_phone(ua)
+        # 10 Dec audit: the building took 10-40 s to work out and the tab
+        # sat blank with only Replay's date box; now a skeleton of the 3D
+        # holds its place until it is drawn
+        skeleton = st.empty()
+        skeleton.markdown(skeleton_html(
+            980 if phone else 640, "Building the 3D: rooms, people and "
+            "air conditioners ..."), unsafe_allow_html=True)
         data = twin_rooms_data(df, now, campus_)
         # 3 Dec: the 3D's intelligence views (floor_intel) and Building
         # Replay's day, picked here
@@ -6986,6 +7013,7 @@ def show_twin(df=None, now=None, campus_="140-H"):
         # (the live layer takes only what was sent after this was drawn)
         data["built_v"] = round(time.time(), 2)
         data["photos"] = twin_photos(campus_)      # the Camera view (laptop)
+        skeleton.empty()
         with holder:
             components.html(trm.page(data, h, 400), height=h + 8)
             twin_live_fragment(campus_)
