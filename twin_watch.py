@@ -200,9 +200,18 @@ def aggregate(readings, plist, maps, rects, now, stale=KEEP):
                 oldest = r["t"] if oldest is None else min(oldest, r["t"])
             if not ok:
                 break
-            n = max(r["n"] for _k, r in got)
+            add = any(r.get("sum") for _k, r in got)
+            n = (sum if add else max)(r["n"] for _k, r in got)
+            if add:   # never fewer than the busiest camera by itself
+                n = max(n, max(r.get("seen", r["n"]) for _k, r in got))
             total += n
             if not n:
+                continue
+            if add:
+                # every camera's own people, each where it stands
+                for k, r in got:
+                    if k in maps and r["feet"]:
+                        pts.extend(twin_seats.place(r["feet"], k, maps, rects))
                 continue
             # the busiest camera first; among those, one joined to the plan
             got.sort(key=lambda kr: (-kr[1]["n"], kr[0] not in maps,
@@ -398,8 +407,18 @@ class Watch(threading.Thread):
         now = time.time() if now is None else now
         boxes = self.count(model, room, key, frame)
         k = "%s.%d" % key
+        # 10 Dec: a `count: sum` room (Prompt Cafe) adds its cameras up, each
+        # counting only its own part, as room_loop.examine does
+        add = bool(getattr(room, "count_sum", False))
+        seen = len(boxes)
+        if add:
+            zones = (getattr(room, "elsewhere", None) or {}).get(key) or []
+            boxes = [b for b in boxes if not any(
+                z[0] <= (float(b[0]) + float(b[2])) / 2.0 <= z[2]
+                and z[1] <= float(b[3]) <= z[3] for z in zones)]
         self.readings[k] = {
-            "room": room.name, "t": now, "n": len(boxes),
+            "room": room.name, "t": now, "n": len(boxes), "sum": add,
+            "seen": seen,
             "feet": feet(boxes, getattr(frame, "shape", None))}
         if k in self.photos:
             save_photo(frame, self.photos[k])

@@ -663,6 +663,18 @@ class Room:
         self.zoom = {self.camera_key(ch):
                      [[int(v) for v in box[:4]] for box in boxes]
                      for ch, boxes in (cfg.get("zoom") or {}).items()}
+        # 10 Dec (Shamroze, before the showcase in Prompt Cafe: the page must
+        # say how many are really there): a room whose cameras each see a
+        # different part of it. `count: sum` adds its cameras up instead of
+        # taking the busiest one, and `elsewhere:` gives each camera the
+        # parts of its picture another camera counts (boxes in its own frame
+        # pixels; a person is where their feet are), so nobody counts twice.
+        # The busiest camera alone said 14 with ~18 in the cafe (10 Dec,
+        # 14:04, all four frames counted by eye).
+        self.count_sum = str(cfg.get("count") or "").lower() == "sum"
+        self.elsewhere = {self.camera_key(ch):
+                          [[int(v) for v in box[:4]] for box in boxes]
+                          for ch, boxes in (cfg.get("elsewhere") or {}).items()}
         self.empty_after = cfg.get("empty_after_minutes")
         # Hours in which this room's cameras are never opened: no frame, no
         # count, no picture. 141's gym is ladies-only 15:00-20:00 (Shamroze,
@@ -1292,6 +1304,21 @@ def detect(frame, model, room, key, conf=None, imgsz=None, iou=None,
                                          iou, find=find))
 
 
+def owned(room, key, boxes):
+    """The people this camera counts for a `count: sum` room: all its boxes
+    less those whose feet stand in one of its `elsewhere` parts, which
+    another of the room's cameras counts."""
+    zones = (getattr(room, "elsewhere", None) or {}).get(key)
+    if not zones:
+        return list(boxes)
+    out = []
+    for b in boxes:
+        fx, fy = (float(b[0]) + float(b[2])) / 2.0, float(b[3])
+        if not any(z[0] <= fx <= z[2] and z[1] <= fy <= z[3] for z in zones):
+            out.append(b)
+    return out
+
+
 def ignored(box, zones, keep=None):
     """Is this detection one of the room's known false people?
 
@@ -1639,7 +1666,7 @@ def examine(room, frames, model, imgsz, iou, ac_units=None,
     arrives. Its box is a position in one camera's picture, so measuring it
     on another camera's would give a number with nothing behind it.
     """
-    people, answered, keep = 0, 0, None
+    people, answered, keep, busiest = 0, 0, None, 0
     ac_config = (ac_units or {}).get(room.name) or {}
     ac_state = None
     ac_detail = "not calibrated"
@@ -1680,9 +1707,16 @@ def examine(room, frames, model, imgsz, iou, ac_units=None,
             desk_watch.observe(room.name, key, wide, counted, model)
         if cctv_faces is not None:
             cctv_faces.observe(room.name, key, wide, counted)
-        if keep is None or here > people:
+        if keep is None or here > busiest:
             keep = wide
-        people = max(people, here)
+        busiest = max(busiest, here)
+        if getattr(room, "count_sum", False):
+            people += len(owned(room, key, counted))
+        else:
+            people = max(people, here)
+    # never fewer than the busiest camera sees by itself (a queue at the
+    # counter that one camera's part leaves to another, which misses it)
+    people = max(people, busiest)
     return people, answered, keep, ac_state, ac_detail
 
 

@@ -1383,6 +1383,28 @@ rooms:
     # and a glass reflection on ch20 at 0.27 (00:15); real people here at
     # night scored 0.81. Seats, so a night-only bar, not a zone.
     conf_after_hours: 0.50
+    # 10 Dec (Shamroze, the showcase is held here: "bilkul accurate dikhana
+    # hai"): the four cameras look at different parts of the cafe, so the
+    # busiest one alone said 14 at 14:04 with ~18 in the room (all four
+    # frames counted by eye) and 9-14 at lunch while they summed 22-28.
+    # Added up, each counting only its own part (feet, in 1920x1080):
+    #   ch14 the main hall; its bottom-left corner is ch13's window table
+    #   ch13 the window side; its far right (the headphone table) is ch14's
+    #   ch15 the plants' bench, the middle tables and the counter's front
+    #   ch20 faces ch15 from the far side: only its right-hand tables row
+    #        (x 1250+, y 380-640) is its own -- the far hall beyond is
+    #        ch13/ch14's, the bench, counter and middle tables ch15's
+    # Replayed over 10 Dec: 14:08 page 14 -> 17, 15:08 10 -> 23.
+    count: sum
+    elsewhere:
+      13:
+        - [1360, 100, 1920, 430]
+      14:
+        - [0, 950, 1000, 1080]
+      20:
+        - [0, 0, 1920, 380]
+        - [0, 380, 1250, 1080]
+        - [1250, 640, 1920, 1080]
     note: >
       Four cameras on one space. All four must read empty before the room does.
 

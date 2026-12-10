@@ -1700,6 +1700,18 @@ def main():
     finally:
         shutil.rmtree(tmpc)
 
+    # 10 Dec: a `count: sum` room adds its cameras, each its own part
+    from types import SimpleNamespace as _NS
+    cafe = _NS(count_sum=True, elsewhere={("nvr4", 20): [[0, 0, 1920, 380]]})
+    near, far = [100, 500, 200, 900], [1000, 100, 1080, 300]
+    check("sum room: a camera counts only its own part (feet)",
+          len(room_loop.owned(cafe, ("nvr4", 20), [near, far])), 1)
+    check("sum room: a camera with no parts given counts everybody",
+          len(room_loop.owned(cafe, ("nvr4", 14), [near, far])), 2)
+    plain = _NS(elsewhere={})
+    check("a room without elsewhere: owned() leaves every box",
+          len(room_loop.owned(plain, ("nvr4", 1), [near])), 1)
+
     print()
     if FAILURES:
         print("%d FAILURE(S):" % len(FAILURES))
