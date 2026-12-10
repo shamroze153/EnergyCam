@@ -318,7 +318,10 @@ function slowNow() {
 }
 async function loadHumans() {
   if (phone && await slowNow()) return;
-  let url; try { url = new URL('app/static/humans/figures.bin', document.baseURI).href; } catch (e) { return; }
+  // 11 Dec night (Shamroze: "close se bahut weird lagte hain"): a computer gets the HD people --
+  // MakeHuman's full-detail face kept (~2,700 triangles of head), eyebrows and eyelashes, the skin
+  // under the clothes removed, 1024 px textures (~7,500 triangles each); a phone keeps figures.bin
+  let url; try { url = new URL(phone ? 'app/static/humans/figures.bin' : 'app/static/humans/figures_hd.bin', document.baseURI).href; } catch (e) { return; }
   try {
     const res = await fetch(url); if (!res.ok) return;
     const buf = await res.arrayBuffer(), n = new DataView(buf).getUint32(0, true);
@@ -330,7 +333,7 @@ async function loadHumans() {
     for (const len of head.atlases) {
       const bmp = await createImageBitmap(new Blob([new Uint8Array(buf, off, len)], {type: 'image/webp'})); off += (len + 3) & ~3;
       const t = new THREE.Texture(bmp); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = phone ? 1 : 4; t.needsUpdate = true;
-      mats.push(new THREE.MeshStandardMaterial({map: t, vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, alphaTest: 0.45}));
+      mats.push(new THREE.MeshStandardMaterial({map: t, vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, alphaTest: phone ? 0.45 : 0.35}));
     }
     for (const it of head.items) {
       const take = (T, len, size) => { const a = new T(buf, off, len); off += (len * size + 3) & ~3; return a; };
