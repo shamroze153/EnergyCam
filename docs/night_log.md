@@ -1868,3 +1868,5 @@ round of every camera took ~9 min, a look counted only 5 min, multi-camera rooms
 camera. Now a look stands up to 20 min where newer than the pass, and runs without rest between passes: 35 of 35
 camera places live (oldest 5 min). Walk: Marketing and Admin Room get doors the figure can use. Reception scan with
 his 3 photos: a little cleaner, still broken -- kept off the 3D until the full photo set (40-60, inside, empty room).
+
+10 Dec, UI step 1: the corner chat's robot comes alive (CSS/SVG inside its own picture, nothing fetched): blinks, antenna glows, bobs; mouth moves and typing dots show while an answer is worked out; the newest answer types in. Still for prefers-reduced-motion. Rule added to HANDOFF: never start anything through WMI (antivirus).

@@ -9,6 +9,10 @@
 
 ## 000. 5-9 Dec (newest -- read this first, then 00)
 
+**10 Dec, rule:** never start PowerShell or any process through WMI (`Invoke-CimMethod Win32_Process
+Create`, `wmic process call create`): the laptop's antivirus blocks it and alerts Shamroze ("kbhi mat
+chalana ye, masla ajata hy"). To (re)start the loop or dashboard, ask him to run the .bat himself.
+
 **Built and pushed 5-8 Dec** (details in CLAUDE.md):
 * **Recorders by MAC (5 Dec):** DHCP moved dvr2 and xvr3; every recorder has `mac:` in rooms.yaml and
   `recorder_find.py` finds it by ARP + TCP only (new address kept in `recorder_hosts.json`, local).

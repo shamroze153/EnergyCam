@@ -760,10 +760,43 @@ BOT_SVG = (
     "</svg>")
 
 
-def bot_uri():
-    """The robot as a data: URI, for CSS and <img>."""
+# 10 Dec (Shamroze: "UI/UX hamari priority"): the robot comes alive -- it
+# blinks and its antenna glows, all inside the SVG's own <style> (no
+# library, nothing fetched; an SVG drawn as a CSS background runs its own
+# animations). TALK_SVG is the same face with its mouth moving, shown
+# while an answer is being worked out. Both stand still for a reader who
+# asked for less motion.
+_ALIVE = (
+    "<style>.e{transform-origin:32px 30.5px;animation:b 4.6s infinite}"
+    "@keyframes b{0%,90%,96%,100%{transform:scaleY(1)}93%{transform:"
+    "scaleY(.12)}}.a{animation:g 2.2s ease-in-out infinite}"
+    "@keyframes g{0%,100%{opacity:1}50%{opacity:.45}}"
+    ".m{transform-origin:32px 37px;animation:t .32s ease-in-out infinite"
+    " alternate}@keyframes t{from{transform:scaleY(.3)}to{transform:"
+    "scaleY(1.25)}}@media (prefers-reduced-motion:reduce){*{animation:"
+    "none!important}}</style>")
+
+
+def _alive(svg, talking=False):
+    """BOT_SVG with the blink, the glow and (talking) a moving mouth."""
+    s = svg.replace("viewBox='0 0 64 64'>", "viewBox='0 0 64 64'>" + _ALIVE, 1)
+    s = s.replace("<circle cx='32' cy='7' r='4.5' fill='#ffb703'/>",
+                  "<circle class='a' cx='32' cy='7' r='4.5' fill='#ffb703'/>")
+    eyes = s[s.index("<ellipse cx='25.5'"):s.index("<path d='M28.5")]
+    s = s.replace(eyes, "<g class='e'>%s</g>" % eyes)
+    if talking:
+        s = s.replace("<path d='M28.5 35.5 q3.5 3 7 0' stroke='#7ee0ff' "
+                      "stroke-width='2' fill='none' stroke-linecap='round'/>",
+                      "<ellipse class='m' cx='32' cy='37' rx='3.6' ry='2.2'"
+                      " fill='#7ee0ff'/>")
+    return s
+
+
+def bot_uri(talking=False):
+    """The robot as a data: URI, for CSS and <img> (alive: it blinks)."""
     from urllib.parse import quote
-    return "data:image/svg+xml," + quote(BOT_SVG, safe=":/=' ")
+    return "data:image/svg+xml," + quote(_alive(BOT_SVG, talking),
+                                         safe=":/=' ")
 
 
 _PANEL = 'div[data-testid="stPopoverBody"]:has(.chat-head)'
@@ -818,11 +851,40 @@ width:fit-content;max-width:80%%;text-align:left;}
 .chat-chart{font-size:12px;color:#5b6b85;margin:2px 0 -4px 30px;}
 %(p)s .st-key-chat_chips button{width:auto !important;}
 .chat-u b{color:#fff !important;}
-</style>""" % {"bot": "%(bot)s", "p": _PANEL}
+.chat-new{position:relative;}
+.chat-new .chat-txt{animation:chatin .22s ease-out .55s both;}
+.chat-new .chat-dots{position:absolute;left:11px;top:9px;
+animation:chatout .12s linear .5s both;}
+.chat-dots{display:inline-flex;gap:4px;padding:3px 0;}
+.chat-dots i{width:7px;height:7px;border-radius:50%%;background:#4a7cc7;
+animation:chatdot .9s ease-in-out infinite;}
+.chat-dots i:nth-child(2){animation-delay:.15s}
+.chat-dots i:nth-child(3){animation-delay:.3s}
+@keyframes chatdot{0%%,80%%,100%%{opacity:.3;transform:translateY(0)}
+40%%{opacity:1;transform:translateY(-3px)}}
+@keyframes chatin{from{opacity:0;transform:translateY(3px)}to{opacity:1;
+transform:none}}
+@keyframes chatout{to{opacity:0;visibility:hidden}}
+.chat-typing{display:none;}
+%(p)s:has([data-stale="true"]) .chat-typing{display:flex;}
+%(p)s:has([data-stale="true"]) .chat-face.big{background-image:
+url("%(talk)s");}
+%(p)s [data-stale="true"]{opacity:1 !important;}
+@media (prefers-reduced-motion:reduce){
+div.st-key-chat_corner div[data-testid="stPopover"] button{animation:none;}
+.chat-dots i,.chat-new .chat-txt,.chat-new .chat-dots{animation:none;}
+.chat-new .chat-dots{display:none;}}
+</style>""" % {"bot": "%(bot)s", "talk": "%(talk)s", "p": _PANEL}
 
 
 def chat_css():
-    return CHAT_CSS.replace("%(bot)s", bot_uri())
+    return (CHAT_CSS.replace("%(bot)s", bot_uri())
+            .replace("%(talk)s", bot_uri(talking=True)))
+
+
+TYPING = ('<div class="chat-row chat-typing"><i class="chat-face"></i>'
+          '<div class="chat-b"><span class="chat-dots"><i></i><i></i><i></i>'
+          '</span></div></div>')
 
 
 def _md(text):
@@ -831,15 +893,20 @@ def _md(text):
     return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
 
 
-def bubble(who, lines, face=True):
-    """A message as HTML; a chart item ({"chart": ...}) is drawn apart."""
+def bubble(who, lines, face=True, new=False):
+    """A message as HTML; a chart item ({"chart": ...}) is drawn apart.
+    new: the newest answer -- it shows the typing dots a moment first."""
     text = "<br>".join(_md(x) for x in lines if not isinstance(x, dict))
     if who == "you":
         return '<div class="chat-u">%s</div>' % text
+    if new:
+        text = ('<span class="chat-dots"><i></i><i></i><i></i></span>'
+                '<span class="chat-txt">%s</span>' % text)
+    cls = "chat-b chat-new" if new else "chat-b"
     if not face:
-        return '<div class="chat-b">%s</div>' % text
-    return ('<div class="chat-row"><i class="chat-face"></i><div class="chat-b">'
-            '%s</div></div>' % text)
+        return '<div class="%s">%s</div>' % (cls, text)
+    return ('<div class="chat-row"><i class="chat-face"></i><div class="%s">'
+            '%s</div></div>' % (cls, text))
 
 
 def greeting(nudge=None):
@@ -945,15 +1012,21 @@ def render(make_ctx, hours_ok=True, nudge=None):
         except TypeError:
             box = st.container(height=240, border=False)
         with box:
-            for who, lines in ss["chat_log"]:
+            log = ss["chat_log"]
+            for i, (who, lines) in enumerate(log):
+                new = who == "bot" and i == len(log) - 1 and i > 0
                 for kind, part in segments(lines):
                     if kind == "text":
-                        st.markdown(bubble(who, part), unsafe_allow_html=True)
+                        st.markdown(bubble(who, part, new=new),
+                                    unsafe_allow_html=True)
+                        new = False
                         continue
                     try:
                         draw_chart(st, part)
                     except Exception:                       # noqa: BLE001
                         pass
+            # shown by CSS only while the answer is being worked out
+            st.markdown(TYPING, unsafe_allow_html=True)
         buttons = ss.get("chat_buttons")
         if buttons is None:
             buttons = menu_buttons(hours_ok)
