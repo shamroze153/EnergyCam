@@ -44,16 +44,18 @@ stairs:
     # where the figure steps off on the ground floor (the treads are drawn there)
     arrive:
       "0": [26.2, 16.8]
-  # The Commons' black steel stair, terrace to garden: the walk itself
-  # takes the figure down it (twin_rooms.js STAIR_TOP), so it is only a
-  # sign and a way out for the Commons here.
+  # The Commons' black steel stair: the walk itself takes the figure down
+  # it, tread by tread (twin_rooms.js CSTAIR / STAIR_TOP), so it is only a
+  # sign and a way out for the Commons here. 9 Dec, Shamroze: it is on the
+  # genset's side of the annex ("जनरेटर साइड की सीढ़ियाँ हैं कॉमन्स के लिए"):
+  # the landing at the Commons' garden corner, the foot at the street end.
   - id: commons
     name: Commons steel stair
     source: andaza
     walk: true
     at:
-      "1": [21.3, -3.1, 1.0, 1.2]
-      "0": [21.0, 2.4, 1.3, 1.0]
+      "1": [1.35, 1.7, 1.15, 1.2]
+      "0": [1.2, -3.94, 1.45, 1.0]
 
 # Ways out of the building on the ground floor (the facade's openings).
 # One of those with `can_block: true` is blocked in each drill; at least

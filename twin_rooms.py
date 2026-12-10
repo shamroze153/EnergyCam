@@ -152,8 +152,11 @@ ROOMS = (
      "d": 3.7, "cams": [], "kind": "washroom"},
     {"name": "Left Lane", "id": "140H-GF-95", "x": 5.8, "z": 23.3, "w": 1.2,
      "d": 13.9, "cams": [], "kind": "lane"},
+    # 10 Dec: his 9 Dec rect ran on to the building's right wall, through
+    # the Admin Room and the UPS Room (a corridor drawn through two rooms);
+    # it now ends at the Admin Room's wall (x 27.9)
     {"name": "Back Passage", "id": "140H-GF-96", "x": 7.2, "z": 35.5,
-     "w": 26.6, "d": 1.4, "cams": [], "kind": "lane"},
+     "w": 20.7, "d": 1.4, "cams": [], "kind": "lane"},
     # 1 Dec night: the other floors, each stacked at its own level (-1 the
     # basement, 1 the first floor, 2 the cafe floor) -- the basement's grey
     # concrete, bench desks with planters on their dividers, black bar
@@ -292,8 +295,9 @@ ROOMS = (
     {"name": "GCR Room", "id": "140H-GF-92", "x": 30.9, "z": 15.5,
      "w": 3.1, "d": 2.6, "cams": [], "kind": "gcr"},
     # inside the Admin room (his walk): its door opens into Admin's left side
+    # (10 Dec: 4.2 deep, not his 4.6 -- it ran 0.4 m into the Washroom)
     {"name": "UPS Room", "id": "140H-GF-31", "x": 31.8, "z": 33.5, "w": 2.0,
-     "d": 4.6, "cams": ["dvr2 ch5"], "kind": "ups", "opens": "+x"},
+     "d": 4.2, "cams": ["dvr2 ch5"], "kind": "ups", "opens": "+x"},
 )
 
 # What each room holds that draws power: (key, name, count, watts each,

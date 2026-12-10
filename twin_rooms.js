@@ -233,6 +233,19 @@ function wall(len, x, z, ry, mat, parent, h) {
   if (segRec && (h || H) > 0.9) segRec.push({o: g, len, d: null, h: h || H});
   return g;
 }
+// a solid wall with a doorway from d0 to d1 along it (9 Dec, Shamroze: the
+// Board Room is entered from inside the Reception) -- walk mode goes through
+// it, and the place's sign goes over it when its front has no door
+function doorWall(len, x, z, ry, mat, parent, d0, d1) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; (parent || root).add(g);
+  const m = mat || M.wall, DH = 2.15;
+  box(d0, H, 0.12, m, d0 / 2, H / 2, 0, g); box(len - d1, H, 0.12, m, (d1 + len) / 2, H / 2, 0, g);
+  box(d1 - d0, H - DH, 0.12, m, (d0 + d1) / 2, (H + DH) / 2, 0, g);
+  for (const p of [d0, d1]) box(0.06, DH, 0.15, M.frame, p, DH / 2, 0, g);
+  box(d1 - d0 + 0.06, 0.06, 0.15, M.frame, (d0 + d1) / 2, DH, 0, g);
+  if (segRec) segRec.push({o: g, len, d: [d0, d1], h: H});
+  return g;
+}
 function sofa(len, x, z, ry, parent, cushions) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; (parent || root).add(g);
   g.userData.seatRy = (ry || 0) + Math.PI; g.userData.seatR = len / 2 + 0.25;   // its sitters face +z
@@ -555,6 +568,9 @@ function bakeVisible() {
   });
 }
 
+// the doorway between the Reception and the Board Room, along the Reception's
+// stair-end wall (its local z, m from the garden glass)
+const RECEP_BOARD = [2.35, 3.25];
 function buildReception(r, g) {
   // Laid out from both cameras (30 Nov): ch16 looks along the room from the
   // stair end, ch11 across it from the glass. Local x runs the room's
@@ -603,7 +619,9 @@ function buildReception(r, g) {
   box(0.8, 0.42, 0.55, M.blue, 1.0, 0.21, 1.75, g, 0.06);            // the blue ottoman
   // the stair end: the lit bookshelf with the split AC above it, the jali
   // panel with its lounge chair, the stair's glass railing at the facade
-  wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
+  // 9 Dec (Shamroze: the Board Room is entered from inside the Reception):
+  // its door in this wall, between the jali and the bookshelf
+  doorWall(r.d, r.w, 0, -Math.PI / 2, M.wall, g, RECEP_BOARD[0], RECEP_BOARD[1]);
   const shelf = new THREE.Group(); g.add(shelf);
   box(0.35, 2.4, 1.5, M.white, r.w - 0.25, 1.2, r.d - 1.0, shelf);
   for (let c = 0; c < 3; c++) for (let w = 0; w < 5; w++) {
@@ -613,15 +631,15 @@ function buildReception(r, g) {
   asset(shelf, r, 'LT-02'); halo(r.w - 0.5, 1.4, r.d - 1.0, 0xdde8ff, 0.9, g);
   const split = box(0.22, 0.3, 1.0, M.white, r.w - 0.2, 2.62, r.d - 1.0, g, 0.04);
   asset(split, r, 'AC-01'); acHalo(r, 'AC-01', r.w - 0.5, 2.62, r.d - 1.0, g);
-  plane(1.7, H, M.jali, r.w - 0.07, H / 2, 2.35, -Math.PI / 2, g);
-  sofa(0.85, r.w - 0.6, 2.35, -Math.PI / 2, g, 1);
+  plane(0.75, H, M.jali, r.w - 0.07, H / 2, 1.95, -Math.PI / 2, g);
+  sofa(0.75, r.w - 0.6, 1.95, -Math.PI / 2, g, 1);
   const hole = box(1.2, 0.02, 1.5, new THREE.MeshBasicMaterial({color: 0x1a1d22}), r.w - 0.7, 0.012, 0.85, g); hole.castShadow = false;
   const rail = glassWall(1.5, r.w - 1.3, 0.1, -Math.PI / 2, g); rail.scale.y = 0.38;
   // the third unit, which no camera sees: a dashed outline, place unknown
   const ghost = box(1.0, 0.3, 0.22, new THREE.MeshBasicMaterial({color: 0x9aa4b1, wireframe: true}), 2.0, 2.62, r.d - 0.2, g);
   asset(ghost, r, 'AC-03');
   downlights(r, g, 12, 4, 'LT-01');
-  people(r, g, [[3.6, r.d - 0.85, true], [0.5, 3.6, true], [2.6, 1.3, false], [r.w - 0.6, 2.35, true], [1.2, 4.3, true]]);
+  people(r, g, [[3.6, r.d - 0.85, true], [0.5, 3.6, true], [2.6, 1.3, false], [r.w - 0.6, 1.95, true], [1.2, 4.3, true]]);
 }
 
 // 2 Dec (Shamroze: "cartoon type"): foliage was perfect spheres of one green
@@ -1950,14 +1968,8 @@ function buildGenset(r, g) {
   for (let k = 0; k < 6; k++) box(0.5, 0.02, 0.01, M.dark, -1.05, 0.6 + k * 0.1, -0.612, gs);
   cyl(0.07, 0.07, 0.5, M.dark, 1.0, 1.95, 0.2, gs, 12); cyl(0.1, 0.07, 0.06, M.dark, 1.0, 2.22, 0.2, gs, 12);
   asset(gs, r, 'GS-01');   // 9 Dec: a click opens its history (asset_history)
-  // the stair: black stringers, grating treads, a rail, rising along the right wall
-  const st = new THREE.Group(); g.add(st); const grate = new THREE.MeshStandardMaterial({color: 0x2a2d31, roughness: 0.6, metalness: 0.5});
-  const n = 12, run = 0.27, rise = 0.22, sx = r.w - 0.55, z0 = 0.5;
-  for (let i = 0; i < n; i++) box(0.85, 0.04, run, grate, sx, rise * (i + 1), z0 + i * run + run / 2, st);
-  const sl = Math.hypot(n * run, n * rise), sa = Math.atan2(n * rise, n * run), zc = z0 + n * run / 2;
-  for (const dx of [-0.45, 0.45]) { const s = box(0.03, 0.2, sl, M.black, sx + dx, n * rise / 2, zc, st); s.rotation.x = -sa;
-    const h = box(0.03, 0.03, sl, M.black, sx + dx, n * rise / 2 + 0.9, zc, st); h.rotation.x = -sa;
-    for (const t of [0.1, 0.5, 0.9]) box(0.025, 0.9, 0.025, M.black, sx + dx, t * n * rise + 0.45, z0 + t * n * run, st); }
+  // the stair beside it is the Commons' steel stair, up to the first floor
+  // (9 Dec: drawn once, by stair() -- CSTAIR -- just past this yard's right side)
   pots(g, 3.4, r.d - 0.45, 0.01, 1, 3201); pots(g, 0.15, 0.4, 2.4, 6, 3202);
   trolleyExt(g, 3.9, r.d - 0.5);
   const lt = new THREE.Group(); g.add(lt); halo(1.7, 2.2, r.d - 0.3, 0xfff2d0, 0.5, lt); halo(r.w - 1.2, 2.2, 1.0, 0xfff2d0, 0.45, lt); asset(lt, r, 'LT-01');
@@ -2150,12 +2162,19 @@ function buildBoard(r, g) {
   // the blinds, a third of the way down the garden glass
   box(r.w - 0.3, 0.1, 0.1, M.white, r.w / 2, H - 0.12, r.d - 0.12, g);
   plane(r.w - 0.4, 0.75, new THREE.MeshStandardMaterial({color: 0xe8decd, roughness: 1, transparent: true, opacity: 0.92, side: THREE.DoubleSide}), r.w / 2, H - 0.55, r.d - 0.1, Math.PI, g).castShadow = false;
-  // right: the coffee cabinet with its machine and blue tiles, then the AC
-  wall(r.d, r.w, 0, -Math.PI / 2, beige, g);
+  // right: the coffee cabinet with its machine and blue tiles, the door into
+  // the Reception (9 Dec, Shamroze: that is the way in -- the front glass has
+  // none), then the whiteboard and the AC
+  const rc = D.rooms.find(x => x.kind === 'reception' && !(x.level || 0) && x.opens === '+z');
+  let bd0 = 2.15, bd1 = 3.05;
+  if (rc) { bd0 = rc.z + rc.d - RECEP_BOARD[1] - r.z; bd1 = rc.z + rc.d - RECEP_BOARD[0] - r.z; }
+  bd0 = Math.max(2.0, Math.min(r.d - 1.3, bd0)); bd1 = Math.max(bd0 + 0.8, Math.min(r.d - 0.3, bd1));
+  doorWall(r.d, r.w, 0, -Math.PI / 2, beige, g, bd0, bd1);
+  const wbz = Math.min(r.d - 1.25, Math.max(3.7, bd1 + 1.25));
   const wb = tex(512, 192, (c, w, h) => { c.fillStyle = '#f4f6f6'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(40,110,80,.45)'; c.lineWidth = 2; const q = rnd(1478);
     for (let k = 0; k < 22; k++) { const x = 20 + q() * (w - 80), y = 30 + q() * (h - 60); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 20 + q() * 60, y + (q() - 0.5) * 10); c.stroke(); } });
-  plane(2.4, 1.05, new THREE.MeshStandardMaterial({map: wb, roughness: 0.3}), r.w - 0.075, 1.55, 3.7, -Math.PI / 2, g);
-  for (const y of [2.1, 1.0]) plane(2.4, 0.11, new THREE.MeshStandardMaterial({color: 0x23356b, roughness: 0.6}), r.w - 0.08, y, 3.7, -Math.PI / 2, g);
+  plane(2.4, 1.05, new THREE.MeshStandardMaterial({map: wb, roughness: 0.3}), r.w - 0.075, 1.55, wbz, -Math.PI / 2, g);
+  for (const y of [2.1, 1.0]) plane(2.4, 0.11, new THREE.MeshStandardMaterial({color: 0x23356b, roughness: 0.6}), r.w - 0.08, y, wbz, -Math.PI / 2, g);
   // the small round side table with a plant, and the bin, in the corner
   cyl(0.22, 0.22, 0.03, M.white, r.w - 0.4, 0.6, r.d - 0.55, g); cyl(0.015, 0.015, 0.6, M.black, r.w - 0.4, 0.3, r.d - 0.55, g, 6);
   const sp = clump(0.12, 1479); sp.position.set(r.w - 0.4, 0.72, r.d - 0.55); g.add(sp);
@@ -2167,10 +2186,10 @@ function buildBoard(r, g) {
   box(0.36, 0.5, 0.34, M.black, r.w - 0.3, 1.19, 0.8, cm, 0.03);
   plane(0.16, 0.1, new THREE.MeshBasicMaterial({color: 0x3b82f6}), r.w - 0.475, 1.3, 0.8, -Math.PI / 2, cm);
   asset(cm, r, 'CF-01'); halo(r.w - 0.5, 1.25, 0.8, 0xfff6e0, 0.6, g);
-  const ac = box(1.0, 0.3, 0.22, new THREE.MeshStandardMaterial({color: 0xf4f4f2, transparent: true, opacity: 0.55}), r.w - 0.13, 2.6, 3.6, g, 0.04);
-  ac.rotation.y = -Math.PI / 2; asset(ac, r, 'AC-01'); acHalo(r, 'AC-01', r.w - 0.4, 2.6, 3.6, g);
-  // front: glass with the door at the right
-  glassWall(r.w, 0, 0, 0, g, 5.0, 6.1);
+  const ac = box(1.0, 0.3, 0.22, new THREE.MeshStandardMaterial({color: 0xf4f4f2, transparent: true, opacity: 0.55}), r.w - 0.13, 2.6, wbz - 0.1, g, 0.04);
+  ac.rotation.y = -Math.PI / 2; asset(ac, r, 'AC-01'); acHalo(r, 'AC-01', r.w - 0.4, 2.6, wbz - 0.1, g);
+  // front: glass (no door: the way in is from the Reception)
+  glassWall(r.w, 0, 0, 0, g);
   // the long dark table and its ten chairs
   box(4.4, 0.05, 1.3, M.dark, 3.4, 0.75, 2.8, g, 0.02);
   for (const dx of [-1.9, 1.9]) box(0.08, 0.72, 1.0, M.black, 3.4 + dx, 0.37, 2.8, g);
@@ -2630,10 +2649,19 @@ const MAINW = {
   '1': [-CEIL, H, {front: 'win', back: 'win', left: 'win', right: 'win'}],
   '2': [-CEIL, 1.16, {front: {fill: 'parapet', slats: true}, back: 'parapet', left: 'parapet', right: 'parapet'}],
 };
+// 9 Dec (Shamroze: "जनरेटर साइड की सीढ़ियाँ हैं कॉमन्स के लिए ... ग्राउंड फ्लोर से
+// रास्ता है ऊपर का फर्स्ट फ्लोर का कॉमन से"): the Commons' black steel stair is on
+// the genset's side of the annex, not the entrance's -- the stair of his genset
+// video, rising beside the genset from the street end to a landing at the
+// Commons' garden corner. Plan metres: x0 its outer edge, w its width, n
+// risers, go a tread, zt the landing's street edge (the landing zt..zt+1.2),
+// foot where the bottom tread ends.
+const CSTAIR = (() => { const w = 1.15, n = 18, go = 0.27, x0 = ANNEX[0] - WT - 0.05 - w, zt = ANNEX[1] + ANNEX[3] - 1.2;
+  return {x0, w, n, go, zt, foot: zt - (n - 1) * go - 0.15}; })();
 const ANNEXW = {
   '0': [-0.3, H, {front: 'open', back: 'open', left: 'brick', right: 'brick'}, [-0.3, 0.01, null]],
   // the Commons' edge: a dark fascia, glass rails at the ends, the stair's landing open
-  '1': [-CEIL, 1.13, {front: 'open', back: 'open', left: 'rail', right: {fill: 'rail', parts: [[ANNEX[1], ANNEX[1] + 1.2, 'open']]}}, [-0.42, 0.08, 'dark']],
+  '1': [-CEIL, 1.13, {front: 'open', back: 'open', left: {fill: 'rail', parts: [[CSTAIR.zt, CSTAIR.zt + 1.2, 'open']]}, right: 'rail'}, [-0.42, 0.08, 'dark']],
 };
 // the glass round the void on the first floor, its steel handrail
 function voidRail(g) {
@@ -2642,20 +2670,22 @@ function voidRail(g) {
   const curve = new THREE.CatmullRomCurve3(pts.slice(0, -1).map(p => new THREE.Vector3(p.x, y1 + 0.02, -p.y)), true);
   const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.025, 6, true), M.steel); tube.castShadow = true; tube.userData.noAO = true; g.add(tube);
 }
-// the black steel stair from the Commons down to the garden (his video, 5 s):
-// a landing at the terrace's corner, open treads, stringers, handrails
+// the black steel stair from the Commons down by the genset (his videos, 5 s
+// and the genset's 16-21 s): a landing at the terrace's garden corner, open
+// treads down toward the street, stringers, handrails (CSTAIR). Its own piece,
+// seen from the ground floor as well, so the figure is seen climbing it.
 function stair(g) {
-  const B = bucket(), w = 1.15, x0 = ANNEX[0] + ANNEX[2] + WT + 0.05, xm = x0 + w / 2 - cx, yt = LEVEL - 0.015, n = 18, rise = yt / n, go = 0.27, zl = ANNEX[1], z0 = zl + 1.2;
-  B.add(SM.tread, sbx(w, 0.06, 1.2, xm, yt - 0.03, zl + 0.6 - cz));
-  for (const pz of [zl + 0.05]) for (const px of [x0 + 0.05, x0 + w - 0.05]) B.add(SM.dark, sbx(0.08, yt - 0.06, 0.08, px - cx, (yt - 0.06) / 2, pz - cz));
-  for (let i = 1; i < n; i++) B.add(SM.tread, sbx(w - 0.12, 0.04, go + 0.03, xm, yt - i * rise, z0 + (i - 0.5) * go - cz));
+  const B = bucket(), {x0, w, n, go, zt} = CSTAIR, xm = x0 + w / 2 - cx, yt = LEVEL - 0.015, rise = yt / n, z0 = zt, ze = zt + 1.2;
+  B.add(SM.tread, sbx(w, 0.06, 1.2, xm, yt - 0.03, zt + 0.6 - cz));
+  for (const px of [x0 + 0.05, x0 + w - 0.05]) B.add(SM.dark, sbx(0.08, yt - 0.06, 0.08, px - cx, (yt - 0.06) / 2, ze - 0.05 - cz));
+  for (let i = 1; i < n; i++) B.add(SM.tread, sbx(w - 0.12, 0.04, go + 0.03, xm, yt - i * rise, z0 - (i - 0.5) * go - cz));
   const run = (n - 1) * go + 0.15, len = Math.hypot(run, yt), ang = Math.atan2(yt, run);
-  const along = (dx, dy, h, t, mat) => { const geo = new THREE.BoxGeometry(t, h, len); geo.rotateX(ang); geo.translate(x0 + dx - cx, yt / 2 + dy, z0 + run / 2 - cz); B.add(mat, geo); };
+  const along = (dx, dy, h, t, mat) => { const geo = new THREE.BoxGeometry(t, h, len); geo.rotateX(-ang); geo.translate(x0 + dx - cx, yt / 2 + dy, z0 - run / 2 - cz); B.add(mat, geo); };
   along(0.03, -0.12, 0.24, 0.05, SM.dark); along(w - 0.03, -0.12, 0.24, 0.05, SM.dark);
   along(0, 0.95, 0.045, 0.045, SM.dark); along(w, 0.95, 0.045, 0.045, SM.dark);
-  for (let i = 0; i <= n; i += 3) for (const dx of [0, w]) B.add(SM.dark, sbx(0.035, 0.95, 0.035, x0 + dx - cx, yt - i * rise + 0.475, z0 + i * go - cz));
-  B.add(SM.dark, sbx(0.045, 0.045, 1.2, x0 + w - cx, yt + 1.0, zl + 0.6 - cz)); B.add(SM.dark, sbx(w, 0.045, 0.045, xm, yt + 1.0, zl - cz));
-  for (const [px, pz] of [[x0 + w, zl], [x0 + w, zl + 1.2], [x0, zl]]) B.add(SM.dark, sbx(0.04, 1.0, 0.04, px - cx, yt + 0.5, pz - cz));
+  for (let i = 0; i <= n; i += 3) for (const dx of [0, w]) B.add(SM.dark, sbx(0.035, 0.95, 0.035, x0 + dx - cx, yt - i * rise + 0.475, z0 - i * go - cz));
+  B.add(SM.dark, sbx(0.045, 0.045, 1.2, x0 - cx, yt + 1.0, zt + 0.6 - cz)); B.add(SM.dark, sbx(w, 0.045, 0.045, xm, yt + 1.0, ze - cz));
+  for (const [px, pz] of [[x0, ze], [x0, zt], [x0 + w, ze]]) B.add(SM.dark, sbx(0.04, 1.0, 0.04, px - cx, yt + 0.5, pz - cz));
   B.flush(g);
 }
 function buildSlab(l, g) {
@@ -2669,7 +2699,7 @@ function buildWalls(l, g) {
   const m = MAINW[l], a = ANNEXW[l];
   if (m) blockWalls(g, l, ...BUILDING, m[2], m[0], m[1], m[3]);
   if (a) blockWalls(g, l, ...ANNEX, a[2], a[0], a[1], a[3]);
-  if (l === 1) { voidRail(g); stair(g); }
+  if (l === 1) voidRail(g);          // (the Commons' stair is a piece of its own, 'cstair')
 }
 // the storeys under floor l as a block, open round the void (and the annex under the Commons)
 function buildGhost(l, g) {
@@ -2732,6 +2762,7 @@ function piece(key) {
   try {
     if (k === 'slab') buildSlab(l, g); else if (k === 'walls') buildWalls(l, g); else if (k === 'ghost') buildGhost(l, g);
     else if (k === 'ground') buildGround(g); else if (k === 'roofs') buildRoofs(g); else if (k === 'stilts') buildStilts(l, g);
+    else if (k === 'cstair') stair(g);
   } catch (e) { console.warn('structure', key, e); }
   return g;
 }
@@ -2755,6 +2786,8 @@ function showShells() {
   if (fl != null) { want.add('slab:' + fl); want.add('walls:' + fl); if (fl >= 1) { want.add('ghost:' + fl); want.add('stilts:' + fl); } if (fl >= 0) want.add('ground'); }
   if (wide(view)) for (const [l] of FLOORS) { if (out && l < 0) continue; want.add('slab:' + l); want.add('walls:' + l); if (l >= 1) want.add('stilts:' + l); }
   if (out) { want.add('ground'); want.add('roofs'); }
+  // the Commons' steel stair: from the ground floor too (the walk climbs it in sight)
+  if ((fl === 0 || fl === 1 || wide(view)) && FLOORS.some(f => f[0] === 1)) want.add('cstair:1');
   for (const k of want) piece(k);
   for (const k of Object.keys(parts)) parts[k].visible = want.has(k);
   cutaway();
@@ -3398,7 +3431,22 @@ if (!is141) {
   const st = walkSt = {on: false, l: 0, p: [30, 0], yaw: Math.PI, pitch: OVER.pitch, dist: OVER.dist, mode: 'over', fov: 42, keys: {}, joy: [0, 0], segs: [],
     anim: 0, head: 0, cam: true, cool: 0, last: 0, fitAt: null, near: null, nearName: null, nearT: 0, frames: 0, cf: null, cp: null, cd: null,
     ahead: [0, 0], aim: [0, 0], idle: 0, moving: false, shadowLater: false, busy: false, adapt: true, ema: 0.016, adaptT: 0};
-  const RAD = 0.26, LANDING = [ANNEX[0] + ANNEX[2] - 0.1, ANNEX[1], 1.6, 1.2], STAIR_TOP = [21.3, ANNEX[1], 1.0, 1.2], STAIR_FOOT = [21.0, 2.4, 1.3, 1.0];
+  // the Commons' steel stair (CSTAIR, by the genset): its landing on the first
+  // floor, the top tread's edge (walk on: down) and the ground before its foot (walk on: up)
+  const CS = CSTAIR, RAD = 0.26, LANDING = [CS.x0 - 0.05, CS.zt, ANNEX[0] + 0.15 - CS.x0, 1.2],
+    STAIR_TOP = [CS.x0, CS.zt - 0.1, CS.w, 0.5], STAIR_FOOT = [CS.x0 - 0.15, CS.foot - 0.9, CS.w + 0.3, 1.0];
+  // 9 Dec (Shamroze: "सीढ़ियों के ऊपर लोग नहीं जा रहे होते, तो कोशिश करना वॉकइन में
+  // सीढ़ियों के ऊपर भी दिखा दो"): between the ground and first floors the figure is
+  // seen walking the stairs, tread by tread -- the Commons' steel stair, and the H
+  // Stairs' flight (buildGeneric's steps; its sides and top end are walls, its
+  // foot open on the lobby's side). Each a path of [x, z, y over the ground].
+  const CS_UP = (() => { const xm = CS.x0 + CS.w / 2, yt = LEVEL - 0.015, rise = yt / CS.n;
+    return [[xm, CS.zt - (CS.n - 0.5) * CS.go, 0], [xm, CS.zt - (CS.n - 1.5) * CS.go, rise], [xm, CS.zt - 0.5 * CS.go, yt - rise], [xm, CS.zt + 0.6, yt]]; })();
+  const HS = D.rooms.find(r => r.plan_kind === 'stairs' && !(r.level || 0) && !r.opens && /H Stairs/i.test(r.name));
+  const HS_N = HS ? Math.max(6, Math.floor(HS.d / 0.3)) : 0, HS_TOP = 0.17 * HS_N, HS_FOOT = HS ? [HS.x, HS.z, HS.w, 1.3] : null;
+  const hsY = z => Math.max(0, Math.min(HS_N, Math.floor((z - HS.z - 0.05) / 0.3) + 1)) * 0.17;          // the step under (local z)
+  const HS_UP_AT = [25.4, 18.1];   // where the first floor is reached (the drill's landing there, fire_drill.yaml)
+  const HS_WALLS = HS ? [[HS.x, HS.z + 1.3, HS.x, HS.z + HS.d], [HS.x, HS.z + HS.d, HS.x + HS.w, HS.z + HS.d], [HS.x + HS.w, HS.z, HS.x + HS.w, HS.z + HS.d]] : [];
   const SPAWN = new Proxy({'-1': [9.4, 20.2], 0: [28.6, 3.6], 1: [14.0, 22.4], 2: [25.4, 22.0]},
     {get: (o, k) => o[k] || [BUILDING[0] + BUILDING[2] / 2, BUILDING[1] + BUILDING[3] / 2]});
   const lv = D.rooms.filter(r => !(r.level || 0));
@@ -3541,6 +3589,7 @@ if (!is141) {
     for (const r of D.rooms) { const w = roomWalls[r.name]; if ((r.level || 0) !== l || !w) continue;
       const g = groups[r.name]; g.updateMatrix(); for (const s of w.segs) put(g.matrix, s[0], s[1], s[2], s[3], s[4], s[5]); }
     for (const s of structSegs) if (s.l === l) { s.o.updateMatrix(); put(s.o.matrix, s.a, WT / 2, s.b, WT / 2, 1, s.top); }
+    if (l === 0) for (const s of HS_WALLS) out.push([s[0], s[1], s[2], s[3], 1, H]);     // the H Stairs' sides: in only at the foot
     if (l === 1 || l === 2) { const [x, z, w, d] = ATRIUM; out.push([x, z, x + w, z, 0, 1], [x + w, z, x + w, z + d, 0, 1], [x + w, z + d, x, z + d, 0, 1], [x, z + d, x, z, 0, 1]); }
     // [x1, z1, x2, z2, its box (4), solid, its top over the floor]
     return out.map(s => s.slice(0, 4).concat([Math.min(s[0], s[2]) - 0.5, Math.max(s[0], s[2]) + 0.5, Math.min(s[1], s[3]) - 0.5, Math.max(s[1], s[3]) + 0.5, s[4] ? 1 : 0, s[5] || H]));
@@ -3583,7 +3632,7 @@ if (!is141) {
     const c = Math.cos(st.cp), want = camRoom(c, st.cp);
     // in at once before a wall, out (or a zoom) gently
     st.cd = snap || st.cd == null || (want < st.dist - 0.01 && want < st.cd) ? want : st.cd + (want - st.cd) * ka;
-    const close = st.mode === 'close', tx = MX * (st.p[0] + st.ahead[0] - cx), ty = st.l * LEVEL + (close ? 1.3 : 0.8), tz = st.p[1] + st.ahead[1] - cz;
+    const close = st.mode === 'close', tx = MX * (st.p[0] + st.ahead[0] - cx), ty = st.l * LEVEL + (st.y || 0) + (close ? 1.3 : 0.8), tz = st.p[1] + st.ahead[1] - cz;
     if (snap) st.cf = [tx, ty, tz]; else { st.cf[0] += (tx - st.cf[0]) * kf; st.cf[1] += (ty - st.cf[1]) * kf; st.cf[2] += (tz - st.cf[2]) * kf; }
     if (Math.abs(cam.fov - st.fov) > 0.05) { cam.fov = snap ? st.fov : cam.fov + (st.fov - cam.fov) * ka * 0.5; cam.updateProjectionMatrix(); }
     st.cam = Math.abs(tx - st.cf[0]) + Math.abs(ty - st.cf[1]) + Math.abs(tz - st.cf[2]) + Math.abs(st.cp - st.pitch) + Math.abs(st.cd - want) + Math.abs(cam.fov - st.fov) > 0.004;
@@ -3661,6 +3710,7 @@ if (!is141) {
   }
   let pre = null, preT = 0;
   function go(l, p, yaw, turn) {
+    st.climb = null; st.y = 0;
     st.l = l;
     if (view !== 'floor:' + l) show('floor:' + l);
     st.segs = floorSegs(l);
@@ -3693,6 +3743,12 @@ if (!is141) {
     const i = WALK_LEVELS.indexOf(st.l) + dir;
     if (i < 0 || i >= WALK_LEVELS.length) return;
     const l = WALK_LEVELS[i], keep = walkable(l, st.p[0], st.p[1]) && inR(st.p[0], st.p[1], BUILDING, 0.3);
+    // between the ground and first floors by the H Stairs, walked in sight
+    if (HS && !st.climb && ((st.l === 0 && l === 1) || (st.l === 1 && l === 0))) {
+      if (l === 0) { hsDown(); return; }
+      later(floorTitle(0) + ' · H Stairs', () => { go(0, [HS.x - 0.45, HS.z + 0.6], Math.PI / 2); st.p = [HS.x - 0.45, HS.z + 0.6]; hsUp(); }, 'to the stairs…');
+      return;
+    }
     later(floorTitle(l), () => go(l, keep ? st.p : null), dir > 0 ? 'going up…' : 'going down…');
   }
   function toRoom(name) {
@@ -3720,7 +3776,44 @@ if (!is141) {
     const s = Math.sin(st.anim) * a;
     legL.rotation.x = s * 0.6; legR.rotation.x = -s * 0.6; armL.rotation.x = -s * 0.5; armR.rotation.x = s * 0.5;
     torso.position.y = 1.1 + Math.abs(Math.cos(st.anim)) * 0.025 * a;
-    fig.position.set(st.p[0] - cx, st.l * LEVEL, st.p[1] - cz); fig.rotation.y = st.head;
+    fig.position.set(st.p[0] - cx, st.l * LEVEL + (st.y || 0), st.p[1] - cz); fig.rotation.y = st.head;
+  }
+  // a flight walked in sight: the figure goes along pts ([x, z, y]) at a stair's
+  // pace, the camera after it, no keys taken; then done()
+  function climb(pts, done) {
+    st.climb = {pts, i: 0, s: 0, done}; st.p = [pts[0][0], pts[0][1]]; st.y = pts[0][2]; st.ahead = [0, 0]; st.aim = [0, 0]; invalidate(200);
+  }
+  function climbStep(dt) {
+    const c = st.climb, P = c.pts;
+    let left = 1.35 * dt;
+    while (left > 1e-6 && c.i < P.length - 1) {
+      const a = P[c.i], b = P[c.i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1e-6, s = Math.min(L, c.s + left);
+      left -= s - c.s; c.s = s; if (s >= L - 1e-6) { c.i++; c.s = 0; }
+    }
+    const a = P[Math.min(c.i, P.length - 1)], b = P[Math.min(c.i + 1, P.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1e-6, f = Math.min(1, c.s / L);
+    st.p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; st.y = a[2] + (b[2] - a[2]) * f;
+    const hx = b[0] - a[0], hz = b[1] - a[1];
+    if (Math.hypot(hx, hz) > 1e-3) { let d = Math.atan2(hx, hz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 10); }
+    st.anim += dt * 6.5; amp = Math.min(1, amp + dt * 6);
+    pose(amp); placeCam(dt); if (++cutN % 6 === 0) cutaway(); invalidate(160);
+    if (c.i >= P.length - 1) { st.climb = null; st.cool = performance.now() + 900; if (c.done) c.done(); }
+  }
+  // up or down a flight: up is walked on this floor, then the floor above opens;
+  // down opens the floor below at the flight's top and walks it down
+  function upFlight(pts, l, at, yaw, title) {
+    climb([[st.p[0], st.p[1], st.y || 0]].concat(pts), () => later(title, () => { st.y = 0; go(l, at, yaw); }, 'up the stair…'));
+  }
+  function downFlight(pts, l, yaw, title) {
+    const top = pts[0];
+    later(title, () => { go(l, [top[0], top[1]], yaw); st.y = top[2]; climb(pts, () => { st.y = 0; pose(0); placeCam(); }); }, 'down the stair…');
+  }
+  function hsUp() {           // the H Stairs from where the figure stands (in at the foot) to the first floor
+    const xm = HS.x + HS.w / 2, z1 = Math.max(st.p[1], HS.z + 0.5);
+    upFlight([[xm, z1, hsY(z1)], [xm, HS.z + 0.2 + (HS_N - 1) * 0.3, HS_TOP], [xm, Math.min(HS.z + HS.d - 0.1, HS.z + 0.35 + HS_N * 0.3), HS_TOP]], 1, HS_UP_AT, -Math.PI / 2, floorTitle(1));
+  }
+  function hsDown() {         // the first floor down the H Stairs: off at the foot, into the lobby
+    const xm = HS.x + HS.w / 2;
+    downFlight([[xm, Math.min(HS.z + HS.d - 0.1, HS.z + 0.35 + HS_N * 0.3), HS_TOP], [xm, HS.z + 0.2 + (HS_N - 1) * 0.3, HS_TOP], [xm, HS.z + 0.6, hsY(HS.z + 0.6)], [HS.x - 0.45, HS.z + 0.6, 0]], 0, 0, floorTitle(0));
   }
   // standing: the sun's shadows catch up, and the floors above and below are built (a little at a time)
   function prebuild() {
@@ -3755,6 +3848,7 @@ if (!is141) {
   let amp = 0, cutN = 0;
   st.step = now => {
     const raw = (now - (st.last || now)) / 1000, dt = Math.min(0.1, raw); st.last = now;
+    if (st.climb) { climbStep(dt); return; }
     const k = st.keys; let f = -st.joy[1], s = st.joy[0];
     if (k.KeyW || k.ArrowUp) f += 1; if (k.KeyS || k.ArrowDown) f -= 1; if (k.KeyD || k.ArrowRight) s += 1; if (k.KeyA || k.ArrowLeft) s -= 1;
     const m = Math.hypot(f, s), stick = Math.hypot(st.joy[0], st.joy[1]) > 0.05, run = k.ShiftLeft || k.ShiftRight || (stick && m > 0.92);
@@ -3770,10 +3864,12 @@ if (!is141) {
       st.anim += dt * sp * 3.4; amp = Math.min(1, amp + dt * 6); moved = true;
       const la = st.mode === 'over' ? (sp > 3.5 ? 2.0 : 1.4) : 0; st.aim = L > 1e-6 ? [dx / L * la, dz / L * la] : [0, 0];
       st.fov = sp > 3.5 ? 47 : 42;
-      // the Commons' steel stair: down from its landing, up from its foot
-      if (now > st.cool) {
-        if (st.l === 1 && inR(st.p[0], st.p[1], STAIR_TOP)) { later('Garden', () => go(0, [21.6, 3.9], Math.PI), 'down the stair…'); return; }
-        if (st.l === 0 && dz < 0 && inR(st.p[0], st.p[1], STAIR_FOOT)) { later('Commons', () => go(1, [19.6, -2.4], -Math.PI / 2), 'up the stair…'); return; }
+      // the Commons' steel stair: down from its landing, up from its foot; the
+      // H Stairs up from their foot -- each walked in sight (climb)
+      if (now > st.cool && !st.busy) {
+        if (st.l === 1 && dz < 0 && inR(st.p[0], st.p[1], STAIR_TOP)) { downFlight(CS_UP.slice().reverse().concat([[CS_UP[0][0], CS.foot - 0.6, 0]]), 0, 0, 'Genset side'); return; }
+        if (st.l === 0 && dz > 0 && inR(st.p[0], st.p[1], STAIR_FOOT)) { upFlight(CS_UP, 1, [ANNEX[0] + 0.7, CS.zt + 0.6], Math.PI / 2, 'Commons'); return; }
+        if (HS && st.l === 0 && inR(st.p[0], st.p[1], HS_FOOT)) { hsUp(); return; }
       }
       if (now > st.nearT) { st.nearT = now + 250; here(now); }
     } else {
