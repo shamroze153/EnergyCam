@@ -267,8 +267,12 @@ ROOMS = (
      "w": 3.0, "d": 5.2, "level": 2, "cams": [], "kind": "cafestairs"},
     {"name": "Prompt Cafe Gate", "id": "140H-CF-03", "x": 1.3, "z": 30.0,
      "w": 4.0, "d": 2.8, "level": 2, "cams": [], "kind": "cafegate"},
+    # 10 Dec (walk mode): it opens toward the terrace and the Cafe Stairs
+    # (building.yaml's way Cafe Stairs -> Shoe Rack -> Mosque), not onto the
+    # Inverter Room's back wall 0.2 m in front, where nobody could get in
     {"name": "Cafe Shoe Rack", "id": "140H-CF-07", "x": 29.2, "z": 21.5,
-     "w": 4.7, "d": 4.0, "level": 2, "cams": [], "kind": "shoerack"},
+     "w": 4.7, "d": 4.0, "level": 2, "cams": [], "kind": "shoerack",
+     "opens": "-x"},
     {"name": "Ablution Area", "id": "140H-CF-10", "x": 28.5, "z": 25.6,
      "w": 5.4, "d": 5.7, "level": 2, "cams": [], "kind": "ablution"},
     {"name": "H First Floor Sitting Area", "id": "140H-1F-02", "x": 12.1,

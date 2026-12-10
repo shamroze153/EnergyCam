@@ -565,7 +565,45 @@ function bakeVisible() {
     baked[r0.name] = 1;
     const r = local(r0);            // its own frame, as it was built
     try { bakeAO(r, groups[r.name]); } catch (e) {}
+    try { compactRoom(r.name); } catch (e) {}
   });
+}
+// 10 Dec (Shamroze: walk mode "smooth" on a phone too): once a place's contact
+// shadows are baked, its still pieces -- furniture, walls, fittings -- are
+// joined by material into a few meshes. The basement drew ~2,200 meshes a
+// frame (12 fps on a phone-slow CPU, its time in three.js's per-mesh work).
+// What moves, is picked or changes stays apart: the floor, assets, people,
+// glows, signs, glass and other see-through things, a tree's crown (walk mode
+// fades it alone), a mesh with children, anything hidden. Seats stay as
+// (empty) groups, so the live people still find their chairs.
+const compacted = {};
+function compactRoom(name) {
+  const g = groups[name]; if (!g || compacted[name] || window.__noCompact) return; compacted[name] = 1;
+  g.updateMatrixWorld(true);
+  const pick = new Set(picks), inv = g.matrixWorld.clone().invert(), rel = new THREE.Matrix4(), bx = new THREE.Box3(), y0 = g.matrixWorld.elements[13];
+  const still = o => { for (let p = o; p && p !== g; p = p.parent) if (!p.visible || p.userData.asset || p.userData.person || p.userData.backdrop) return false; return true; };
+  const bins = new Map();
+  g.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || pick.has(o)) return;
+    const m = o.material, ge = o.geometry, u = o.userData;
+    if (!m || Array.isArray(m) || m.transparent || !ge || !ge.attributes.position || Object.keys(ge.morphAttributes).length) return;
+    if (u.room || u.sign || u.scan || u.acGlow || !still(o)) return;
+    rel.multiplyMatrices(inv, o.matrixWorld); if (rel.determinant() <= 0) return;
+    bx.setFromObject(o); if (bx.min.y > y0 + 1.0 && bx.max.y > y0 + 3.0) return;
+    const sig = m.uuid + '|' + (+o.castShadow) + (+o.receiveShadow) + '|' + o.renderOrder + '|' + (ge.index ? 'i' : 'n') + '|' +
+      Object.keys(ge.attributes).sort().map(k => { const a = ge.attributes[k]; return k + a.itemSize + (a.normalized ? 'n' : '') + a.array.constructor.name; }).join(',');
+    let b = bins.get(sig); if (!b) bins.set(sig, b = {o, list: [], objs: []});
+    b.list.push(ge.clone().applyMatrix4(rel)); b.objs.push(o);
+  });
+  for (const b of bins.values()) {
+    let geo = null;
+    if (b.objs.length > 1) try { geo = mergeGeometries(b.list, false); } catch (e) {}
+    b.list.forEach(x => x.dispose());
+    if (!geo) continue;
+    const mesh = new THREE.Mesh(geo, b.o.material);
+    mesh.castShadow = b.o.castShadow; mesh.receiveShadow = b.o.receiveShadow; mesh.renderOrder = b.o.renderOrder; mesh.userData.noAO = true;
+    g.add(mesh); for (const o of b.objs) o.parent.remove(o);
+  }
 }
 
 // the doorway between the Reception and the Board Room, along the Reception's
@@ -1554,8 +1592,14 @@ function buildCafeStairs(r, g) {
     for (let i = 0; i < 900; i++) { const v = 196 + q() * 50; c.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 3) + ',.55)'; c.beginPath(); c.arc(q() * w, q() * h, 2 + q() * 7, 0, Math.PI * 2); c.fill(); } }, [r.w / 1.5, (H + 3.6) / 1.5]);
   const wm = new THREE.MeshStandardMaterial({color: 0xeeece7, roughness: 0.9});
   // (they cast no shadow: the sun would throw them across the cafe's gate)
+  // 10 Dec (walk mode): the top step's landing (local z 0 .. z0) opens on the
+  // side toward the terrace -- an estimate; before, the stairwell was closed on
+  // three sides with the building's edge in front, and the figure arriving on
+  // the cafe floor could not get out of it
   for (const w of [wall(r.w, 0, r.d, 0, new THREE.MeshStandardMaterial({map: plaster, roughness: 0.95}), g, H + 3.6),
-    wall(r.d, 0, r.d, Math.PI / 2, wm, g, H + 3.6), wall(r.d, r.w, 0, -Math.PI / 2, wm, g, H + 3.6)]) { w.position.y = -3.6; w.children[0].castShadow = false; }
+    wall(r.d - z0, 0, r.d, Math.PI / 2, wm, g, H + 3.6), wall(r.d, r.w, 0, -Math.PI / 2, wm, g, H + 3.6)]) { w.position.y = -3.6; w.children[0].castShadow = false; }
+  box(0.12, 3.6, z0, wm, 0, -1.8, z0 / 2, g).castShadow = false;                   // the doorway's wall below the cafe floor
+  box(0.12, H - 2.15, z0, wm, 0, (H + 2.15) / 2, z0 / 2, g).castShadow = false;    // and over the doorway
   // on the landing: the shelf and the picture, the vase, the extinguisher, the window
   const yl = -n * rise;
   box(1.0, 0.04, 0.2, M.oak, 1.0, yl + 1.25, r.d - 0.16, g);
@@ -2798,7 +2842,7 @@ function through() {
   const l = view.startsWith('floor:') ? +view.slice(6) : null;
   for (const n of THROUGH[l] || []) { const r = rooms[n]; if (!r) continue;
     try { buildRoom(r); } catch (e) {}
-    if (!baked[n]) { root.updateMatrixWorld(true); baked[n] = 1; try { bakeAO(local(r), groups[n]); } catch (e) {} }
+    if (!baked[n]) { root.updateMatrixWorld(true); baked[n] = 1; try { bakeAO(local(r), groups[n]); } catch (e) {} try { compactRoom(n); } catch (e) {} }
     groups[n].visible = true; }
 }
 const backdropList = [];
@@ -3452,7 +3496,13 @@ if (!is141) {
   const lv = D.rooms.filter(r => !(r.level || 0));
   const SITE = [Math.min(...lv.map(r => r.x)) - 2, Math.min(...lv.map(r => r.z)) - 2, Math.max(...lv.map(r => r.x + r.w)) + 2, Math.max(...lv.map(r => r.z + r.d)) + 2];
   const inR = (x, z, R, m) => x > R[0] + (m || 0) && x < R[0] + R[2] - (m || 0) && z > R[1] + (m || 0) && z < R[1] + R[3] - (m || 0);
+  // 10 Dec: the cafe floor is reached at the top of the Cafe Stairs (their
+  // landing, 1.1 m deep, opens toward the terrace); the flights beyond it go
+  // down, so no floor there to walk on
+  const CSR = D.rooms.find(r => r.kind === 'cafestairs' && r.level === 2 && !r.opens);
+  const NOGO = CSR ? {2: [[CSR.x, CSR.z + 1.1, CSR.w, CSR.d - 1.1]]} : {};
   function walkable(l, x, z) {
+    if (NOGO[l] && NOGO[l].some(R => inR(x, z, R))) return false;
     if (l === 0) return x > SITE[0] && x < SITE[2] && z > SITE[1] && z < SITE[3];
     if (inR(x, z, BUILDING, 0.05)) return true;
     if (l === 1) return inR(x, z, ANNEX, 0.05) || inR(x, z, LANDING);
@@ -3749,6 +3799,8 @@ if (!is141) {
       later(floorTitle(0) + ' · H Stairs', () => { go(0, [HS.x - 0.45, HS.z + 0.6], Math.PI / 2); st.p = [HS.x - 0.45, HS.z + 0.6]; hsUp(); }, 'to the stairs…');
       return;
     }
+    // up to the cafe floor: on the Cafe Stairs' top landing, facing its way out
+    if (l === 2 && CSR) { later(floorTitle(2), () => go(2, [CSR.x + CSR.w / 2, CSR.z + 0.55], -Math.PI / 2), 'up the stair…'); return; }
     later(floorTitle(l), () => go(l, keep ? st.p : null), dir > 0 ? 'going up…' : 'going down…');
   }
   function toRoom(name) {
@@ -3827,7 +3879,7 @@ if (!is141) {
       try {
         if (k === 'piece') piece(a);
         else if (!built[a.name]) { buildRoom(a);
-          if (!baked[a.name]) { if (fresh) { root.updateMatrixWorld(true); fresh = false; } baked[a.name] = 1; bakeAO(local(a), groups[a.name]); } }
+          if (!baked[a.name]) { if (fresh) { root.updateMatrixWorld(true); fresh = false; } baked[a.name] = 1; bakeAO(local(a), groups[a.name]); compactRoom(a.name); } }
       } catch (e) {}
     }
   }
@@ -4011,7 +4063,7 @@ function rebuildBuilt() {
   for (const name of Object.keys(built)) {
     const g = groups[name];
     g.traverse(o => { if (o !== g) gone.add(o); });
-    g.clear(); delete built[name]; delete baked[name];
+    g.clear(); delete built[name]; delete baked[name]; delete compacted[name];
   }
   for (const arr of [picks, glows]) { const keep = arr.filter(o => !gone.has(o)); arr.length = 0; arr.push(...keep); }
   buildVisible(); bakeVisible(); R.shadowMap.needsUpdate = true;
@@ -4176,7 +4228,7 @@ function livePhoto() {
 }
 applyLive();
 setInterval(() => { applyLive(); livePhoto(); }, 2000);
-window.__rooms = {rooms: D.rooms.length, picks: () => picks.length,
+window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, draws: () => ({calls: R.info.render.calls, tris: R.info.render.triangles}),
   live: () => ({v: liveV, camera: D.rooms.filter(r => r.src === 'camera').map(r => [r.name, r.people, (r.pts || []).length]),
     people: D.rooms.reduce((s, r) => s + (r.people || 0), 0)}), view: () => view, parts: () => Object.keys(parts).filter(k => parts[k].visible), real: () => !!M.floor.userData.real, rebuild: rebuildBuilt, show: v => show(v),
   // where the shown places' floor corners fall in the frame (-1..1 each way)
