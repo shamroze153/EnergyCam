@@ -8326,10 +8326,19 @@ def show_today(df, now):
     # 3 Dec: for an emergency, the people on each floor now (counts only)
     try:
         import floors_view
-        counts = today_view.headcount(df.to_dict("records"),
-                                      floors_view.floor_of, floors_view.ORDER)
+        # 9 Dec (audit): only the building's rooms -- the car park, gate
+        # and street went under "Not placed on a floor yet", so this said
+        # 114 people while the card above said 91. Outside is said apart.
+        rows = df.to_dict("records")
+        out = [r for r in rows if r.get("zone") in overview.OUTSIDE_ZONES]
+        counts = today_view.headcount(
+            [r for r in rows if r.get("zone") not in overview.OUTSIDE_ZONES],
+            floors_view.floor_of, floors_view.ORDER)
+        outside = sum(c[1] for c in today_view.headcount(
+            out, lambda r: "Outside", None))
         with st.expander("Emergency: people on each floor now"):
-            st.markdown(today_view.headcount_html(mode, counts, beat_age),
+            st.markdown(today_view.headcount_html(mode, counts, beat_age,
+                                                  outside=outside),
                         unsafe_allow_html=True)
     except Exception:                                       # noqa: BLE001
         pass

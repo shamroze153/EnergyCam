@@ -488,8 +488,10 @@ def headcount(rows, floor_of, order=None):
         floors.items(), key=lambda kv: (rank.get(kv[0], 99), kv[0]))]
 
 
-def headcount_html(mode, counts, age_min=None):
-    """The headcount as a small table, the pass's age said first."""
+def headcount_html(mode, counts, age_min=None, outside=None):
+    """The headcount as a small table, the pass's age said first.
+    `outside` (9 Dec): people the cameras see outside the building (car
+    park, gate, street) -- said under the table, never in its total."""
     if not counts:
         return ""
     t = _t(mode)
@@ -509,10 +511,14 @@ def headcount_html(mode, counts, age_min=None):
                     'floor, now: %d people</div><div style="font-size:12px;'
                     'color:%s;margin-bottom:6px">From %s. %s</div><table style='
                     '"border-collapse:collapse;width:100%%;font-size:14px">%s'
-                    '</table>'
+                    '</table>%s'
                  % (total, t["muted"], when,
                     ("%d rooms not answering: their people are not in it."
-                     % dark) if dark else "Every room answered.", rows))
+                     % dark) if dark else "Every room answered.", rows,
+                    ('<div style="font-size:12px;color:%s;margin-top:6px">'
+                     'Outside the building (car park, gate, street): %d, not '
+                     'in the total.</div>' % (t["muted"], outside))
+                    if outside else ""))
 
 
 TANK_BADGE = {"ok": ("good", "Good level"), "low": ("crit", "Low water"),
