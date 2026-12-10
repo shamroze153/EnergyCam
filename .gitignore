@@ -151,4 +151,6 @@ gensets.local.yaml
 # the WhatsApp operations bot: the groups' messages, names, reports, config
 whatsapp/
 *.sqlite
+# fundraising, competitions, investor drafts (laptop only, never public)
+funding/
 !static/tex/**
