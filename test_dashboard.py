@@ -55,6 +55,10 @@ def install_stubs():
         def cache_data(self, **kw):
             return lambda fn: fn
 
+    # 10 Dec: the laptop's .env may carry DEMO_ANON=1 (anon_demo), and the
+    # page then imports streamlit.components.v1, which these stubs lack: the
+    # check is of the page's own helpers, so the demo overlay stays off here
+    os.environ["DEMO_ANON"] = "0"
     express = types.ModuleType("plotly.express")
     express.bar = lambda *a, **k: None
     plotly = types.ModuleType("plotly")
