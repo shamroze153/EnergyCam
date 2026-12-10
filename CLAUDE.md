@@ -153,14 +153,17 @@ running flat out it made the pass 18 min instead of 6) and writes each place's c
 the `_twin_live` row of progress_days (hosted; every Progress query leaves
 that row out). The 3D tab's `twin_live_fragment` (st.fragment, 20 s) puts
 `twin_watch.live_view` -- the quick look where fresh (300 s), else the
-latest pass -- on `window.parent.__twinLive`; `twin_rooms.js` `applyLive`
+latest pass -- on `window.parent.__twinLive` (10 Dec: a round of every
+camera took ~9 min, so half the places fell back to an older pass; now a
+look up to `KEEP` 20 min stands wherever it is newer than the pass's row,
+and while the loop sleeps between passes the look rests not, `IDLE`); `twin_rooms.js` `applyLive`
 moves only the changed rooms' figures (every one counted, no cap; at the
 camera's feet where a camera is mapped, else usual spots, free chairs,
 standing), AC glows, chip and panel. A camera moved or the plan changed:
 `python twin_seats.py calibrate` (needs frames/twin/*.npz).
 "📷 Camera view" (7 Dec, laptop only -- `twin_photos_allowed`: never the
 hosted page, the energy edition or 141): for `twin_watch.PHOTO_ROOMS`
-(AutoOS, Marketing) the 3D lays the camera's real picture on the room's
+(eleven rooms since 10 Dec: every one with a 3D photo) the 3D lays the camera's real picture on the room's
 depth grid (twin_look's 3D photo) and looks from the camera; the quick
 look keeps each such camera's newest picture in `frames/twin_live/`
 (`save_photo`, Pillow), shown while under 300 s old, else the empty

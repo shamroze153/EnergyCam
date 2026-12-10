@@ -112,7 +112,7 @@ Shamroze asked to walk the building like a game and visit every floor, with each
   * it walks in through the Lobby Area's doorway;
   * a floor draws about 90–400 calls and 15k–45k triangles, the basement about 1,000 calls and 94k triangles.
 
-Marketing's door faces the HR room's back wall, 0.3 m away. On foot it cannot be entered; its button puts you just inside it.
+Marketing's door faced the HR room's back wall, 0.3 m away, and could not be entered on foot. Since 10 Dec its way in is a door in the frosted side, near the front, where the Left Lane ends; the Admin Room (0.1 m behind the Creative Room on the plan of 9 Dec) has a second door in its side wall, onto the Back Passage. Check with `window.__rooms.door(name)` and a walk from the floor's way in (widest-path over `twinWalk.floorSegs`): UPS Room still cannot be entered; the cafe floor's places are islands until its real layout is known.
 
 ### 6 Dec: from above, and the evening look
 

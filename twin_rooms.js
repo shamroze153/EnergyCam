@@ -869,7 +869,19 @@ function buildOpenOffice(r, g) {
   const labs = st0.layout === 'labs';              // Room 17, likewise (labsRoom below)
   const frost = new THREE.MeshPhysicalMaterial({color: 0xe8f0f4, roughness: 0.6, transparent: true, opacity: 0.55});
   if (auto) wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
-  else if (!well) plane(r.d, H, frost, r.w - 0.05, H / 2, r.d / 2, -Math.PI / 2, g);
+  else if (!well && !own) plane(r.d, H, frost, r.w - 0.05, H / 2, r.d / 2, -Math.PI / 2, g);
+  if (own) {
+    // 9 Dec (Shamroze: Marketing's door could not be walked into): its door
+    // was the glass front's middle, 0.3 m from the HR room's back, and the
+    // frosted side was a picture the figure walked through. The way in is
+    // now that frosted side, near the front, where the Left Lane ends.
+    const D0 = 0.35, D1 = 1.45, fg = new THREE.Group(); fg.position.set(r.w - 0.05, 0, 0); fg.rotation.y = -Math.PI / 2; g.add(fg);
+    plane(D0, H, frost, D0 / 2, H / 2, 0, 0, fg); plane(r.d - D1, H, frost, (D1 + r.d) / 2, H / 2, 0, 0, fg);
+    plane(D1 - D0, H - 2.25, frost, (D0 + D1) / 2, (H + 2.25) / 2, 0, 0, fg);
+    for (const p of [D0, D1]) box(0.05, 2.25, 0.06, M.frame, p, 1.125, 0, fg);
+    box(D1 - D0, 0.06, 0.07, M.frame, (D0 + D1) / 2, 2.25, 0, fg);
+    if (segRec) segRec.push({o: fg, len: r.d, d: [D0, D1], glass: 1});
+  }
   glassWall(r.w, 0, 0, 0, g, auto ? r.w - 1.25 : undefined, auto ? r.w - 0.3 : undefined);
   // the glass board and the poster on the back wall
   const glassBoard = new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.7});
@@ -1235,7 +1247,14 @@ function buildAdmin(r, g) {
   // dvr2 ch9: a small office -- the desk with its laptop, a gaming chair,
   // two CCTV monitors on the wall above the access-control panel, a fire
   // extinguisher by the door, the split AC
-  wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, 0, r.d, Math.PI / 2, M.wall, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
+  wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
+  // 10 Dec: on the plan of 9 Dec its glass front stands 0.1 m behind the
+  // Creative Room, so the walk could not get in; a door in the side wall
+  // too, onto the Back Passage (the wall in two, a lintel over the gap)
+  const A0 = Math.max(0.6, r.d - 2.3), A1 = A0 + 1.0;
+  wall(r.d - A1, 0, r.d, Math.PI / 2, M.wall, g); wall(A0, 0, A0, Math.PI / 2, M.wall, g);
+  box(0.12, H - 2.2, A1 - A0, M.wall, 0, (H + 2.2) / 2, (A0 + A1) / 2, g);
+  for (const z of [A0, A1]) box(0.14, 2.2, 0.05, M.frame, 0, 1.1, z, g);
   glassWall(r.w, 0, 0, 0, g, 0.4, 1.4);
   const cctv = tex(256, 160, (c, w, h) => { c.fillStyle = '#111'; c.fillRect(0, 0, w, h); const q = rnd(81);
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = 90 + q() * 90; c.fillStyle = 'rgb(' + v + ',' + v + ',' + (v + 8) + ')'; c.fillRect(x * 64 + 2, y * 40 + 2, 60, 36); } });
@@ -4079,4 +4098,8 @@ window.__rooms = {rooms: D.rooms.length, picks: () => picks.length,
   walk: () => walkSt && Object.assign({on: walkSt.on, l: walkSt.l, p: walkSt.p.map(v => +v.toFixed(2)), segs: walkSt.segs.length, frames: walkSt.frames, near: walkSt.near,
     calls: R.info.render.calls, tris: R.info.render.triangles, pr: R.getPixelRatio()}, walkSt.info ? walkSt.info() : {}),
   walkCam: m => walkSt && walkSt.camMode && walkSt.camMode(m), walkAdapt: on => { if (walkSt) walkSt.adapt = !!on; },
-  walkMove: (x, z, dx, dz, n) => walkSt && walkSt.on ? walkSt.tryMove(x, z, dx, dz, n) : null};
+  walkMove: (x, z, dx, dz, n) => walkSt && walkSt.on ? walkSt.tryMove(x, z, dx, dz, n) : null,
+  // a built place's door on the plan: its middle and the way out (checks)
+  door: n => { const w = roomWalls[n], g = groups[n]; if (!w || !w.door || !g) return null; g.updateMatrix();
+    const v = new THREE.Vector3(w.door.p[0], 0, w.door.p[1]).applyMatrix4(g.matrix), u = new THREE.Vector3(w.door.n[0], 0, w.door.n[1]).transformDirection(g.matrix);
+    return {p: [+(v.x + cx).toFixed(2), +(v.z + cz).toFixed(2)], n: [+u.x.toFixed(2), +u.z.toFixed(2)]}; }};

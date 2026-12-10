@@ -2730,7 +2730,15 @@ def main():
                 return
             spare = args.min_cycle - elapsed
             if spare > 0:
-                time.sleep(spare)
+                # 9 Dec: nothing of the pass runs while it sleeps -- the 3D's
+                # quick look counts without resting (twin_watch.IDLE)
+                if twin_watch is not None:
+                    twin_watch.IDLE.set()
+                try:
+                    time.sleep(spare)
+                finally:
+                    if twin_watch is not None:
+                        twin_watch.IDLE.clear()
 
 
         except KeyboardInterrupt:

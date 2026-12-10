@@ -76,8 +76,12 @@ def main():
     check("a place with a camera not read is left to the pass",
           "Street" in agg, False)
     rd["dvr2.11"]["t"] = now - tw.STALE - 1
-    check("a look older than STALE is not live",
+    check("a look older than STALE is still kept (the pass may be older)",
+          "AutoOS" in tw.aggregate(rd, plist, {}, {}, now), True)
+    rd["dvr2.11"]["t"] = now - tw.KEEP - 1
+    check("a look older than KEEP is not live",
           "AutoOS" in tw.aggregate(rd, plist, {}, {}, now), False)
+    rd["dvr2.11"]["t"] = 995
 
     data = tw.payload(agg, now)
     with tempfile.TemporaryDirectory() as d:
@@ -116,6 +120,28 @@ def main():
     check("at most as many floor points as counted",
           lv["AutoOS"]["pts"], [[1.0, 2.0], [3.0, 4.0]])
     check("the AC stays the pass's", lv["AutoOS"]["ac"], "on")
+    # 9 Dec: whichever is newer -- a round of every camera takes ~9 min
+    rows4 = {k: v + (900.0,) for k, v in rows.items()}
+    old_look = {"places": {"AutoOS": {"n": 5, "ts": 500, "age": 480.0,
+                                      "pts": []}}}
+    lv = tw.live_view(SPECS, rows4, old_look)
+    check("Admin Room: a look 8 min old beats a pass 15 min old -- 5 in 3D",
+          (lv["AutoOS"]["p"], lv["AutoOS"]["src"]), (5, "camera"))
+    rows4["AutoOS"] = ("empty", 0, "on", 120.0)
+    lv = tw.live_view(SPECS, rows4, old_look)
+    check("a pass newer than the look wins",
+          (lv["AutoOS"]["p"], lv["AutoOS"]["src"]), (0, "pass"))
+    lv = tw.live_view(SPECS, rows, old_look)
+    check("a pass of no known age keeps the old rule (the look within STALE)",
+          lv["AutoOS"]["src"], "pass")
+    check("a pass with nothing for the place takes even an old look",
+          tw.live_view(SPECS, {}, old_look)["AutoOS"]["src"], "camera")
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "twin_live.json")
+        tw.write(tw.payload({"AutoOS": {"n": 5, "ts": now - 600, "pts": []}},
+                            now), path)
+        check("the file keeps a place looked at 10 min ago",
+              tw.read(path, now=now + 5)["places"]["AutoOS"]["age"], 605.0)
 
     # the watch: a camera that gives no picture is left ten minutes, a
     # recorder whose two cameras fail running too; nothing raises
@@ -173,6 +199,9 @@ def main():
     check("the pass sets BUSY round its counting and clears it after",
           "twin_watch.BUSY.set()" in loop_src
           and "twin_watch.BUSY.clear()" in loop_src, True)
+    check("and IDLE round its sleep between passes (the look rests not)",
+          "twin_watch.IDLE.set()" in loop_src
+          and "twin_watch.IDLE.clear()" in loop_src, True)
 
     # the Camera view: a photo room's newest picture, kept whole, read back
     # while fresh; a camera of no photo room keeps nothing

@@ -36,7 +36,12 @@ PKT = timezone(timedelta(hours=5))
 LIVE_FILE = os.path.join("progress", "twin_live.json")
 CODE = "_twin_live"
 CAMPUS = "140-H"
-STALE = 300           # s: a camera's look older than this is not live
+STALE = 300           # s: a camera's look this fresh is live, whatever the pass says
+# 9 Dec (Shamroze: "camera dikha raha hai 5 bande Admin Room me hain, to kya
+# 3D me bhi 5 bande hain?"): a round of every camera takes ~9 min in office
+# hours, so after 5 min half the places fell back to the pass -- older still
+# (15-25 min). An older look now stands until the pass has a newer count.
+KEEP = 20 * 60
 PUBLISH_EVERY = 20    # s between the hosted page's updates
 WRITE_EVERY = 4       # s between this laptop's file updates
 REST = 0.1            # s between cameras: the pass keeps its share of the processor
@@ -47,6 +52,9 @@ REST = 0.1            # s between cameras: the pass keeps its share of the proce
 # longer than BUSY_MOST) and after each camera rests as long as the count
 # took (DUTY) -- rounds of about four minutes, the pass near its own pace.
 BUSY = threading.Event()
+# set while the loop sleeps between passes: nothing of the pass runs then, so
+# the quick look counts without resting (room_loop.main)
+IDLE = threading.Event()
 BUSY_MOST = 120       # s: a BUSY left set by a failed batch holds nobody long
 DUTY = 1.0            # rest after a count, as a share of the time it took
 MIN_ROUND = 20        # s: a round shorter than this waits out the rest
@@ -62,7 +70,11 @@ PICTURED_WITHIN = 20 * 60   # s: the pass must have had a picture this lately
 # newest picture laid on it. Its picture of these rooms is kept, one file a
 # room, overwritten each look: this laptop only (frames/ is never in git,
 # and the hosted page never gets a camera picture).
-PHOTO_ROOMS = ("AutoOS", "Marketing")
+# 9 Dec (Shamroze: "camera se picture capture kr k real bnana h"): every
+# room with a 3D photo in frames/twin, not only the first two.
+PHOTO_ROOMS = ("AutoOS", "Marketing", "140-H Reception", "Admin Room",
+               "Basement", "Cyber Security Room", "H First Floor Lobby",
+               "Mosque", "Prompt Cafe", "Room 17", "Wellows")
 PHOTO_DIR = os.path.join("frames", "twin_live")
 PHOTO_W = 960
 
@@ -167,7 +179,7 @@ def feet(boxes, shape):
              round(float(b[3]) / h, 4)] for b in boxes]
 
 
-def aggregate(readings, plist, maps, rects, now, stale=STALE):
+def aggregate(readings, plist, maps, rects, now, stale=KEEP):
     """{place: {"n", "ts", "pts"}} for every place all of whose cameras were
     read in the last `stale` seconds: a loop room's people are its busiest
     camera's (as room_loop.examine counts them), an area's its rooms'
@@ -226,29 +238,30 @@ def write(data, path=LIVE_FILE):
         return False
 
 
-def read(path=LIVE_FILE, most=STALE, now=None):
+def read(path=LIVE_FILE, most=STALE, now=None, keep=KEEP):
     """This laptop's latest file, if written in the last `most` seconds;
-    each place with its age in seconds ("age")."""
+    each place looked at in the last `keep` with its age in seconds ("age")."""
     now = time.time() if now is None else now
     try:
         with open(path, encoding="utf-8") as fh:
             d = json.load(fh)
     except (OSError, ValueError):
         return None
-    return ages(d, now - float(d.get("ts") or 0), most)
+    return ages(d, now - float(d.get("ts") or 0), most, keep)
 
 
-def ages(d, row_age, most=STALE):
+def ages(d, row_age, most=STALE, keep=KEEP):
     """The payload with each place's age, given the payload's own age (the
     hosted page measures it on the database's clock: this laptop's runs
-    minutes fast); None when the payload itself is older than `most`."""
+    minutes fast); None when the payload itself is older than `most` (the
+    watch writes every few seconds while it runs); places up to `keep`."""
     if not isinstance(d, dict) or row_age is None or row_age > most:
         return None
     base = float(d.get("ts") or 0)
     out = {}
     for name, p in (d.get("places") or {}).items():
         age = row_age + max(0.0, base - float(p.get("ts") or base))
-        if age <= most:
+        if age <= keep:
             out[name] = dict(p, age=round(age, 1))
     return dict(d, places=out, age=round(row_age, 1))
 
@@ -258,7 +271,9 @@ def live_view(specs, rows, quick):
     each place now -- the quick look's count and floor points where it is
     fresh (src "camera"), else the latest pass's (src "pass").
     specs: twin_rooms.campus_rooms; rows: {loop room: (status, people,
-    ac_state)}, the latest pass; quick: read() / ages() or None. The AC is
+    ac_state[, age s])}, the latest pass; quick: read() / ages() or None.
+    A look older than STALE still stands where it is newer than the pass's
+    row (its age known), or the pass has nothing for the place. The AC is
     always the pass's (this look reads people only)."""
     q = (quick or {}).get("places") or {}
 
@@ -285,7 +300,11 @@ def live_view(specs, rows, quick):
                else "unknown", "ac": ac, "src": "pass", "age": None,
                "pts": []}
         lv = q.get(name)
-        if lv and lv.get("n") is not None:
+        old = [r[3] for r in got if len(r) > 3 and r[3] is not None]
+        age = (lv or {}).get("age")
+        newer = (age is None or age <= STALE or not known
+                 or (old and age < min(old)))
+        if lv and lv.get("n") is not None and newer:
             n = int(lv["n"])
             one.update(p=n, st="occupied" if n else "empty", src="camera",
                        age=lv.get("age"), pts=list(lv.get("pts") or [])[:n])
@@ -434,7 +453,8 @@ class Watch(threading.Thread):
                     except Exception:                       # noqa: BLE001
                         pass
                     self.flush()
-                    time.sleep(max(REST, DUTY * (time.time() - began)))
+                    time.sleep(REST if IDLE.is_set() else
+                               max(REST, DUTY * (time.time() - began)))
         self.flush(force=True)
         self.last_round_s = time.time() - t0
         return self.last_round_s

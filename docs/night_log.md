@@ -1861,3 +1861,10 @@ unseen lately is not "not named"). For the morning, Shamroze: Odoo read-only att
 the one lever; a faces-only day for desk-less staff (~68 people, weaker) waits on his yes.
 Energy tab: "Add a bill (from the paper bill)" (bill_entry.py); it saves only after an admin runs
 sql/13_bills_from_the_page.sql once in Supabase. Pushed 9093287 (with the 3D asset-card commits, tests green).
+
+**10 Dec, 10:30** -- 3D live and walk (Shamroze: "camera 5 bande dikha raha hai, 3D me bhi 5?"): the 3D draws exactly what
+its live layer says, in views and in walk mode (Marketing 16:54: camera 9 | 3D 9 | walk 9). The gap was freshness: a
+round of every camera took ~9 min, a look counted only 5 min, multi-camera rooms never -- 13-23 of 68 places on the
+camera. Now a look stands up to 20 min where newer than the pass, and runs without rest between passes: 35 of 35
+camera places live (oldest 5 min). Walk: Marketing and Admin Room get doors the figure can use. Reception scan with
+his 3 photos: a little cleaner, still broken -- kept off the 3D until the full photo set (40-60, inside, empty room).

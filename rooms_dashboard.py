@@ -6833,7 +6833,15 @@ def twin_live_rows(hosted):
         cur.close()
     finally:
         conn.close()
-    rows = {r[0]: (r[1], None if r[2] is None else int(r[2]), r[3])
+    def age(ts):
+        # 9 Dec: each row's age, so the 3D shows whichever of the pass and
+        # the quick look is newer (twin_watch.live_view)
+        if ts is None:
+            return None
+        t = pd.Timestamp(ts)
+        t = t.tz_localize("UTC") if t.tzinfo is None else t
+        return max(0.0, time.time() - t.timestamp())
+    rows = {r[0]: (r[1], None if r[2] is None else int(r[2]), r[3], age(r[4]))
             for r in got}
     newest = max((r[4] for r in got if r[4] is not None), default=None)
     return rows, newest, quick
