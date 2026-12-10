@@ -166,6 +166,7 @@ const M = {
   chrome: new THREE.MeshStandardMaterial({color: 0xc9ccd1, roughness: 0.25, metalness: 0.9}),
   white: new THREE.MeshStandardMaterial({color: 0xf6f6f4, roughness: 0.5}),
   chairOrange: new THREE.MeshStandardMaterial({color: 0xe0661f, roughness: 0.8}),
+  felt: new THREE.MeshStandardMaterial({color: 0x8d8a85, roughness: 1}),      // the basement's grey desk screens
   glass: new THREE.MeshPhysicalMaterial({color: 0xcfe3ee, roughness: 0.05, transmission: 0.0, transparent: true, opacity: 0.18, metalness: 0}),
   frame: new THREE.MeshStandardMaterial({color: 0xb8bec6, roughness: 0.4, metalness: 0.6}),
   screen: new THREE.MeshBasicMaterial({map: T.screen}),
@@ -508,12 +509,28 @@ function neutral(hex, keep, lo, hi) {
   const c = new THREE.Color(hex), hsl = {}; c.getHSL(hsl);
   c.setHSL(hsl.h, hsl.s * keep, Math.min(hi == null ? 1 : hi, Math.max(lo || 0, hsl.l))); return c;
 }
+function cementWall() {      // the basement's grey microcement: the plaster texture, tinted
+  const m = M.wall.clone();
+  if (M.wall.userData.real) { m.color.setRGB(1.9, 2.05, 2.4); m.normalScale = new THREE.Vector2(0.5, 0.5);
+    if (m.map) { m.map = m.map.clone(); m.map.repeat.set(4, 2); m.map.needsUpdate = true; } }
+  else m.color.setHex(0xbdbbb6);
+  m.emissive = new THREE.Color(0x1a1a19); return m;
+}
 function colourRoom(r, g) {
   const c = r.colors; if (!c || r.kind === 'reception' || r.kind === 'boardroom') return;
   const made = {}, furn = (c.furniture || []).filter(h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) < 300; });
   const wallC = c.wall && neutral(c.wall, 0.2, 0.86), floorC = c.floor && neutral(c.floor, 0.25, 0.42, 0.8);
+  // 10 Dec, his basement photos (b001-b080): light grey cement walls, a light
+  // beige-grey stone floor, the meeting room's a darker grey -- the cameras'
+  // colours down there come out dim and brown under its lights
+  const B = ((rooms[r.name] || r).level || 0) < 0 && r.kind === 'openoffice', meet = B && (r.style || {}).layout === 'meeting';
   g.traverse(o => {
     if (!o.isMesh) return;
+    if (B && o.userData.room === r.name) {
+      if (o.material.userData.real) o.material.color.setRGB(...(meet ? [1.45, 1.36, 1.24] : [2.45, 2.3, 2.05])); else o.material.color.setHex(meet ? 0x8c8780 : 0xb2aca2);
+      return;
+    }
+    if (B && (o.material === M.wall || o.material === M.beige || o.material === M.concrete)) { o.material = made.b || (made.b = cementWall()); return; }
     if (o.userData.room === r.name && floorC) {
       // on a real tile texture the measured colour tints it, lighter (the texture brings its own shade)
       const col = floorC.clone();
@@ -1072,12 +1089,15 @@ function buildOpenOffice(r, g) {
   if (st.layout === 'meeting') {                // IT Head: a white table with chairs round it, the TV on its stand
     const T_ = r.w - 1.8, z0 = r.d / 2;
     box(1.2, 0.05, r.d - 2.4, M.white, r.w / 2, 0.75, z0, g);
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const zz = 1.6 + i * (r.d - 3.2) / 2;
+    // (the basement's, his photos 1-13: four a side, the TV on the end wall)
+    const per = st.plantwall && r.d - 3.2 >= 2.7 ? 4 : 3;
+    for (const s of [-1, 1]) for (let i = 0; i < per; i++) { const zz = 1.6 + i * (r.d - 3.2) / (per - 1);
       const ch = officeChair(r.w / 2 + s * 0.95, zz, s > 0 ? Math.PI / 2 : -Math.PI / 2, g, M.black, M.black); ch.traverse(o => { o.castShadow = false; });
       seats.push([r.w / 2 + s * 0.95, zz, true]); seatMons.push([]); }
     const tv = new THREE.Group(); g.add(tv);
-    box(1.25, 0.72, 0.06, M.black, r.w / 2, 1.3, 0.55, tv); plane(1.2, 0.66, M.screen, r.w / 2, 1.3, 0.59, 0, tv);
-    cyl(0.03, 0.03, 1.0, M.dark, r.w / 2, 0.5, 0.5, tv); box(0.7, 0.04, 0.5, M.dark, r.w / 2, 0.03, 0.5, tv);
+    if (st.plantwall) { box(1.45, 0.82, 0.05, M.black, r.w / 2, 1.55, 0.08, tv); plane(1.38, 0.76, M.screen, r.w / 2, 1.55, 0.11, 0, tv); }
+    else { box(1.25, 0.72, 0.06, M.black, r.w / 2, 1.3, 0.55, tv); plane(1.2, 0.66, M.screen, r.w / 2, 1.3, 0.59, 0, tv);
+      cyl(0.03, 0.03, 1.0, M.dark, r.w / 2, 0.5, 0.5, tv); box(0.7, 0.04, 0.5, M.dark, r.w / 2, 0.03, 0.5, tv); }
     asset(tv, r, 'TV-01'); halo(r.w / 2, 1.3, 0.8, 0xfff6e0, 0.6, g);
     box(0.5, 0.3, 0.03, M.black, r.w / 2, 0.95, z0 + 0.3, screens);
     if (!st.plantwall) box(1.3, 0.85, 0.02, new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.6}), 0.06, 1.6, r.d / 2, g).rotation.y = Math.PI / 2;
@@ -1140,10 +1160,14 @@ function buildOpenOffice(r, g) {
         seats.push([x + s * 1.05, z, true]);
       }
     }
-    if (st0.plants) for (let i = 0; i < 3; i++) {            // planters on the basement's desk dividers
-      const pz = 1.1 + (i + 0.5) * L / 3; box(0.25, 0.18, 0.9, M.white, x, 1.05, pz, g);
-      for (let j = 0; j < 3; j++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), M.leaf); b.position.set(x, 1.25, pz - 0.3 + j * 0.3); g.add(b); } }
-    box(0.04, 0.35, L, M.white, x, 0.95, 1.1 + L / 2, g);               // the screen between the two sides
+    // 10 Dec, his basement photos: grey fabric screens between the two
+    // sides, and at the row's end on the walkway a white planter cabinet with
+    // ferns spilling over it (the planters were drawn on the desks)
+    if (st0.plants) { const pz = SD.front === 'open' ? 0.6 : 1.1 + L + 0.45, pl = new THREE.Group(); pl.position.set(x, 0, pz); g.add(pl);
+      box(1.5, 0.82, 0.5, M.white, 0, 0.41, 0, pl, 0.02);
+      for (const dx of [-0.37, 0.37]) box(0.006, 0.7, 0.52, M.dark, dx, 0.41, 0, pl).castShadow = false;
+      for (const [dx, rr] of [[-0.46, 0.26], [0, 0.31], [0.46, 0.26]]) { const b = clump(rr, 1700 + k * 7 + Math.round(dx * 10)); b.position.set(dx, 0.84 + rr * 0.7, 0); b.scale.set(1.15, 0.85, 1.1); pl.add(b); } }
+    box(0.04, st0.plants ? 0.42 : 0.35, L, st0.plants ? M.felt : M.white, x, st0.plants ? 0.98 : 0.95, 1.1 + L / 2, g);   // the screen between the two sides
     if (own) for (const ze of [1.16, 1.1 + L / 2, 1.04 + L]) benchFrame(g, x, ze, 1.44);   // its black steel frames (ch13)
   }
   }
