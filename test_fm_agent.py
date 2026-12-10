@@ -204,6 +204,32 @@ def test_view_helpers():
     assert "rules only" in v.draft_html(e)
 
 
+def test_local_model_shapes_and_loose_fields():
+    body = ag.to_ollama("sys", [
+        {"role": "user", "content": "go"},
+        {"role": "assistant", "content": [
+            {"type": "tool_use", "id": "a", "name": "get_issue",
+             "input": {}}]},
+        {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "a", "content": "{}"}]}],
+        ag.TOOLS)
+    assert [m["role"] for m in body["messages"]] == \
+        ["system", "user", "assistant", "tool"]
+    r = ag.from_ollama({"message": {"content": "", "tool_calls": [
+        {"function": {"name": "get_issue",
+                      "arguments": '{"issue_key": "x"}'}}]}})
+    assert r["stop"] == "tool_use" and r["content"][0]["name"] == "get_issue"
+    ctx = _ctx()                     # a loose field name: the run's key
+    res, bad = ag.call_tool(ctx, KEY, "get_issue", {"issue_key": "x"})
+    assert not bad and res["key"] == KEY
+
+
+def test_forgotten_approval_request_is_made():
+    ctx = _ctx()
+    ag.run(ctx, KEY, model=fake(GOOD[:3] + [GOOD[4]]))
+    assert ctx["reg"]["issues"][KEY]["draft"]["awaiting"] == NOW
+
+
 if __name__ == "__main__":
     n = 0
     for name, f in sorted(globals().items()):

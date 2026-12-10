@@ -116,9 +116,8 @@ def section(st, issues, df, now, unlocked, model=None):
     st.caption("It reads the issue, the room and its history, drafts a work "
                "order and asks for approval. It cannot approve, assign or "
                "switch anything: a named person decides, the camera checks. "
-               + ("Model: Claude." if model else
-                  "Model: off (FM_AGENT not on) -- the rules' draft, "
-                  "labelled 'rules only'."))
+               + ("Model: %s." % getattr(model, "label", "on") if model else
+                  "Model: off -- the rules' draft, labelled 'rules only'."))
     replay = st.toggle("Replay a logged episode (demo)", key="fma_replay")
     if replay:
         eps = _episodes()
@@ -155,9 +154,14 @@ def section(st, issues, df, now, unlocked, model=None):
     if st.button("Ask the agent", type="primary", key="fma_ask"):
         with st.spinner("The agent is working ..."):
             out = ag.run(ctx, key, model=model)
+            if not out.get("drafted") and \
+                    (reg["issues"].get(key) or {}).get("status") == "open":
+                ag.rules_only(ctx, key, why="the model drafted nothing")
+                out["basis"] = "rules only"
         ir.save(reg, path)
         if out.get("basis") == "rules only" and model is not None:
-            st.info("The model was not reachable: the rules' draft is used.")
+            st.info("The model gave no usable draft: the rules' draft is "
+                    "used.")
     e = reg["issues"].get(key) or {}
     st.markdown(draft_html(e), unsafe_allow_html=True)
     if e.get("status") == "reviewed" and e.get("draft"):

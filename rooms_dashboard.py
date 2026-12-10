@@ -8601,7 +8601,7 @@ def show_facility_manager(df, now):
             st, issues, df, now, unlocked=bool(
                 st.session_state.get("mgmt_in")
                 or st.session_state.get("progress_in")),
-            model=fm_agent.claude_model())
+            model=fm_agent.pick_model())
     except Exception as err:                                # noqa: BLE001
         st.caption("Facility agent unavailable: %s" % type(err).__name__)
     # management's decision on one issue at a time, saved only on the

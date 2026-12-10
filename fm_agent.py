@@ -55,7 +55,7 @@ TOOLS = [
                     "and its evidence lines tagged by source.",
      "input_schema": {"type": "object", "additionalProperties": False,
                       "properties": {"key": {"type": "string"}},
-                      "required": ["key"]}},
+                      "required": []}},
     {"name": "room_state",
      "description": "A room's latest pass: people counted, AC units seen "
                     "running, minutes since the state changed, when read.",
@@ -82,20 +82,20 @@ TOOLS = [
                                        list(PRIORITIES)},
                           "owner": {"type": "string"},
                           "safety": {"type": "string"}},
-                      "required": ["key", "title", "steps", "priority",
+                      "required": ["title", "steps", "priority",
                                    "owner"]}},
     {"name": "request_approval",
      "description": "Mark the drafted work order as waiting for the "
                     "supervisor's approval.",
      "input_schema": {"type": "object", "additionalProperties": False,
                       "properties": {"key": {"type": "string"}},
-                      "required": ["key"]}},
+                      "required": []}},
     {"name": "check_verification",
      "description": "After the work: does the latest pass show the issue "
                     "gone (the AC off, or people in the room)?",
      "input_schema": {"type": "object", "additionalProperties": False,
                       "properties": {"key": {"type": "string"}},
-                      "required": ["key"]}},
+                      "required": []}},
 ]
 TOOL_NAMES = tuple(t["name"] for t in TOOLS)
 
@@ -254,6 +254,15 @@ def call_tool(ctx, key, name, inp, model=None):
     """Run one tool the model asked for, logged. Returns (result, is_error).
     A tool asked about another issue than the one being worked on is
     refused: one run, one issue."""
+    spec = next((t for t in TOOLS if t["name"] == name), None)
+    if spec and isinstance(inp, dict):
+        props = spec["input_schema"]["properties"]
+        # a small model names fields loosely (issue_key, id): the run's
+        # issue is filled in, other unknown fields are left out
+        given = inp.get("key")
+        inp = {k: v for k, v in inp.items() if k in props}
+        if "key" in props:
+            inp["key"] = key if given is None else given
     err = valid(name, inp)
     if err is None and "key" in inp and inp["key"] != key:
         err = "this run is about %s only" % key
@@ -299,8 +308,13 @@ def run(ctx, key, model=None, max_steps=MAX_STEPS):
         out = rules_only(ctx, key)
         out.update(steps=0, drafted=not out["result"].get("error"))
         return out
+    facts = t_get_issue(ctx, key)
     messages = [{"role": "user", "content":
-                 "Issue key: %s. Work on this issue now." % key}]
+                 "Work on this issue now (key %s). What the rules found:\n%s"
+                 "\nRead the room's state and history, then call "
+                 "draft_work_order, then request_approval, then explain."
+                 % (key, json.dumps(facts, ensure_ascii=False,
+                                    default=str))}]
     text, mid = "", None
     for step in range(max_steps):
         try:
@@ -335,8 +349,13 @@ def run(ctx, key, model=None, max_steps=MAX_STEPS):
               model=mid, at=ctx["now"])
     e = ctx["reg"]["issues"][key]
     drafted = bool(e.get("draft")) and e["draft"].get("by") == AGENT
+    if drafted and not e["draft"].get("awaiting"):   # the model forgot
+        res = t_request_approval(ctx, key)
+        audit(ctx["reg"], key, "system", "request_approval", {}, res,
+              at=ctx["now"])
     if text:
-        e.setdefault("draft", {})["explanation"] = text[:2000]
+        if drafted:
+            e["draft"]["explanation"] = text[:2000]
         audit(ctx["reg"], key, AGENT, "explain", {}, text, model=mid,
               at=ctx["now"])
     return {"basis": "model", "model": mid, "explanation": text,
@@ -412,6 +431,96 @@ def timeline(reg, key):
     return sorted(rows, key=lambda r: r["at"])
 
 
+# ---- the laptop's own model (Ollama; free, nothing leaves the laptop) ----
+
+OLLAMA = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")
+LOCAL_MODEL = os.getenv("FM_AGENT_LOCAL_MODEL", "qwen2.5:3b")
+
+
+def _ollama(path, body=None, timeout=5):
+    import urllib.request
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(OLLAMA + path, data=data, headers={
+        "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def to_ollama(system, messages, tools):
+    """Our messages (Anthropic-shaped dicts) as an Ollama /api/chat body."""
+    out = [{"role": "system", "content": system}]
+    for m in messages:
+        c = m["content"]
+        if isinstance(c, str):
+            out.append({"role": m["role"], "content": c})
+        elif m["role"] == "assistant":
+            out.append({"role": "assistant", "content": " ".join(
+                b.get("text", "") for b in c if b.get("type") == "text"),
+                "tool_calls": [{"function": {"name": b["name"],
+                                             "arguments": b.get("input")}}
+                               for b in c if b.get("type") == "tool_use"]})
+        else:
+            out += [{"role": "tool", "content": b["content"]}
+                    for b in c if b.get("type") == "tool_result"]
+    return {"model": LOCAL_MODEL, "messages": out, "stream": False,
+            "options": {"temperature": 0},
+            "tools": [{"type": "function", "function": {
+                "name": t["name"], "description": t["description"],
+                "parameters": t["input_schema"]}} for t in tools]}
+
+
+def from_ollama(reply, n=0):
+    """An Ollama reply as our reply dict."""
+    msg = reply.get("message") or {}
+    blocks = [{"type": "text", "text": msg["content"]}] \
+        if (msg.get("content") or "").strip() else []
+    for k, tc in enumerate(msg.get("tool_calls") or []):
+        f = tc.get("function") or {}
+        args = f.get("arguments")
+        if isinstance(args, str):
+            try:
+                args = json.loads(args)
+            except ValueError:
+                args = {"_raw": args}
+        blocks.append({"type": "tool_use", "id": "call_%d_%d" % (n, k),
+                       "name": f.get("name"), "input": args})
+    return {"stop": "tool_use" if any(b["type"] == "tool_use"
+                                      for b in blocks) else "end_turn",
+            "content": blocks, "model": "local:" + LOCAL_MODEL}
+
+
+def local_model(timeout=240):
+    """The laptop's Ollama as a model callable, or None when it is not
+    running or lacks the model (the hosted page has no Ollama)."""
+    try:
+        tags = _ollama("/api/tags", timeout=2)
+        if not any(m.get("name") == LOCAL_MODEL
+                   for m in tags.get("models", [])):
+            return None
+    except Exception:                                       # noqa: BLE001
+        return None
+    turn = [0]
+
+    def call(system, messages, tools):
+        turn[0] += 1
+        return from_ollama(_ollama("/api/chat", to_ollama(
+            system, messages, tools), timeout=timeout), turn[0])
+    call.label = "%s on this laptop (free, nothing leaves it)" % LOCAL_MODEL
+    return call
+
+
+def pick_model():
+    """Claude when FM_AGENT=on and its key is set; else the laptop's own
+    model unless FM_AGENT=off; else None (rules only)."""
+    if os.environ.get("FM_AGENT", "").strip().lower() == "off":
+        return None
+    if enabled() and os.environ.get("ANTHROPIC_API_KEY"):
+        m = claude_model()
+        if m:
+            return m
+    return local_model()
+
+
 # ---- Claude (only with FM_AGENT=on) ----
 
 def enabled():
@@ -447,4 +556,5 @@ def claude_model(model_id=None):
             else:                    # thinking blocks go back unchanged
                 content.append(b.to_dict())
         return {"stop": r.stop_reason, "content": content, "model": r.model}
+    call.label = "Claude (%s)" % mid
     return call
