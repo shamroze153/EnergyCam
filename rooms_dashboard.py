@@ -186,7 +186,16 @@ def skeleton_html(height, words):
         "animation:ecshim 1.4s linear infinite'>%s</div>" % (height, words))
 
 
-st.set_page_config(page_title="Disrupt Workplace", layout="wide", page_icon="🏢")
+try:                       # the anonymous demo mode (anon_demo, DEMO_ANON=1)
+    import anon_demo as _anon
+    ANON = _anon.on()
+except Exception:                                           # noqa: BLE001
+    ANON = False
+st.set_page_config(page_title=_anon.NAME if ANON else "Disrupt Workplace",
+                   layout="wide", page_icon="🏢")
+if ANON:
+    import streamlit.components.v1 as _anon_c
+    _anon_c.html(_anon.script(), height=0)
 # Only a visit's first run: the half-minute refresh and a click on a tab
 # rerun with the old page still on screen, and need no curtain.
 _BOOT = st.empty()
@@ -2494,6 +2503,8 @@ def wordmark(mode):
     deliberate fallback rather than a guess at artwork: it is obviously
     standing in.
     """
+    if ANON:
+        return _anon.logo_html(TEXT or "#E6EAED")
     path = os.path.join("assets", "logo-%s.svg"
                         % ("dark" if mode == "dark" else "light"))
     if os.path.exists(path):

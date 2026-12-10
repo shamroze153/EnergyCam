@@ -230,6 +230,27 @@ def test_forgotten_approval_request_is_made():
     assert ctx["reg"]["issues"][KEY]["draft"]["awaiting"] == NOW
 
 
+def test_anonymous_demo_mode():
+    import os
+    import anon_demo as a
+    s = a.swap("Disrupt Workplace · 140-H Reception · 141-C/D · "
+               "141 Finance Room · 141-D gate · Room 141 · 2141 kWh")
+    assert "Disrupt" not in s and "140-H" not in s and "141-" not in s
+    assert "Campus A Reception" in s and "Finance Room" in s
+    assert "Room 141" in s and "2141 kWh" in s       # numbers untouched
+    assert "EnergyCam" in a.logo_html("#000")
+    assert "setInterval" in a.script()
+    old = os.environ.get("DEMO_ANON")
+    os.environ["DEMO_ANON"] = "1"
+    try:
+        assert a.on()
+    finally:
+        if old is None:
+            os.environ.pop("DEMO_ANON")
+        else:
+            os.environ["DEMO_ANON"] = old
+
+
 if __name__ == "__main__":
     n = 0
     for name, f in sorted(globals().items()):
