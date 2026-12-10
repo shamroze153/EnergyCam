@@ -404,6 +404,7 @@ function buildRoom(r) {
   if (r.kind === 'skylight') { buildSkylight(r, g); return; }      // glass over a hole: no floor
   const floorMat = r.kind === 'boardroom' ? M.carpet.clone() : M.floor.clone();
   floorMat.map = floorMat.map.clone(); floorMat.map.needsUpdate = true;
+  if (r.kind === 'boardroom') floorMat.color.setHex(0x8a8c90);    // 10 Dec, his photos: a charcoal carpet, not light grey
   const unit = floorMat.userData.unit || (r.kind === 'boardroom' ? 1.0 : 0.8);   // metres a texture covers
   floorMat.map.repeat.set(r.w / unit, r.d / unit);
   if (floorMat.normalMap) { floorMat.normalMap = floorMat.normalMap.clone(); floorMat.normalMap.needsUpdate = true; floorMat.normalMap.repeat.set(r.w / unit, r.d / unit); }
@@ -589,7 +590,7 @@ function compactRoom(name) {
   const g = groups[name]; if (!g || compacted[name] || window.__noCompact) return; compacted[name] = 1;
   g.updateMatrixWorld(true);
   const pick = new Set(picks), inv = g.matrixWorld.clone().invert(), rel = new THREE.Matrix4(), bx = new THREE.Box3(), y0 = g.matrixWorld.elements[13];
-  const still = o => { for (let p = o; p && p !== g; p = p.parent) if (!p.visible || p.userData.asset || p.userData.person || p.userData.backdrop) return false; return true; };
+  const still = o => { for (let p = o; p && p !== g; p = p.parent) if (!p.visible || p.userData.asset || p.userData.person || p.userData.backdrop || p.userData.cut) return false; return true; };
   const bins = new Map();
   g.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || pick.has(o)) return;
@@ -2264,26 +2265,39 @@ function buildBoard(r, g) {
   if (rc) { bd0 = rc.z + rc.d - RECEP_BOARD[1] - r.z; bd1 = rc.z + rc.d - RECEP_BOARD[0] - r.z; }
   bd0 = Math.max(2.0, Math.min(r.d - 1.3, bd0)); bd1 = Math.max(bd0 + 0.8, Math.min(r.d - 0.3, bd1));
   doorWall(r.d, r.w, 0, -Math.PI / 2, beige, g, bd0, bd1);
-  const wbz = Math.min(r.d - 1.25, Math.max(3.7, bd1 + 1.25));
+  // 10 Dec, Shamroze's photos 43-63: the long wall across from the garden
+  // glass is solid -- beige panels, the whiteboard most of its length with
+  // navy bands, the split AC over it (it was drawn as glass, the board on
+  // the short wall by the door). It is cut away when the view looks in from
+  // its side, as the building's own walls are.
+  const pan2 = pan.clone(); pan2.repeat.set(r.w / 1.2, H / 0.97); pan2.needsUpdate = true;
+  const fw = wall(r.w, 0, 0, 0, new THREE.MeshStandardMaterial({map: pan2, roughness: 0.85}), g);
+  const P0 = rooms[r.name]; if (P0 && !P0.opens) { fw.userData.cut = true; cutWalls.push({g: fw, n: [0, -1], p: [P0.x + P0.w / 2, P0.z]}); }
+  const wbx = r.w / 2 - 0.1, wbl = Math.min(4.2, r.w - 2.0);
   const wb = tex(512, 192, (c, w, h) => { c.fillStyle = '#f4f6f6'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(40,110,80,.45)'; c.lineWidth = 2; const q = rnd(1478);
     for (let k = 0; k < 22; k++) { const x = 20 + q() * (w - 80), y = 30 + q() * (h - 60); c.beginPath(); c.moveTo(x, y); c.lineTo(x + 20 + q() * 60, y + (q() - 0.5) * 10); c.stroke(); } });
-  plane(2.4, 1.05, new THREE.MeshStandardMaterial({map: wb, roughness: 0.3}), r.w - 0.075, 1.55, wbz, -Math.PI / 2, g);
-  for (const y of [2.1, 1.0]) plane(2.4, 0.11, new THREE.MeshStandardMaterial({color: 0x23356b, roughness: 0.6}), r.w - 0.08, y, wbz, -Math.PI / 2, g);
+  plane(wbl, 1.05, new THREE.MeshStandardMaterial({map: wb, roughness: 0.3}), wbx, 1.55, 0.075, 0, g);
+  for (const y of [2.1, 1.0]) plane(wbl, 0.11, new THREE.MeshStandardMaterial({color: 0x23356b, roughness: 0.6}), wbx, y, 0.08, 0, g);
   // the small round side table with a plant, and the bin, in the corner
   cyl(0.22, 0.22, 0.03, M.white, r.w - 0.4, 0.6, r.d - 0.55, g); cyl(0.015, 0.015, 0.6, M.black, r.w - 0.4, 0.3, r.d - 0.55, g, 6);
   const sp = clump(0.12, 1479); sp.position.set(r.w - 0.4, 0.72, r.d - 0.55); g.add(sp);
   cyl(0.1, 0.1, 0.3, M.chrome, r.w - 0.3, 0.15, r.d - 0.95, g, 14);
   box(0.55, 0.9, 1.6, M.oak, r.w - 0.3, 0.45, 1.1, g, 0.02);
   box(0.6, 0.04, 1.65, M.white, r.w - 0.3, 0.92, 1.1, g);
-  plane(1.6, 0.7, M.mosaic, r.w - 0.07, 1.3, 1.1, -Math.PI / 2, g);
+  // (photos 46-48, 64-66) the niche: blue tiles up to the shelves' top, two
+  // oak shelves, its sides a red-orange panel
+  plane(1.6, 1.4, M.mosaic, r.w - 0.07, 1.65, 1.1, -Math.PI / 2, g);
+  for (const y of [1.5, 1.95]) box(0.3, 0.035, 1.6, M.oak, r.w - 0.22, y, 1.1, g);
+  const nich = new THREE.MeshStandardMaterial({color: 0xd65f3a, roughness: 0.8});
+  for (const z of [0.28, 1.92]) box(0.62, 2.4, 0.04, nich, r.w - 0.31, 1.2, z, g);
+  { const sp2 = clump(0.1, 1480); sp2.position.set(r.w - 0.22, 1.62, 1.6); g.add(sp2);
+    for (let i = 0; i < 3; i++) box(0.12, 0.16, 0.1, [M.white, M.dark, M.chairOrange][i], r.w - 0.22, 2.05, 0.6 + i * 0.25, g); }
   const cm = new THREE.Group(); g.add(cm);
   box(0.36, 0.5, 0.34, M.black, r.w - 0.3, 1.19, 0.8, cm, 0.03);
   plane(0.16, 0.1, new THREE.MeshBasicMaterial({color: 0x3b82f6}), r.w - 0.475, 1.3, 0.8, -Math.PI / 2, cm);
   asset(cm, r, 'CF-01'); halo(r.w - 0.5, 1.25, 0.8, 0xfff6e0, 0.6, g);
-  const ac = box(1.0, 0.3, 0.22, new THREE.MeshStandardMaterial({color: 0xf4f4f2, transparent: true, opacity: 0.55}), r.w - 0.13, 2.6, wbz - 0.1, g, 0.04);
-  ac.rotation.y = -Math.PI / 2; asset(ac, r, 'AC-01'); acHalo(r, 'AC-01', r.w - 0.4, 2.6, wbz - 0.1, g);
-  // front: glass (no door: the way in is from the Reception)
-  glassWall(r.w, 0, 0, 0, g);
+  const ac = box(1.0, 0.3, 0.22, new THREE.MeshStandardMaterial({color: 0xf4f4f2, transparent: true, opacity: 0.55}), wbx + wbl / 2 - 0.9, 2.6, 0.13, g, 0.04);
+  asset(ac, r, 'AC-01'); acHalo(r, 'AC-01', wbx + wbl / 2 - 0.9, 2.6, 0.4, g);
   // the long dark table and its ten chairs
   box(4.4, 0.05, 1.3, M.dark, 3.4, 0.75, 2.8, g, 0.02);
   for (const dx of [-1.9, 1.9]) box(0.08, 0.72, 1.0, M.black, 3.4 + dx, 0.37, 2.8, g);
@@ -2876,7 +2890,11 @@ function cutaway() {
   const all = view === 'outside', ex = cx - cam.position.x, ez = cam.position.z + cz, P = walkSt && walkSt.on ? walkSt.p : null;
   let changed = false;
   for (const w of cutWalls) {
-    const keep = all || (ex - w.p[0]) * w.n[0] + (ez - w.p[1]) * w.n[1] <= 0 || (P && (P[0] - w.p[0]) * w.n[0] + (P[1] - w.p[1]) * w.n[1] > 0);
+    let keep = all || (ex - w.p[0]) * w.n[0] + (ez - w.p[1]) * w.n[1] <= 0 || (P && (P[0] - w.p[0]) * w.n[0] + (P[1] - w.p[1]) * w.n[1] > 0);
+    // (out of the walk that reads null, which three.js still draws: the
+    // building's walls have always stayed so, in the views as approved; a
+    // place's own solid front -- the Board Room's -- is hidden for real)
+    if (w.g.userData.cut) keep = !!keep;
     if (w.g.visible !== keep) { w.g.visible = keep; changed = true; }
   }
   // (mid-stride the sun's shadows wait until the figure stands: never a hitch while walking)
@@ -4132,6 +4150,7 @@ function rebuildBuilt() {
     g.clear(); delete built[name]; delete baked[name]; delete compacted[name];
   }
   for (const arr of [picks, glows]) { const keep = arr.filter(o => !gone.has(o)); arr.length = 0; arr.push(...keep); }
+  { const keep = cutWalls.filter(w => !gone.has(w.g)); cutWalls.length = 0; cutWalls.push(...keep); }
   buildVisible(); bakeVisible(); R.shadowMap.needsUpdate = true;
   if (selected) { const s = selected; selected = null; select(s); }
   paint();
