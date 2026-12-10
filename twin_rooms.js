@@ -75,24 +75,33 @@ const T = {
       for (let i = 0; i < 60; i++) { g.strokeStyle = 'rgba(40,40,45,.18)'; g.beginPath(); const a = (x + y) % 2;
         const p = r() * w / 2; if (a) { g.moveTo(x * w / 2 + p, y * h / 2); g.lineTo(x * w / 2 + p, (y + 1) * h / 2); } else { g.moveTo(x * w / 2, y * h / 2 + p); g.lineTo((x + 1) * w / 2, y * h / 2 + p); } g.stroke(); } } }, [1, 1]),
   // the blue mosaic: lace patterns on indigo squares
+  // 10 Dec, his photos: a patchwork of indigo block-print squares, mostly
+  // deep indigo, the white printed lace on some, a few nearly plain
   mosaic: tex(512, 1024, (g, w, h) => { const r = rnd(11), s = 64;
     for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) {
-      const v = r(); g.fillStyle = v < 0.45 ? '#1d3f7a' : v < 0.75 ? '#2c5ea8' : v < 0.9 ? '#c9d6ea' : '#0f2550';
+      const v = r(), cx = x + s / 2, cy = y + s / 2, light = v > 0.93;
+      g.fillStyle = light ? '#b8c8e2' : ['#101f48', '#15295a', '#1b356e', '#223f80', '#2a4c92'][Math.floor(r() * 5)];
       g.fillRect(x + 1, y + 1, s - 2, s - 2);
-      g.strokeStyle = v < 0.9 ? 'rgba(235,242,255,.75)' : 'rgba(20,50,110,.7)'; g.lineWidth = 2;
-      const k = 2 + Math.floor(r() * 3);
-      for (let i = 0; i < k; i++) { g.beginPath(); g.arc(x + s / 2, y + s / 2, 6 + i * 8, 0, Math.PI * 2); g.stroke(); }
-      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.beginPath(); g.arc(x + s / 2 + Math.cos(a) * 16, y + s / 2 + Math.sin(a) * 16, 7, 0, Math.PI * 2); g.stroke(); } } }),
-  // rust-red plaster strips beside it
-  rust: tex(256, 512, (g, w, h) => { g.fillStyle = '#8e4630'; g.fillRect(0, 0, w, h); const r = rnd(5);
-    for (let i = 0; i < 4000; i++) { const c = 100 + r() * 60; g.fillStyle = 'rgba(' + (c + 40) + ',' + (c * 0.45) + ',' + (c * 0.3) + ',.35)'; g.fillRect(r() * w, r() * h, 2 + r() * 3, 2 + r() * 3); } }),
+      g.strokeStyle = light ? 'rgba(25,45,100,.75)' : 'rgba(225,235,250,' + (0.3 + r() * 0.4) + ')'; g.lineWidth = 1.6;
+      const kind = Math.floor(r() * 5);
+      if (kind === 0) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.beginPath(); g.arc(cx + Math.cos(a) * 15, cy + Math.sin(a) * 15, 9, 0, Math.PI * 2); g.stroke(); }
+      else if (kind === 1) for (let i = 1; i < 4; i++) { g.beginPath(); g.arc(cx, cy, i * 8, 0, Math.PI * 2); g.stroke(); for (let k = 0; k < 8 * i; k++) { const a = k * Math.PI / (4 * i); g.fillStyle = g.strokeStyle; g.fillRect(cx + Math.cos(a) * i * 8 - 1, cy + Math.sin(a) * i * 8 - 1, 2.5, 2.5); } }
+      else if (kind === 2) for (let yy = 8; yy < s; yy += 12) for (let xx = 8; xx < s; xx += 12) { g.beginPath(); g.arc(x + xx, y + yy, 3.5, 0, Math.PI * 2); g.stroke(); }
+      for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(0,10,40,' + r() * 0.18 + ')'; g.fillRect(x + r() * s, y + r() * s, 3, 3); } } }),
+  // the orange-red plaster strips beside it (his photos: coral, mottled)
+  rust: tex(256, 512, (g, w, h) => { g.fillStyle = '#c65a3a'; g.fillRect(0, 0, w, h); const r = rnd(5);
+    for (let i = 0; i < 4000; i++) { const dk = r() < 0.5; g.fillStyle = dk ? 'rgba(150,58,36,' + r() * 0.3 + ')' : 'rgba(' + (215 + r() * 30) + ',' + (100 + r() * 30) + ',' + (70 + r() * 20) + ',' + r() * 0.3 + ')';
+      g.fillRect(r() * w, r() * h, 2 + r() * 5, 2 + r() * 5); } }),
   // whitewashed oak, the counter and the low table
   oak: tex(512, 256, (g, w, h) => { g.fillStyle = '#d9d2c3'; g.fillRect(0, 0, w, h); const r = rnd(9);
     for (let i = 0; i < 70; i++) { g.strokeStyle = 'rgba(120,105,80,' + (0.08 + r() * 0.14) + ')'; g.lineWidth = 1 + r() * 2; g.beginPath();
       const y0 = r() * h; g.moveTo(0, y0); for (let x = 0; x <= w; x += 32) g.lineTo(x, y0 + Math.sin(x / 60 + i) * 6 + (r() - 0.5) * 3); g.stroke(); } }, [1, 1]),
   // the white jali panel: rows of circles
-  jali: tex(256, 512, (g, w, h) => { g.fillStyle = '#efeeea'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9c7c0'; g.lineWidth = 3;
-    for (let y = 16; y < h; y += 32) for (let x = (y / 32 % 2) * 16 + 16; x < w; x += 32) { g.beginPath(); g.arc(x, y, 11, 0, Math.PI * 2); g.stroke(); } }),
+  // (10 Dec, his photos: a carved lattice of eight-point stars, not rings)
+  jali: tex(256, 512, (g, w, h) => { g.fillStyle = '#f1efea'; g.fillRect(0, 0, w, h); g.strokeStyle = '#b9b5ac'; g.lineWidth = 2.5;
+    for (let y = 16; y < h + 16; y += 32) for (let x = 16; x < w + 16; x += 32) for (const a of [0, Math.PI / 4]) {
+      g.save(); g.translate(x, y); g.rotate(a); g.strokeRect(-9, -9, 18, 18); g.restore(); }
+    g.fillStyle = 'rgba(120,112,100,.35)'; for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 32) { g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill(); } }),
   // the rug, sand with a loose weave
   rug: tex(256, 256, (g, w, h) => { g.fillStyle = '#b9ab92'; g.fillRect(0, 0, w, h); const r = rnd(13);
     for (let i = 0; i < 1500; i++) { g.strokeStyle = 'rgba(90,75,55,' + r() * 0.25 + ')'; g.beginPath(); const x = r() * w, y = r() * h; g.moveTo(x, y); g.lineTo(x + 6, y + (r() - 0.5) * 4); g.stroke(); } }),
@@ -145,7 +154,7 @@ const M = {
   orange: new THREE.MeshStandardMaterial({color: 0xc65a35, roughness: 0.85}),
   floor: new THREE.MeshStandardMaterial({map: T.tiles, roughness: 0.35, metalness: 0.02}),
   carpet: new THREE.MeshStandardMaterial({map: T.carpet, roughness: 1}),
-  mosaic: new THREE.MeshStandardMaterial({map: T.mosaic, roughness: 0.55, emissive: 0x0a1a38, emissiveIntensity: 0.35}),
+  mosaic: new THREE.MeshStandardMaterial({map: T.mosaic, roughness: 0.55, emissive: 0x0a1a38, emissiveIntensity: 0.2}),
   rust: new THREE.MeshStandardMaterial({map: T.rust, roughness: 1}),
   oak: new THREE.MeshStandardMaterial({map: T.oak, roughness: 0.7}),
   jali: new THREE.MeshStandardMaterial({map: T.jali, roughness: 0.9}),
@@ -405,6 +414,7 @@ function buildRoom(r) {
   const floorMat = r.kind === 'boardroom' ? M.carpet.clone() : M.floor.clone();
   floorMat.map = floorMat.map.clone(); floorMat.map.needsUpdate = true;
   if (r.kind === 'boardroom') floorMat.color.setHex(0x8a8c90);    // 10 Dec, his photos: a charcoal carpet, not light grey
+  if (r.kind === 'reception' && M.floor.userData.real) floorMat.color.setRGB(2.2, 2.2, 2.15);   // and the Reception's white porcelain
   const unit = floorMat.userData.unit || (r.kind === 'boardroom' ? 1.0 : 0.8);   // metres a texture covers
   floorMat.map.repeat.set(r.w / unit, r.d / unit);
   if (floorMat.normalMap) { floorMat.normalMap = floorMat.normalMap.clone(); floorMat.normalMap.needsUpdate = true; floorMat.normalMap.repeat.set(r.w / unit, r.d / unit); }
@@ -627,66 +637,97 @@ function buildReception(r, g) {
   glassWall(r.w, 0, 0, 0, g, 2.3, 4.4);
   const op = box(2.3, 0.16, 0.14, M.frame, 3.35, 2.45, 0.08, g); asset(op, r, 'DR-01');
   halo(3.35, 2.3, 0.2, 0xfff6e0, 0.5, g);
-  // the feature wall behind the counter: rust strip, blue mosaic, rust strip
-  wall(r.w, 0, r.d, 0, M.wall, g);
-  plane(0.75, H, M.rust, 1.9, H / 2, r.d - 0.07, Math.PI, g);
-  plane(2.5, H, M.mosaic, 3.52, H / 2, r.d - 0.07, Math.PI, g);
-  plane(0.75, H, M.rust, 5.15, H / 2, r.d - 0.07, Math.PI, g);
-  // the oak counter, parallel to the feature wall, its return toward the stairs
-  const counter = new THREE.Group(); g.add(counter);
-  box(2.7, 1.05, 0.55, M.oak, 3.3, 0.525, r.d - 1.55, counter, 0.02);
-  box(2.8, 0.04, 0.72, M.oak, 3.3, 1.07, r.d - 1.5, counter);
-  box(0.55, 1.05, 1.05, M.oak, 4.92, 0.525, r.d - 1.05, counter, 0.02);
-  box(2.7, 0.07, 0.07, M.blue, 3.3, 0.035, r.d - 1.84, counter);
-  officeChair(3.6, r.d - 0.85, 0, g, M.white, M.white);
+  // 10 Dec, Shamroze's photos 1-42: the back wall runs, from the lounge end,
+  // the long sofa under the big disrupt.com, the rust strip, the indigo
+  // mosaic behind the counter, the rust strip, then the jali alcove with the
+  // split AC over it and two armchairs; the bookshelves turn the corner onto
+  // the stair-end wall. The orange TV wall is the lounge's end wall, the
+  // tower AC in its corner, a tree trunk lit in a niche by the glass. Walls a
+  // warm white, the floor white porcelain, the counter white-washed ash with
+  // a navy stripe -- the same textures, tinted (never flat colours).
+  const real = m => m.userData.real, tint = (m, rr, gg, bb, rep) => { const c = m.clone();
+    if (real(m)) { c.color.setRGB(rr, gg, bb); if (rep && c.map) { c.map = c.map.clone(); c.map.repeat.set(rep[0], rep[1]); c.map.needsUpdate = true; } } return c; };
+  const rw = tint(M.wall, 2.7, 2.8, 3.05, [9, 3]), ash = tint(M.oak, 2.6, 3.6, 5.2);
+  if (!real(M.oak)) ash.color.setHex(0xf4f1ea);
+  if (rw.normalMap) rw.normalScale = new THREE.Vector2(0.35, 0.35);     // a smooth painted wall, not rough plaster
+  const rx = x => Math.min(r.w - 2.4, x);                           // (a shorter plan keeps the order)
+  wall(r.w, 0, r.d, 0, rw, g);
+  const xs = {sofa: 2.15, rust1: rx(4.2), mos: rx(5.9), rust2: rx(7.6), jali: rx(9.05)};
+  plane(0.9, H, M.rust, xs.rust1, H / 2, r.d - 0.07, Math.PI, g);
+  plane(2.5, H, M.mosaic, xs.mos, H / 2, r.d - 0.07, Math.PI, g);
+  plane(0.9, H, M.rust, xs.rust2, H / 2, r.d - 0.07, Math.PI, g);
+  // the counter in front of the mosaic, its return toward the stairs
+  const counter = new THREE.Group(), cx0 = xs.mos; g.add(counter);
+  box(3.0, 1.05, 0.55, ash, cx0, 0.525, r.d - 1.55, counter, 0.02);
+  box(3.1, 0.04, 0.72, ash, cx0, 1.07, r.d - 1.5, counter);
+  box(0.55, 1.05, 1.05, ash, cx0 + 1.775, 0.525, r.d - 1.05, counter, 0.02);
+  box(3.0, 0.07, 0.07, M.blue, cx0, 0.035, r.d - 1.84, counter);
+  { const st = plane(1.3, 0.07, M.blue, cx0 - 1.08, 0.55, r.d - 1.83, Math.PI, counter); st.rotation.z = 0.86; st.castShadow = false; }
+  officeChair(cx0 + 0.3, r.d - 0.85, 0, g, M.white, M.white);
   const lap = new THREE.Group(); g.add(lap);
-  box(0.34, 0.02, 0.24, M.black, 3.4, 1.1, r.d - 1.45, lap);
-  const sc = box(0.34, 0.22, 0.015, M.black, 3.4, 1.21, r.d - 1.33, lap); sc.rotation.x = 0.25;
-  box(0.5, 0.03, 0.2, M.black, 4.3, 1.1, r.d - 1.6, lap);      // the keyboard
-  asset(lap, r, 'PC-01'); halo(3.4, 1.25, r.d - 1.4, 0xfff6e0, 0.5, g);
-  // the lounge end: the orange wall with the TV (glass side), the tower AC,
-  // the white wall with the big disrupt.com, the L-sofa, ottoman, rug, table
-  wall(r.d, 0, r.d, Math.PI / 2, M.wall, g);
-  plane(2.4, H, M.orange, 0.07, H / 2, 1.25, Math.PI / 2, g);
-  const tv = new THREE.Group(); g.add(tv);
-  box(0.06, 0.72, 1.24, M.black, 0.1, 1.7, 1.25, tv);
-  plane(1.18, 0.66, M.screen, 0.135, 1.7, 1.25, Math.PI / 2, tv);
-  asset(tv, r, 'TV-01'); halo(0.3, 1.7, 1.25, 0xfff6e0, 0.7, g);
+  box(0.34, 0.02, 0.24, M.black, cx0 + 0.1, 1.1, r.d - 1.45, lap);
+  const sc = box(0.34, 0.22, 0.015, M.black, cx0 + 0.1, 1.21, r.d - 1.33, lap); sc.rotation.x = 0.25;
+  box(0.5, 0.03, 0.2, M.black, cx0 + 1.0, 1.1, r.d - 1.6, lap);      // the keyboard
+  asset(lap, r, 'PC-01'); halo(cx0 + 0.1, 1.25, r.d - 1.4, 0xfff6e0, 0.5, g);
+  // the lounge end: the orange TV wall, the tower AC in its corner, the tree
+  // trunk in its lit niche by the glass; the long sofa under the logo
+  wall(r.d, 0, r.d, Math.PI / 2, rw, g);
+  plane(r.d - 1.15, H, M.orange, 0.07, H / 2, (r.d + 1.1) / 2, Math.PI / 2, g);
+  const tvz = (r.d + 1.1) / 2 - 0.1, tv = new THREE.Group(); g.add(tv);
+  box(0.06, 0.74, 1.3, M.black, 0.1, 1.55, tvz, tv);
+  plane(1.24, 0.68, M.screen, 0.135, 1.55, tvz, Math.PI / 2, tv);
+  asset(tv, r, 'TV-01'); halo(0.3, 1.55, tvz, 0xfff6e0, 0.7, g);
   const tower = new THREE.Group(); g.add(tower);
-  box(0.42, 1.85, 0.42, M.white, 0.3, 0.925, 2.72, tower, 0.08);
-  box(0.12, 1.15, 0.06, M.dark, 0.3, 1.15, 2.5, tower);
-  asset(tower, r, 'AC-02'); acHalo(r, 'AC-02', 0.55, 1.3, 2.72, g);
+  box(0.42, 1.85, 0.42, M.white, 0.32, 0.925, r.d - 0.32, tower, 0.08);
+  box(0.06, 1.15, 0.12, M.dark, 0.54, 1.15, r.d - 0.32, tower);
+  asset(tower, r, 'AC-02'); acHalo(r, 'AC-02', 0.6, 1.3, r.d - 0.4, g);
+  { const bark = new THREE.MeshStandardMaterial({color: 0x7a5a40, roughness: 0.95});
+    box(0.06, H - 0.1, 0.75, new THREE.MeshStandardMaterial({color: 0x3a3430, roughness: 0.9}), 0.05, H / 2, 0.6, g);
+    const t1 = cyl(0.07, 0.11, 2.3, bark, 0.25, 1.15, 0.6, g, 7); t1.rotation.x = 0.08;
+    const t2 = cyl(0.03, 0.06, 0.9, bark, 0.25, 2.1, 0.75, g, 6); t2.rotation.x = -0.5;
+    halo(0.3, 0.3, 0.6, 0xffd9a0, 0.7, g); }
   // the room is mirrored into place, so its lettering is drawn mirrored too
   const lt = logo('disrupt.com', '#16181c'); lt.wrapS = THREE.RepeatWrapping; lt.repeat.x = -1;
-  plane(2.1, 0.55, new THREE.MeshBasicMaterial({map: lt, transparent: true}), 0.075, 2.05, 4.05, Math.PI / 2, g);
-  sofa(2.2, 0.48, 4.05, Math.PI / 2, g, 3);                          // along the logo wall
-  sofa(1.2, 1.35, r.d - 0.48, Math.PI, g, 0);                         // its short leg
-  const rug = box(2.0, 0.015, 2.2, M.rug, 1.65, 0.008, 3.2, g); rug.castShadow = false;
-  box(0.9, 0.36, 0.9, M.oak, 1.6, 0.2, 3.25, g, 0.02);
-  box(0.8, 0.42, 0.55, M.blue, 1.0, 0.21, 1.75, g, 0.06);            // the blue ottoman
-  // the stair end: the lit bookshelf with the split AC above it, the jali
-  // panel with its lounge chair, the stair's glass railing at the facade
-  // 9 Dec (Shamroze: the Board Room is entered from inside the Reception):
-  // its door in this wall, between the jali and the bookshelf
-  doorWall(r.d, r.w, 0, -Math.PI / 2, M.wall, g, RECEP_BOARD[0], RECEP_BOARD[1]);
+  plane(2.1, 0.55, new THREE.MeshBasicMaterial({map: lt, transparent: true}), xs.sofa, 2.05, r.d - 0.075, Math.PI, g);
+  sofa(2.8, xs.sofa, r.d - 0.48, Math.PI, g, 3);                       // under the logo
+  const rug = box(2.6, 0.015, 1.9, M.rug, xs.sofa, 0.008, r.d - 1.85, g); rug.castShadow = false;
+  { const tb = cyl(0.5, 0.36, 0.38, new THREE.MeshStandardMaterial({color: 0xecebe6, roughness: 0.75}), xs.sofa, 0.2, r.d - 1.75, g, 4); tb.rotation.y = Math.PI / 4; }
+  box(0.62, 0.42, 0.62, M.blue, 1.0, 0.21, (r.d + 1.1) / 2 - 0.4, g, 0.06);   // the blue ottoman
+  // the jali alcove: the carved white panel, the split AC over it, two
+  // armchairs and the small round table with the framed bird between them
+  plane(1.7, H, M.jali, xs.jali, H / 2, r.d - 0.07, Math.PI, g);
+  const split = box(1.0, 0.3, 0.22, M.white, xs.jali, 2.62, r.d - 0.16, g, 0.04);
+  asset(split, r, 'AC-01'); acHalo(r, 'AC-01', xs.jali, 2.62, r.d - 0.45, g);
+  sofa(0.72, xs.jali - 0.5, r.d - 0.55, Math.PI, g, 1); sofa(0.72, xs.jali + 0.5, r.d - 0.55, Math.PI, g, 1);
+  cyl(0.16, 0.16, 0.03, M.oak, xs.jali, 0.55, r.d - 0.4, g, 18); cyl(0.05, 0.08, 0.55, M.oak, xs.jali, 0.27, r.d - 0.4, g, 10);
+  { const bird = tex(128, 128, (c, w, h) => { c.fillStyle = '#efe6d6'; c.fillRect(0, 0, w, h); c.fillStyle = '#2f6fb0'; c.beginPath(); c.ellipse(64, 70, 30, 18, -0.4, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#d9533a'; c.beginPath(); c.arc(88, 50, 11, 0, Math.PI * 2); c.fill(); c.fillStyle = '#e8b13a'; c.beginPath(); c.moveTo(97, 50); c.lineTo(110, 54); c.lineTo(97, 56); c.fill();
+      c.strokeStyle = '#8a6a48'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8); });
+    const pf = plane(0.26, 0.26, new THREE.MeshStandardMaterial({map: bird, roughness: 0.6}), xs.jali, 0.7, r.d - 0.42, Math.PI, g); pf.rotation.x = 0.15; }
+  // the stair end: the oak bookshelves at the corner, the Board Room's door
+  // (9 Dec: it is entered from the Reception), the stair's glass railing
+  doorWall(r.d, r.w, 0, -Math.PI / 2, rw, g, RECEP_BOARD[0], RECEP_BOARD[1]);
   const shelf = new THREE.Group(); g.add(shelf);
-  box(0.35, 2.4, 1.5, M.white, r.w - 0.25, 1.2, r.d - 1.0, shelf);
-  for (let c = 0; c < 3; c++) for (let w = 0; w < 5; w++) {
-    box(0.02, 0.38, 0.42, M.shelfLight, r.w - 0.42, 0.35 + w * 0.45, r.d - 1.5 + c * 0.5, shelf);
-    box(0.03, 0.26, 0.3, new THREE.MeshStandardMaterial({color: [0xd94f3d, 0x3d7dd9, 0xe8c547, 0x5bb26b, 0xffffff][(c + w) % 5]}), r.w - 0.45, 0.33 + w * 0.45, r.d - 1.5 + c * 0.5, shelf);
+  box(0.32, 2.5, 1.6, M.white, r.w - 0.22, 1.25, r.d - 1.0, shelf);
+  for (const dz of [-0.8, -0.27, 0.27, 0.8]) box(0.36, 2.5, 0.05, M.oak, r.w - 0.24, 1.25, r.d - 1.0 + dz, shelf);
+  // the books (his photos: oak shelves packed with spines of every colour)
+  for (let c = 0; c < 3; c++) {
+    const bk = tex(128, 512, (q, w, h) => { const rr = rnd(1601 + c); q.fillStyle = '#2b2722'; q.fillRect(0, 0, w, h);
+      const PAL = ['#b23a2e', '#2f5f8a', '#d9b44a', '#3e7a4f', '#e8e2d4', '#5a3d6b', '#c96d2f', '#1f2f45', '#8e9aa3', '#f1efe8', '#7a2f2f'];
+      for (let row = 0; row < 5; row++) { const y1 = (row + 1) * h / 5 - 8; let x = 3;
+        while (x < w - 6) { const bw = 5 + rr() * 9, bh = (h / 5 - 14) * (0.7 + rr() * 0.3); q.fillStyle = PAL[Math.floor(rr() * PAL.length)];
+          q.fillRect(x, y1 - bh, bw - 1, bh); q.fillStyle = 'rgba(255,255,255,.18)'; q.fillRect(x + 1, y1 - bh + 6, bw - 3, 2); x += bw + (rr() < 0.08 ? 6 : 0); }
+        q.fillStyle = '#c9a77c'; q.fillRect(0, y1, w, 8); } });
+    plane(0.48, 2.3, new THREE.MeshStandardMaterial({map: bk, roughness: 0.8}), r.w - 0.39, 1.2, r.d - 1.53 + c * 0.53, -Math.PI / 2, shelf);
   }
   asset(shelf, r, 'LT-02'); halo(r.w - 0.5, 1.4, r.d - 1.0, 0xdde8ff, 0.9, g);
-  const split = box(0.22, 0.3, 1.0, M.white, r.w - 0.2, 2.62, r.d - 1.0, g, 0.04);
-  asset(split, r, 'AC-01'); acHalo(r, 'AC-01', r.w - 0.5, 2.62, r.d - 1.0, g);
-  plane(0.75, H, M.jali, r.w - 0.07, H / 2, 1.95, -Math.PI / 2, g);
-  sofa(0.75, r.w - 0.6, 1.95, -Math.PI / 2, g, 1);
   const hole = box(1.2, 0.02, 1.5, new THREE.MeshBasicMaterial({color: 0x1a1d22}), r.w - 0.7, 0.012, 0.85, g); hole.castShadow = false;
   const rail = glassWall(1.5, r.w - 1.3, 0.1, -Math.PI / 2, g); rail.scale.y = 0.38;
   // the third unit, which no camera sees: a dashed outline, place unknown
-  const ghost = box(1.0, 0.3, 0.22, new THREE.MeshBasicMaterial({color: 0x9aa4b1, wireframe: true}), 2.0, 2.62, r.d - 0.2, g);
+  const ghost = box(1.0, 0.3, 0.22, new THREE.MeshBasicMaterial({color: 0x9aa4b1, wireframe: true}), 0.9, 2.62, 1.6, g);
   asset(ghost, r, 'AC-03');
   downlights(r, g, 12, 4, 'LT-01');
-  people(r, g, [[3.6, r.d - 0.85, true], [0.5, 3.6, true], [2.6, 1.3, false], [r.w - 0.6, 1.95, true], [1.2, 4.3, true]]);
+  people(r, g, [[cx0 + 0.3, r.d - 0.85, true], [xs.sofa - 0.7, r.d - 0.6, true], [2.6, 1.3, false], [xs.jali - 0.5, r.d - 0.7, true], [xs.sofa + 0.7, r.d - 0.6, true]]);
 }
 
 // 2 Dec (Shamroze: "cartoon type"): foliage was perfect spheres of one green
