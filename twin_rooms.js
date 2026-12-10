@@ -301,7 +301,63 @@ function part(geo, color, x, y, z, rx, rz, sx, sy, sz) {
   geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
   return geo;
 }
+// 10 Dec night (Shamroze: every figure a real-looking person): MakeHuman's
+// people (CC0, made on the laptop: twin_scans/work/humans), ~3,600 triangles
+// and a 512 px texture each, in office dress -- one file,
+// static/humans/figures.bin, read after the first
+// frame. Until it comes, or if it fails, the drawn figures above stay; each
+// placed person keeps [sitting, k] so its shape is swapped in place, the live
+// counts (placePeople / applyLive) untouched.
+const HUM = {s: [], u: []};
+// a phone already struggling (its frames over ~90 ms) keeps the drawn figures
+function slowNow() {
+  return new Promise(res => { const t = []; let last = 0;
+    const f = now => { if (last) t.push(now - last); last = now;
+      if (t.length < 15) requestAnimationFrame(f); else { t.sort((a, b) => a - b); res(t[7] > 90); } };
+    requestAnimationFrame(f); });
+}
+async function loadHumans() {
+  if (phone && await slowNow()) return;
+  let url; try { url = new URL('app/static/humans/figures.bin', document.baseURI).href; } catch (e) { return; }
+  try {
+    const res = await fetch(url); if (!res.ok) return;
+    const buf = await res.arrayBuffer(), n = new DataView(buf).getUint32(0, true);
+    const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
+    let off = (4 + n + 3) & ~3;
+    const got = {s: [], u: [], w: {}};
+    // each person's texture atlas (skin, clothes, hair, eyes), WebP with alpha
+    const mats = [];
+    for (const len of head.atlases) {
+      const bmp = await createImageBitmap(new Blob([new Uint8Array(buf, off, len)], {type: 'image/webp'})); off += (len + 3) & ~3;
+      const t = new THREE.Texture(bmp); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = phone ? 1 : 4; t.needsUpdate = true;
+      mats.push(new THREE.MeshStandardMaterial({map: t, vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, alphaTest: 0.45}));
+    }
+    for (const it of head.items) {
+      const take = (T, len, size) => { const a = new T(buf, off, len); off += (len * size + 3) & ~3; return a; };
+      const P = take(Int16Array, it.v * 3, 2), Nn = take(Int8Array, it.v * 3, 1), U = take(Uint16Array, it.v * 2, 2), C = take(Uint8Array, it.v * 3, 1),
+        I = it.big ? take(Uint32Array, it.i, 4) : take(Uint16Array, it.i, 2);
+      const pos = new Float32Array(it.v * 3);
+      for (let j = 0; j < pos.length; j++) { const a = j % 3; pos[j] = it.min[a] + (P[j] + 32768) / 65535 * (it.max[a] - it.min[a]); }
+      const ge = new THREE.BufferGeometry();
+      ge.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      ge.setAttribute('normal', new THREE.BufferAttribute(Nn, 3, true));
+      ge.setAttribute('uv', new THREE.BufferAttribute(U, 2, true));
+      ge.setAttribute('color', new THREE.BufferAttribute(C, 3, true));      // (white, the feet dark: shoes)
+      ge.setIndex(new THREE.BufferAttribute(I, 1)); ge.computeBoundingSphere();
+      const one = {g: ge, m: mats[it.atlas] || figMat, pivot: it.pivot};
+      if (it.pose === 's' || it.pose === 'u') got[it.pose].push(one); else got.w[it.name] = one;
+    }
+    if (!got.s.length || !got.u.length) return;
+    HUM.s = got.s; HUM.u = got.u; HUM.w = got.w;
+    root.traverse(o => { if (o.userData.fig) { o.geometry = figure(...o.userData.fig); o.material = figMatOf(...o.userData.fig); } });
+    if (HUM.onWalker) HUM.onWalker();
+    R.shadowMap.needsUpdate = true; invalidate(600);
+  } catch (e) {}
+}
+function figMatOf(sitting, k) { const H_ = HUM[sitting ? 's' : 'u']; return H_.length ? H_[k % H_.length].m : figMat; }
 function figure(sitting, k) {
+  const H_ = HUM[sitting ? 's' : 'u'];
+  if (H_.length) return H_[k % H_.length].g;
   const key = (sitting ? 's' : 'u') + k;
   if (figCache[key]) return figCache[key];
   const skin = SKIN[k % SKIN.length], shirt = SHIRT[k % SHIRT.length], pants = PANTS[(k * 3 + 1) % PANTS.length],
@@ -342,8 +398,9 @@ function figure(sitting, k) {
 let footMat = null;
 const footGeo = {};
 function person(x, z, sitting, parent, ry, k) {
-  const m = new THREE.Mesh(figure(!!sitting, k || 0), figMat);
+  const m = new THREE.Mesh(figure(!!sitting, k || 0), figMatOf(!!sitting, k || 0));
   m.userData.person = true;          // the live people: hidden in Building Replay
+  m.userData.fig = [!!sitting, k || 0];
   m.userData.noAO = true;
   m.position.set(x, 0, z); m.rotation.y = ry || 0; m.castShadow = m.receiveShadow = true;
   if (!footMat) footMat = new THREE.MeshBasicMaterial({color: 0x000000, alphaMap: haloTex, transparent: true, opacity: 0.3, depthWrite: false,
@@ -3665,9 +3722,9 @@ if (!is141) {
   const FM = {skin: mat(0xe2b48c), coat: mat(0x14a89a), pants: mat(0x223150), shoe: mat(0x15171a), hair: mat(0x2a1c14), bag: mat(0xf2a03d)};
   const part = (geo, m, x, y, z, parent) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); (parent || fig).add(o); return o; };
   const torso = part(new THREE.CapsuleGeometry(0.17, 0.34, 4, 12), FM.coat, 0, 1.1, 0); torso.scale.z = 0.72;
-  part(new THREE.SphereGeometry(0.135, 20, 14), FM.skin, 0, 1.56, 0.01);
-  part(new THREE.SphereGeometry(0.142, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), FM.hair, 0, 1.575, -0.01);
-  part(new RoundedBoxGeometry(0.27, 0.32, 0.13, 2, 0.04), FM.bag, 0, 1.13, -0.16);
+  const head0 = part(new THREE.SphereGeometry(0.135, 20, 14), FM.skin, 0, 1.56, 0.01);
+  const hair0 = part(new THREE.SphereGeometry(0.142, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), FM.hair, 0, 1.575, -0.01);
+  const bag0 = part(new RoundedBoxGeometry(0.27, 0.32, 0.13, 2, 0.04), FM.bag, 0, 1.13, -0.16);
   const limb = (x, y, len, r, m, foot) => { const p = new THREE.Group(); p.position.set(x, y, 0); fig.add(p);
     part(new THREE.CapsuleGeometry(r, len, 3, 8), m, 0, -len / 2 - r, 0, p);
     if (foot) part(new RoundedBoxGeometry(0.12, 0.08, 0.22, 2, 0.03), FM.shoe, 0, -len - 2 * r + 0.02, 0.04, p);
@@ -3685,6 +3742,20 @@ if (!is141) {
   const chevGeo = new THREE.CircleGeometry(0.17, 3); chevGeo.rotateZ(-Math.PI / 2); chevGeo.rotateX(-Math.PI / 2); chevGeo.scale(0.8, 1, 1);
   const chev = new THREE.Mesh(chevGeo, chevMat); chev.position.set(0, 0.072, 0.78); fig.add(chev);
   fig.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = o !== blob && o !== ring && o !== chev; o.userData.noAO = true; } });
+  // (10 Dec night) the real-looking person, when loadHumans has one: its body,
+  // legs and arms on the same pivots, so the same simple walk swings them;
+  // the amber backpack, ring and arrow stay (easy to find from above)
+  HUM.onWalker = () => {
+    const W = HUM.w || {}; if (!W.walker_body || !W.walker_legL || !W.walker_armL) return;
+    const put = (w, parent) => { const ge = w.g.clone(); if (w.pivot) { ge.translate(-w.pivot[0], -w.pivot[1], -w.pivot[2]); parent.position.set(...w.pivot); }
+      const m = new THREE.Mesh(ge, w.m); m.userData.noAO = true; parent.add(m); };
+    for (const o of [torso, head0, hair0]) o.visible = false;
+    put(W.walker_body, fig);
+    for (const [grp, nm] of [[legL, 'walker_legL'], [legR, 'walker_legR'], [armL, 'walker_armL'], [armR, 'walker_armR']]) {
+      grp.children.forEach(c => { c.visible = false; }); put(W[nm], grp); }
+    bag0.position.z = -0.2;
+  };
+  if (HUM.s.length) HUM.onWalker();
   // an evening sky while walking (the page's dark backdrop stays for the views)
   const SKY = (() => { const c = document.createElement('canvas'); c.width = 2; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
     gr.addColorStop(0, '#24104a'); gr.addColorStop(0.4, '#6d2479'); gr.addColorStop(0.68, '#f0588a'); gr.addColorStop(0.86, '#ffa45e'); gr.addColorStop(1, '#ffdca4');
@@ -4258,6 +4329,7 @@ function lazyBuild() {
   setTimeout(lazyBuild, phone ? 60 : 30);
 }
 if (lazyQ) requestAnimationFrame(() => setTimeout(lazyBuild, 250));
+requestAnimationFrame(() => setTimeout(loadHumans, phone ? 3000 : 1200));     // the real-looking people, after the first frame
 let t0 = performance.now();
 (function loop(now) {
   requestAnimationFrame(loop);
