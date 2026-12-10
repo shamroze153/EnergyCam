@@ -8592,6 +8592,18 @@ def show_facility_manager(df, now):
                                mime="text/csv")
     except OSError:
         pass
+    # the facility agent (fm_agent_view, 10 Dec): drafts only, a person
+    # approves; guarded -- it can never break the tab
+    try:
+        import fm_agent
+        import fm_agent_view
+        fm_agent_view.section(
+            st, issues, df, now, unlocked=bool(
+                st.session_state.get("mgmt_in")
+                or st.session_state.get("progress_in")),
+            model=fm_agent.claude_model())
+    except Exception as err:                                # noqa: BLE001
+        st.caption("Facility agent unavailable: %s" % type(err).__name__)
     # management's decision on one issue at a time, saved only on the
     # button (Shamroze, 24 Nov: one item at a time, never a grid)
     with st.expander("Update an issue (management)"):

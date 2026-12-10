@@ -179,6 +179,31 @@ def test_flag_off_means_no_claude():
             os.environ["FM_AGENT"] = old
 
 
+def test_view_helpers():
+    import pandas as pd
+    import fm_agent_view as v
+    now = pd.Timestamp("2026-12-10 06:30", tz="UTC")
+    df = pd.DataFrame([
+        {"room": "Admin Room", "people": 0, "ac_state": "on",
+         "empty_since": pd.Timestamp("2026-12-10 06:05", tz="UTC"),
+         "private_now": False},
+        {"room": "Gym", "people": 0, "ac_state": "on", "empty_since": None,
+         "private_now": True}])
+    s = v.rooms_state(df, now)
+    assert s["Admin Room"]["minutes"] == 25 and s["Admin Room"]["ac_on"] == 1
+    assert "Gym" not in s                          # private hours: left out
+    i = v.replay_issue({"closed_at": "2026-12-09 13:05", "room": "Mosque",
+                        "minutes": "18", "how": "switched off"})
+    assert i["title"].startswith("REPLAY") and i["category"] == "energy"
+    ctx = ag.context([i], ir.empty(), {"Mosque": {"people": 0, "ac_on": 1}},
+                     now=NOW)
+    ir.observe(ctx["reg"], [i], NOW[:10])
+    ag.run(ctx, i["key"], model=None)
+    e = ctx["reg"]["issues"][i["key"]]
+    assert e["log"][-1]["by"] == "system"          # rules only, not "agent"
+    assert "rules only" in v.draft_html(e)
+
+
 if __name__ == "__main__":
     n = 0
     for name, f in sorted(globals().items()):

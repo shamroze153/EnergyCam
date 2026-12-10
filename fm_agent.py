@@ -189,8 +189,10 @@ def t_draft_work_order(ctx, key, title, steps, priority, owner,
                   "safety": str(safety or "").strip()[:200],
                   "by": AGENT, "at": ctx["now"],
                   "basis": ctx.get("basis", "model")}
-    ir.set_status(reg, key, "reviewed", note="draft work order by the "
-                  "agent: " + e["draft"]["title"], by=AGENT, at=ctx["now"])
+    rules = e["draft"]["basis"] == "rules only"
+    ir.set_status(reg, key, "reviewed", note="draft work order (%s): %s" % (
+        "rules only" if rules else "agent", e["draft"]["title"]),
+        by="system" if rules else AGENT, at=ctx["now"])
     return {"drafted": True, "status": "reviewed",
             "approval_level": ir.level(e)}
 
