@@ -37,7 +37,8 @@ def broken(fn):
 
 ok("no label", broken(lambda d: d.update(label="Fire game")))
 ok("a stair on one floor", broken(lambda d: d["stairs"][0].update(at={"0": [28.3, 15.7, 2.7, 4.6]})))
-ok("a floor with no stair", broken(lambda d: d["stairs"][0]["at"].pop("-1")))
+ok("a floor with no stair", broken(lambda d: [s["at"].pop("-1", None) for s in d["stairs"]]))
+ok("the basement has two ways up", sum("-1" in s["at"] for s in D["stairs"]) >= 2)
 ok("a landing outside the building", broken(lambda d: d["stairs"][0]["at"].update({"1": [50, 50, 2, 2]})))
 ok("a bad rect", broken(lambda d: d["exits"][0].update(rect=[1, 2, 3])))
 ok("two exits and one blocked", broken(lambda d: d.update(exits=d["exits"][:2])))

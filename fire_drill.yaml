@@ -36,14 +36,28 @@ stairs:
     name: H Stairs
     plan_id: 140H-GF-15
     source: andaza
+    # 10 Dec: in the basement its foot is by the orange brick wall and the
+    # bean bags (his basement video at 60 s; the walk arrives there too) --
+    # the basement lies under the back of the building only
     at:
-      "-1": [28.3, 15.7, 2.7, 4.6]
+      "-1": [31.3, 32.3, 2.2, 1.6]
       "0": [28.3, 15.7, 2.7, 4.6]
       "1": [23.9, 15.7, 3.0, 4.8]
       "2": [23.9, 15.7, 3.0, 4.8]
     # where the figure steps off on the ground floor (the treads are drawn there)
     arrive:
       "0": [26.2, 16.8]
+  # 10 Dec, Shamroze's basement photos 71-80: the basement's fire exit -- a
+  # steel door with a push bar under a green EXIT sign, a narrow straight
+  # stair up behind it to the outside. The photos do not show WHERE it is:
+  # drawn at DL Department's back (twin_rooms.py, DL's `exit`), coming up
+  # in the ground floor's Back Passage -- correct it when the plan comes.
+  - id: basement_exit
+    name: Basement fire-exit stair
+    source: andaza
+    at:
+      "-1": [20.1, 39.9, 1.4, 1.1]
+      "0": [20.0, 35.6, 1.6, 1.2]
   # The Commons' black steel stair: the walk itself takes the figure down
   # it, tread by tread (twin_rooms.js CSTAIR / STAIR_TOP), so it is only a
   # sign and a way out for the Commons here. 9 Dec, Shamroze: it is on the

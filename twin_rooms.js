@@ -873,6 +873,32 @@ function buildLobby(r, g) {
   people(r, g, [[1.6, 2.0, false], [2.6, 1.0, false]]);
 }
 
+// 10 Dec, Shamroze's basement photos 71-80: the fire exit -- a grey steel
+// door with a push bar under a green EXIT sign, and behind it a narrow
+// straight stair up to the outside. Where it stands is a guess
+// (fire_drill.yaml, `source: andaza`). [x0, z0, w, d] in the room: the foot
+// at z0 + d (the door in the side toward x0), rising toward z0. Its walls
+// are plain walls (no doorWall), so the place's own door stays its own.
+function fireExit([x0, z0, w, d], g) {
+  const wm = M.concrete, DW = 0.95, dz = d - 0.3 - DW, n = 15, rise = H / n, go = 0.3, foot = z0 + d - 1.3;
+  wall(d, x0 + w, z0, -Math.PI / 2, wm, g);                        // the far side
+  wall(dz, x0, z0, -Math.PI / 2, wm, g); wall(d - dz - DW, x0, z0 + dz + DW, -Math.PI / 2, wm, g);
+  box(0.12, H - 2.15, DW, wm, x0, (H + 2.15) / 2, z0 + dz + DW / 2, g);   // over the door
+  wall(w, x0, z0, 0, wm, g);                                       // the top end
+  for (let i = 1; i <= n; i++) box(w - 0.14, i * rise, go, wm, x0 + w / 2, i * rise / 2, foot - (i - 0.5) * go, g);
+  const rail = box(0.04, 0.04, Math.hypot(n * go, H) * 0.7, M.chrome, x0 + w - 0.2, H * 0.35 + 0.9, foot - n * go * 0.35, g);
+  rail.rotation.x = Math.atan2(rise, go);
+  const steel = new THREE.MeshStandardMaterial({color: 0x8d9296, roughness: 0.45, metalness: 0.4});
+  const leaf = new THREE.Group(); leaf.position.set(x0, 0, z0 + dz + DW); leaf.rotation.y = 1.15; g.add(leaf);   // standing open
+  box(0.05, 2.1, DW - 0.04, steel, 0, 1.05, -DW / 2, leaf);
+  box(0.07, 0.05, DW * 0.75, M.chrome, -0.06, 1.0, -DW / 2, leaf);                 // the push bar
+  for (const p of [z0 + dz, z0 + dz + DW]) box(0.14, 2.15, 0.06, steel, x0, 1.075, p, g);
+  const sign = tex(192, 64, (c, cw, ch) => { c.fillStyle = '#12a150'; c.fillRect(0, 0, cw, ch);
+    c.fillStyle = '#fff'; c.font = 'bold 40px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('EXIT', cw / 2, ch / 2 + 2); }, [-1, 1]);
+  box(0.06, 0.18, 0.5, new THREE.MeshBasicMaterial({color: 0x12a150}), x0 - 0.05, 2.4, z0 + dz + DW / 2, g);
+  plane(0.48, 0.16, new THREE.MeshBasicMaterial({map: sign}), x0 - 0.085, 2.4, z0 + dz + DW / 2, -Math.PI / 2, g);
+}
+
 function buildOpenOffice(r, g) {
   // An open office as Marketing's cameras show it (dvr2 ch3, ch13), drawn
   // from its size so the other open offices can share it: rows of white
@@ -881,8 +907,12 @@ function buildOpenOffice(r, g) {
   // frosted glass on the right, split ACs high on the walls, a glass board.
   const st0 = r.style || {};
   const wm = st0.walls === 'concrete' ? M.concrete : M.wall;
-  wall(r.w, 0, r.d, 0, wm, g);
-  wall(r.d, 0, r.d, Math.PI / 2, wm, g);
+  // 10 Dec (Shamroze: the basement is one L): a side may be 'open' (the next
+  // place's floor goes on), a solid 'wall', or glass with a 'door' (st0.door)
+  const SD = st0.sides || {};
+  if (SD.back !== 'open') wall(r.w, 0, r.d, 0, wm, g);
+  else if (st0.brick) wall(4.8, r.w - 4.8, r.d, 0, wm, g);      // the brick wall stands on its own
+  if (SD.left !== 'open') wall(r.d, 0, r.d, Math.PI / 2, wm, g);
   if (st0.brick) {
     // 5 Dec, the basement video: the orange brick wall carries the floating
     // stair -- white slabs cantilevered from the brick, rising to the left,
@@ -925,7 +955,8 @@ function buildOpenOffice(r, g) {
   const labs = st0.layout === 'labs';              // Room 17, likewise (labsRoom below)
   const frost = new THREE.MeshPhysicalMaterial({color: 0xe8f0f4, roughness: 0.6, transparent: true, opacity: 0.55});
   if (auto) wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
-  else if (!well && !own) plane(r.d, H, frost, r.w - 0.05, H / 2, r.d / 2, -Math.PI / 2, g);
+  else if (SD.right === 'door') glassWall(r.d, r.w, 0, -Math.PI / 2, g, ...(st0.door || [1.0, 1.9]));
+  else if (!well && !own && SD.right !== 'open') plane(r.d, H, frost, r.w - 0.05, H / 2, r.d / 2, -Math.PI / 2, g);
   if (own) {
     // 9 Dec (Shamroze: Marketing's door could not be walked into): its door
     // was the glass front's middle, 0.3 m from the HR room's back, and the
@@ -938,24 +969,30 @@ function buildOpenOffice(r, g) {
     box(D1 - D0, 0.06, 0.07, M.frame, (D0 + D1) / 2, 2.25, 0, fg);
     if (segRec) segRec.push({o: fg, len: r.d, d: [D0, D1], glass: 1});
   }
-  glassWall(r.w, 0, 0, 0, g, auto ? r.w - 1.25 : undefined, auto ? r.w - 0.3 : undefined);
+  if (SD.front === 'wall') wall(r.w, 0, 0, 0, wm, g);
+  else if (SD.front !== 'open') glassWall(r.w, 0, 0, 0, g, auto ? r.w - 1.25 : undefined, auto ? r.w - 0.3 : undefined);
   // the glass board and the poster on the back wall
   const glassBoard = new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: 0.1, transparent: true, opacity: 0.7});
   if (own) box(0.02, 0.9, 1.3, glassBoard, 0.08, 1.6, r.d - 1.9, g);
-  else if (!auto && !well && !labs) box(1.3, 0.9, 0.02, glassBoard, 2.0, 1.6, r.d - 0.08, g);
+  else if (!auto && !well && !labs && SD.back !== 'open') box(1.3, 0.9, 0.02, glassBoard, 2.0, 1.6, r.d - 0.08, g);
   const poster = tex(256, 192, (c, w, h) => { c.fillStyle = '#2a3f9c'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd34d'; c.font = 'bold 34px Arial';
     c.fillText('WINNERS', 40, 80); c.fillStyle = '#fff'; c.font = 'bold 30px Arial'; c.fillText('Rs 20,000', 40, 130); });
   if (own) plane(0.9, 0.65, new THREE.MeshBasicMaterial({map: poster}), 0.075, 1.25, r.d - 3.3, Math.PI / 2, g);
   const st = r.style || {layout: 'rows', acs: 3};
   // accent glass panels (AutoOS's yellow and green, the green strips of
   // Creative and Wellows) on the front wall's right
-  (st.accent || []).forEach((c, i) => {
+  (SD.front === 'open' ? [] : st.accent || []).forEach((c, i) => {
     const m = new THREE.MeshPhysicalMaterial({color: new THREE.Color(c), roughness: 0.3, transparent: true, opacity: 0.75});
     plane(0.9, H, m, r.w - 0.6 - i * 1.0, H / 2, 0.06, 0, g); });
   // split ACs high on the walls: the back wall first, then over the blinds
   const acSpots = own ? [[0.95, r.d - 0.15, 0], [(winX[0] + winX[1]) / 2, r.d - 0.15, 0], [(winX[1] + winX[2]) / 2, r.d - 0.15, 0]]
     : [[r.w * 0.35, r.d - 0.15, 0], [r.w * 0.72, r.d - 0.15, 0], [0.15, r.d * 0.25, Math.PI / 2]];
-  for (let i = 0; !auto && !well && !labs && i < Math.min(st.acs || 1, 3); i++) { const [x, z, ry] = acSpots[i], k = 'AC-0' + (i + 1);
+  // (no back wall: cassettes in the ceiling, the basement meeting room's kind)
+  const cass = SD.back === 'open', nAC = Math.min(st.acs || 1, 3);
+  for (let i = 0; !auto && !well && !labs && i < nAC; i++) { const k = 'AC-0' + (i + 1);
+    if (cass) { const x = r.w * (i + 0.5) / nAC, z = r.d / 2, u = box(0.84, 0.2, 0.84, M.white, x, H - 0.1, z, g, 0.02);
+      box(0.6, 0.01, 0.6, M.frame, x, H - 0.205, z, g); asset(u, r, k); acHalo(r, k, x, H - 0.3, z, g); continue; }
+    const [x, z, ry] = acSpots[i];
     const u = box(1.0, 0.3, 0.22, M.white, x, 2.6, z, g, 0.04); u.rotation.y = ry; asset(u, r, k);
     acHalo(r, k, x + (ry ? 0.3 : 0), 2.6, z - (ry ? 0 : 0.3), g); }
   const screens = new THREE.Group(); g.add(screens);
@@ -1032,13 +1069,17 @@ function buildOpenOffice(r, g) {
     run(2.0, r.d / 2 - 0.6, r.w - 4.5, 'x', -1); run(2.0, r.d / 2 + 0.14, r.w - 4.5, 'x', 1);
     creativeDress(r, g);
   } else {                                      // Marketing: rows of bench desks
-  const rows = Math.max(1, Math.floor((r.w - 1.6) / 3.1)), L = r.d - 2.2, per = Math.max(1, Math.floor(L / 1.2));
+  const L = r.d - 2.2, per = Math.max(1, Math.floor(L / 1.2)), fit = Math.max(1, Math.floor((r.w - 1.6) / 3.1));
+  // 10 Dec (Shamroze: "bohat saari seat bana di"): st.seats -- the seats the
+  // admin sheet gives the place -- in rows at the usual pitch from the left
+  // end; no more chairs than that, the rest of the floor open
+  const cap = st.seats || Infinity, rows = isFinite(cap) ? Math.min(fit, Math.ceil(cap / (2 * per))) : fit;
   for (let k = 0; k < rows; k++) {
-    const x = rows > 1 ? 1.9 + k * (r.w - 3.8) / (rows - 1) : r.w / 2;
+    const x = isFinite(cap) ? 1.9 + k * 3.1 : rows > 1 ? 1.9 + k * (r.w - 3.8) / (rows - 1) : r.w / 2;
     for (const s of [-1, 1]) {
       box(0.75, 0.04, L, M.white, x + s * 0.4, 0.75, 1.1 + L / 2, g);
       if (!own) box(0.03, 0.72, L, M.white, x + s * 0.76, 0.37, 1.1 + L / 2, g);
-      for (let i = 0; i < per; i++) {
+      for (let i = 0; i < per && seats.length < cap; i++) {
         const z = 1.1 + (i + 0.5) * L / per;
         const ms = [];
         for (const dz of [-0.17, 0.17]) { const m = box(0.03, 0.3, 0.32, M.black, x + s * 0.08, 1.0, z + dz, screens); m.rotation.y = s * 0.12; ms.push([m, 'x', s]); }
@@ -1056,6 +1097,7 @@ function buildOpenOffice(r, g) {
     if (own) for (const ze of [1.16, 1.1 + L / 2, 1.04 + L]) benchFrame(g, x, ze, 1.44);   // its black steel frames (ch13)
   }
   }
+  if (st0.exit) fireExit(st0.exit, g);
   asset(screens, r, 'PC-01'); halo(r.w / 2, 1.2, r.d / 2, 0xfff6e0, 0.7, g);
   downlights(r, g, 12, 4, 'LT-01');
   people(r, g, seats);
@@ -2492,6 +2534,11 @@ function inView(r) { return wide(view) || (view.startsWith('floor:') ? (r.level 
 // floor; "Outside" is the building whole: walls all round, the ground, roofs
 // and solar panels on the cafe floor's rooms. Built the first time shown.
 const BUILDING = [0, 15.5, 34, 26], ANNEX = [2.8, -3.1, 18.0, 6.0];
+// 10 Dec: the basement lies under the back of the building only (Shamroze's
+// own layout, 10 Dec 10:38, took the parking out of its front): its floor,
+// walls and walk end 0.3 m in front of its rooms
+const BASE = (() => { const z = D.rooms.filter(r => r.level === -1 && r.z > BUILDING[1] && r.z < BUILDING[1] + BUILDING[3]).map(r => r.z);
+  if (!z.length) return BUILDING; const z0 = Math.max(BUILDING[1], Math.min(...z) - 0.3); return [BUILDING[0], z0, BUILDING[2], BUILDING[1] + BUILDING[3] - z0]; })();
 const WT = 0.25, CEIL = LEVEL - H;        // wall thickness; slab and ceiling under each floor
 const SM = {};
 {
@@ -2734,14 +2781,15 @@ function stair(g) {
 }
 function buildSlab(l, g) {
   const top = l * LEVEL - 0.015, th = l < 0 ? 0.285 : CEIL - 0.015, holes = l === 1 ? [[...ATRIUM, 0.8]] : l === 2 ? [ATRIUM] : [];
-  slabMesh(g, BUILDING, holes, top, th);
-  finishMesh(g, BUILDING, holes, l * LEVEL - 0.008, SM.fin[String(l)]);
+  const F = l < 0 ? BASE : BUILDING;
+  slabMesh(g, F, holes, top, th);
+  finishMesh(g, F, holes, l * LEVEL - 0.008, SM.fin[String(l)]);
   if (l === 0) slabMesh(g, ANNEX, [], top, 0.285);
   if (l === 1) { slabMesh(g, ANNEX, [], top, th); finishMesh(g, ANNEX, [], l * LEVEL - 0.008, SM.terrazzo); }
 }
 function buildWalls(l, g) {
   const m = MAINW[l], a = ANNEXW[l];
-  if (m) blockWalls(g, l, ...BUILDING, m[2], m[0], m[1], m[3]);
+  if (m) blockWalls(g, l, ...(l < 0 ? BASE : BUILDING), m[2], m[0], m[1], m[3]);
   if (a) blockWalls(g, l, ...ANNEX, a[2], a[0], a[1], a[3]);
   if (l === 1) voidRail(g);          // (the Commons' stair is a piece of its own, 'cstair')
 }
@@ -3491,7 +3539,10 @@ if (!is141) {
   const hsY = z => Math.max(0, Math.min(HS_N, Math.floor((z - HS.z - 0.05) / 0.3) + 1)) * 0.17;          // the step under (local z)
   const HS_UP_AT = [25.4, 18.1];   // where the first floor is reached (the drill's landing there, fire_drill.yaml)
   const HS_WALLS = HS ? [[HS.x, HS.z + 1.3, HS.x, HS.z + HS.d], [HS.x, HS.z + HS.d, HS.x + HS.w, HS.z + HS.d], [HS.x + HS.w, HS.z, HS.x + HS.w, HS.z + HS.d]] : [];
-  const SPAWN = new Proxy({'-1': [9.4, 20.2], 0: [28.6, 3.6], 1: [14.0, 22.4], 2: [25.4, 22.0]},
+  // 10 Dec: the basement is reached at the main stair's foot, by the orange
+  // brick wall and its bean bags (his basement video at 60 s)
+  const BRK = D.rooms.find(r => r.level === -1 && r.style && r.style.brick), BFOOT = BRK ? [BRK.x + BRK.w - 1.6, BRK.z + BRK.d - 1.5] : null;
+  const SPAWN = new Proxy({'-1': BFOOT || [9.4, 20.2], 0: [28.6, 3.6], 1: [14.0, 22.4], 2: [25.4, 22.0]},
     {get: (o, k) => o[k] || [BUILDING[0] + BUILDING[2] / 2, BUILDING[1] + BUILDING[3] / 2]});
   const lv = D.rooms.filter(r => !(r.level || 0));
   const SITE = [Math.min(...lv.map(r => r.x)) - 2, Math.min(...lv.map(r => r.z)) - 2, Math.max(...lv.map(r => r.x + r.w)) + 2, Math.max(...lv.map(r => r.z + r.d)) + 2];
@@ -3504,6 +3555,7 @@ if (!is141) {
   function walkable(l, x, z) {
     if (NOGO[l] && NOGO[l].some(R => inR(x, z, R))) return false;
     if (l === 0) return x > SITE[0] && x < SITE[2] && z > SITE[1] && z < SITE[3];
+    if (l < 0) return inR(x, z, BASE, 0.05);
     if (inR(x, z, BUILDING, 0.05)) return true;
     if (l === 1) return inR(x, z, ANNEX, 0.05) || inR(x, z, LANDING);
     if (l === 2) return D.rooms.some(r => r.level === 2 && inR(x, z, [r.x, r.z, r.w, r.d]));
@@ -3801,6 +3853,9 @@ if (!is141) {
     }
     // up to the cafe floor: on the Cafe Stairs' top landing, facing its way out
     if (l === 2 && CSR) { later(floorTitle(2), () => go(2, [CSR.x + CSR.w / 2, CSR.z + 0.55], -Math.PI / 2), 'up the stair…'); return; }
+    // down to the basement: at the main stair's foot; up from it: off the H Stairs on the ground floor
+    if (l === -1 && BFOOT) { later(floorTitle(-1), () => go(-1, BFOOT, -Math.PI / 2), 'going down…'); return; }
+    if (st.l === -1 && l === 0 && HS) { later(floorTitle(0), () => go(0, [HS.x - 0.45, HS.z + 0.6], -Math.PI / 2), 'going up…'); return; }
     later(floorTitle(l), () => go(l, keep ? st.p : null), dir > 0 ? 'going up…' : 'going down…');
   }
   function toRoom(name) {

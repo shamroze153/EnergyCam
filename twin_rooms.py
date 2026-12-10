@@ -167,18 +167,37 @@ ROOMS = (
     {"name": "Basement", "id": "140H-B-02", "x": 9.7, "z": 27.6, "w": 24.2,
      "d": 6.8, "level": -1, "cams": ["nvr4 ch21", "nvr4 ch23", "nvr4 ch24",
                                      "nvr4 ch25"], "kind": "openoffice",
+     # 10 Dec (Shamroze: the basement is an L, the meeting room in its
+     # inner corner; "bohat saari seat bana di"): this wing and DL
+     # Department are one open floor -- no wall between them, nor between
+     # this wing and the meeting room's glass -- and the two wings hold the
+     # admin sheet's 51 basement seats (seating.yaml), not the ~100 their
+     # size would take: 24 here, 27 there (split by floor area, a guess)
      "style": {"layout": "rows", "acs": 3, "walls": "concrete",
-               "pendants": True, "plants": True, "brick": True}},
+               "pendants": True, "plants": True, "brick": True,
+               "seats": 24, "sides": {"back": "open", "left": "open"}}},
     {"name": "DL Department", "id": "140H-B-03", "x": 0.5, "z": 34.5,
      "w": 33.3, "d": 6.7, "level": -1, "cams": ["dvr2 ch1"],
      "kind": "openoffice", "style": {"layout": "rows", "acs": 2,
-                                     "accent": ["#2f7d4a", "#b08a5a"]}},
+                                     "accent": ["#2f7d4a", "#b08a5a"],
+                                     "seats": 27, "sides": {"front": "open"},
+                                     # the fire-exit stair's core (his
+                                     # photos 71-80: a steel door with a
+                                     # push bar, a narrow stair up behind
+                                     # it), local [x, z, w, d]; where it
+                                     # stands is a guess (fire_drill.yaml)
+                                     "exit": [19.5, 0.6, 1.6, 6.1]}},
     {"name": "Basement Meeting Room", "id": "140H-B-04", "x": 0.5,
      "z": 27.9, "w": 9.1, "d": 6.2, "level": -1, "cams": ["nvr4 ch22"],
      "kind": "openoffice", "style": {"layout": "meeting", "acs": 1,
                                      "walls": "concrete",
                                      # 5 Dec video: curtain, bamboo, flip chart
-                                     "plantwall": True}},
+                                     "plantwall": True,
+                                     # 10 Dec: its glass side, with the door,
+                                     # faces the open office (photos 16-20);
+                                     # nothing is in front of it
+                                     "sides": {"front": "wall", "right": "door"},
+                                     "door": [1.0, 1.9]}},
     {"name": "Room 17", "id": "140H-1F-06", "x": 0.1, "z": 23.2, "w": 5.5,
      "d": 18.2, "level": 1, "cams": ["xvr3 ch3", "xvr3 ch5", "xvr3 ch8"],
      # 5 Dec: its own layout, from ch3 / ch5 (twin_rooms.js labsRoom)
