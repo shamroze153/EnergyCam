@@ -276,24 +276,24 @@ ROOMS = (
     # dispenser, a white shell chair. Which plan place holds the alcove is
     # a guess (no camera of ours shows it): First Floor Lobby, dvr2 ch7.
     # 5 Dec, his cafe-floor video: the solar plant's inverter room
-    {"name": "Inverter Room", "id": "140H-CF-01", "x": 28.0, "z": 15.8,
+    {"name": "Inverter Room", "id": "140H-CF-01", "x": 28.0, "z": 15.3,
      "w": 5.9, "d": 5.5, "level": 2, "cams": [], "kind": "inverter"},
     # 5 Dec, the same video: the stair up to the cafe floor (oak treads, the
     # landing's plaster wall, vase and window), the terracotta-pipe shoe rack,
     # the passage with the washroom doors (its wudu taps estimated), and the
     # "prompt.cafe" sign over the cafe's door. Places and sizes: the plan's.
-    {"name": "Cafe Stairs", "id": "140H-CF-02", "x": 23.9, "z": 15.6,
-     "w": 3.0, "d": 5.2, "level": 2, "cams": [], "kind": "cafestairs"},
+    {"name": "Cafe Stairs", "id": "140H-CF-02", "x": 22.6, "z": 15.7,
+     "w": 3.6, "d": 4.6, "level": 2, "cams": [], "kind": "cafestairs"},
     {"name": "Prompt Cafe Gate", "id": "140H-CF-03", "x": 1.3, "z": 30.0,
      "w": 4.0, "d": 2.8, "level": 2, "cams": [], "kind": "cafegate"},
     # 10 Dec (walk mode): it opens toward the terrace and the Cafe Stairs
     # (building.yaml's way Cafe Stairs -> Shoe Rack -> Mosque), not onto the
     # Inverter Room's back wall 0.2 m in front, where nobody could get in
-    {"name": "Cafe Shoe Rack", "id": "140H-CF-07", "x": 29.2, "z": 21.5,
-     "w": 4.7, "d": 4.0, "level": 2, "cams": [], "kind": "shoerack",
+    {"name": "Cafe Shoe Rack", "id": "140H-CF-07", "x": 29.1, "z": 21.9,
+     "w": 4.9, "d": 3.4, "level": 2, "cams": [], "kind": "shoerack",
      "opens": "-x"},
-    {"name": "Ablution Area", "id": "140H-CF-10", "x": 28.5, "z": 25.6,
-     "w": 5.4, "d": 5.7, "level": 2, "cams": [], "kind": "ablution"},
+    {"name": "Ablution Area", "id": "140H-CF-10", "x": 28.7, "z": 25.9,
+     "w": 5.1, "d": 5.6, "level": 2, "cams": [], "kind": "ablution"},
     {"name": "H First Floor Sitting Area", "id": "140H-1F-02", "x": 12.1,
      "z": 20.2, "w": 5.6, "d": 4.0, "level": 1, "cams": ["xvr3 ch15"],
      "kind": "poufs", "opens": "+z"},
@@ -315,8 +315,8 @@ ROOMS = (
     # in the 90s, so the plan's own numbering never meets them.
     {"name": "Advisor Room", "id": "140H-GF-91", "x": 0.2, "z": 16.3,
      "w": 6.4, "d": 4.3, "cams": [], "kind": "advisor"},
-    {"name": "GCR Room", "id": "140H-GF-92", "x": 30.9, "z": 15.5,
-     "w": 3.1, "d": 2.6, "cams": [], "kind": "gcr"},
+    {"name": "GCR Room", "id": "140H-GF-92", "x": 29.2, "z": 15.7,
+     "w": 4.7, "d": 3.4, "cams": [], "kind": "gcr"},
     # inside the Admin room (his walk): its door opens into Admin's left side
     # (10 Dec: 4.2 deep, not his 4.6 -- it ran 0.4 m into the Washroom)
     {"name": "UPS Room", "id": "140H-GF-31", "x": 31.8, "z": 33.5, "w": 2.0,

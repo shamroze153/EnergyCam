@@ -68,7 +68,7 @@ rooms:
   - {id: 140H-GF-17, name: Lobby, floor: Ground floor, kind: lobby, rect: [8.7, 21, 3.2, 3.2], source: cameras, removed: true}
   - {id: 140H-GF-18, name: HR Room, floor: Ground floor, kind: office, rect: [0.2, 33, 5.4, 4.1], source: cameras}
   - {id: 140H-GF-19, name: Outside, floor: Ground floor, kind: outside, rect: [40.2, 24.5, 5, 6], source: cameras, out: true}
-  - {id: 140H-GF-20, name: H Ground Floor Lobby, floor: Ground floor, kind: lobby, rect: [7.1, 21.7, 9.9, 2.8], source: cameras}
+  - {id: 140H-GF-20, name: H Ground Floor Lobby, floor: Ground floor, kind: lobby, rect: [7.1, 21.7, 9.9, 2.8], source: cameras, removed: true}
   - {id: 140H-1F-10, name: Cyber Security Room, floor: First floor, kind: office, rect: [27.9, 15.7, 6, 4.6], source: cameras}
   - {id: 140H-GF-22, name: Lobby 1, floor: Ground floor, kind: lobby, rect: [12.6, 21.6, 3.4, 2.3], source: cameras, removed: true}
   - {id: 140H-GF-23, name: Wellows, floor: Ground floor, kind: office, rect: [0.2, 23.3, 5.4, 9.6], source: cameras}
@@ -95,16 +95,16 @@ rooms:
   - {id: 140H-1F-07, name: Data Centre Operations, floor: First floor, kind: server, rect: [27.9, 25, 6.1, 5.8], source: cameras}
   - {id: 140H-1F-08, name: Room 18, floor: First floor, kind: office, rect: [5.7, 36.1, 11.9, 5.2], source: cameras}
   # --- Cafe floor
-  - {id: 140H-CF-01, name: Inverter Room, floor: Cafe floor, kind: server, rect: [28, 15.8, 5.9, 5.5], source: cameras, out: true}
-  - {id: 140H-CF-02, name: Cafe Stairs, floor: Cafe floor, kind: stairs, rect: [23.9, 15.6, 3, 5.2], source: cameras}
+  - {id: 140H-CF-01, name: Inverter Room, floor: Cafe floor, kind: server, rect: [28, 15.3, 5.9, 5.5], source: cameras, out: true}
+  - {id: 140H-CF-02, name: Cafe Stairs, floor: Cafe floor, kind: stairs, rect: [22.6, 15.7, 3.6, 4.6], source: cameras}
   - {id: 140H-CF-03, name: Prompt Cafe Gate, floor: Cafe floor, kind: cafe, rect: [1.3, 30, 4, 2.8], source: cameras}
   - {id: 140H-CF-04, name: Atrium Glass, floor: Cafe floor, kind: outside, rect: [7.5, 27.8, 7.6, 5.2], source: cameras, out: true}
   - {id: 140H-CF-05, name: Pantry, floor: Cafe floor, kind: cafe, rect: [19.6, 38, 5, 3], source: cameras}
   - {id: 140H-CF-06, name: Prompt Cafe, floor: Cafe floor, kind: cafe, rect: [0.4, 33, 18.9, 8], source: cameras}
-  - {id: 140H-CF-07, name: Cafe Shoe Rack, floor: Cafe floor, kind: wash, rect: [29.2, 21.5, 4.7, 4], source: cameras}
+  - {id: 140H-CF-07, name: Cafe Shoe Rack, floor: Cafe floor, kind: wash, rect: [29.1, 21.9, 4.9, 3.4], source: cameras}
   - {id: 140H-CF-08, name: Cafe Hand Washing, floor: Cafe floor, kind: wash, rect: [17.2, 27.2, 2.5, 3.3], source: cameras}
   - {id: 140H-CF-09, name: Gaming Area, floor: Cafe floor, kind: cafe, rect: [0.2, 15.8, 19.6, 11.1], source: cameras}
-  - {id: 140H-CF-10, name: Ablution Area, floor: Cafe floor, kind: wash, rect: [28.5, 25.6, 5.4, 5.7], source: cameras}
+  - {id: 140H-CF-10, name: Ablution Area, floor: Cafe floor, kind: wash, rect: [28.7, 25.9, 5.1, 5.6], source: cameras}
   - {id: 140H-CF-11, name: AC Outdoor Units, floor: Cafe floor, kind: plant, rect: [-7.1, 33.4, 5.9, 4.9], source: cameras, out: true}
   - {id: 140H-CF-12, name: Mosque, floor: Cafe floor, kind: prayer, rect: [26.5, 34, 7.3, 7.5], source: cameras}
   - {id: 140H-CF-13, name: Solar Array, floor: Cafe floor, kind: plant, rect: [-1.5, 42.3, 11.3, 9.4], source: cameras, out: true}
