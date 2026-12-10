@@ -3675,7 +3675,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && pseudo) se
 if (!is141) {
   const OVER = {pitch: 0.98, dist: 12.5}, CLOSE = {pitch: 0.42, dist: 5};
   const st = walkSt = {on: false, l: 0, p: [30, 0], yaw: Math.PI, pitch: OVER.pitch, dist: OVER.dist, mode: 'over', fov: 42, keys: {}, joy: [0, 0], segs: [],
-    anim: 0, head: 0, cam: true, cool: 0, last: 0, fitAt: null, near: null, nearName: null, nearT: 0, frames: 0, cf: null, cp: null, cd: null,
+    anim: 0, head: 0, v: [0, 0], as: 0, lookT: 0, cam: true, cool: 0, last: 0, fitAt: null, near: null, nearName: null, nearT: 0, frames: 0, cf: null, cp: null, cd: null,
     ahead: [0, 0], aim: [0, 0], idle: 0, moving: false, shadowLater: false, busy: false, adapt: true, ema: 0.016, adaptT: 0};
   // the Commons' steel stair (CSTAIR, by the genset): its landing on the first
   // floor, the top tread's edge (walk on: down) and the ground before its foot (walk on: up)
@@ -3721,14 +3721,16 @@ if (!is141) {
   const floorTitle = l => ({'-1': 'Basement', 0: 'Ground floor', 1: 'First floor', 2: 'Cafe floor'})[l] || floorName(l);
   // the figure: our own -- a teal jacket, an amber backpack, a simple walk
   const fig = new THREE.Group(); fig.visible = false; root.add(fig);
+  // (11 Dec) the body in a rig of its own, so it dips and leans in the walk while the shadow and ring stay on the floor
+  const rig = new THREE.Group(); fig.add(rig);
   const mat = c => new THREE.MeshStandardMaterial({color: c, roughness: 0.62});
   const FM = {skin: mat(0xe2b48c), coat: mat(0x14a89a), pants: mat(0x223150), shoe: mat(0x15171a), hair: mat(0x2a1c14), bag: mat(0xf2a03d)};
-  const part = (geo, m, x, y, z, parent) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); (parent || fig).add(o); return o; };
+  const part = (geo, m, x, y, z, parent) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); (parent || rig).add(o); return o; };
   const torso = part(new THREE.CapsuleGeometry(0.17, 0.34, 4, 12), FM.coat, 0, 1.1, 0); torso.scale.z = 0.72;
   const head0 = part(new THREE.SphereGeometry(0.135, 20, 14), FM.skin, 0, 1.56, 0.01);
   const hair0 = part(new THREE.SphereGeometry(0.142, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), FM.hair, 0, 1.575, -0.01);
   const bag0 = part(new RoundedBoxGeometry(0.27, 0.32, 0.13, 2, 0.04), FM.bag, 0, 1.13, -0.16);
-  const limb = (x, y, len, r, m, foot) => { const p = new THREE.Group(); p.position.set(x, y, 0); fig.add(p);
+  const limb = (x, y, len, r, m, foot) => { const p = new THREE.Group(); p.position.set(x, y, 0); rig.add(p);
     part(new THREE.CapsuleGeometry(r, len, 3, 8), m, 0, -len / 2 - r, 0, p);
     if (foot) part(new RoundedBoxGeometry(0.12, 0.08, 0.22, 2, 0.03), FM.shoe, 0, -len - 2 * r + 0.02, 0.04, p);
     else part(new THREE.SphereGeometry(r * 1.15, 10, 8), FM.skin, 0, -len - 2 * r, 0, p);
@@ -3748,15 +3750,22 @@ if (!is141) {
   // (10 Dec night) the real-looking person, when loadHumans has one: its body,
   // legs and arms on the same pivots, so the same simple walk swings them;
   // the amber backpack, ring and arrow stay (easy to find from above)
+  let kneeL = null, kneeR = null, elbowL = null, elbowR = null, HIP = 0.8;
   HUM.onWalker = () => {
     const W = HUM.w || {}; if (!W.walker_body || !W.walker_legL || !W.walker_armL) return;
     const put = (w, parent) => { const ge = w.g.clone(); if (w.pivot) { ge.translate(-w.pivot[0], -w.pivot[1], -w.pivot[2]); parent.position.set(...w.pivot); }
       const m = new THREE.Mesh(ge, w.m); m.userData.noAO = true; parent.add(m); };
     for (const o of [torso, head0, hair0]) o.visible = false;
-    put(W.walker_body, fig);
+    put(W.walker_body, rig);
     for (const [grp, nm] of [[legL, 'walker_legL'], [legR, 'walker_legR'], [armL, 'walker_armL'], [armR, 'walker_armR']]) {
       grp.children.forEach(c => { c.visible = false; }); put(W[nm], grp); }
-    bag0.position.z = -0.2;
+    // 11 Dec: knees and elbows where the file has them (the HD people; a phone's file walks on straight legs)
+    const joint = (w, parent, up) => { const j = new THREE.Group(); j.position.set(w.pivot[0] - up[0], w.pivot[1] - up[1], w.pivot[2] - up[2]); parent.add(j);
+      const ge = w.g.clone(); ge.translate(-w.pivot[0], -w.pivot[1], -w.pivot[2]); const m = new THREE.Mesh(ge, w.m); m.userData.noAO = true; j.add(m); return j; };
+    if (W.walker_shinL && W.walker_shinR) { kneeL = joint(W.walker_shinL, legL, W.walker_legL.pivot); kneeR = joint(W.walker_shinR, legR, W.walker_legR.pivot); }
+    if (W.walker_foreL && W.walker_foreR) { elbowL = joint(W.walker_foreL, armL, W.walker_armL.pivot); elbowR = joint(W.walker_foreR, armR, W.walker_armR.pivot); }
+    HIP = W.walker_legL.pivot[1];
+    bag0.position.z = -0.2; marks();
   };
   if (HUM.s.length) HUM.onWalker();
   // an evening sky while walking (the page's dark backdrop stays for the views)
@@ -3980,7 +3989,7 @@ if (!is141) {
   }
   let pre = null, preT = 0;
   function go(l, p, yaw, turn) {
-    st.climb = null; st.y = 0;
+    st.climb = null; st.y = 0; st.v = [0, 0]; st.as = 0;
     st.l = l;
     if (view !== 'floor:' + l) show('floor:' + l);
     st.segs = floorSegs(l);
@@ -4045,12 +4054,27 @@ if (!is141) {
   const overDist = () => OVER.dist / Math.sqrt(Math.max(0.6, Math.min(1, wrap.clientWidth / Math.max(1, wrap.clientHeight))));
   function camMode(m) {
     st.mode = m || (st.mode === 'over' ? 'close' : 'over'); const c = st.mode === 'over' ? OVER : CLOSE;
-    st.pitch = c.pitch; st.dist = st.mode === 'over' ? overDist() : c.dist; nearFit(); st.cam = true; camBtn.classList.toggle('on', st.mode === 'close'); invalidate(400);
+    st.pitch = c.pitch; st.dist = st.mode === 'over' ? overDist() : c.dist; nearFit(); st.cam = true; camBtn.classList.toggle('on', st.mode === 'close'); marks(); invalidate(400);
   }
+  // (11 Dec, Shamroze: "GTA wali look") close behind the person: no neon ring, arrow or backpack --
+  // just the person; from above they stay, to find the figure
+  function marks() { const over = st.mode !== 'close'; ring.visible = chev.visible = over; bag0.visible = over || !(HUM.w && HUM.w.walker_body); }
+  // 11 Dec (Shamroze: "3D की जो वॉक है ... अजीब लग रहा है ... बहुत अच्छा स्मूथ कर देना"): a walk
+  // cycle from the speed the figure really makes -- the stride longer and the legs quicker as it
+  // speeds up (feet do not slide), the knee bending on the leg that swings through, the body
+  // dipping as the legs part (so the foot it stands on stays on the floor), arms swinging with
+  // the elbows a little bent, and a run leaning in with its elbows up
+  const runOf = sp => Math.min(1, Math.max(0, (sp - 2.8) / 1.5));
+  const stride = sp => Math.min(0.72, 0.3 + 0.09 * sp);                            // the hip's swing either way (rad)
+  const stepLen = sp => 2 * HIP * Math.sin(stride(sp)) + 0.12 + 0.3 * runOf(sp);     // m a step
   function pose(a) {
-    const s = Math.sin(st.anim) * a;
-    legL.rotation.x = s * 0.6; legR.rotation.x = -s * 0.6; armL.rotation.x = -s * 0.5; armR.rotation.x = s * 0.5;
-    torso.position.y = 1.1 + Math.abs(Math.cos(st.anim)) * 0.025 * a;
+    const sp = st.as || 0, run = runOf(sp), A = stride(sp) * a, s = Math.sin(st.anim), hip = A * s;
+    legL.rotation.x = hip; legR.rotation.x = -hip;
+    if (kneeL) { const K = (0.75 + 0.65 * run) * a, c = Math.cos(st.anim - 0.1 + 0.35 * run);
+      kneeL.rotation.x = K * Math.max(0, -c) + 0.05 * a; kneeR.rotation.x = K * Math.max(0, c) + 0.05 * a; }
+    const arm = (0.8 + 0.3 * run) * A; armL.rotation.x = -arm * s; armR.rotation.x = arm * s;
+    if (elbowL) { const e0 = (0.18 + 1.0 * run) * a; elbowL.rotation.x = -(e0 + 0.3 * a * Math.max(0, s)); elbowR.rotation.x = -(e0 + 0.3 * a * Math.max(0, -s)); }
+    rig.position.y = -0.8 * HIP * (1 - Math.cos(hip)); rig.rotation.x = (0.03 + 0.1 * run) * a;
     fig.position.set(st.p[0] - cx, st.l * LEVEL + (st.y || 0), st.p[1] - cz); fig.rotation.y = st.head;
   }
   // a flight walked in sight: the figure goes along pts ([x, z, y]) at a stair's
@@ -4069,7 +4093,7 @@ if (!is141) {
     st.p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; st.y = a[2] + (b[2] - a[2]) * f;
     const hx = b[0] - a[0], hz = b[1] - a[1];
     if (Math.hypot(hx, hz) > 1e-3) { let d = Math.atan2(hx, hz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 10); }
-    st.anim += dt * 6.5; amp = Math.min(1, amp + dt * 6);
+    st.as = 1.1; st.anim += 1.35 * dt / stepLen(1.1) * Math.PI; amp = Math.min(1, amp + dt * 6);
     pose(amp); placeCam(dt); if (++cutN % 6 === 0) cutaway(); invalidate(160);
     if (c.i >= P.length - 1) { st.climb = null; st.cool = performance.now() + 900; if (c.done) c.done(); }
   }
@@ -4129,26 +4153,43 @@ if (!is141) {
     const m = Math.hypot(f, s), stick = Math.hypot(st.joy[0], st.joy[1]) > 0.05, run = k.ShiftLeft || k.ShiftRight || (stick && m > 0.92);
     let moved = false;
     st.moving = m > 0.08 && !st.busy;
+    // 11 Dec: the figure gathers speed and slows to a stop (no full speed at a touch, no dead stop)
+    let tv = [0, 0];
     if (st.moving) {
-      st.idle = 0; if (raw > 0 && raw < 0.5) adapt(now, raw);
       const n = Math.max(1, m), sp = stick ? 1.2 + 3.4 * Math.min(1, m) : run ? 4.6 : 2.4;
       const wx = (-Math.sin(st.yaw) * f + Math.cos(st.yaw) * s) / n, wz = (-Math.cos(st.yaw) * f - Math.sin(st.yaw) * s) / n;
-      const dx = MX * wx * sp * dt, dz = wz * sp * dt, L = Math.hypot(dx, dz), pieces = Math.max(1, Math.ceil(L / 0.12));
+      tv = [MX * wx * sp, wz * sp];
+    }
+    const kv = 1 - Math.exp(-dt * (st.moving ? 6 : 9));
+    st.v[0] += (tv[0] - st.v[0]) * kv; st.v[1] += (tv[1] - st.v[1]) * kv;
+    if (!st.busy && (st.moving || Math.hypot(st.v[0], st.v[1]) > 0.06)) {
+      st.idle = 0; if (raw > 0 && raw < 0.5) adapt(now, raw);
+      const dx = st.v[0] * dt, dz = st.v[1] * dt, L = Math.hypot(dx, dz), pieces = Math.max(1, Math.ceil(L / 0.12)), p0 = st.p.slice();
       for (let i = 0; i < pieces; i++) move(dx / pieces, dz / pieces);
-      let d = Math.atan2(dx, dz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 12);
-      st.anim += dt * sp * 3.4; amp = Math.min(1, amp + dt * 6); moved = true;
-      const la = st.mode === 'over' ? (sp > 3.5 ? 2.0 : 1.4) : 0; st.aim = L > 1e-6 ? [dx / L * la, dz / L * la] : [0, 0];
-      st.fov = sp > 3.5 ? 47 : 42;
+      // what a wall stops is lost (sliding along it keeps the rest); the legs go by the ground really made
+      const gx = st.p[0] - p0[0], gz = st.p[1] - p0[1], gone = Math.hypot(gx, gz);
+      if (dt > 0 && gone < L * 0.98) { st.v[0] = gx / dt; st.v[1] = gz / dt; }
+      st.as += ((dt > 0 ? gone / dt : 0) - st.as) * (1 - Math.exp(-dt * 10));
+      if (L > 1e-4) { let d = Math.atan2(dx, dz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 10); }
+      st.anim += gone / stepLen(st.as) * Math.PI; amp += (Math.min(1, st.as / 1.1) - amp) * (1 - Math.exp(-dt * 8)); moved = true;
+      const la = st.mode === 'over' ? (st.as > 3.5 ? 2.0 : 1.4) * Math.min(1, st.as / 2) : 0; st.aim = L > 1e-6 ? [dx / L * la, dz / L * la] : [0, 0];
+      st.fov = st.as > 3.5 ? 47 : 42;
+      // (GTA-like) walking on, the camera swings round behind the person; a drag of your own leads for 1.5 s
+      if (st.moving && f > 0.2 && now > st.lookT && !st.climb) {
+        let dy = Math.atan2(-MX * Math.sin(st.head), -Math.cos(st.head)) - st.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        st.yaw += dy * (1 - Math.exp(-dt * (st.mode === 'over' ? 0.7 : 1.5) * Math.min(1, f))); st.cam = true;
+      }
+      if (!st.moving) st.aim = [0, 0];
       // the Commons' steel stair: down from its landing, up from its foot; the
       // H Stairs up from their foot -- each walked in sight (climb)
-      if (now > st.cool && !st.busy) {
+      else if (now > st.cool && !st.busy) {
         if (st.l === 1 && dz < 0 && inR(st.p[0], st.p[1], STAIR_TOP)) { downFlight(CS_UP.slice().reverse().concat([[CS_UP[0][0], CS.foot - 0.6, 0]]), 0, 0, 'Genset side'); return; }
         if (st.l === 0 && dz > 0 && inR(st.p[0], st.p[1], STAIR_FOOT)) { upFlight(CS_UP, 1, [ANNEX[0] + 0.7, CS.zt + 0.6], Math.PI / 2, 'Commons'); return; }
         if (HS && st.l === 0 && inR(st.p[0], st.p[1], HS_FOOT)) { hsUp(); return; }
       }
       if (now > st.nearT) { st.nearT = now + 250; here(now); }
     } else {
-      st.aim = [0, 0]; st.fov = 42; st.idle += dt;
+      st.aim = [0, 0]; st.fov = 42; st.idle += dt; st.v = [0, 0]; st.as = 0;
       if (amp > 0) { amp = Math.max(0, amp - dt * 5); moved = true; }
     }
     // the look-ahead glides in and out
@@ -4219,7 +4260,7 @@ if (!is141) {
     if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; zoom(pinch.dist * pinch.d / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1]))); return; }
     if (!lk || e.pointerId !== lk.id) return;
-    st.yaw -= (e.clientX - lk.x) * 0.0055; st.pitch = Math.max(0.12, Math.min(1.35, st.pitch + (e.clientY - lk.y) * 0.004));
+    st.yaw -= (e.clientX - lk.x) * 0.0055; st.pitch = Math.max(0.12, Math.min(1.35, st.pitch + (e.clientY - lk.y) * 0.004)); st.lookT = performance.now() + 1500;
     lk.x = e.clientX; lk.y = e.clientY; st.cam = true; radarT = 0; });
   const pend = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (lk && e.pointerId === lk.id) lk = null; };
   window.addEventListener('pointerup', pend); window.addEventListener('pointercancel', pend);
