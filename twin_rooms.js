@@ -4112,7 +4112,7 @@ if (!is141) {
   }
   function lean(dt, accel, turn) {      // forward with the pace and when setting off, into a turn
     const w = runOf(G.v), k = 1 - Math.exp(-dt * 5);
-    G.lean += (amp * ((1 - w) * 0.035 + w * 0.15) + Math.max(-0.05, Math.min(0.07, accel * 0.03)) - G.lean) * k;
+    G.lean += (amp * ((1 - w) * 0.022 + w * 0.15) + Math.max(-0.05, Math.min(0.07, accel * 0.03)) - G.lean) * k;
     G.bank += (Math.max(-0.15, Math.min(0.15, -turn * G.v * 0.045)) - G.bank) * k;
   }
   function pose(a) {
@@ -4127,12 +4127,13 @@ if (!is141) {
     const g = Math.min(1.15, 0.35 + 0.5 * v), sA = Math.sign(armL.position.x) || 1;
     [[armL, elbowL, 0], [armR, elbowR, 0.5]].forEach(([arm, el, o], i) => {
       const cc = Math.cos(2 * Math.PI * (c + o - 0.04)), fw = (1 - cc) / 2;
-      arm.rotation.x = -a * D2R * ((1 - w) * g * (-4 - 13 * cc) + w * (-8 - 24 * cc));
-      arm.rotation.z = (i ? 1 : -1) * sA * a * (0.06 - 0.02 * w);
+      arm.rotation.x = -a * D2R * ((1 - w) * g * (-4 - 15 * cc) + w * (-8 - 24 * cc));
+      arm.rotation.z = (i ? 1 : -1) * sA * a * (0.035 - 0.01 * w + 0.025 * fw * (1 - w));   // (a confident walk: the hand swings out a little coming forward)
       if (el) { el.rotation.x = -a * D2R * ((1 - w) * (4 + 14 * fw * g) + w * (55 + 14 * fw)); el.rotation.z = (i ? 1 : -1) * sA * a * 0.08; } });
-    // over the standing foot a little, the shoulders turning with the arms; the leans
-    rig.position.x = sL * 0.016 * a * (1 - w) * Math.sin(2 * Math.PI * c);
-    rig.rotation.set(L, sL * 0.035 * a * Math.cos(2 * Math.PI * (c - 0.04)), -sL * 0.02 * a * (1 - w) * Math.sin(2 * Math.PI * c) + G.bank);
+    // over the standing foot a little, the shoulders turning with the arms (a confident walk's roll: chest up,
+    // a fuller turn and sway); the leans
+    rig.position.x = sL * 0.02 * a * (1 - w) * Math.sin(2 * Math.PI * c);
+    rig.rotation.set(L, sL * (0.055 - 0.02 * w) * a * Math.cos(2 * Math.PI * (c - 0.04)), -sL * 0.03 * a * (1 - w) * Math.sin(2 * Math.PI * c) + G.bank);
     fig.position.set(st.p[0] - cx, st.l * LEVEL + (st.y || 0), st.p[1] - cz); fig.rotation.y = st.head;
   }
   // a flight walked in sight: the figure goes along pts ([x, z, y]) at a stair's
