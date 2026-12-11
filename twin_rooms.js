@@ -3750,7 +3750,19 @@ if (!is141) {
   // (10 Dec night) the real-looking person, when loadHumans has one: its body,
   // legs and arms on the same pivots, so the same simple walk swings them;
   // the amber backpack, ring and arrow stay (easy to find from above)
-  let kneeL = null, kneeR = null, elbowL = null, elbowR = null, HIP = 0.8;
+  let kneeL = null, kneeR = null, elbowL = null, elbowR = null;
+  // the leg's measures, to plant the feet (y up, z ahead): the hip's height, the knee from the hip, the
+  // shoe's heel and toe from the knee (from the hip where the file has no knee); the capsule figure's till a person loads
+  const LEGM = {hip: 0.8, knee: [0, 0], heel: [-0.712, -0.07], toe: [-0.712, 0.15]};
+  const G = {ph: 0, v: 0, dps: 0, lean: 0, bank: 0, y0: null, as0: 0};    // the walk: phase (2π a stride), speed, leans
+  function measureLeg(W) {
+    const lw = W.walker_legL, sw = W.walker_shinL || lw, pa = sw.g.attributes.position.array, o = sw.pivot;
+    let y0 = Infinity; for (let i = 1; i < pa.length; i += 3) if (pa[i] < y0) y0 = pa[i];
+    const zs = []; for (let i = 1; i < pa.length; i += 3) if (pa[i] < y0 + 0.02) zs.push(pa[i + 1]);
+    zs.sort((a, b) => a - b); const q = f => zs[Math.min(zs.length - 1, Math.floor(f * zs.length))];
+    LEGM.hip = lw.pivot[1]; LEGM.knee = W.walker_shinL ? [o[1] - lw.pivot[1], o[2] - lw.pivot[2]] : [0, 0];
+    LEGM.heel = [y0 - o[1], q(0.03) - o[2]]; LEGM.toe = [y0 - o[1], q(0.97) - o[2]]; G.y0 = null;
+  }
   HUM.onWalker = () => {
     const W = HUM.w || {}; if (!W.walker_body || !W.walker_legL || !W.walker_armL) return;
     const put = (w, parent) => { const ge = w.g.clone(); if (w.pivot) { ge.translate(-w.pivot[0], -w.pivot[1], -w.pivot[2]); parent.position.set(...w.pivot); }
@@ -3764,7 +3776,7 @@ if (!is141) {
       const ge = w.g.clone(); ge.translate(-w.pivot[0], -w.pivot[1], -w.pivot[2]); const m = new THREE.Mesh(ge, w.m); m.userData.noAO = true; j.add(m); return j; };
     if (W.walker_shinL && W.walker_shinR) { kneeL = joint(W.walker_shinL, legL, W.walker_legL.pivot); kneeR = joint(W.walker_shinR, legR, W.walker_legR.pivot); }
     if (W.walker_foreL && W.walker_foreR) { elbowL = joint(W.walker_foreL, armL, W.walker_armL.pivot); elbowR = joint(W.walker_foreR, armR, W.walker_armR.pivot); }
-    HIP = W.walker_legL.pivot[1];
+    measureLeg(W);
     bag0.position.z = -0.2; marks();
   };
   if (HUM.s.length) HUM.onWalker();
@@ -4064,17 +4076,63 @@ if (!is141) {
   // speeds up (feet do not slide), the knee bending on the leg that swings through, the body
   // dipping as the legs part (so the foot it stands on stays on the floor), arms swinging with
   // the elbows a little bent, and a run leaning in with its elbows up
-  const runOf = sp => Math.min(1, Math.max(0, (sp - 2.8) / 1.5));
-  const stride = sp => Math.min(0.72, 0.3 + 0.09 * sp);                            // the hip's swing either way (rad)
-  const stepLen = sp => 2 * HIP * Math.sin(stride(sp)) + 0.12 + 0.3 * runOf(sp);     // m a step
+  //
+  // 11 Dec night (Shamroze: "3d me walk thori ajeb kr raha tha character usko mazeed pyara krna chahiye
+  // ... sb kch or real"): the walk is people's own -- the thigh and the knee through a step as gait
+  // studies measure them (heel down, weight on, toe off, swing), not a sine; the feet planted: the legs
+  // keep pace with the foot on the floor, which stays where it was put, rolling heel to toe, while the
+  // body goes over it; the body as high as the legs hold it (a walk's double dip); an everyday pace
+  // (1.75 m/s; Shift runs); the arms swing less and more behind than in front, close to the body, the
+  // elbow bending as the hand comes forward; a little sway over the standing foot and a turn of the
+  // shoulders; a lean with the pace, into a turn, forward when setting off; stopping finishes the step
+  const D2R = Math.PI / 180;
+  const gaitCurve = a => c => { const n = a.length, x = (((c % 1) + 1) % 1) * n, i = Math.floor(x) % n, f = x - Math.floor(x),
+      p0 = a[(i + n - 1) % n], p1 = a[i], p2 = a[(i + 1) % n], p3 = a[(i + 2) % n];
+    return D2R * 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f); };
+  // a step, tenth by tenth from the heel's landing: the thigh (degrees ahead of upright) and the knee's bend
+  const GWT = gaitCurve([21, 18, 11, 4, -4, -12, -16, -6, 11, 21]), GWK = gaitCurve([4, 15, 13, 6, 4, 9, 34, 58, 42, 12]);
+  const GRT = gaitCurve([24, 14, 1, -14, -22, -12, 14, 40, 49, 38]), GRK = gaitCurve([22, 38, 32, 18, 24, 58, 92, 100, 70, 32]);
+  const runOf = sp => Math.min(1, Math.max(0, (sp - 2.2) / 1.2));
+  const stepNom = v => { const w = runOf(v); return (1 - w) * (0.42 + 0.24 * v) + w * (0.75 + 0.19 * v); };   // m a step
+  const rotX = (a, p) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)];
+  function angles(ph, v, a) {           // [thigh, knee] of the left and the right leg, a = 0 standing .. 1
+    const w = runOf(v), g = Math.min(1.15, 0.35 + 0.5 * v), kg = Math.min(1, 0.45 + 0.55 * g), c = ph / (2 * Math.PI);
+    return [0, 0.5].map(o => [a * ((1 - w) * g * GWT(c + o) + w * GRT(c + o)), kneeL ? a * ((1 - w) * kg * GWK(c + o) + w * GRK(c + o)) : 0]); }
+  function feet(t, k, lean) {           // a leg's heel and toe ([y, z]) for its thigh, knee and the body's lean
+    const h = rotX(lean, [LEGM.hip, 0]), kn = rotX(-t, LEGM.knee), he = rotX(k - t, LEGM.heel), to = rotX(k - t, LEGM.toe);
+    return [[h[0] + kn[0] + he[0], h[1] + kn[1] + he[1]], [h[0] + kn[0] + to[0], h[1] + kn[1] + to[1]]]; }
+  function contactRate(ph, v, a, lean) { // how far back the point on the floor goes for a unit of phase
+    const e = 0.02, A0 = angles(ph, v, a), A1 = angles(ph + e, v, a); let lo = Infinity, li = 0, lj = 0;
+    A0.forEach(([t, k], i) => feet(t, k, lean).forEach((p, j) => { if (p[0] < lo) { lo = p[0]; li = i; lj = j; } }));
+    return (feet(A0[li][0], A0[li][1], lean)[lj][1] - feet(A1[li][0], A1[li][1], lean)[lj][1]) / e; }
+  function advance(d, dt) {             // the legs keep pace with the ground really covered (d m in dt s)
+    const v = G.v, w = runOf(v), nom = d / stepNom(v) * Math.PI; let dp = nom;
+    if (w < 1 && amp > 0.25 && d > 0) { const r = contactRate(G.ph, v, amp, G.lean); if (r > 0.01) dp = (1 - w) * Math.min(1.6 * nom, Math.max(0.6 * nom, d / r)) + w * nom; }
+    G.ph = (G.ph + dp) % (2 * Math.PI); if (dt > 0) G.dps += (dp / dt - G.dps) * Math.min(1, dt * 12);
+  }
+  function lean(dt, accel, turn) {      // forward with the pace and when setting off, into a turn
+    const w = runOf(G.v), k = 1 - Math.exp(-dt * 5);
+    G.lean += (amp * ((1 - w) * 0.035 + w * 0.15) + Math.max(-0.05, Math.min(0.07, accel * 0.03)) - G.lean) * k;
+    G.bank += (Math.max(-0.15, Math.min(0.15, -turn * G.v * 0.045)) - G.bank) * k;
+  }
   function pose(a) {
-    const sp = st.as || 0, run = runOf(sp), A = stride(sp) * a, s = Math.sin(st.anim), hip = A * s;
-    legL.rotation.x = hip; legR.rotation.x = -hip;
-    if (kneeL) { const K = (0.75 + 0.65 * run) * a, c = Math.cos(st.anim - 0.1 + 0.35 * run);
-      kneeL.rotation.x = K * Math.max(0, -c) + 0.05 * a; kneeR.rotation.x = K * Math.max(0, c) + 0.05 * a; }
-    const arm = (0.8 + 0.3 * run) * A; armL.rotation.x = -arm * s; armR.rotation.x = arm * s;
-    if (elbowL) { const e0 = (0.18 + 1.0 * run) * a; elbowL.rotation.x = -(e0 + 0.3 * a * Math.max(0, s)); elbowR.rotation.x = -(e0 + 0.3 * a * Math.max(0, -s)); }
-    rig.position.y = -0.8 * HIP * (1 - Math.cos(hip)); rig.rotation.x = (0.03 + 0.1 * run) * a;
+    const v = G.v, w = runOf(v), A = angles(G.ph, v, a), L = G.lean, c = G.ph / (2 * Math.PI), sL = Math.sign(legL.position.x) || 1;
+    // the body as high as the lower foot lets it (a run's flight lifts it a little)
+    if (G.y0 == null) { const r = feet(0, 0, 0); G.y0 = Math.min(r[0][0], r[1][0]); }
+    let lo = Infinity; for (const [t, k] of A) for (const p of feet(t, k, L)) lo = Math.min(lo, p[0]);
+    rig.position.y = G.y0 - lo + w * a * 0.05 * Math.max(0, Math.sin(4 * Math.PI * (c - 0.3)));
+    legL.rotation.x = -(A[0][0] + L); legR.rotation.x = -(A[1][0] + L);
+    if (kneeL) { kneeL.rotation.x = A[0][1]; kneeR.rotation.x = A[1][1]; }
+    // the arms: the left back as the left heel lands, forward as the right one does; the elbow bends coming forward
+    const g = Math.min(1.15, 0.35 + 0.5 * v), sA = Math.sign(armL.position.x) || 1;
+    [[armL, elbowL, 0], [armR, elbowR, 0.5]].forEach(([arm, el, o], i) => {
+      const cc = Math.cos(2 * Math.PI * (c + o - 0.04)), fw = (1 - cc) / 2;
+      arm.rotation.x = -a * D2R * ((1 - w) * g * (-4 - 13 * cc) + w * (-8 - 24 * cc));
+      arm.rotation.z = (i ? 1 : -1) * sA * a * (0.06 - 0.02 * w);
+      if (el) { el.rotation.x = -a * D2R * ((1 - w) * (4 + 14 * fw * g) + w * (55 + 14 * fw)); el.rotation.z = (i ? 1 : -1) * sA * a * 0.08; } });
+    // over the standing foot a little, the shoulders turning with the arms; the leans
+    rig.position.x = sL * 0.016 * a * (1 - w) * Math.sin(2 * Math.PI * c);
+    rig.rotation.set(L, sL * 0.035 * a * Math.cos(2 * Math.PI * (c - 0.04)), -sL * 0.02 * a * (1 - w) * Math.sin(2 * Math.PI * c) + G.bank);
     fig.position.set(st.p[0] - cx, st.l * LEVEL + (st.y || 0), st.p[1] - cz); fig.rotation.y = st.head;
   }
   // a flight walked in sight: the figure goes along pts ([x, z, y]) at a stair's
@@ -4093,7 +4151,7 @@ if (!is141) {
     st.p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; st.y = a[2] + (b[2] - a[2]) * f;
     const hx = b[0] - a[0], hz = b[1] - a[1];
     if (Math.hypot(hx, hz) > 1e-3) { let d = Math.atan2(hx, hz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 10); }
-    st.as = 1.1; st.anim += 1.35 * dt / stepLen(1.1) * Math.PI; amp = Math.min(1, amp + dt * 6);
+    st.as = G.v = 1.1; amp = Math.min(1, amp + dt * 6); advance(1.35 * dt, dt); lean(dt, 0, 0);
     pose(amp); placeCam(dt); if (++cutN % 6 === 0) cutaway(); invalidate(160);
     if (c.i >= P.length - 1) { st.climb = null; st.cool = performance.now() + 900; if (c.done) c.done(); }
   }
@@ -4156,7 +4214,9 @@ if (!is141) {
     // 11 Dec: the figure gathers speed and slows to a stop (no full speed at a touch, no dead stop)
     let tv = [0, 0];
     if (st.moving) {
-      const n = Math.max(1, m), sp = stick ? 1.2 + 3.4 * Math.min(1, m) : run ? 4.6 : 2.4;
+      // (11 Dec night) an everyday walk, 1.75 m/s (2.4 made the legs lunge); the stick walks slower or
+      // faster with the push and runs at its edge
+      const n = Math.max(1, m), sp = stick ? (m > 0.9 ? 4.6 : 0.8 + 1.15 * Math.min(1, m / 0.9)) : run ? 4.6 : 1.75;
       const wx = (-Math.sin(st.yaw) * f + Math.cos(st.yaw) * s) / n, wz = (-Math.cos(st.yaw) * f - Math.sin(st.yaw) * s) / n;
       tv = [MX * wx * sp, wz * sp];
     }
@@ -4170,8 +4230,10 @@ if (!is141) {
       const gx = st.p[0] - p0[0], gz = st.p[1] - p0[1], gone = Math.hypot(gx, gz);
       if (dt > 0 && gone < L * 0.98) { st.v[0] = gx / dt; st.v[1] = gz / dt; }
       st.as += ((dt > 0 ? gone / dt : 0) - st.as) * (1 - Math.exp(-dt * 10));
-      if (L > 1e-4) { let d = Math.atan2(dx, dz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 10); }
-      st.anim += gone / stepLen(st.as) * Math.PI; amp += (Math.min(1, st.as / 1.1) - amp) * (1 - Math.exp(-dt * 8)); moved = true;
+      let turn = 0;
+      if (L > 1e-4) { let d = Math.atan2(dx, dz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); turn = d * Math.min(1, dt * 8); st.head += turn; }
+      G.v = st.as; amp += (Math.min(1, st.as) - amp) * (1 - Math.exp(-dt * 8)); advance(gone, dt);
+      if (dt > 0) lean(dt, (st.as - G.as0) / dt, turn / dt); G.as0 = st.as; moved = true;
       const la = st.mode === 'over' ? (st.as > 3.5 ? 2.0 : 1.4) * Math.min(1, st.as / 2) : 0; st.aim = L > 1e-6 ? [dx / L * la, dz / L * la] : [0, 0];
       st.fov = st.as > 3.5 ? 47 : 42;
       // (GTA-like) walking on, the camera swings round behind the person; a drag of your own leads for 1.5 s
@@ -4189,8 +4251,12 @@ if (!is141) {
       }
       if (now > st.nearT) { st.nearT = now + 250; here(now); }
     } else {
-      st.aim = [0, 0]; st.fov = 42; st.idle += dt; st.v = [0, 0]; st.as = 0;
-      if (amp > 0) { amp = Math.max(0, amp - dt * 5); moved = true; }
+      st.aim = [0, 0]; st.fov = 42; st.idle += dt; st.v = [0, 0]; st.as = 0; G.as0 = 0;
+      // stopping finishes the step: the legs go on a little, slowing, as they come together
+      if (amp > 0 || Math.abs(G.lean) + Math.abs(G.bank) > 2e-3) {
+        amp = Math.max(0, amp - dt * 3.2); G.dps *= Math.exp(-dt * 2.5); G.ph = (G.ph + G.dps * dt) % (2 * Math.PI); lean(dt, 0, 0);
+        if (!amp && Math.abs(G.lean) + Math.abs(G.bank) <= 2e-3) { G.lean = G.bank = G.dps = 0; }
+        moved = true; }
     }
     // the look-ahead glides in and out
     const kl = 1 - Math.exp(-dt * 2.4); st.ahead[0] += (st.aim[0] - st.ahead[0]) * kl; st.ahead[1] += (st.aim[1] - st.ahead[1]) * kl;
