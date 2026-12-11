@@ -693,6 +693,28 @@ def main():
         else:
             ok("where the default region takes the window in, it refuses",
                "moved" in why)
+    print("-- a second view check for the same view in another light")
+    # AutoOS, 11 Dec: its evening lights read as a moved camera.
+    evening = scene.copy()
+    evening[40:118, 100:300] = 255 - evening[40:118, 100:300]
+    unit = {"led_roi": list(box), "led_std_threshold": 10.0,
+            "measured": {"on_std": 30.0, "off_std": 1.0},
+            "anchor_roi": list(window),
+            "anchor": ac_detect.pack(ac_detect.fingerprint(scene, window,
+                                                           box))}
+    cfg = {"R": {"frame_size": [400, 300], "units": [unit]}}
+    ok("without it, the other light reads as a moved camera",
+       "moved" in ac_detect.read_units(evening, "R", cfg)[1])
+    unit["anchor_also"] = [ac_detect.pack(ac_detect.fingerprint(
+        evening, window, box))]
+    ok("with it, the other light is read",
+       "moved" not in ac_detect.read_units(evening, "R", cfg)[1])
+    ok("  and the first light still is",
+       "moved" not in ac_detect.read_units(scene, "R", cfg)[1])
+    elsewhere = np.random.default_rng(1).integers(
+        0, 255, scene.shape).astype(np.uint8)  # the camera turned away
+    ok("  a camera really moved is still refused",
+       "moved" in ac_detect.read_units(elsewhere, "R", cfg)[1])
     print("-- one unit's surroundings changed, the others still read")
     # The cafe, 12 Nov 20:45: the lights changed round towers 2 and 3 and
     # the whole room went unread all night, though 1, 4 and 5 still matched.

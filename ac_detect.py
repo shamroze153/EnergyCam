@@ -406,6 +406,15 @@ def _read_block(frame, config):
             score = anchor_match(frame, region, unpack(stored), hide=box)
             if score is None:
                 return None, None, "the view round the box cannot be compared"
+            # The same view in another light (`anchor_also`, 11 Dec: AutoOS
+            # under its evening lights matched 0.45-0.50, louvre plainly
+            # open, and read "the camera has moved" every evening). Any one
+            # of them matching is the camera where it was; each is checked
+            # against kept frames from the dark too before it is added.
+            for extra in unit.get("anchor_also") or []:
+                other = anchor_match(frame, region, unpack(extra), hide=box)
+                if other is not None and other > score:
+                    score = other
             if score < ANCHOR_MATCH:
                 astray.append(score)
                 continue

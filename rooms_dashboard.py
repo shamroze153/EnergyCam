@@ -1213,6 +1213,30 @@ def run_started(recent, room, now):
     return started
 
 
+def unit_off_started(recent, room):
+    """When the room's unit was first read off in its present run of offs.
+
+    11 Dec (Shamroze: "141C cafe 11 ghante se off ... ye possible nahi"):
+    the "unit off for" line took the time people had been in the room --
+    the cafe, full since 09:13 -- while its towers had run until 17:30. A
+    row with no reading (None) ends the run: an off nobody saw is not
+    counted as off. NaT when the last reading is not an off.
+    """
+    if "ac_state" not in recent.columns:
+        return pd.NaT
+    mine = recent[recent["room"] == room].sort_values("timestamp")
+    states = mine["ac_state"].tolist()
+    stamps = mine["timestamp"].tolist()
+    if not states or states[-1] != "off":
+        return pd.NaT
+    started = stamps[-1]
+    for index in range(len(states) - 2, -1, -1):
+        if states[index] != "off":
+            break
+        started = stamps[index]
+    return started
+
+
 def grade(row, now, hours=None):
     """Colour, headline and the line under it, from occupancy and the unit.
 
@@ -1241,10 +1265,16 @@ def grade(row, now, hours=None):
         headline = "%d in here" % people
         if unit == "off" and row.get("has_unit"):
             sitting = minutes_since(row.get("occupied_since"), now)
-            if sitting is not None and sitting >= COLD_AFTER_MINUTES:
+            # How long the unit itself has been read off (11 Dec: it was
+            # the people's time). A row built without it keeps the old rule.
+            off_for = (minutes_since(row.get("unit_off_since"), now)
+                       if "unit_off_since" in row else sitting)
+            both = (min(sitting, off_for)
+                    if sitting is not None and off_for is not None else None)
+            if both is not None and both >= COLD_AFTER_MINUTES:
                 return "Cool", headline, ("unit off for %s \u2014 faulty, or"
                                           " nobody switched it on"
-                                          % spell(sitting))
+                                          % spell(off_for))
         return "Green", headline, row["caption"]
 
     empty = minutes_since(row["empty_since"], now)
@@ -5960,6 +5990,8 @@ _RECENT_BY_ROOM = {r: g for r, g in recent.groupby("room", sort=False)}
 _NO_ROWS = recent.iloc[0:0]
 everything["occupied_since"] = everything["room"].apply(
     lambda r: run_started(_RECENT_BY_ROOM.get(r, _NO_ROWS), r, now))
+everything["unit_off_since"] = everything["room"].apply(
+    lambda r: unit_off_started(_RECENT_BY_ROOM.get(r, _NO_ROWS), r))
 graded = everything.apply(lambda r: grade(r, now, hours), axis=1)
 everything["level"] = [g[0] for g in graded]
 everything["headline"] = [g[1] for g in graded]

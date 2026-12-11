@@ -589,6 +589,51 @@ def check_quiet_night(namespace):
           all(v is None for v in slots))
 
 
+def check_unit_off_time(namespace):
+    """11 Dec: "unit off for 11h" in a cafe full since morning whose towers
+    ran until 17:30 -- the line took the people's time, not the unit's."""
+    print("-- \"unit off for\" is the unit's own time")
+    grade, started = namespace["grade"], namespace["unit_off_started"]
+    now = pd.Timestamp("2026-12-11 16:00", tz="UTC")
+
+    def ago(mins):
+        return now - pd.Timedelta(minutes=mins)
+
+    recent = pd.DataFrame([
+        {"timestamp": ago(700), "room": "Cafe", "status": "occupied",
+         "people": 3, "ac_state": "on"},
+        {"timestamp": ago(210), "room": "Cafe", "status": "occupied",
+         "people": 13, "ac_state": "off"},
+        {"timestamp": ago(20), "room": "Cafe", "status": "occupied",
+         "people": 4, "ac_state": "off"},
+        {"timestamp": ago(300), "room": "Den", "status": "occupied",
+         "people": 2, "ac_state": None},
+        {"timestamp": ago(40), "room": "Den", "status": "occupied",
+         "people": 2, "ac_state": "off"},
+    ])
+    check("the off run starts at the first off after an on",
+          started(recent, "Cafe") == ago(210), str(started(recent, "Cafe")))
+    check("an unread row ends the run", started(recent, "Den") == ago(40),
+          str(started(recent, "Den")))
+    check("no off now, no start",
+          pd.isna(started(recent.iloc[:1], "Cafe")))
+
+    row = {"status": "occupied", "people": 4, "ac_state": "off",
+           "has_unit": True, "timestamp": now, "caption": "",
+           "occupied_since": ago(700), "unit_off_since": ago(210)}
+    level, _, sub = grade(pd.Series(row), now)
+    check("people in 11h40m, unit off 3h30m: says 3h 30m",
+          level == "Cool" and "3h 30m" in sub, "%s %s" % (level, sub))
+    row["unit_off_since"] = ago(10)
+    level, _, sub = grade(pd.Series(row), now)
+    check("unit off ten minutes: not a cool room yet", level == "Green",
+          "%s %s" % (level, sub))
+    row["unit_off_since"] = pd.NaT
+    level, _, sub = grade(pd.Series(row), now)
+    check("unit off since unknown: no claim", level == "Green",
+          "%s %s" % (level, sub))
+
+
 def check_head_count(namespace):
     """How many people are in the campus, and what the figure is allowed to claim.
 
@@ -908,6 +953,7 @@ def main():
 
     check_quiet_night(namespace)
     check_head_count(namespace)
+    check_unit_off_time(namespace)
 
     # Both palettes have to carry every key, or a theme switch dies on a
     # KeyError the first time somebody picks the other one.
