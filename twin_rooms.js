@@ -3750,17 +3750,18 @@ if (!is141) {
   // (10 Dec night) the real-looking person, when loadHumans has one: its body,
   // legs and arms on the same pivots, so the same simple walk swings them;
   // the amber backpack, ring and arrow stay (easy to find from above)
-  let kneeL = null, kneeR = null, elbowL = null, elbowR = null;
+  let kneeL = null, kneeR = null, elbowL = null, elbowR = null, ankleL = null, ankleR = null;
   // the leg's measures, to plant the feet (y up, z ahead): the hip's height, the knee from the hip, the
   // shoe's heel and toe from the knee (from the hip where the file has no knee); the capsule figure's till a person loads
-  const LEGM = {hip: 0.8, knee: [0, 0], heel: [-0.712, -0.07], toe: [-0.712, 0.15]};
+  const LEGM = {hip: 0.8, knee: [0, 0], ankle: [0, 0], heel: [-0.712, -0.07], toe: [-0.712, 0.15]};    // (ankle: from the knee; heel and toe: from the ankle)
   const G = {ph: 0, v: 0, dps: 0, lean: 0, bank: 0, y0: null, as0: 0, iw: 0, it: 0};    // the walk: phase (2π a stride), speed, leans; standing (iw, it)
   function measureLeg(W) {
-    const lw = W.walker_legL, sw = W.walker_shinL || lw, pa = sw.g.attributes.position.array, o = sw.pivot;
+    const lw = W.walker_legL, sw = W.walker_shinL || lw, ft = W.walker_shinL && W.walker_footL ? W.walker_footL : sw, pa = ft.g.attributes.position.array, o = ft.pivot;
     let y0 = Infinity; for (let i = 1; i < pa.length; i += 3) if (pa[i] < y0) y0 = pa[i];
     const zs = []; for (let i = 1; i < pa.length; i += 3) if (pa[i] < y0 + 0.02) zs.push(pa[i + 1]);
     zs.sort((a, b) => a - b); const q = f => zs[Math.min(zs.length - 1, Math.floor(f * zs.length))];
-    LEGM.hip = lw.pivot[1]; LEGM.knee = W.walker_shinL ? [o[1] - lw.pivot[1], o[2] - lw.pivot[2]] : [0, 0];
+    LEGM.hip = lw.pivot[1]; LEGM.knee = W.walker_shinL ? [sw.pivot[1] - lw.pivot[1], sw.pivot[2] - lw.pivot[2]] : [0, 0];
+    LEGM.ankle = ft !== sw ? [o[1] - sw.pivot[1], o[2] - sw.pivot[2]] : [0, 0];
     LEGM.heel = [y0 - o[1], q(0.03) - o[2]]; LEGM.toe = [y0 - o[1], q(0.97) - o[2]]; G.y0 = null;
   }
   // (11 Dec night, Shamroze: "bht hi ziada real") the person's own shadow on the floor: the scene's sun
@@ -3801,6 +3802,8 @@ if (!is141) {
       const ge = w.g.clone(); ge.translate(-w.pivot[0], -w.pivot[1], -w.pivot[2]); const m = new THREE.Mesh(ge, w.m); m.userData.noAO = true; j.add(m); return j; };
     if (W.walker_shinL && W.walker_shinR) { kneeL = joint(W.walker_shinL, legL, W.walker_legL.pivot); kneeR = joint(W.walker_shinR, legR, W.walker_legR.pivot); }
     if (W.walker_foreL && W.walker_foreR) { elbowL = joint(W.walker_foreL, armL, W.walker_armL.pivot); elbowR = joint(W.walker_foreR, armR, W.walker_armR.pivot); }
+    // (11 Dec night) the feet on the ankles where the file has them
+    if (kneeL && W.walker_footL && W.walker_footR) { ankleL = joint(W.walker_footL, kneeL, W.walker_shinL.pivot); ankleR = joint(W.walker_footR, kneeR, W.walker_shinR.pivot); }
     measureLeg(W);
     const shM = new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide,
       stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
@@ -4123,22 +4126,32 @@ if (!is141) {
   const gaitCurve = a => c => { const n = a.length, x = (((c % 1) + 1) % 1) * n, i = Math.floor(x) % n, f = x - Math.floor(x),
       p0 = a[(i + n - 1) % n], p1 = a[i], p2 = a[(i + 1) % n], p3 = a[(i + 2) % n];
     return D2R * 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f); };
-  // a step, tenth by tenth from the heel's landing: the thigh (degrees ahead of upright) and the knee's bend
-  const GWT = gaitCurve([21, 18, 11, 4, -4, -12, -16, -6, 11, 21]), GWK = gaitCurve([4, 15, 13, 6, 4, 9, 34, 58, 42, 12]);
+  // (11 Dec night, "bht hi ziada real") the walk is a real person's: a motion-capture walk (CMU Graphics Lab
+  // Motion Capture Database, subject 35 take 01, free for any use; 1.29 m/s, 107 steps a minute, 0.73 m a
+  // step), its four strides averaged, a twentieth of a stride at a time from the heel's landing: the thigh
+  // (degrees ahead of upright), the knee's bend, the upper arm (ahead of upright), the elbow's bend and the
+  // foot's pitch (toe up, 0 flat on the floor)
+  const GWT = gaitCurve([29.2, 29.7, 28.7, 26.2, 21.5, 16.7, 12.5, 8.2, 2.5, -4.4, -9.5, -11.9, -9.8, -2.2, 8.7, 18.2, 26.2, 31.8, 33.8, 31.8]),
+    GWK = gaitCurve([13.5, 20.7, 26.0, 30.3, 30.5, 30.0, 30.1, 29.8, 26.8, 21.8, 20.1, 24.4, 35.4, 51.1, 66.6, 73.3, 72.0, 63.7, 48.2, 27.1]),
+    GWA = gaitCurve([-8.7, -8.9, -8.1, -7.3, -6.1, -4.4, -2.9, -1.4, 0.1, 1.9, 3.2, 3.6, 3.0, 1.1, 0, -1.1, -2.8, -4.8, -6.8, -7.9]),
+    GWE = gaitCurve([26.6, 25.2, 23.0, 22.7, 22.5, 23.3, 25.4, 28.5, 31.2, 32.6, 33.2, 32.9, 31.9, 31.5, 30.3, 29.0, 28.9, 29.4, 29.7, 28.3]),
+    GFP = gaitCurve([28.5, 20.0, 7.6, 3.2, 0.9, 0.0, -0.8, -1.3, -2.0, -3.5, -7.0, -15.8, -35.3, -58.5, -69.7, -56.8, -39.4, -20.6, -3.9, 13.1]);
   const GRT = gaitCurve([24, 14, 1, -14, -22, -12, 14, 40, 49, 38]), GRK = gaitCurve([22, 38, 32, 18, 24, 58, 92, 100, 70, 32]);
   const runOf = sp => Math.min(1, Math.max(0, (sp - 2.2) / 1.2));
   const stepNom = v => { const w = runOf(v); return (1 - w) * (0.42 + 0.24 * v) + w * (0.75 + 0.19 * v); };   // m a step
   const rotX = (a, p) => [p[0] * Math.cos(a) - p[1] * Math.sin(a), p[0] * Math.sin(a) + p[1] * Math.cos(a)];
-  function angles(ph, v, a) {           // [thigh, knee] of the left and the right leg, a = 0 standing .. 1
+  function angles(ph, v, a) {           // [thigh, knee, ankle] of the left and the right leg, a = 0 standing .. 1
     const w = runOf(v), g = Math.min(1.15, 0.35 + 0.5 * v), kg = Math.min(1, 0.45 + 0.55 * g), c = ph / (2 * Math.PI);
-    return [0, 0.5].map(o => [a * ((1 - w) * g * GWT(c + o) + w * GRT(c + o)), kneeL ? a * ((1 - w) * kg * GWK(c + o) + w * GRK(c + o)) : 0]); }
-  function feet(t, k, lean) {           // a leg's heel and toe ([y, z]) for its thigh, knee and the body's lean
-    const h = rotX(lean, [LEGM.hip, 0]), kn = rotX(-t, LEGM.knee), he = rotX(k - t, LEGM.heel), to = rotX(k - t, LEGM.toe);
-    return [[h[0] + kn[0] + he[0], h[1] + kn[1] + he[1]], [h[0] + kn[0] + to[0], h[1] + kn[1] + to[1]]]; }
+    return [0, 0.5].map(o => { const t = a * ((1 - w) * g * GWT(c + o) + w * GRT(c + o)), k = kneeL ? a * ((1 - w) * kg * GWK(c + o) + w * GRK(c + o)) : 0;
+      // the ankle turns the foot to the captured pitch (flat through the stance, off the toes, toe up to land); a run keeps it stiff
+      return [t, k, ankleL ? (1 - w) * (t - k - a * GFP(c + o)) : 0]; }); }
+  function feet(t, k, lean, q) {        // a leg's heel and toe ([y, z]) for its thigh, knee, ankle and the body's lean
+    const h = rotX(lean, [LEGM.hip, 0]), kn = rotX(-t, LEGM.knee), an = rotX(k - t, LEGM.ankle), he = rotX(k - t + (q || 0), LEGM.heel), to = rotX(k - t + (q || 0), LEGM.toe);
+    return [[h[0] + kn[0] + an[0] + he[0], h[1] + kn[1] + an[1] + he[1]], [h[0] + kn[0] + an[0] + to[0], h[1] + kn[1] + an[1] + to[1]]]; }
   function contactRate(ph, v, a, lean) { // how far back the point on the floor goes for a unit of phase
     const e = 0.02, A0 = angles(ph, v, a), A1 = angles(ph + e, v, a); let lo = Infinity, li = 0, lj = 0;
-    A0.forEach(([t, k], i) => feet(t, k, lean).forEach((p, j) => { if (p[0] < lo) { lo = p[0]; li = i; lj = j; } }));
-    return (feet(A0[li][0], A0[li][1], lean)[lj][1] - feet(A1[li][0], A1[li][1], lean)[lj][1]) / e; }
+    A0.forEach(([t, k, q], i) => feet(t, k, lean, q).forEach((p, j) => { if (p[0] < lo) { lo = p[0]; li = i; lj = j; } }));
+    return (feet(...A0[li].slice(0, 2), lean, A0[li][2])[lj][1] - feet(...A1[li].slice(0, 2), lean, A1[li][2])[lj][1]) / e; }
   function advance(d, dt) {             // the legs keep pace with the ground really covered (d m in dt s)
     const v = G.v, w = runOf(v), nom = d / stepNom(v) * Math.PI; let dp = nom;
     if (w < 1 && amp > 0.25 && d > 0) { const r = contactRate(G.ph, v, amp, G.lean); if (r > 0.01) dp = (1 - w) * Math.min(1.6 * nom, Math.max(0.6 * nom, d / r)) + w * nom; }
@@ -4153,18 +4166,19 @@ if (!is141) {
     const v = G.v, w = runOf(v), A = angles(G.ph, v, a), L = G.lean, c = G.ph / (2 * Math.PI), sL = Math.sign(legL.position.x) || 1;
     // the body as high as the lower foot lets it (a run's flight lifts it a little)
     if (G.y0 == null) { const r = feet(0, 0, 0); G.y0 = Math.min(r[0][0], r[1][0]); }
-    let lo = Infinity; for (const [t, k] of A) for (const p of feet(t, k, L)) lo = Math.min(lo, p[0]);
+    let lo = Infinity; for (const [t, k, q] of A) for (const p of feet(t, k, L, q)) lo = Math.min(lo, p[0]);
     rig.position.y = G.y0 - lo + w * a * 0.05 * Math.max(0, Math.sin(4 * Math.PI * (c - 0.3)));
     legL.rotation.x = -(A[0][0] + L); legR.rotation.x = -(A[1][0] + L);
     if (kneeL) { kneeL.rotation.x = A[0][1]; kneeR.rotation.x = A[1][1]; }
-    // the arms: the left back as the left heel lands, forward as the right one does; the elbow bends coming forward
+    if (ankleL) { ankleL.rotation.x = A[0][2]; ankleR.rotation.x = A[1][2]; }
+    // the arms: the left back as the left heel lands, forward as the right one does (the capture's swing and bend)
     const g = Math.min(1.15, 0.35 + 0.5 * v), sA = Math.sign(armL.position.x) || 1;
     [[armL, elbowL, 0], [armR, elbowR, 0.5]].forEach(([arm, el, o], i) => {
       const cc = Math.cos(2 * Math.PI * (c + o - 0.04)), fw = (1 - cc) / 2;
-      arm.rotation.x = -a * D2R * ((1 - w) * g * (-4 - 15 * cc) + w * (-8 - 24 * cc));
+      arm.rotation.x = -a * ((1 - w) * g * GWA(c + o) + w * D2R * (-8 - 24 * cc));
       // (11 Dec night) the arms hang close to the body, a little bent, not held out as the file's pose has them
       arm.rotation.z = (i ? 1 : -1) * sA * (0.1 + a * (0.035 - 0.01 * w + 0.025 * fw * (1 - w)));
-      if (el) { el.rotation.x = -D2R * (7 * (1 - a) + a * ((1 - w) * (4 + 14 * fw * g) + w * (55 + 14 * fw))); el.rotation.z = (i ? 1 : -1) * sA * a * 0.08; } });
+      if (el) { el.rotation.x = -(D2R * 12 * (1 - a) + a * ((1 - w) * GWE(c + o) + w * D2R * (55 + 14 * fw))); el.rotation.z = (i ? 1 : -1) * sA * a * 0.08; } });
     // over the standing foot a little, the shoulders turning with the arms (a confident walk's roll: chest up,
     // a fuller turn and sway); the leans
     rig.position.x = sL * 0.02 * a * (1 - w) * Math.sin(2 * Math.PI * c);
@@ -4256,9 +4270,9 @@ if (!is141) {
     // 11 Dec: the figure gathers speed and slows to a stop (no full speed at a touch, no dead stop)
     let tv = [0, 0];
     if (st.moving) {
-      // (11 Dec night) an everyday walk, 1.75 m/s (2.4 made the legs lunge); the stick walks slower or
-      // faster with the push and runs at its edge
-      const n = Math.max(1, m), sp = stick ? (m > 0.9 ? 4.6 : 0.8 + 1.15 * Math.min(1, m / 0.9)) : run ? 4.6 : 1.75;
+      // (11 Dec night) an everyday walk, 1.55 m/s -- a brisk version of the captured walk (2.4 made the legs
+      // lunge); the stick walks slower or faster with the push and runs at its edge
+      const n = Math.max(1, m), sp = stick ? (m > 0.9 ? 4.6 : 0.8 + 0.75 * Math.min(1, m / 0.9)) : run ? 4.6 : 1.55;
       const wx = (-Math.sin(st.yaw) * f + Math.cos(st.yaw) * s) / n, wz = (-Math.cos(st.yaw) * f - Math.sin(st.yaw) * s) / n;
       tv = [MX * wx * sp, wz * sp];
     }
