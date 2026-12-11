@@ -347,7 +347,10 @@ async function loadHumans() {
       ge.setAttribute('uv', new THREE.BufferAttribute(U, 2, true));
       ge.setAttribute('color', new THREE.BufferAttribute(C, 3, true));      // (white, the feet dark: shoes)
       ge.setIndex(new THREE.BufferAttribute(I, 1)); ge.computeBoundingSphere();
-      const one = {g: ge, m: mats[it.atlas] || figMat, pivot: it.pivot};
+      // (11 Dec night) the walker in one piece: MakeHuman's own skeleton, four bones a vertex
+      if (it.skin) { ge.setAttribute('skinIndex', new THREE.BufferAttribute(take(Uint8Array, it.v * 4, 1), 4));
+        ge.setAttribute('skinWeight', new THREE.BufferAttribute(take(Uint8Array, it.v * 4, 1), 4, true)); }
+      const one = {g: ge, m: mats[it.atlas] || figMat, pivot: it.pivot, skin: it.skin};
       if (it.pose === 's' || it.pose === 'u') got[it.pose].push(one); else got.w[it.name] = one;
     }
     if (!got.s.length || !got.u.length) return;
@@ -3775,13 +3778,57 @@ if (!is141) {
     let ax = _ld.x / _ld.y, az = _ld.z / _ld.y; const hl = Math.hypot(ax, az); if (hl > 0.8) { ax *= 0.8 / hl; az *= 0.8 / hl; }
     const h = fig.matrixWorld.elements[13] + 0.012;
     _P.set(1, -ax, 0, ax * h, 0, 0, 0, h, 0, -az, 1, az * h, 0, 0, 0, 1); _Fi.copy(fig.matrixWorld).invert();
-    for (const [o, s] of shadowSet) s.matrix.multiplyMatrices(_Fi, _P).multiply(o.matrixWorld);
+    for (const [o, s] of shadowSet) { s.matrix.multiplyMatrices(_Fi, _P); if (o) s.matrix.multiply(o.matrixWorld); }
+  }
+  // (11 Dec night, Shamroze's video of free tools: "real bna skte ho") the walker in one piece, as a game's
+  // lead is: MakeHuman's own skeleton under the skin (each vertex on up to four bones), moved by the motion-
+  // capture walk on every bone it has -- the hips' turn and sway, the spine and chest, the neck and head, the
+  // shoulders, arms, legs, feet and toes (twin_scans retarget.py: CMU subject 35 onto this skeleton, one stride
+  // from the left heel's landing, the feet kept on the floor)
+  let SK = null;
+  const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _v3 = new THREE.Vector3(), _X = new THREE.Vector3(1, 0, 0);
+  function skinWalker(S, mat) {
+    const B = S.skin.bones, clip = S.skin.clip, G0 = B.map(b => new THREE.Matrix4().fromArray(b[2])), bones = [], inv = [];
+    B.forEach((b, j) => { const bo = new THREE.Bone(); bo.name = b[0];
+      (b[1] >= 0 ? new THREE.Matrix4().copy(G0[b[1]]).invert().multiply(G0[j]) : G0[j].clone()).decompose(bo.position, bo.quaternion, bo.scale);
+      bones.push(bo); inv.push(G0[j].clone().invert()); });
+    const mesh = new THREE.SkinnedMesh(S.g, mat); mesh.frustumCulled = false; mesh.userData.noAO = true;
+    B.forEach((b, j) => (b[1] >= 0 ? bones[b[1]] : mesh).add(bones[j]));
+    mesh.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4());
+    const by = {}; for (const b of bones) by[b.name] = b;
+    const Q = {}, ST = {};
+    for (const nm of clip.bones) if (by[nm]) { Q[nm] = clip.q[nm]; ST[nm] = new THREE.Quaternion().fromArray(clip.stand[nm]); }
+    if (!by.root || !by['foot.L'] || !by['foot.R']) throw new Error('skeleton');
+    const feet = ['L', 'R'].flatMap(s => [[by['foot.' + s], new THREE.Vector3(...clip.feet[s].heel)], [by[clip.feet[s].toeBone] || by['foot.' + s], new THREE.Vector3(...clip.feet[s].toe)]]);
+    SK = {mesh, by, Q, ST, n: clip.n, rate: clip.rate, sway: clip.sway, rootP: by.root.position.clone(), feet, y0: 0};
+    SK.y0 = soleLow(); rig.add(mesh);
+  }
+  // (the capture is a walk: a quicker pace takes the same movements further -- a brisk walk, not a run)
+  const skAmp = (a, v) => a * (1 + 0.9 * runOf(v));
+  function soleLow() {        // the lowest of the heels and toes, in the person's own frame
+    let lo = Infinity;
+    for (const [b, p] of SK.feet) { _v3.copy(p); for (let o = b; o && o !== SK.mesh; o = o.parent) { o.updateMatrix(); _v3.applyMatrix4(o.matrix); } lo = Math.min(lo, _v3.y); }
+    return lo;
+  }
+  function poseSkin(a) {
+    const w = runOf(G.v), n = SK.n, x = (((G.ph / (2 * Math.PI)) % 1 + 1) % 1) * n, i0 = Math.floor(x) % n, i1 = (i0 + 1) % n, f = x - Math.floor(x), k = skAmp(a, G.v);
+    for (const nm in SK.Q) { const q = SK.Q[nm]; _q.fromArray(q, i0 * 4); _q2.fromArray(q, i1 * 4); _q.slerp(_q2, f); SK.by[nm].quaternion.copy(SK.ST[nm]).slerp(_q, k); }
+    // the lean (with the pace, setting off, into a turn) from the waist up, the legs walking under it
+    const s5 = SK.by.spine05;
+    if (s5 && G.lean) { _q2.setFromAxisAngle(_X, G.lean); _q3.copy(SK.by.root.quaternion).invert().multiply(_q2).multiply(SK.by.root.quaternion); s5.quaternion.premultiply(_q3); }
+    SK.by.root.position.copy(SK.rootP); SK.by.root.position.x += k * (1 - w) * (SK.sway[i0] * (1 - f) + SK.sway[i1] * f);
+    // as high as the lower foot holds it (a run's flight lifts it a little); the chest rises and falls standing
+    rig.position.set(0, 0, 0); rig.rotation.set(0, 0, G.bank);
+    const c = G.ph / (2 * Math.PI), br = Math.sin(2 * Math.PI * G.it / 4.2);
+    rig.position.y = SK.y0 - soleLow() + w * a * 0.05 * Math.max(0, Math.sin(4 * Math.PI * (c - 0.3)));
+    rig.scale.y = 1 + G.iw * 0.0025 * br;
   }
   HUM.onWalker = () => {
-    const W = HUM.w || {}; if (!W.walker_body || !W.walker_legL || !W.walker_armL) return;
+    const W = HUM.w || {}, S = W.walker_skin, skinned = !!(S && S.skin && S.skin.bones && S.skin.clip), rigid = !!(W.walker_body && W.walker_legL && W.walker_armL);
+    if (!skinned && !rigid) return;
     // its own material: light through the skin (warm, where the atlas has the body) and a soft rim of sky
     // light round the edges, as a film lights its lead
-    const m0 = W.walker_body.m, wm = m0.clone();
+    const m0 = (skinned ? S : W.walker_body).m, wm = m0.clone();
     wm.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0), skin = 0.0;
   #ifdef USE_MAP
@@ -3793,7 +3840,11 @@ if (!is141) {
     for (const k in W) if (k.startsWith('walker_') && W[k].m === m0) W[k] = Object.assign({}, W[k], {m: wm});
     const put = (w, parent) => { const ge = w.g.clone(); if (w.pivot) { ge.translate(-w.pivot[0], -w.pivot[1], -w.pivot[2]); parent.position.set(...w.pivot); }
       const m = new THREE.Mesh(ge, w.m); m.userData.noAO = true; parent.add(m); };
+    if (skinned) { try { skinWalker(S, wm); } catch (e) { SK = null; } }
+    if (!SK && !rigid) return;            // (the file has only the skinned one, and it failed: the plain figure stays)
     for (const o of [torso, head0, hair0]) o.visible = false;
+    if (SK) { for (const grp of [legL, legR, armL, armR]) grp.visible = false; }
+    else {
     put(W.walker_body, rig);
     for (const [grp, nm] of [[legL, 'walker_legL'], [legR, 'walker_legR'], [armL, 'walker_armL'], [armR, 'walker_armR']]) {
       grp.children.forEach(c => { c.visible = false; }); put(W[nm], grp); }
@@ -3805,11 +3856,16 @@ if (!is141) {
     // (11 Dec night) the feet on the ankles where the file has them
     if (kneeL && W.walker_footL && W.walker_footR) { ankleL = joint(W.walker_footL, kneeL, W.walker_shinL.pivot); ankleR = joint(W.walker_footR, kneeR, W.walker_shinR.pivot); }
     measureLeg(W);
+    }
     const shM = new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide,
       stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
     shadowSet = [];
-    rig.traverse(o => { if (o.isMesh && o.material === wm) { const s = new THREE.Mesh(o.geometry, shM); s.matrixAutoUpdate = false; s.userData.noAO = true; s.frustumCulled = false; fig.add(s); shadowSet.push([o, s]); } });
+    rig.traverse(o => { if (!o.isMesh || o.material !== wm) return;
+      // (the skinned one's shadow bends on the same bones: they are already where the person is)
+      if (o.isSkinnedMesh) { const s = new THREE.SkinnedMesh(o.geometry, shM); s.bindMode = THREE.DetachedBindMode; s.bind(o.skeleton, new THREE.Matrix4());
+        s.matrixAutoUpdate = false; s.userData.noAO = true; s.frustumCulled = false; fig.add(s); shadowSet.push([null, s]); return; }
+      const s = new THREE.Mesh(o.geometry, shM); s.matrixAutoUpdate = false; s.userData.noAO = true; s.frustumCulled = false; fig.add(s); shadowSet.push([o, s]); });
     blob.material.opacity = 0.3;
     bag0.position.z = -0.2; marks();
   };
@@ -4107,7 +4163,7 @@ if (!is141) {
   }
   // (11 Dec, Shamroze: "GTA wali look") close behind the person: no neon ring, arrow or backpack --
   // just the person; from above they stay, to find the figure
-  function marks() { const over = st.mode !== 'close'; ring.visible = chev.visible = over; bag0.visible = over || !(HUM.w && HUM.w.walker_body); }
+  function marks() { const over = st.mode !== 'close'; ring.visible = chev.visible = over; bag0.visible = over || !(HUM.w && (HUM.w.walker_body || SK)); }
   // 11 Dec (Shamroze: "3D की जो वॉक है ... अजीब लग रहा है ... बहुत अच्छा स्मूथ कर देना"): a walk
   // cycle from the speed the figure really makes -- the stride longer and the legs quicker as it
   // speeds up (feet do not slide), the knee bending on the leg that swings through, the body
@@ -4149,6 +4205,8 @@ if (!is141) {
     const h = rotX(lean, [LEGM.hip, 0]), kn = rotX(-t, LEGM.knee), an = rotX(k - t, LEGM.ankle), he = rotX(k - t + (q || 0), LEGM.heel), to = rotX(k - t + (q || 0), LEGM.toe);
     return [[h[0] + kn[0] + an[0] + he[0], h[1] + kn[1] + an[1] + he[1]], [h[0] + kn[0] + an[0] + to[0], h[1] + kn[1] + an[1] + to[1]]]; }
   function contactRate(ph, v, a, lean) { // how far back the point on the floor goes for a unit of phase
+    if (SK) { const i = Math.floor((((ph / (2 * Math.PI)) % 1 + 1) % 1) * SK.n) % SK.n;
+      return skAmp(a, v) * SK.rate[i] / (2 * Math.PI); }     // (the rate of the stretch it is in: the floor goes back evenly between two samples)
     const e = 0.02, A0 = angles(ph, v, a), A1 = angles(ph + e, v, a); let lo = Infinity, li = 0, lj = 0;
     A0.forEach(([t, k, q], i) => feet(t, k, lean, q).forEach((p, j) => { if (p[0] < lo) { lo = p[0]; li = i; lj = j; } }));
     return (feet(...A0[li].slice(0, 2), lean, A0[li][2])[lj][1] - feet(...A1[li].slice(0, 2), lean, A1[li][2])[lj][1]) / e; }
@@ -4163,6 +4221,7 @@ if (!is141) {
     G.bank += (Math.max(-0.15, Math.min(0.15, -turn * G.v * 0.045)) - G.bank) * k;
   }
   function pose(a) {
+    if (SK) { poseSkin(a); fig.position.set(st.p[0] - cx, st.l * LEVEL + (st.y || 0), st.p[1] - cz); fig.rotation.y = st.head; if (shadowSet.length) shadowFall(); return; }
     const v = G.v, w = runOf(v), A = angles(G.ph, v, a), L = G.lean, c = G.ph / (2 * Math.PI), sL = Math.sign(legL.position.x) || 1;
     // the body as high as the lower foot lets it (a run's flight lifts it a little)
     if (G.y0 == null) { const r = feet(0, 0, 0); G.y0 = Math.min(r[0][0], r[1][0]); }
@@ -4272,7 +4331,7 @@ if (!is141) {
     if (st.moving) {
       // (11 Dec night) an everyday walk, 1.55 m/s -- a brisk version of the captured walk (2.4 made the legs
       // lunge); the stick walks slower or faster with the push and runs at its edge
-      const n = Math.max(1, m), sp = stick ? (m > 0.9 ? 4.6 : 0.8 + 0.75 * Math.min(1, m / 0.9)) : run ? 4.6 : 1.55;
+      const n = Math.max(1, m), top = SK ? 2.6 : 4.6, sp = stick ? (m > 0.9 ? top : 0.8 + (SK ? 0.6 : 0.75) * Math.min(1, m / 0.9)) : run ? top : SK ? 1.4 : 1.55;
       const wx = (-Math.sin(st.yaw) * f + Math.cos(st.yaw) * s) / n, wz = (-Math.cos(st.yaw) * f - Math.sin(st.yaw) * s) / n;
       tv = [MX * wx * sp, wz * sp];
     }
@@ -4315,7 +4374,7 @@ if (!is141) {
         moved = true; }
       // (11 Dec night) standing, the person breathes and shifts their weight: a computer, the close view
       // (a phone draws nothing while nobody moves, to spare its battery)
-      else if (!phone && st.mode === 'close' && !st.busy && HUM.w && HUM.w.walker_body) { G.it += dt; G.iw = Math.min(1, G.iw + dt * 0.7); breath = true; }
+      else if (!phone && st.mode === 'close' && !st.busy && HUM.w && (HUM.w.walker_body || SK)) { G.it += dt; G.iw = Math.min(1, G.iw + dt * 0.7); breath = true; }
     }
     // the look-ahead glides in and out
     const kl = 1 - Math.exp(-dt * 2.4); st.ahead[0] += (st.aim[0] - st.ahead[0]) * kl; st.ahead[1] += (st.aim[1] - st.ahead[1]) * kl;
@@ -4355,7 +4414,7 @@ if (!is141) {
   st.tryMove = (x, z, dx, dz, n) => { st.p = [x, z]; for (let i = 0; i < n; i++) move(dx, dz); pose(0); placeCam(); fadeT = 0; fadeCheck(performance.now(), 1); invalidate(300); return st.p.map(v => +v.toFixed(2)); };
   st.floor = floor; st.toRoom = toRoom; st.camMode = camMode;
   // 9 Dec: the fire drill (fire_drill.js, a layer of its own) is handed the walk
-  window.twinWalk = {st, THREE, root, D, cx, cz, LEVEL, BUILDING, ANNEX, wrap, fig, beacons, walkable, floorSegs, popup, floorTitle, invalidate: ms => invalidate(ms), go: (l, p, yaw, sub, after) => later(floorTitle(l), () => { go(l, p, yaw); if (after) after(); }, sub)};
+  window.twinWalk = {st, THREE, root, D, cx, cz, LEVEL, BUILDING, ANNEX, wrap, fig, gait: () => ({G, SK, amp}), beacons, walkable, floorSegs, popup, floorTitle, invalidate: ms => invalidate(ms), go: (l, p, yaw, sub, after) => later(floorTitle(l), () => { go(l, p, yaw); if (after) after(); }, sub)};
   st.info = () => ({mode: st.mode, dist: +st.dist.toFixed(1), pitch: +st.pitch.toFixed(2), found: found.size, goal: GOAL.length, beacons: beaconList.length, busy: st.busy});
   cv.tabIndex = 0;
   const KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
