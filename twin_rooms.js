@@ -3673,7 +3673,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && pseudo) se
 //   over the screen, a radar, every place a pink beacon to find (kept in this
 //   browser), each place's name as you walk in, a clock.
 if (!is141) {
-  const OVER = {pitch: 0.98, dist: 12.5}, CLOSE = {pitch: 0.42, dist: 5};
+  const OVER = {pitch: 0.98, dist: 12.5}, CLOSE = {pitch: 0.36, dist: 4.3};    // (11 Dec night: close in a little, lower, as a game's follow view)
   const st = walkSt = {on: false, l: 0, p: [30, 0], yaw: Math.PI, pitch: OVER.pitch, dist: OVER.dist, mode: 'over', fov: 42, keys: {}, joy: [0, 0], segs: [],
     anim: 0, head: 0, v: [0, 0], as: 0, lookT: 0, cam: true, cool: 0, last: 0, fitAt: null, near: null, nearName: null, nearT: 0, frames: 0, cf: null, cp: null, cd: null,
     ahead: [0, 0], aim: [0, 0], idle: 0, moving: false, shadowLater: false, busy: false, adapt: true, ema: 0.016, adaptT: 0};
@@ -3754,7 +3754,7 @@ if (!is141) {
   // the leg's measures, to plant the feet (y up, z ahead): the hip's height, the knee from the hip, the
   // shoe's heel and toe from the knee (from the hip where the file has no knee); the capsule figure's till a person loads
   const LEGM = {hip: 0.8, knee: [0, 0], heel: [-0.712, -0.07], toe: [-0.712, 0.15]};
-  const G = {ph: 0, v: 0, dps: 0, lean: 0, bank: 0, y0: null, as0: 0};    // the walk: phase (2π a stride), speed, leans
+  const G = {ph: 0, v: 0, dps: 0, lean: 0, bank: 0, y0: null, as0: 0, iw: 0, it: 0};    // the walk: phase (2π a stride), speed, leans; standing (iw, it)
   function measureLeg(W) {
     const lw = W.walker_legL, sw = W.walker_shinL || lw, pa = sw.g.attributes.position.array, o = sw.pivot;
     let y0 = Infinity; for (let i = 1; i < pa.length; i += 3) if (pa[i] < y0) y0 = pa[i];
@@ -3763,8 +3763,33 @@ if (!is141) {
     LEGM.hip = lw.pivot[1]; LEGM.knee = W.walker_shinL ? [o[1] - lw.pivot[1], o[2] - lw.pivot[2]] : [0, 0];
     LEGM.heel = [y0 - o[1], q(0.03) - o[2]]; LEGM.toe = [y0 - o[1], q(0.97) - o[2]]; G.y0 = null;
   }
+  // (11 Dec night, Shamroze: "bht hi ziada real") the person's own shadow on the floor: the scene's sun
+  // shadows are drawn once and the person moves, so their shape is laid flat along the sun's way each frame
+  // (each pixel darkened once: the stencil)
+  let shadowSet = [];
+  const _P = new THREE.Matrix4(), _Fi = new THREE.Matrix4(), _ld = new THREE.Vector3();
+  function shadowFall() {
+    fig.updateMatrixWorld(true);
+    _ld.copy(key.target.position).sub(key.position).normalize(); if (_ld.y > -0.2) _ld.set(0.3, -1, 0.3).normalize();
+    let ax = _ld.x / _ld.y, az = _ld.z / _ld.y; const hl = Math.hypot(ax, az); if (hl > 0.8) { ax *= 0.8 / hl; az *= 0.8 / hl; }
+    const h = fig.matrixWorld.elements[13] + 0.012;
+    _P.set(1, -ax, 0, ax * h, 0, 0, 0, h, 0, -az, 1, az * h, 0, 0, 0, 1); _Fi.copy(fig.matrixWorld).invert();
+    for (const [o, s] of shadowSet) s.matrix.multiplyMatrices(_Fi, _P).multiply(o.matrixWorld);
+  }
   HUM.onWalker = () => {
     const W = HUM.w || {}; if (!W.walker_body || !W.walker_legL || !W.walker_armL) return;
+    // its own material: light through the skin (warm, where the atlas has the body) and a soft rim of sky
+    // light round the edges, as a film lights its lead
+    const m0 = W.walker_body.m, wm = m0.clone();
+    wm.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      { float fr = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0), skin = 0.0;
+  #ifdef USE_MAP
+        skin = step(vMapUv.x, 0.5) * step(vMapUv.y, 0.5);
+  #endif
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * skin * vec3(0.16, 0.05, 0.025);
+        reflectedLight.indirectSpecular += vec3(0.8, 0.86, 1.0) * fr * (0.16 + 0.12 * skin); }`); };
+    wm.customProgramCacheKey = () => 'walker-skin-rim';
+    for (const k in W) if (k.startsWith('walker_') && W[k].m === m0) W[k] = Object.assign({}, W[k], {m: wm});
     const put = (w, parent) => { const ge = w.g.clone(); if (w.pivot) { ge.translate(-w.pivot[0], -w.pivot[1], -w.pivot[2]); parent.position.set(...w.pivot); }
       const m = new THREE.Mesh(ge, w.m); m.userData.noAO = true; parent.add(m); };
     for (const o of [torso, head0, hair0]) o.visible = false;
@@ -3777,6 +3802,12 @@ if (!is141) {
     if (W.walker_shinL && W.walker_shinR) { kneeL = joint(W.walker_shinL, legL, W.walker_legL.pivot); kneeR = joint(W.walker_shinR, legR, W.walker_legR.pivot); }
     if (W.walker_foreL && W.walker_foreR) { elbowL = joint(W.walker_foreL, armL, W.walker_armL.pivot); elbowR = joint(W.walker_foreR, armR, W.walker_armR.pivot); }
     measureLeg(W);
+    const shM = new THREE.MeshBasicMaterial({color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide,
+      stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp,
+      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+    shadowSet = [];
+    rig.traverse(o => { if (o.isMesh && o.material === wm) { const s = new THREE.Mesh(o.geometry, shM); s.matrixAutoUpdate = false; s.userData.noAO = true; s.frustumCulled = false; fig.add(s); shadowSet.push([o, s]); } });
+    blob.material.opacity = 0.3;
     bag0.position.z = -0.2; marks();
   };
   if (HUM.s.length) HUM.onWalker();
@@ -3927,8 +3958,11 @@ if (!is141) {
     if (snap) st.cf = [tx, ty, tz]; else { st.cf[0] += (tx - st.cf[0]) * kf; st.cf[1] += (ty - st.cf[1]) * kf; st.cf[2] += (tz - st.cf[2]) * kf; }
     if (Math.abs(cam.fov - st.fov) > 0.05) { cam.fov = snap ? st.fov : cam.fov + (st.fov - cam.fov) * ka * 0.5; cam.updateProjectionMatrix(); }
     st.cam = Math.abs(tx - st.cf[0]) + Math.abs(ty - st.cf[1]) + Math.abs(tz - st.cf[2]) + Math.abs(st.cp - st.pitch) + Math.abs(st.cd - want) + Math.abs(cam.fov - st.fov) > 0.004;
-    cam.position.set(st.cf[0] + Math.sin(st.yaw) * c * st.cd, st.cf[1] + Math.sin(st.cp) * st.cd, st.cf[2] + Math.cos(st.yaw) * c * st.cd);
-    cam.lookAt(st.cf[0], st.cf[1] + 0.5, st.cf[2]);
+    // (11 Dec night) the close view over the right shoulder, the person a little left of the middle, as a
+    // third-person game frames its lead (less on a narrow phone screen)
+    const so = close ? 0.4 * Math.min(1, cam.aspect) * Math.min(1, st.cd / CLOSE.dist) : 0, rx = Math.cos(st.yaw) * so, rz = -Math.sin(st.yaw) * so;
+    cam.position.set(st.cf[0] + rx + Math.sin(st.yaw) * c * st.cd, st.cf[1] + Math.sin(st.cp) * st.cd, st.cf[2] + rz + Math.cos(st.yaw) * c * st.cd);
+    cam.lookAt(st.cf[0] + rx, st.cf[1] + 0.5, st.cf[2] + rz);
   }
   // a tall thing between the camera and the figure (a tree's crown) fades while it is in the way
   const _ray = new THREE.Ray(), _bx = new THREE.Box3(), _hp = new THREE.Vector3(), _fp = new THREE.Vector3();
@@ -4128,13 +4162,20 @@ if (!is141) {
     [[armL, elbowL, 0], [armR, elbowR, 0.5]].forEach(([arm, el, o], i) => {
       const cc = Math.cos(2 * Math.PI * (c + o - 0.04)), fw = (1 - cc) / 2;
       arm.rotation.x = -a * D2R * ((1 - w) * g * (-4 - 15 * cc) + w * (-8 - 24 * cc));
-      arm.rotation.z = (i ? 1 : -1) * sA * a * (0.035 - 0.01 * w + 0.025 * fw * (1 - w));   // (a confident walk: the hand swings out a little coming forward)
-      if (el) { el.rotation.x = -a * D2R * ((1 - w) * (4 + 14 * fw * g) + w * (55 + 14 * fw)); el.rotation.z = (i ? 1 : -1) * sA * a * 0.08; } });
+      // (11 Dec night) the arms hang close to the body, a little bent, not held out as the file's pose has them
+      arm.rotation.z = (i ? 1 : -1) * sA * (0.1 + a * (0.035 - 0.01 * w + 0.025 * fw * (1 - w)));
+      if (el) { el.rotation.x = -D2R * (7 * (1 - a) + a * ((1 - w) * (4 + 14 * fw * g) + w * (55 + 14 * fw))); el.rotation.z = (i ? 1 : -1) * sA * a * 0.08; } });
     // over the standing foot a little, the shoulders turning with the arms (a confident walk's roll: chest up,
     // a fuller turn and sway); the leans
     rig.position.x = sL * 0.02 * a * (1 - w) * Math.sin(2 * Math.PI * c);
     rig.rotation.set(L, sL * (0.055 - 0.02 * w) * a * Math.cos(2 * Math.PI * (c - 0.04)), -sL * 0.03 * a * (1 - w) * Math.sin(2 * Math.PI * c) + G.bank);
+    // standing still a while: the weight goes slowly from foot to foot (the feet stay put) and the chest
+    // rises and falls with the breath
+    const iw = G.iw, sw = iw * 0.016 * Math.sin(2 * Math.PI * G.it / 7.5), br = Math.sin(2 * Math.PI * G.it / 4.2);
+    rig.position.x += sw; legL.rotation.z = legR.rotation.z = -sw / LEGM.hip;
+    rig.scale.y = 1 + iw * 0.0025 * br; armL.rotation.z += -sA * iw * 0.012 * (1 + br); armR.rotation.z += sA * iw * 0.012 * (1 + br);
     fig.position.set(st.p[0] - cx, st.l * LEVEL + (st.y || 0), st.p[1] - cz); fig.rotation.y = st.head;
+    if (shadowSet.length) shadowFall();
   }
   // a flight walked in sight: the figure goes along pts ([x, z, y]) at a stair's
   // pace, the camera after it, no keys taken; then done()
@@ -4210,7 +4251,7 @@ if (!is141) {
     const k = st.keys; let f = -st.joy[1], s = st.joy[0];
     if (k.KeyW || k.ArrowUp) f += 1; if (k.KeyS || k.ArrowDown) f -= 1; if (k.KeyD || k.ArrowRight) s += 1; if (k.KeyA || k.ArrowLeft) s -= 1;
     const m = Math.hypot(f, s), stick = Math.hypot(st.joy[0], st.joy[1]) > 0.05, run = k.ShiftLeft || k.ShiftRight || (stick && m > 0.92);
-    let moved = false;
+    let moved = false, breath = false;
     st.moving = m > 0.08 && !st.busy;
     // 11 Dec: the figure gathers speed and slows to a stop (no full speed at a touch, no dead stop)
     let tv = [0, 0];
@@ -4233,7 +4274,7 @@ if (!is141) {
       st.as += ((dt > 0 ? gone / dt : 0) - st.as) * (1 - Math.exp(-dt * 10));
       let turn = 0;
       if (L > 1e-4) { let d = Math.atan2(dx, dz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); turn = d * Math.min(1, dt * 8); st.head += turn; }
-      G.v = st.as; amp += (Math.min(1, st.as) - amp) * (1 - Math.exp(-dt * 8)); advance(gone, dt);
+      G.v = st.as; amp += (Math.min(1, st.as) - amp) * (1 - Math.exp(-dt * 8)); advance(gone, dt); G.iw = Math.max(0, G.iw - dt * 4);
       if (dt > 0) lean(dt, (st.as - G.as0) / dt, turn / dt); G.as0 = st.as; moved = true;
       const la = st.mode === 'over' ? (st.as > 3.5 ? 2.0 : 1.4) * Math.min(1, st.as / 2) : 0; st.aim = L > 1e-6 ? [dx / L * la, dz / L * la] : [0, 0];
       st.fov = st.as > 3.5 ? 47 : 42;
@@ -4258,6 +4299,9 @@ if (!is141) {
         amp = Math.max(0, amp - dt * 3.2); G.dps *= Math.exp(-dt * 2.5); G.ph = (G.ph + G.dps * dt) % (2 * Math.PI); lean(dt, 0, 0);
         if (!amp && Math.abs(G.lean) + Math.abs(G.bank) <= 2e-3) { G.lean = G.bank = G.dps = 0; }
         moved = true; }
+      // (11 Dec night) standing, the person breathes and shifts their weight: a computer, the close view
+      // (a phone draws nothing while nobody moves, to spare its battery)
+      else if (!phone && st.mode === 'close' && !st.busy && HUM.w && HUM.w.walker_body) { G.it += dt; G.iw = Math.min(1, G.iw + dt * 0.7); breath = true; }
     }
     // the look-ahead glides in and out
     const kl = 1 - Math.exp(-dt * 2.4); st.ahead[0] += (st.aim[0] - st.ahead[0]) * kl; st.ahead[1] += (st.aim[1] - st.ahead[1]) * kl;
@@ -4268,7 +4312,7 @@ if (!is141) {
       bMat.opacity = 0.62 + 0.28 * Math.sin(now / 240); ringMat.opacity = 0.6 + 0.3 * Math.sin(now / 300);
       radar(now);
       invalidate(160);
-    } else if (st.idle > 0.35) settle(now);
+    } else { if (breath) { pose(0); invalidate(160); } if (st.idle > 0.35) settle(now); }
   };
   function enter() {
     st.on = true; st.prev = view; st.keys = {}; ctl.enabled = false;
