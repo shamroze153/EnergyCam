@@ -6,7 +6,14 @@ Keep this list current: strike an item when it is done, add new ones at the righ
 
 1. **Phone look in the 3D walk -- APPROVED 13 Dec** ("isko add krdo"). Turning the phone turns
    the walk's camera (DeviceOrientation; iPhone needs a tap to allow motion). Plan and limits in
-   `docs/idea_phone_camera.md`; test on his Android first. Render, send him a clip, push after his OK.
+   `docs/idea_phone_camera.md`.
+   - **Built and tested 13 Dec** on branch `night-characters`: the phone button in walk mode (above
+     the camera button), `PL` / `onOri` in `twin_rooms.js`.
+   - Tested inside Streamlit's own component iframe, with a phone emulated: turn and tilt follow.
+     Streamlit 1.65 allows gyroscope and accelerometer in that iframe. The desktop has no button.
+   - Clip: `frames/share/twin/night_chars/37_phone_look.mp4` (local).
+   - It goes to `main` only on his OK. **Left:** try it on his real phone, Android first, then an
+     iPhone (untested).
 2. **Enter today's meter readings and the November 2026 bill** (Energy tab, "Add a bill"). Then the
    deck's ~9,240-unit forecast becomes a real figure.
 3. **141 Room 27, ch7:** the camera now shows desks, no AC (moved or replaced). Ask IT; then

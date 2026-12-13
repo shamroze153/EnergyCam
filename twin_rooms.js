@@ -4589,6 +4589,7 @@ if (!is141) {
   }
   st.exit = noShow => {
     if (!st.on) return;
+    if (st.plOff) st.plOff();        // (Phone look is off again on the next walk)
     st.on = false; st.moving = false; ctl.enabled = true; fig.visible = false; beacons.clear(); beaconList = []; unfade(); st.keys = {}; st.joy = [0, 0];
     if (st.bg) scene.background = st.bg;
     document.documentElement.classList.remove('walk'); load.classList.remove('on'); evening(false);
@@ -4622,6 +4623,46 @@ if (!is141) {
   camBtn.onclick = () => camMode();
   document.getElementById('wkUp').onclick = () => stepFloor(1);
   document.getElementById('wkDn').onclick = () => stepFloor(-1);
+  // 13 Dec (Shamroze approved "Phone look", docs/idea_phone_camera.md option 1): on a phone,
+  // a button lets turning the phone turn the walk's camera -- its turn only (the browser's
+  // DeviceOrientation), read on the phone, nothing sent anywhere. Off by default; an iPhone
+  // asks leave on the tap. A drag, a floor change or the camera key still turn it: the phone
+  // then carries on from there. No button on a computer.
+  const PL = {on: false, got: false, h0: null};
+  if (coarse && 'DeviceOrientationEvent' in window) {
+    const pb = document.createElement('button'); pb.type = 'button'; pb.id = 'wkPh'; pb.title = 'Phone look: turn the phone to look round';
+    pb.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2M3 9a9 9 0 0 0 0 6M21 9a9 9 0 0 1 0 6"/></svg>';
+    camBtn.parentNode.insertBefore(pb, camBtn);
+    const q = new THREE.Quaternion(), eu = new THREE.Euler(), q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), zee = new THREE.Vector3(0, 0, 1),
+      q0 = new THREE.Quaternion(), fw = new THREE.Vector3(), D2R = Math.PI / 180, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+    const say = t => { tipEl.textContent = t; tipEl.classList.remove('gone'); clearTimeout(st.tipT); st.tipT = setTimeout(() => tipEl.classList.add('gone'), 5000); };
+    const onOri = e => {
+      if (!PL.on || !st.on || e.alpha == null || e.beta == null) return;
+      PL.got = true;
+      // the phone's facing, as three.js's DeviceOrientationControls had it: the camera looks out of its back
+      const so = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * D2R;
+      eu.set(e.beta * D2R, e.alpha * D2R, -(e.gamma || 0) * D2R, 'YXZ'); q.setFromEuler(eu).multiply(q1).multiply(q0.setFromAxisAngle(zee, -so));
+      fw.set(0, 0, -1).applyQuaternion(q);
+      const h = Math.atan2(-fw.x, -fw.z), el = Math.asin(Math.max(-1, Math.min(1, fw.y)));
+      if (PL.h0 == null) Object.assign(PL, {h0: h, e0: el, y0: st.yaw, p0: st.pitch, ly: st.yaw, lp: st.pitch});
+      PL.y0 += wrap(st.yaw - PL.ly); PL.p0 += st.pitch - PL.lp;          // turned meanwhile by a drag, a key, a floor: start from there
+      const ty = PL.y0 + wrap(h - PL.h0), tp = Math.max(0.12, Math.min(1.35, PL.p0 - (el - PL.e0)));
+      st.yaw += wrap(ty - st.yaw) * 0.5; st.pitch += (tp - st.pitch) * 0.5;
+      PL.ly = st.yaw; PL.lp = st.pitch; st.lookT = performance.now() + 1500; st.cam = true; radarT = 0; invalidate(200);
+    };
+    const plOff = () => { PL.on = false; pb.classList.remove('on'); window.removeEventListener('deviceorientation', onOri); };
+    pb.onclick = async () => {
+      if (PL.on) { plOff(); return; }
+      if (!window.isSecureContext) { say('Phone look needs the https page'); return; }
+      try {
+        if (typeof DeviceOrientationEvent.requestPermission === 'function' && await DeviceOrientationEvent.requestPermission() !== 'granted') { say('Motion not allowed on this phone'); return; }
+      } catch (err) { say('Motion not allowed here'); return; }
+      Object.assign(PL, {on: true, got: false, h0: null}); pb.classList.add('on'); window.addEventListener('deviceorientation', onOri);
+      say('Phone look on: turn the phone to look round');
+      setTimeout(() => { if (PL.on && !PL.got) { plOff(); say("This phone's motion cannot be read here"); } }, 2000);
+    };
+    st.plOff = plOff;
+  }
   // drag to look (any pointer but the stick's), two fingers or the wheel to zoom
   let lk = null, pinch = null; const pts = new Map();
   const zoom = d => { st.dist = Math.max(2.2, Math.min(28, d)); nearFit(); st.cam = true; };
