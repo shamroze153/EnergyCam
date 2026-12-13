@@ -1,6 +1,41 @@
-# EnergyCam: handoff -- START HERE (updated 12 Dec 2026: section 0000, then 000, then 00)
+# EnergyCam: handoff -- START HERE (updated 13 Dec 2026: section 00000, then 0000, 000, 00)
 
-## 0000. 10-12 Dec (newest -- read this first)
+## 00000. 13 Dec (newest -- read this first)
+
+**The 3D walk (workstream D; everything pushed to `main`).** Not yet checked on a real phone.
+
+* **Stairs.** The H Stairs and the Cafe Stairs are wooden brown U stairs, after his videos
+  (`woodU`, `hsuPlan`, `cafePlan`). The figure walks them tread by tread: ground floor to first
+  floor to cafe floor and back, or with E / Q.
+* **Climbing.** Walking at any stair from any side you can reach it from starts the climb: the
+  H Stairs, the Cafe Stairs, and the genset's black steel stair, which lands in the Commons. The
+  figure walks round to the foot by itself (`towards()`, `roundTo()`, `csUp()`).
+* **Genset yard.** It is open to the campus. The genset stands beside the steel stair. The double
+  EXIT gate is in the boundary wall behind it, and the wall runs on to the annex's corner.
+  `fire_drill.yaml` `genset_gate` moved with it.
+* **Speed and stutter.** Walking is 1.75 m/s, running 3.1, a stair 1.6. Fixes for the stutter:
+  `box()` shares one geometry per size; `compactRoom` copies geometry without running each
+  shape's constructor; the next floor is built a step at a time; nothing builds in the background
+  while walking. At phone speed, walking has no frame over 120 ms. A floor change takes 0.4-0.6 s,
+  under the loading card.
+* **Look.** Walk mode's evening is kept, its violet softer. It was pushed on his "apne end se
+  dekh lo ... baaki all OK". To revert it: `evening()` in `twin_rooms.js` and `.wk-grade` in
+  `twin_rooms.py`.
+* **Checks.** `walk_tools/` (README there): `preview.py`, `stairs_try.py` (every stair from
+  nine sides), `walk_prof.py` + `hitch_stacks.py` (phone-speed profile). The pictures and clips
+  sent to him are in `frames/share/twin/night_chars/` 30-36 (local only).
+
+**Idea waiting: the phone as the 3D's camera** (his reel of 13 Dec, "absorb krna, how can it help").
+Read `docs/idea_phone_camera.md`. It covers what the reel shows (Blender's camera driven by a
+phone, paired by QR, walked one to one through a real flat) and five uses, ranked. The cheapest is
+"Phone look" in the walk; the most valuable is measuring the real building for the twin. The reel
+itself is local: `twin_scans/ideas/`. **Nothing is built: wait for his go.**
+
+**Prompt for the next session:** Read HANDOFF.md section 00000, then 0000, 000 and 00,
+CLAUDE.md and the end of docs/night_log.md. Talk to Shamroze in short Roman Urdu; his credit is
+low, so reuse what exists. 3D changes: render, send him the pictures, push after his OK.
+
+## 0000. 10-12 Dec
 
 **State at hand-over (12 Dec, early morning):** everything is pushed; `main` = 43d6fe3 plus this
 note. One loop runs on the laptop (Shamroze starts it himself: `restart_loop.bat --evidence
