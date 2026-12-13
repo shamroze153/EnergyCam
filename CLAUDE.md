@@ -4,6 +4,9 @@ Existing CCTV, used to see which rooms are empty while their air
 conditioners run, on two Disrupt campuses in Karachi. Owner: Shamroze.
 **Talk to him in short Roman Urdu, step by step, one command at a time.**
 
+**"Pending kaam batao"** = answer from `HANDOFF.md`'s "PENDING KAAM" list (top of the file), in
+order, and keep that list current.
+
 **13 Dec 2026: a new session starts at the top of `HANDOFF.md` (section 00000, newest first)**:
 the 3D walk's state, `walk_tools/` to check it, and the waiting phone-camera idea
 (`docs/idea_phone_camera.md`). Before that, 2 Dec: section 00 ("START HERE") -- what runs by

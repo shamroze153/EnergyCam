@@ -1,5 +1,32 @@
 # EnergyCam: handoff -- START HERE (updated 13 Dec 2026: section 00000, then 0000, 000, 00)
 
+## PENDING KAAM (when Shamroze says "pending kaam batao", answer from this list, in order)
+
+Keep this list current: strike an item when it is done, add new ones at the right place.
+
+1. **Phone look in the 3D walk -- APPROVED 13 Dec** ("isko add krdo"). Turning the phone turns
+   the walk's camera (DeviceOrientation; iPhone needs a tap to allow motion). Plan and limits in
+   `docs/idea_phone_camera.md`; test on his Android first. Render, send him a clip, push after his OK.
+2. **Enter today's meter readings and the November 2026 bill** (Energy tab, "Add a bill"). Then the
+   deck's ~9,240-unit forecast becomes a real figure.
+3. **141 Room 27, ch7:** the camera now shows desks, no AC (moved or replaced). Ask IT; then
+   recalibrate its two units.
+4. **AC calibrations on site** (`calibrate_room.py --live`, one on/off per unit), meeting rooms
+   first: 141 MR 01 (its camera moved 11 Dec), MR 02, Room 21, 141-D MR01/MR02, Room 32 ch26.
+5. **The 3D on a real phone:** look once at the walk, stairs and genset gate (not yet seen).
+   Also ask whether the bright violet box in the ground-floor courtyard is meant to be there.
+6. **Real walls for the 3D:** Magicplan (Android) plans of 140-H ground floor, 3-4 rooms, plus the
+   fire-exit plan photo -> build the walls to real measure. Then the phone-measuring idea (item 2 of
+   `docs/idea_phone_camera.md`).
+7. **IR controller pilot** (the agent switching ACs itself): parts -- NodeMCU (he has one), an IR
+   transmitter module, an IR receiver VS1838/TSOP1838, jumper wires, a USB charger. Learn the
+   remote's codes, then the loop sends "off" or "26 C" over WiFi and the camera confirms. Code by
+   Claude; flashing by him (Arduino IDE).
+8. **Laptop:** disk C ~11 GB free; the water tank board silent since 10 Dec (power / WiFi).
+9. **Funding deadline 14 Dec** (`funding/`, git-ignored). Never apply or submit for him.
+10. **Free realism (later):** Hunyuan3D-2 / TRELLIS Hugging Face Spaces for single objects from his
+    own phone photos (never a CCTV picture there); Poly Haven CC0 textures are already in.
+
 ## 00000. 13 Dec (newest -- read this first)
 
 **The 3D walk (workstream D; everything pushed to `main`).** Not yet checked on a real phone.
