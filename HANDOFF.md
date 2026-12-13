@@ -33,6 +33,13 @@ Keep this list current: strike an item when it is done, add new ones at the righ
 9. **Funding deadline 14 Dec** (`funding/`, git-ignored). Never apply or submit for him.
 10. **Free realism (later):** Hunyuan3D-2 / TRELLIS Hugging Face Spaces for single objects from his
     own phone photos (never a CCTV picture there); Poly Haven CC0 textures are already in.
+11. **Direct3D-V3 (he asked 13 Dec; saved for later, nothing installed):**
+    https://huggingface.co/Comfy-Org/Direct3D-v3 -- MIT, open weights, runs in ComfyUI. It is a
+    REFINER: it sharpens a rough mesh (from TRELLIS.2 / Pixal3D) using a photo + mask. Needs an
+    NVIDIA GPU (INT8 weights ~5.5 GB, the usual 8-16 GB VRAM); this laptop has none, and its
+    DINOv3 encoder needs a Hugging Face access request + token (his). Use: a sharper genset / AC /
+    chair from his own phone photo, after item 10's rough mesh -- only on a machine with a GPU
+    (a friend's PC, or a free GPU Space if one appears). Never a CCTV picture.
 
 ## 00000. 13 Dec (newest -- read this first)
 
