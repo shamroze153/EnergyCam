@@ -1,4 +1,45 @@
-# EnergyCam: handoff -- START HERE (updated 9 Dec 2026: section 000, then 00)
+# EnergyCam: handoff -- START HERE (updated 12 Dec 2026: section 0000, then 000, then 00)
+
+## 0000. 10-12 Dec (newest -- read this first)
+
+**State at hand-over (12 Dec, early morning):** everything is pushed; `main` = 43d6fe3 plus this
+note. One loop runs on the laptop (Shamroze starts it himself: `restart_loop.bat --evidence
+--alerts`; never start anything through WMI). The laptop checkout was fast-forwarded to origin.
+Untracked `make_people_blender.py` in the checkout is not ours -- leave it.
+
+* **Showcase, Fri 11 Dec 14:30 (done):** deck "EnergyCam - The building wakes up", claude.ai
+  artifact fbd8f597-f446-4afc-a050-a17b771bba82, 7 slides after D merged problems 1 and 3; PDF
+  `frames/share/EnergyCam_showcase_deck.pdf` (v3 kept as `_v3.pdf`). Never the company's name,
+  only 3D renders, no presence/attendance on stage. Bill slide figures (DB): Nov 2024 23,493 u,
+  Nov 2025 17,225 u, Nov 2026 forecast ~9,240 u from meter readings 10-30 Nov, solar 6,380 u (Nov),
+  ~1,600 u saved. **The real Nov 2026 bill is not entered yet** -- Energy tab "Add a bill".
+* **AC audit, 11 Dec night** (`docs/night_log.md`, commits 51a37c3, 8b3a32d): 141-C Cafe was
+  read right; the page's "unit off for 11h" was the people's time -> `rooms_dashboard.
+  unit_off_started`. AutoOS's evening louvre read "camera moved" -> `ac_detect` `anchor_also`
+  (a second view check; AutoOS has one). Admin Room's night "on" is real. Not fixable from
+  frames: **141 Room 27 ch7 now shows desks, no AC, at 1280x720 (camera moved/replaced -- ask
+  IT)**; night infrared (Finance ch30, Prompt Cafe ch14, Mosque ch6, Room 32 ch25, Marketing
+  ch3/13, Basement ch24/25) saw no unit running 9-11 Dec, so nights stay unknown; **141 MR 01's
+  camera (ch9) moved on 11 Dec** (its ignore box is still on the table). The remaining in-camera
+  units need the on-site on/off (`calibrate_room.py --live`). Scratch replay tools (not in git):
+  the coordinator session's scratchpad `all_replay.py`, `cafe_replay.py`, `anchor_eval.py`.
+* **3D walker v1-v5 (D, pushed 43d6fe3 after Shamroze's OK):** one skinned MakeHuman body,
+  CMU mocap walk (subject 35, files in `twin_scans/work/mocap_cmu35/`, git-ignored), foot lock,
+  own shadow, shoulder camera; an original character (never a copy of a game's). Shift = fast
+  walk (no run recording). Open nits: a little foot slide at lift-off, run not real.
+* **Open, in order:** (1) enter today's meter readings and the Nov 2026 bill; (2) Room 27 camera
+  (IT); (3) AC on-site calibrations, meeting rooms first; (4) laptop disk C ~11 GB free; (5) water
+  tank board silent since 10 Dec (power/WiFi); (6) funding deadline 14 Dec (`funding/`, never
+  committed; never apply or submit for him); (7) pilot: the agent switching ACs itself (IR
+  controller; hardware is his call).
+* **Questions he was given answers to:** Wi-Fi breaker vs IR controller (breaker strains the
+  compressor and cannot set 26 C; IR controller + camera confirms) -- see the session if needed.
+
+**Prompt for the next session:** Read HANDOFF.md section 0000, then 000 and 00, CLAUDE.md and
+the end of docs/night_log.md. Recreate the schedules in 0.2 only if Shamroze wants the night
+rounds. Check exactly one loop runs (never start it yourself). Talk to Shamroze in short Roman
+Urdu; his credit is low -- reuse what exists. Never a name, ID, face or camera picture in git;
+tests green before every push; 3D changes pushed only after he OKs the pictures.
 
 > **2 Dec 2026, midday: the last session wound up here** (Shamroze: "sab kuch git pe ya folder pe
 > upload kardena, handoff bhi, taake doosre Claude me folder open karun wo samajh jaye aur kaam
