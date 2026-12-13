@@ -482,6 +482,7 @@ function buildRoom(r) {
   const unit = floorMat.userData.unit || (r.kind === 'boardroom' ? 1.0 : 0.8);   // metres a texture covers
   floorMat.map.repeat.set(r.w / unit, r.d / unit);
   if (floorMat.normalMap) { floorMat.normalMap = floorMat.normalMap.clone(); floorMat.normalMap.needsUpdate = true; floorMat.normalMap.repeat.set(r.w / unit, r.d / unit); }
+  if (floorMat.roughnessMap) { floorMat.roughnessMap = floorMat.roughnessMap.clone(); floorMat.roughnessMap.needsUpdate = true; floorMat.roughnessMap.repeat.set(r.w / unit, r.d / unit); }
   const f = plane(r.w, r.d, floorMat, r.w / 2, 0, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2;
   f.userData.room = r.name; picks.push(f);
   segRec = [];
@@ -605,7 +606,7 @@ function colourRoom(r, g) {
     if ((o.material === M.wall || o.material === M.beige) && wallC) o.material = made.w || (made.w = new THREE.MeshStandardMaterial({color: wallC, roughness: 0.9, emissive: wallC, emissiveIntensity: 0.18,
       map: M.wall.userData.real ? M.wall.map : null, normalMap: M.wall.userData.real ? M.wall.normalMap : null}));
     else if (o.material === M.concrete && c.wall) { if (!made.c) { made.c = M.concrete.clone(); made.c.color.copy(neutral(c.wall, 0.2)); } o.material = made.c; }
-    else if (o.material === M.chairOrange && furn[0]) { if (!made.o) made.o = new THREE.MeshStandardMaterial({color: furn[0], roughness: 0.8}); o.material = made.o; }
+    else if (o.material === M.chairOrange && furn[0]) { if (!made.o) { made.o = M.chairOrange.clone(); made.o.color.set(furn[0]); } o.material = made.o; }   // (a clone keeps the real fabric)
   });
 }
 // 1 Dec ("3d bh max krdi effort real bnao"): soft contact shadows, baked once
@@ -2181,7 +2182,26 @@ function buildGenset(r, g) {
   // extinguisher; the weathered boundary wall under a green shade net
   stoneGrass(r, g, 321);
   const wm = new THREE.MeshStandardMaterial({color: 0xd9d4c8, roughness: 1});
-  wall(r.w, 0, r.d, 0, wm, g, 2.4); wall(r.d, 0, r.d, Math.PI / 2, wm, g, 2.4);
+  wall(r.d, 0, r.d, Math.PI / 2, wm, g, 2.4);
+  // 13 Dec, Shamroze: "behind the genset there is one more gate, which can
+  // serve as an emergency exit" -- an opening in the back (boundary) wall
+  // beside the genset, a steel gate standing open, an EXIT sign over it. Where
+  // exactly is a guess from his words (fire_drill.yaml exit genset_gate)
+  { const G0 = 4.7, G1 = 5.9, gw = new THREE.Group(); gw.position.set(0, 0, r.d); g.add(gw);
+    box(G0, 2.4, 0.12, wm, G0 / 2, 1.2, 0, gw); box(r.w - G1, 2.4, 0.12, wm, (G1 + r.w) / 2, 1.2, 0, gw);
+    if (segRec) segRec.push({o: gw, len: r.w, d: [G0, G1], h: 2.4});
+    for (const x of [G0, G1]) box(0.14, 2.3, 0.14, M.dark, x, 1.15, 0, gw);
+    const leaf = new THREE.Group(); leaf.position.set(G1 - 0.07, 0, 0.05); leaf.rotation.y = 1.45; gw.add(leaf);
+    const L = G1 - G0 - 0.16;
+    for (const y of [0.12, 1.05, 2.0]) box(L, 0.05, 0.04, M.dark, -L / 2, y, 0, leaf);
+    for (let k = 0; k <= 9; k++) box(0.025, 1.9, 0.025, M.dark, -0.03 - k * (L - 0.06) / 9, 1.06, 0, leaf);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x2 = c.getContext('2d');
+    x2.fillStyle = '#15803d'; x2.fillRect(0, 0, 256, 96); x2.fillStyle = '#fff'; x2.textAlign = 'center'; x2.textBaseline = 'middle';
+    x2.font = '800 50px system-ui, Arial, sans-serif'; x2.fillText('EXIT', 128, 40); x2.font = '700 17px system-ui, Arial, sans-serif'; x2.fillText('EMERGENCY', 128, 79);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1;   // (the scene is mirrored into place)
+    const sm = new THREE.MeshBasicMaterial({map: t});
+    for (const [dz, ry] of [[-0.075, Math.PI], [0.075, 0]]) plane(0.72, 0.27, sm, (G0 + G1) / 2, 2.62, dz, ry, gw).castShadow = false;
+    box(0.74, 0.29, 0.13, M.dark, (G0 + G1) / 2, 2.62, 0, gw); }
   plane(r.w, 1.1, new THREE.MeshStandardMaterial({color: 0x2f7a55, roughness: 1, transparent: true, opacity: 0.8, side: THREE.DoubleSide}), r.w / 2, 2.95, r.d - 0.07, 0, g).castShadow = false;
   const gs = new THREE.Group(); gs.position.set(1.7, 0, r.d - 1.0); g.add(gs);
   box(2.9, 0.15, 1.3, M.dark, 0, 0.075, 0, gs);
@@ -4472,28 +4492,39 @@ async function useRealMaterials() {
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 6; res(t);
   }, undefined, () => res(null)));
-  const names = ['large_floor_tiles_02', 'white_plaster_02', 'white_oak_veneer', 'concrete_floor_02', 'asphalt_02', 'rectangular_paving'];
+  // 13 Dec (Shamroze: "Han kro Zara kr k Dekho"): the board room's carpet, the
+  // lawns and the chairs' and sofas' fabric are Poly Haven's too (CC0). Their
+  // colour maps were evened to the drawn colours, so each room's tint stays.
+  const names = ['large_floor_tiles_02', 'white_plaster_02', 'white_oak_veneer', 'concrete_floor_02', 'asphalt_02', 'rectangular_paving',
+    'dirty_carpet', 'leafy_grass', 'poly_wool_herringbone'];
+  // and on a computer the tiles' and the oak's own sheen (shiny tile, matt grout)
+  const roughs = phone ? [] : ['large_floor_tiles_02', 'white_oak_veneer'];
   // 3 Dec: a phone takes 512-px colour maps (376 KB in all against 1.47 MB),
   // so the real look usually comes inside the wait instead of after it
   const diff = phone ? '_diff_512' : '_diff';
-  const all = Promise.all(names.flatMap(n => [one(n + diff, true), one(n + '_nor', false)]));
+  const all = Promise.all([...names.flatMap(n => [one(n + diff, true), one(n + '_nor', false)]), ...roughs.map(n => one(n + '_rough', false))]);
   const got = await Promise.race([all, new Promise(r => setTimeout(() => r(null), phone ? 3500 : 2500))]);
   // 3 Dec (Shamroze: "kabhi real lagti hai, ab achanak cartoonish"): a set
   // that came after the wait was never put on, so a slow visit -- a phone's
   // network, the host waking up -- stayed on the drawn colours for good. A
   // late set is now put on when it comes, and the places already built are
   // built again with it (a second or two after the first frame).
-  if (!got) { all.then(late => { if (late.some(Boolean)) { realOn(names, late); rebuildBuilt(); } }); return; }
-  realOn(names, got);
+  if (!got) { all.then(late => { if (late.some(Boolean)) { realOn(names, late, roughs); rebuildBuilt(); } }); return; }
+  realOn(names, got, roughs);
 }
-function realOn(names, got) {
+// a roughness map's material roughness: the map's mean over the tiles / the oak
+// is 0.84 / 0.73, so these keep the old overall sheen (0.28, 0.55)
+const ROUGH = {large_floor_tiles_02: 0.33, white_oak_veneer: 0.75};
+function realOn(names, got, roughs) {
   const X = {}; names.forEach((n, i) => { X[n] = got[2 * i]; X[n + '_n'] = got[2 * i + 1]; });
+  (roughs || []).forEach((n, i) => { X[n + '_r'] = got[2 * names.length + i]; });
   const put = (mat, n, rep, rough, keepColor) => {
     if (!mat || !X[n]) return;
     mat.map = X[n].clone(); mat.map.needsUpdate = true; mat.map.repeat.set(rep, rep);
     if (X[n + '_n']) { mat.normalMap = X[n + '_n'].clone(); mat.normalMap.needsUpdate = true; mat.normalMap.repeat.set(rep, rep); }
     if (!keepColor) mat.color.set(0xffffff);
     if (rough != null) mat.roughness = rough;
+    if (X[n + '_r'] && ROUGH[n]) { mat.roughnessMap = X[n + '_r'].clone(); mat.roughnessMap.needsUpdate = true; mat.roughnessMap.repeat.set(rep, rep); mat.roughness = ROUGH[n]; }
     mat.userData.real = true; mat.needsUpdate = true;
   };
   put(M.floor, 'large_floor_tiles_02', 1, 0.28); M.floor.userData.unit = 2.4;
@@ -4503,6 +4534,9 @@ function realOn(names, got) {
   put(M.concrete, 'concrete_floor_02', 2, 0.95, true);
   put(M.asphalt, 'asphalt_02', 6, 0.95);
   put(M.pavers, 'rectangular_paving', 6, 0.85);
+  put(M.carpet, 'dirty_carpet', 1, 1); if (M.carpet.userData.real) M.carpet.userData.unit = 1.5;
+  put(M.lawn, 'leafy_grass', 1, 1);
+  for (const m of [M.sofa, M.blue, M.chairOrange, M.felt]) put(m, 'poly_wool_herringbone', 2, null, true);
 }
 // every place built so far, built again (after the real materials came late):
 // its pieces leave the pick and glow lists, its contact shadows are baked anew
@@ -4521,9 +4555,10 @@ function rebuildBuilt() {
   invalidate(900);
 }
 await useRealMaterials();
-if (!phone) {
+// 13 Dec: a phone gets the same studio light, from a 256-px copy (~0.1 MB)
+{
   try {
-    new RGBELoader().load(new URL('app/static/tex/art_studio_1k.hdr', document.baseURI).href, t => {
+    new RGBELoader().load(new URL('app/static/tex/' + (phone ? 'art_studio_256.hdr' : 'art_studio_1k.hdr'), document.baseURI).href, t => {
       const pm = new THREE.PMREMGenerator(R);
       scene.environment = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose();
       invalidate(800);

@@ -507,14 +507,16 @@ def check_plan():
     import os
     tex = [f for f in os.listdir(os.path.join("static", "tex"))]
     cfg_ = open(os.path.join(".streamlit", "config.toml"), encoding="utf-8").read()
+    # (13 Dec: a phone gets the studio light too, from a 256-px copy under 200 KB)
     check("1 Dec: real materials served from static/tex (webp, phone-light), "
-          "waited for at most a few seconds; the studio light off phones",
+          "waited for at most a few seconds; a phone's studio light small",
           ("enableStaticServing = true" in cfg_,
            sum(f.endswith(".webp") for f in tex) >= 12,
            sum(os.path.getsize(os.path.join("static", "tex", f))
                for f in tex) < 6_000_000,
            "await useRealMaterials();" in rj and "phone ? 3500 : 2500" in rj,
-           "if (!phone) {" in rj and "RGBELoader" in rj),
+           "phone ? 'art_studio_256.hdr'" in rj and "RGBELoader" in rj
+           and os.path.getsize(os.path.join("static", "tex", "art_studio_256.hdr")) < 200_000),
           (True, True, True, True, True))
     import monitor_view as mv
     svg = mv.bars(["a", "b"], [[10.0, 0.4], [6.0, 0.0]], ["#111", "#222"],

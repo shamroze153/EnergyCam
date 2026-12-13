@@ -93,6 +93,18 @@ exits:
     source: andaza
     rect: [30.2, 41.75, 1.9, 1.0]
     can_block: true
+  # 13 Dec, Shamroze described it: after the genset comes the smoking area;
+  # the genset sits where the walls of the genset area, the reception and the
+  # board room meet; behind the genset there is one more gate, which can serve
+  # as an emergency exit. Drawn in the genset yard's back wall beside the
+  # genset (twin_rooms.js buildGenset) -- his words only, no plan yet.
+  - id: genset_gate
+    name: Genset gate (behind the genset)
+    plan_id: 140H-GF-32
+    source: andaza
+    note: "Shamroze described it on 13 Dec 2026"
+    rect: [-1.2, 1.5, 1.2, 1.0]
+    can_block: true
 
 # Where everybody gathers, outside the gate (a guess: ask Shamroze).
 assembly:
