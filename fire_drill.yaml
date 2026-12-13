@@ -101,13 +101,15 @@ exits:
   # as an emergency exit. Drawn in the genset yard's back wall beside the
   # genset (twin_rooms.js buildGenset) -- his words only, no plan yet. Same
   # day: "double door Wala gate ... bara gate" -- a wide two-leaf steel gate
-  # (his genset video, 19 s), 2.4 m.
+  # (his genset video, 19 s), 2.4 m. Corrected the same day ("genset k
+  # Baad exit wall aegi"): the yard is open to the campus and the gate is in
+  # the boundary wall on the far side of the genset (the street side).
   - id: genset_gate
     name: Genset gate (behind the genset)
     plan_id: 140H-GF-32
     source: andaza
     note: "Shamroze described it on 13 Dec 2026"
-    rect: [-2.4, 1.5, 2.4, 1.0]
+    rect: [-2.4, -2.9, 2.4, 1.0]
     can_block: true
 
 # Where everybody gathers, outside the gate (a guess: ask Shamroze).

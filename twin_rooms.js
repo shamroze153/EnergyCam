@@ -196,8 +196,15 @@ const M = {
 const root = new THREE.Group(); root.scale.x = -1; scene.add(root);
 const MX = -1;
 const picks = [], glows = [];
+// 13 Dec (Shamroze: walk mode "bht zada hang"): one geometry per size, shared --
+// a rounded box was built afresh for every chair and desk (its UVs alone were a
+// tenth of the time a room took to build). Nothing changes a box's geometry in
+// place; compactRoom joins copies of it.
+const BOXES = new Map();
 function box(w, h, d, mat, x, y, z, parent, round) {
-  const g = round ? new RoundedBoxGeometry(w, h, d, 3, round) : new THREE.BoxGeometry(w, h, d);
+  const key = (round ? 'r' + round : 'b') + ':' + w.toFixed(4) + ':' + h.toFixed(4) + ':' + d.toFixed(4);
+  let g = BOXES.get(key);
+  if (!g) { g = round ? new RoundedBoxGeometry(w, h, d, 3, round) : new THREE.BoxGeometry(w, h, d); BOXES.set(key, g); }
   const m = new THREE.Mesh(g, mat); m.position.set(x, y, z);
   m.castShadow = m.receiveShadow = true; (parent || root).add(m); return m;
 }
@@ -693,7 +700,9 @@ function compactRoom(name) {
     const sig = m.uuid + '|' + (+o.castShadow) + (+o.receiveShadow) + '|' + o.renderOrder + '|' + (ge.index ? 'i' : 'n') + '|' +
       Object.keys(ge.attributes).sort().map(k => { const a = ge.attributes[k]; return k + a.itemSize + (a.normalized ? 'n' : '') + a.array.constructor.name; }).join(',');
     let b = bins.get(sig); if (!b) bins.set(sig, b = {o, list: [], objs: []});
-    b.list.push(ge.clone().applyMatrix4(rel)); b.objs.push(o);
+    // (13 Dec: a plain copy -- clone() ran each shape's own constructor first, a whole
+    // rounded box built and thrown away for every chair part)
+    b.list.push(new THREE.BufferGeometry().copy(ge).applyMatrix4(rel)); b.objs.push(o);
   });
   for (const b of bins.values()) {
     let geo = null;
@@ -702,6 +711,7 @@ function compactRoom(name) {
     if (!geo) continue;
     const mesh = new THREE.Mesh(geo, b.o.material);
     mesh.castShadow = b.o.castShadow; mesh.receiveShadow = b.o.receiveShadow; mesh.renderOrder = b.o.renderOrder; mesh.userData.noAO = true;
+    mesh.matrixAutoUpdate = false;           // (13 Dec: never moves -- not recomposed every frame)
     g.add(mesh); for (const o of b.objs) o.parent.remove(o);
   }
 }
@@ -2178,8 +2188,12 @@ function buildGenset(r, g) {
   // like bara gate" -- and his genset video (18.8-19.8 s) shows it: a wide
   // two-leaf gate of white-painted steel sheet with horizontal ribs and a
   // bolt where the leaves meet, the green shade net over it. Shut, as there;
-  // an EXIT sign over it (fire_drill.yaml exit genset_gate)
-  { const G0 = 3.5, G1 = 5.9, gw = new THREE.Group(); gw.position.set(0, 0, r.d); g.add(gw);
+  // an EXIT sign over it (fire_drill.yaml exit genset_gate).
+  // Same day, his correction ("genset campus me aeg ... genset k Baad exit wall aegi"):
+  // the yard opens to the campus (the smoking area's side); the genset stands
+  // in it beside the steel stair, where the yard meets the board room; the
+  // gate is in the boundary wall behind it, the street side
+  { const G0 = 3.5, G1 = 5.9, gw = new THREE.Group(); gw.position.set(0, 0, 0); g.add(gw);
     box(G0, 2.4, 0.12, wm, G0 / 2, 1.2, 0, gw); box(r.w - G1, 2.4, 0.12, wm, (G1 + r.w) / 2, 1.2, 0, gw);
     if (segRec) segRec.push({o: gw, len: r.w, d: null, h: 2.4});
     for (const x of [G0, G1]) box(0.16, 2.42, 0.16, M.dark, x, 1.21, 0, gw);
@@ -2194,7 +2208,7 @@ function buildGenset(r, g) {
     }
     box(0.03, 2.2, 0.07, M.dark, (G0 + G1) / 2, 1.17, 0, gw);                                       // where the leaves meet
     for (const dz of [-0.06, 0.06]) { box(0.34, 0.05, 0.03, M.dark, (G0 + G1) / 2, 1.08, dz, gw); box(0.12, 0.07, 0.05, M.dark, (G0 + G1) / 2 + 0.11, 1.08, dz, gw); }  // the bolt
-    box(0.34, 0.12, 0.012, new THREE.MeshBasicMaterial({color: 0xc8352b}), G0 + 0.08 + Lf * 0.45, 1.67, -0.05, gw);   // the red notice
+    box(0.34, 0.12, 0.012, new THREE.MeshBasicMaterial({color: 0xc8352b}), G0 + 0.08 + Lf * 0.45, 1.67, 0.05, gw);    // the red notice (yard side)
     const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x2 = c.getContext('2d');
     x2.fillStyle = '#15803d'; x2.fillRect(0, 0, 256, 96); x2.fillStyle = '#fff'; x2.textAlign = 'center'; x2.textBaseline = 'middle';
     x2.font = '800 50px system-ui, Arial, sans-serif'; x2.fillText('EXIT', 128, 40); x2.font = '700 17px system-ui, Arial, sans-serif'; x2.fillText('EMERGENCY', 128, 79);
@@ -2202,8 +2216,8 @@ function buildGenset(r, g) {
     const sm = new THREE.MeshBasicMaterial({map: t});
     for (const [dz, ry] of [[-0.075, Math.PI], [0.075, 0]]) plane(0.72, 0.27, sm, (G0 + G1) / 2, 2.62, dz, ry, gw).castShadow = false;
     box(0.74, 0.29, 0.13, M.dark, (G0 + G1) / 2, 2.62, 0, gw); }
-  plane(r.w, 1.1, new THREE.MeshStandardMaterial({color: 0x2f7a55, roughness: 1, transparent: true, opacity: 0.8, side: THREE.DoubleSide}), r.w / 2, 2.95, r.d - 0.07, 0, g).castShadow = false;
-  const gs = new THREE.Group(); gs.position.set(1.7, 0, r.d - 1.0); g.add(gs);
+  plane(r.w, 1.1, new THREE.MeshStandardMaterial({color: 0x2f7a55, roughness: 1, transparent: true, opacity: 0.8, side: THREE.DoubleSide}), r.w / 2, 2.95, 0.07, 0, g).castShadow = false;
+  const gs = new THREE.Group(); gs.position.set(4.6, 0, 2.3); gs.rotation.y = Math.PI; g.add(gs);    // (its badge to the campus)
   box(2.9, 0.15, 1.3, M.dark, 0, 0.075, 0, gs);
   box(2.8, 1.55, 1.2, new THREE.MeshStandardMaterial({color: 0xd8cfb6, roughness: 0.7}), 0, 0.92, 0, gs, 0.05);
   for (const dx of [-0.7, 0.7]) box(1.2, 1.2, 0.01, new THREE.MeshStandardMaterial({color: 0xcfc5aa, roughness: 0.7}), dx, 0.95, -0.605, gs);
@@ -2213,9 +2227,9 @@ function buildGenset(r, g) {
   asset(gs, r, 'GS-01');   // 9 Dec: a click opens its history (asset_history)
   // the stair beside it is the Commons' steel stair, up to the first floor
   // (9 Dec: drawn once, by stair() -- CSTAIR -- just past this yard's right side)
-  pots(g, 3.3, r.d - 2.1, 0.01, 1, 3201); pots(g, 0.15, 0.4, 2.4, 6, 3202);
-  trolleyExt(g, 3.4, r.d - 1.25);                     // (13 Dec: off the wide gate's way)
-  const lt = new THREE.Group(); g.add(lt); halo(1.7, 2.2, r.d - 0.3, 0xfff2d0, 0.5, lt); halo(r.w - 1.2, 2.2, 1.0, 0xfff2d0, 0.45, lt); asset(lt, r, 'LT-01');
+  pots(g, 2.75, 3.4, 0.01, 1, 3201); pots(g, 0.15, 0.4, 2.4, 6, 3202);
+  trolleyExt(g, 2.75, 2.5);                           // (13 Dec: beside the genset, off the gate's way)
+  const lt = new THREE.Group(); g.add(lt); halo(4.6, 2.2, 3.4, 0xfff2d0, 0.5, lt); halo(r.w - 1.2, 2.2, 1.0, 0xfff2d0, 0.45, lt); asset(lt, r, 'LT-01');
   people(r, g, [[2.6, 1.4, false]]);
 }
 function buildSmoking(r, g) {
@@ -4389,7 +4403,9 @@ if (!is141) {
   }
   function climbStep(dt) {
     const c = st.climb, P = c.pts;
-    let left = 1.35 * dt;
+    // (13 Dec) on the level -- round to a stair's foot -- a walk's pace; on the treads a stair's
+    const nx = P[Math.min(c.i + 1, P.length - 1)], flat = Math.abs(nx[2] - P[c.i][2]) < 1e-3 && Math.hypot(nx[0] - P[c.i][0], nx[1] - P[c.i][1]) > 0.5, V = flat ? 2.0 : 1.35;
+    let left = V * dt;
     while (left > 1e-6 && c.i < P.length - 1) {
       const a = P[c.i], b = P[c.i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1e-6, s = Math.min(L, c.s + left);
       left -= s - c.s; c.s = s; if (s >= L - 1e-6) { c.i++; c.s = 0; }
@@ -4398,11 +4414,11 @@ if (!is141) {
     st.p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; st.y = a[2] + (b[2] - a[2]) * f;
     const hx = b[0] - a[0], hz = b[1] - a[1];
     if (Math.hypot(hx, hz) > 1e-3) { let d = Math.atan2(hx, hz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 10); }
-    st.as = G.v = 1.1; amp = Math.min(1, amp + dt * 6); advance(1.35 * dt, dt); lean(dt, 0, 0);
+    st.as = G.v = flat ? 1.6 : 1.1; amp = Math.min(1, amp + dt * 6); advance(V * dt, dt); lean(dt, 0, 0);
     pose(amp); placeCam(dt); if (++cutN % 6 === 0) cutaway(); invalidate(160);
     // 13 Dec (Shamroze: "hang hojati"): the floor it is going to is built a little at a time
     // while it climbs, not all at once at the top (a phone froze there)
-    if (!pre || pre.length) prebuild();
+    { const t = performance.now(); if ((!pre || pre.length) && t > preT) { preT = t + (phone ? 300 : 150); prebuild(); } }    // (not every frame)
     if (c.i >= P.length - 1) { st.climb = null; st.cool = performance.now() + 900; if (c.done) c.done(); }
   }
   // up or down a flight: up is walked on this floor, then the floor above opens;
@@ -4416,11 +4432,28 @@ if (!is141) {
   }
   // the H Stairs from the foot to the first floor (seen from the lobby's side there:
   // from behind, the Cyber Security room's back wall stood between the camera and the figure)
-  function hsUp() { upFlight(hsPath(), 1, HS_UP_AT, Math.PI / 2, floorTitle(1)); }
+  function hsUp(lead) { upFlight((lead || []).concat(hsPath()), 1, HS_UP_AT, Math.PI / 2, floorTitle(1)); }
   function hsDown() {         // the first floor down the H Stairs: off at the foot, into the lobby
     downFlight(hsPath().reverse().concat([[HS.x + 0.3, HS_OUT[1], 0], [HS_OUT[0], HS_OUT[1], 0]]), 0, 0, floorTitle(0));
   }
-  function cafeUp() { upFlight(cafePath(), 2, CAFE_AT, -Math.PI / 2, floorTitle(2)); }   // the first floor up the Cafe Stairs
+  function cafeUp(lead) { upFlight((lead || []).concat(cafePath()), 2, CAFE_AT, -Math.PI / 2, floorTitle(2)); }   // the first floor up the Cafe Stairs
+  // 13 Dec (Shamroze: "stairs p nai Chara jaraha"): only a strip at the foot started a
+  // climb, and the stair's other open sides stopped the figure at an unseen line. Now
+  // walking at a stair from any side it can be reached from (heading in, within 0.45 m)
+  // starts it: the figure walks round to the foot by itself and climbs
+  function towards(Rr, dx, dz, m = 0.45) {
+    const [x, z] = st.p, qx = Math.min(Math.max(x, Rr[0]), Rr[0] + Rr[2]), qz = Math.min(Math.max(z, Rr[1]), Rr[1] + Rr[3]);
+    const ex = qx - x, ez = qz - z, e = Math.hypot(ex, ez), L = Math.hypot(dx, dz);
+    if (e > m || L < 1e-6) return false;
+    return e < 1e-3 || (ex * dx + ez * dz) / (e * L) > 0.5;
+  }
+  const roundTo = (ox, oz) => [[ox, st.p[1], 0], [ox, oz, 0]];
+  // the genset's black steel stair, the way up to the Commons (13 Dec, Shamroze: "us se common
+  // ka raste nikalra h ... charhen uspe to Commons me land hon"): its foot is at the street end,
+  // past the genset yard -- walking at it from the yard or the garden, the figure goes round
+  // to the foot and up, and lands in the Commons
+  const CS_RECT = [CS.x0, CS.foot, CS.w, CS.zt + 1.2 - CS.foot];
+  function csUp(lead) { upFlight((lead || []).concat(CS_UP), 1, [ANNEX[0] + 0.7, CS.zt + 0.6], Math.PI / 2, 'Commons'); }
   function cafeDown() {
     downFlight(cafePath().reverse().concat([[CSR.x + CUP.xa, CAFE_IN[1], 0], [CAFE_IN[0], CAFE_IN[1], 0]]), 1, Math.PI, floorTitle(1));
   }
@@ -4430,20 +4463,22 @@ if (!is141) {
       for (const l of [st.l + 1, st.l - 1]) { if (!WALK_LEVELS.includes(l)) continue;
         pre.push(['piece', 'slab:' + l], ['piece', 'walls:' + l]); if (l >= 1) pre.push(['piece', 'ghost:' + l], ['piece', 'stilts:' + l]);
         for (const r of D.rooms) if ((r.level || 0) === l && !built[r.name]) pre.push(['room', r]); } }
-    const t0 = performance.now(); let fresh = true;
-    while (pre.length && performance.now() - t0 < 12) {
+    // 13 Dec (Shamroze: "hang horaha"): a place is built in one go and baked and joined in
+    // the next, one of them a call -- together they froze a phone-slow frame 0.3-0.7 s
+    const t0 = performance.now();
+    while (pre.length && performance.now() - t0 < (phone ? 6 : 10)) {
       const [k, a] = pre.shift();
       try {
         if (k === 'piece') piece(a);
-        else if (!built[a.name]) { buildRoom(a);
-          if (!baked[a.name]) { if (fresh) { root.updateMatrixWorld(true); fresh = false; } baked[a.name] = 1; bakeAO(local(a), groups[a.name]); compactRoom(a.name); } }
+        else if (k === 'bake') { if (!baked[a.name]) { baked[a.name] = 1; groups[a.name].updateMatrixWorld(true); bakeAO(local(a), groups[a.name]); compactRoom(a.name); } break; }
+        else if (!built[a.name]) { buildRoom(a); if (!baked[a.name]) pre.unshift(['bake', a]); break; }
       } catch (e) {}
     }
   }
   function settle(now) {
     if (st.fitAt && Math.hypot(st.p[0] - st.fitAt[0], st.p[1] - st.fitAt[1]) > 9) fitSun();
     if (st.shadowLater) { st.shadowLater = false; R.shadowMap.needsUpdate = true; invalidate(200); }
-    if (st.idle > 1.2 && !st.busy && now > preT && (!pre || pre.length)) { preT = now + 120; prebuild(); }
+    if (st.idle > 1.2 && !st.busy && now > preT && (!pre || pre.length)) { preT = now + (phone ? 300 : 150); prebuild(); }
   }
   // a device that lags draws fewer pixels while walking (and more again when it can)
   const PR = phone ? 1 : Math.min(window.devicePixelRatio || 1, 1.25), PR_MIN = phone ? 0.75 : 0.85;
@@ -4498,9 +4533,12 @@ if (!is141) {
       // H Stairs up from their foot -- each walked in sight (climb)
       else if (now > st.cool && !st.busy) {
         if (st.l === 1 && dz < 0 && inR(st.p[0], st.p[1], STAIR_TOP)) { downFlight(CS_UP.slice().reverse().concat([[CS_UP[0][0], CS.foot - 0.6, 0]]), 0, 0, 'Genset side'); return; }
-        if (st.l === 0 && dz > 0 && inR(st.p[0], st.p[1], STAIR_FOOT)) { upFlight(CS_UP, 1, [ANNEX[0] + 0.7, CS.zt + 0.6], Math.PI / 2, 'Commons'); return; }
+        if (st.l === 0 && dz > 0 && inR(st.p[0], st.p[1], STAIR_FOOT)) { csUp(); return; }
+        if (st.l === 0 && towards(CS_RECT, dx, dz, 1.2)) { csUp(roundTo(CS.x0 - 0.35, CS.foot - 0.35)); return; }
         if (HS && st.l === 0 && inR(st.p[0], st.p[1], HS_FOOT)) { hsUp(); return; }
+        if (HS && st.l === 0 && st.p[0] < HS.x + HS.w && towards([HS.x, HS.z, HS.w, HS.d], dx, dz)) { hsUp(roundTo(HS.x - 0.35, HS_OUT[1])); return; }
         if (CSR && st.l === 1 && inR(st.p[0], st.p[1], CAFE_FOOT)) { cafeUp(); return; }
+        if (CSR && st.l === 1 && st.p[0] > CSR.x + CSR.w / 2 && towards([CSR.x, CSR.z, CSR.w, CSR.d], dx, dz)) { cafeUp(roundTo(CAFE_IN[0], CAFE_IN[1])); return; }
         if (CSR && st.l === 2 && dz > 0 && inR(st.p[0], st.p[1], CAFE_TOP)) { cafeDown(); return; }
       }
       if (now > st.nearT) { st.nearT = now + 250; here(now); }
@@ -4699,12 +4737,16 @@ document.getElementById('load').style.display = 'none';
 // meanwhile; a place shown already (a view chosen meanwhile) is skipped
 function lazyBuild() {
   if (!lazyQ) return;
-  const t0 = performance.now(); let fresh = true, n = 0;
+  // 13 Dec: not while walking (the walk builds its own floors; this built the whole campus
+  // under the figure, a place every 60 ms on a phone, each a stutter); one place a go
+  if (walkSt && walkSt.on) { setTimeout(lazyBuild, 1500); return; }
+  const t0 = performance.now(); let n = 0;
   while (lazyQ.length && performance.now() - t0 < 12) {
     const r = lazyQ.shift(); if (built[r.name] || hidden(r)) continue;
     try { buildRoom(r); n++; groups[r.name].visible = inView(r) && !hidden(r);
-      if (inView(r) && !baked[r.name]) { if (fresh) { root.updateMatrixWorld(true); fresh = false; } baked[r.name] = 1; bakeAO(local(r), groups[r.name]); compactRoom(r.name); }
+      if (inView(r) && !baked[r.name]) { baked[r.name] = 1; groups[r.name].updateMatrixWorld(true); bakeAO(local(r), groups[r.name]); compactRoom(r.name); }
     } catch (e) {}
+    if (phone) break;
   }
   if (n) { R.shadowMap.needsUpdate = true; invalidate(400); }
   if (!lazyQ.length) { lazyQ = null; cutaway(); paint(); return; }
