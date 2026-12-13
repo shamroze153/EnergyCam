@@ -28,9 +28,11 @@ flight_s: 10
 # out can be walked there yet -- the plan photos will join them.
 drill_floors: [-1, 0, 1]
 
-# A stair core: where its landing is on each floor it serves. The walk's
-# floors do not line up exactly (the 3D is drawn from cameras), so the
-# first floor's landing is under the Cafe Stairs, where that floor is open.
+# A stair core: where its landing is on each floor it serves. 13 Dec: the H
+# Stairs are drawn as the U of Shamroze's first-floor video (in at the back
+# from the lobby, up round the half landing at the front, off at the back on
+# the first floor's corridor) -- the ground floor's "at" is its foot, the
+# first floor's where the walk arrives (before, under the Cafe Stairs).
 stairs:
   - id: main
     name: H Stairs
@@ -41,12 +43,12 @@ stairs:
     # the basement lies under the back of the building only
     at:
       "-1": [31.3, 32.3, 2.2, 1.6]
-      "0": [28.3, 15.7, 2.7, 4.6]
-      "1": [23.9, 15.7, 3.0, 4.8]
+      "0": [28.3, 19.2, 2.7, 1.1]
+      "1": [28.35, 20.45, 1.3, 0.8]
       "2": [23.9, 15.7, 3.0, 4.8]
-    # where the figure steps off on the ground floor (the treads are drawn there)
+    # where the figure steps off on the ground floor (in the lobby, beside the foot)
     arrive:
-      "0": [26.2, 16.8]
+      "0": [27.85, 19.8]
   # 10 Dec, Shamroze's basement photos 71-80: the basement's fire exit -- a
   # steel door with a push bar under a green EXIT sign, a narrow straight
   # stair up behind it to the outside. The photos do not show WHERE it is:
@@ -97,13 +99,15 @@ exits:
   # the genset sits where the walls of the genset area, the reception and the
   # board room meet; behind the genset there is one more gate, which can serve
   # as an emergency exit. Drawn in the genset yard's back wall beside the
-  # genset (twin_rooms.js buildGenset) -- his words only, no plan yet.
+  # genset (twin_rooms.js buildGenset) -- his words only, no plan yet. Same
+  # day: "double door Wala gate ... bara gate" -- a wide two-leaf steel gate
+  # (his genset video, 19 s), 2.4 m.
   - id: genset_gate
     name: Genset gate (behind the genset)
     plan_id: 140H-GF-32
     source: andaza
     note: "Shamroze described it on 13 Dec 2026"
-    rect: [-1.2, 1.5, 1.2, 1.0]
+    rect: [-2.4, 1.5, 2.4, 1.0]
     can_block: true
 
 # Where everybody gathers, outside the gate (a guess: ask Shamroze).
