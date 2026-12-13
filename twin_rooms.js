@@ -2216,7 +2216,15 @@ function buildGenset(r, g) {
     const sm = new THREE.MeshBasicMaterial({map: t});
     for (const [dz, ry] of [[-0.075, Math.PI], [0.075, 0]]) plane(0.72, 0.27, sm, (G0 + G1) / 2, 2.62, dz, ry, gw).castShadow = false;
     box(0.74, 0.29, 0.13, M.dark, (G0 + G1) / 2, 2.62, 0, gw); }
-  plane(r.w, 1.1, new THREE.MeshStandardMaterial({color: 0x2f7a55, roughness: 1, transparent: true, opacity: 0.8, side: THREE.DoubleSide}), r.w / 2, 2.95, 0.07, 0, g).castShadow = false;
+  const net = new THREE.MeshStandardMaterial({color: 0x2f7a55, roughness: 1, transparent: true, opacity: 0.8, side: THREE.DoubleSide});
+  plane(r.w, 1.1, net, r.w / 2, 2.95, 0.07, 0, g).castShadow = false;
+  // 13 Dec, Shamroze: "gate bana di lekin poori deewar complete nahi kari": the boundary
+  // runs on past the yard, behind the steel stair's foot, to the annex's corner -- no
+  // gap to the street beside the gate
+  { const ax = ANNEX[0] - WT - r.x, zb = -0.75;
+    wall(-zb, r.w, 0, Math.PI / 2, wm, g, 2.4); wall(ax - r.w, r.w, zb, 0, wm, g, 2.4); wall(-zb - 0.1, ax, zb, -Math.PI / 2, wm, g, 2.4);
+    plane(ax - r.w + 0.06, 1.1, net, (r.w + ax) / 2, 2.95, zb + 0.07, 0, g).castShadow = false;
+    plane(-zb, 1.1, net, r.w + 0.07, 2.95, zb / 2, Math.PI / 2, g).castShadow = false; }
   const gs = new THREE.Group(); gs.position.set(4.6, 0, 2.3); gs.rotation.y = Math.PI; g.add(gs);    // (its badge to the campus)
   box(2.9, 0.15, 1.3, M.dark, 0, 0.075, 0, gs);
   box(2.8, 1.55, 1.2, new THREE.MeshStandardMaterial({color: 0xd8cfb6, roughness: 0.7}), 0, 0.92, 0, gs, 0.05);
@@ -4016,7 +4024,9 @@ if (!is141) {
   function evening(on) {
     if (on && look0.kc == null) {
       Object.assign(look0, {kc: key.color.getHex(), ki: key.intensity, hc: hemi.color.getHex(), hg: hemi.groundColor.getHex(), hi: hemi.intensity, ex: R.toneMappingExposure});
-      key.color.set(0xffb98a); key.intensity = 2.15; hemi.color.set(0xb9a3ff); hemi.groundColor.set(0x5b2e4a); hemi.intensity = 0.5; R.toneMappingExposure = 1.0;
+      // (13 Dec, Shamroze: "overall 3D ko ek achhi look"): the same evening, its violet softer --
+      // the floors and walls read in their own colours, not lilac
+      key.color.set(0xffc69c); key.intensity = 2.2; hemi.color.set(0xd2c8ff); hemi.groundColor.set(0x4a3a40); hemi.intensity = 0.55; R.toneMappingExposure = 1.04;
     } else if (!on && look0.kc != null) {
       key.color.setHex(look0.kc); key.intensity = look0.ki; hemi.color.setHex(look0.hc); hemi.groundColor.setHex(look0.hg); hemi.intensity = look0.hi;
       R.toneMappingExposure = look0.ex; look0.kc = null;
@@ -4404,7 +4414,7 @@ if (!is141) {
   function climbStep(dt) {
     const c = st.climb, P = c.pts;
     // (13 Dec) on the level -- round to a stair's foot -- a walk's pace; on the treads a stair's
-    const nx = P[Math.min(c.i + 1, P.length - 1)], flat = Math.abs(nx[2] - P[c.i][2]) < 1e-3 && Math.hypot(nx[0] - P[c.i][0], nx[1] - P[c.i][1]) > 0.5, V = flat ? 2.0 : 1.35;
+    const nx = P[Math.min(c.i + 1, P.length - 1)], flat = Math.abs(nx[2] - P[c.i][2]) < 1e-3 && Math.hypot(nx[0] - P[c.i][0], nx[1] - P[c.i][1]) > 0.5, V = flat ? 2.4 : 1.6;
     let left = V * dt;
     while (left > 1e-6 && c.i < P.length - 1) {
       const a = P[c.i], b = P[c.i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1e-6, s = Math.min(L, c.s + left);
@@ -4414,7 +4424,7 @@ if (!is141) {
     st.p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; st.y = a[2] + (b[2] - a[2]) * f;
     const hx = b[0] - a[0], hz = b[1] - a[1];
     if (Math.hypot(hx, hz) > 1e-3) { let d = Math.atan2(hx, hz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 10); }
-    st.as = G.v = flat ? 1.6 : 1.1; amp = Math.min(1, amp + dt * 6); advance(V * dt, dt); lean(dt, 0, 0);
+    st.as = G.v = flat ? 1.75 : 1.25; amp = Math.min(1, amp + dt * 6); advance(V * dt, dt); lean(dt, 0, 0);
     pose(amp); placeCam(dt); if (++cutN % 6 === 0) cutaway(); invalidate(160);
     // 13 Dec (Shamroze: "hang hojati"): the floor it is going to is built a little at a time
     // while it climbs, not all at once at the top (a phone froze there)
@@ -4503,7 +4513,8 @@ if (!is141) {
     if (st.moving) {
       // (11 Dec night) an everyday walk, 1.55 m/s -- a brisk version of the captured walk (2.4 made the legs
       // lunge); the stick walks slower or faster with the push and runs at its edge
-      const n = Math.max(1, m), top = SK ? 2.6 : 4.6, sp = stick ? (m > 0.9 ? top : 0.8 + (SK ? 0.6 : 0.75) * Math.min(1, m / 0.9)) : run ? top : SK ? 1.4 : 1.55;
+      // (13 Dec, Shamroze: "thoda sa fast kar do walk") a quicker step: 1.75 m/s, running 3.1
+      const n = Math.max(1, m), top = SK ? 3.1 : 4.6, sp = stick ? (m > 0.9 ? top : 0.95 + (SK ? 0.8 : 0.85) * Math.min(1, m / 0.9)) : run ? top : SK ? 1.75 : 1.8;
       const wx = (-Math.sin(st.yaw) * f + Math.cos(st.yaw) * s) / n, wz = (-Math.cos(st.yaw) * f - Math.sin(st.yaw) * s) / n;
       tv = [MX * wx * sp, wz * sp];
     }
@@ -4532,7 +4543,7 @@ if (!is141) {
       // the Commons' steel stair: down from its landing, up from its foot; the
       // H Stairs up from their foot -- each walked in sight (climb)
       else if (now > st.cool && !st.busy) {
-        if (st.l === 1 && dz < 0 && inR(st.p[0], st.p[1], STAIR_TOP)) { downFlight(CS_UP.slice().reverse().concat([[CS_UP[0][0], CS.foot - 0.6, 0]]), 0, 0, 'Genset side'); return; }
+        if (st.l === 1 && dz < 0 && inR(st.p[0], st.p[1], STAIR_TOP)) { downFlight(CS_UP.slice().reverse().concat([[CS_UP[0][0], CS.foot - 0.4, 0]]), 0, 0, 'Genset side'); return; }
         if (st.l === 0 && dz > 0 && inR(st.p[0], st.p[1], STAIR_FOOT)) { csUp(); return; }
         if (st.l === 0 && towards(CS_RECT, dx, dz, 1.2)) { csUp(roundTo(CS.x0 - 0.35, CS.foot - 0.35)); return; }
         if (HS && st.l === 0 && inR(st.p[0], st.p[1], HS_FOOT)) { hsUp(); return; }

@@ -1020,9 +1020,9 @@ html.walk .wk-load{display:flex;flex-direction:column;align-items:center;justify
 html.walk.touch .wk-joy{display:block}
 html.walk .hint,html.walk .live,html.walk #side{display:none}
 .wk-grade{inset:0;z-index:1;pointer-events:none;
-background:radial-gradient(circle at 96% 0%,rgba(255,186,110,.30) 0%,rgba(255,140,120,.10) 26%,rgba(0,0,0,0) 46%),
-radial-gradient(ellipse at 50% 56%,rgba(0,0,0,0) 50%,rgba(42,6,64,.46) 100%),
-linear-gradient(180deg,rgba(255,94,160,.13) 0%,rgba(0,0,0,0) 34%,rgba(0,0,0,0) 70%,rgba(70,24,130,.14) 100%)}
+background:radial-gradient(circle at 96% 0%,rgba(255,186,110,.24) 0%,rgba(255,140,120,.07) 26%,rgba(0,0,0,0) 46%),
+radial-gradient(ellipse at 50% 56%,rgba(0,0,0,0) 56%,rgba(42,6,64,.32) 100%),
+linear-gradient(180deg,rgba(255,94,160,.07) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 74%,rgba(70,24,130,.08) 100%)}
 .wk-at{left:50%;top:56px;transform:translateX(-50%);background:rgba(28,8,46,.8);color:#fdf2ff;
 font:700 13px/1 inherit;padding:8px 13px;border-radius:99px;border:1px solid rgba(255,79,176,.6);white-space:nowrap;
 pointer-events:none;box-shadow:0 0 12px rgba(255,79,176,.28)}
