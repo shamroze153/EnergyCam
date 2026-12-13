@@ -2363,8 +2363,10 @@ function buildGeneric(r, g) {
     flat(M.concrete, 2);
     for (let i = 0; i < Math.min(3, Math.floor(r.w / 1.8)); i++) box(1.4, 1.5, 1.0, new THREE.MeshStandardMaterial({color: i ? 0x9aa1a8 : 0xd9b23a, roughness: 0.6, metalness: 0.3}), 1.0 + i * 1.8, 0.75, r.d / 2, g, 0.04);
   } else if (k === 'stairs') {
-    const n = Math.max(6, Math.floor(r.d / 0.3));
-    for (let i = 0; i < n; i++) box(r.w - 0.4, 0.17 * (i + 1), 0.3, M.wall, r.w / 2, 0.085 * (i + 1), 0.2 + i * 0.3, g);
+    // 13 Dec (Shamroze: "stairs broken h"): the flight rises a whole floor (LEVEL),
+    // so its top step is level with the floor above -- it stopped 0.9 m short
+    const n = Math.max(6, Math.floor(r.d / 0.3)), rise = LEVEL / n;
+    for (let i = 0; i < n; i++) box(r.w - 0.4, rise * (i + 1), 0.3, M.wall, r.w / 2, rise * (i + 1) / 2, 0.2 + i * 0.3, g);
   } else if (/solar/i.test(r.name)) {
     flat(M.concrete, 2);
     for (let i = 0; i < Math.floor(r.w / 1.2); i++) { const p = box(1.0, 0.04, 1.7, new THREE.MeshStandardMaterial({color: 0x1d2b4a, roughness: 0.3, metalness: 0.4}), 0.7 + i * 1.2, 0.8, r.d / 2, g); p.rotation.x = -0.35; }
@@ -3712,8 +3714,15 @@ if (!is141) {
   const CS_UP = (() => { const xm = CS.x0 + CS.w / 2, yt = LEVEL - 0.015, rise = yt / CS.n;
     return [[xm, CS.zt - (CS.n - 0.5) * CS.go, 0], [xm, CS.zt - (CS.n - 1.5) * CS.go, rise], [xm, CS.zt - 0.5 * CS.go, yt - rise], [xm, CS.zt + 0.6, yt]]; })();
   const HS = D.rooms.find(r => r.plan_kind === 'stairs' && !(r.level || 0) && !r.opens && /H Stairs/i.test(r.name));
-  const HS_N = HS ? Math.max(6, Math.floor(HS.d / 0.3)) : 0, HS_TOP = 0.17 * HS_N, HS_FOOT = HS ? [HS.x, HS.z, HS.w, 1.3] : null;
-  const hsY = z => Math.max(0, Math.min(HS_N, Math.floor((z - HS.z - 0.05) / 0.3) + 1)) * 0.17;          // the step under (local z)
+  const HS_N = HS ? Math.max(6, Math.floor(HS.d / 0.3)) : 0, HS_RISE = HS_N ? LEVEL / HS_N : 0, HS_TOP = LEVEL, HS_FOOT = HS ? [HS.x, HS.z, HS.w, 1.3] : null;
+  const hsY = z => Math.max(0, Math.min(HS_N, Math.floor((z - HS.z - 0.05) / 0.3) + 1)) * HS_RISE;          // the step under (local z)
+  // 13 Dec: the way up the flight tread by tread -- level across each tread, up
+  // between them -- so the figure steps up rather than gliding up a ramp
+  const hsTreads = (z0, z1) => { const xm = HS.x + HS.w / 2, out = [], up = z1 > z0;
+    for (let i = 0; i < HS_N; i++) { const zc = HS.z + 0.2 + i * 0.3, y = HS_RISE * (i + 1);
+      if ((up && zc + 0.06 <= z0) || (!up && zc - 0.06 >= z0)) continue;
+      out.push([xm, zc - 0.06, y], [xm, zc + 0.06, y]); }
+    return up ? out : out.reverse(); };
   const HS_UP_AT = [25.4, 18.1];   // where the first floor is reached (the drill's landing there, fire_drill.yaml)
   const HS_WALLS = HS ? [[HS.x, HS.z + 1.3, HS.x, HS.z + HS.d], [HS.x, HS.z + HS.d, HS.x + HS.w, HS.z + HS.d], [HS.x + HS.w, HS.z, HS.x + HS.w, HS.z + HS.d]] : [];
   // 10 Dec: the basement is reached at the main stair's foot, by the orange
@@ -4014,6 +4023,10 @@ if (!is141) {
   // the camera comes in front of a solid wall that would hide the figure
   // (glass is seen through; a wall's top is H, the line of sight may pass over it)
   function camRoom(c, pitch) {
+    // 13 Dec (Shamroze: "stairs broken h hang hojati"): on a flight the stair's walls pulled the
+    // camera into the figure's back -- a screen of jacket or plaster that looked frozen. On a
+    // flight the camera keeps its distance and the walls in the way are cut away (cutaway)
+    if (st.climb) return st.dist;
     const s0 = Math.sin(pitch), ox = MX * Math.sin(st.yaw) * c * st.dist, oz = Math.cos(st.yaw) * c * st.dist, [px, pz] = st.p;
     let best = 1;
     for (const s of st.segs) {
@@ -4029,14 +4042,16 @@ if (!is141) {
   // the camera glides after the figure (a little ahead of where it goes); straight there with no dt
   function placeCam(dt) {
     const snap = dt == null || !st.cf, kf = snap ? 1 : 1 - Math.exp(-dt * 9), ka = snap ? 1 : 1 - Math.exp(-dt * 12);
-    st.cp = snap || st.cp == null ? st.pitch : st.cp + (st.pitch - st.cp) * ka;
+    // (13 Dec) on a flight the close view looks down over the stair's walls, not into them
+    const pt = st.climb && st.mode === 'close' ? Math.max(st.pitch, 0.85) : st.pitch;
+    st.cp = snap || st.cp == null ? pt : st.cp + (pt - st.cp) * ka;
     const c = Math.cos(st.cp), want = camRoom(c, st.cp);
     // in at once before a wall, out (or a zoom) gently
     st.cd = snap || st.cd == null || (want < st.dist - 0.01 && want < st.cd) ? want : st.cd + (want - st.cd) * ka;
     const close = st.mode === 'close', tx = MX * (st.p[0] + st.ahead[0] - cx), ty = st.l * LEVEL + (st.y || 0) + (close ? 1.3 : 0.8), tz = st.p[1] + st.ahead[1] - cz;
     if (snap) st.cf = [tx, ty, tz]; else { st.cf[0] += (tx - st.cf[0]) * kf; st.cf[1] += (ty - st.cf[1]) * kf; st.cf[2] += (tz - st.cf[2]) * kf; }
     if (Math.abs(cam.fov - st.fov) > 0.05) { cam.fov = snap ? st.fov : cam.fov + (st.fov - cam.fov) * ka * 0.5; cam.updateProjectionMatrix(); }
-    st.cam = Math.abs(tx - st.cf[0]) + Math.abs(ty - st.cf[1]) + Math.abs(tz - st.cf[2]) + Math.abs(st.cp - st.pitch) + Math.abs(st.cd - want) + Math.abs(cam.fov - st.fov) > 0.004;
+    st.cam = Math.abs(tx - st.cf[0]) + Math.abs(ty - st.cf[1]) + Math.abs(tz - st.cf[2]) + Math.abs(st.cp - pt) + Math.abs(st.cd - want) + Math.abs(cam.fov - st.fov) > 0.004;
     // (11 Dec night) the close view over the right shoulder, the person a little left of the middle, as a
     // third-person game frames its lead (less on a narrow phone screen)
     const so = close ? 0.4 * Math.min(1, cam.aspect) * Math.min(1, st.cd / CLOSE.dist) : 0, rx = Math.cos(st.yaw) * so, rz = -Math.sin(st.yaw) * so;
@@ -4288,6 +4303,9 @@ if (!is141) {
     if (Math.hypot(hx, hz) > 1e-3) { let d = Math.atan2(hx, hz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 10); }
     st.as = G.v = 1.1; amp = Math.min(1, amp + dt * 6); advance(1.35 * dt, dt); lean(dt, 0, 0);
     pose(amp); placeCam(dt); if (++cutN % 6 === 0) cutaway(); invalidate(160);
+    // 13 Dec (Shamroze: "hang hojati"): the floor it is going to is built a little at a time
+    // while it climbs, not all at once at the top (a phone froze there)
+    if (!pre || pre.length) prebuild();
     if (c.i >= P.length - 1) { st.climb = null; st.cool = performance.now() + 900; if (c.done) c.done(); }
   }
   // up or down a flight: up is walked on this floor, then the floor above opens;
@@ -4300,12 +4318,12 @@ if (!is141) {
     later(title, () => { go(l, [top[0], top[1]], yaw); st.y = top[2]; climb(pts, () => { st.y = 0; pose(0); placeCam(); }); }, 'down the stair…');
   }
   function hsUp() {           // the H Stairs from where the figure stands (in at the foot) to the first floor
-    const xm = HS.x + HS.w / 2, z1 = Math.max(st.p[1], HS.z + 0.5);
-    upFlight([[xm, z1, hsY(z1)], [xm, HS.z + 0.2 + (HS_N - 1) * 0.3, HS_TOP], [xm, Math.min(HS.z + HS.d - 0.1, HS.z + 0.35 + HS_N * 0.3), HS_TOP]], 1, HS_UP_AT, -Math.PI / 2, floorTitle(1));
+    const xm = HS.x + HS.w / 2, z1 = Math.max(st.p[1], HS.z + 0.5), zt = Math.min(HS.z + HS.d - 0.1, HS.z + 0.35 + HS_N * 0.3);
+    upFlight([[xm, z1, hsY(z1)]].concat(hsTreads(z1, zt), [[xm, zt, HS_TOP]]), 1, HS_UP_AT, -Math.PI / 2, floorTitle(1));
   }
   function hsDown() {         // the first floor down the H Stairs: off at the foot, into the lobby
-    const xm = HS.x + HS.w / 2;
-    downFlight([[xm, Math.min(HS.z + HS.d - 0.1, HS.z + 0.35 + HS_N * 0.3), HS_TOP], [xm, HS.z + 0.2 + (HS_N - 1) * 0.3, HS_TOP], [xm, HS.z + 0.6, hsY(HS.z + 0.6)], [HS.x - 0.45, HS.z + 0.6, 0]], 0, 0, floorTitle(0));
+    const xm = HS.x + HS.w / 2, zt = Math.min(HS.z + HS.d - 0.1, HS.z + 0.35 + HS_N * 0.3), zf = HS.z + 0.25;   // (off the first tread)
+    downFlight([[xm, zt, HS_TOP]].concat(hsTreads(zt, zf).filter(p => p[1] >= zf), [[xm, zf, hsY(zf)], [HS.x - 0.45, zf, 0]]), 0, 0, floorTitle(0));
   }
   // standing: the sun's shadows catch up, and the floors above and below are built (a little at a time)
   function prebuild() {
