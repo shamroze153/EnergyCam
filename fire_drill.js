@@ -157,7 +157,10 @@ function pathFrom(g, dist, c) {
   return out;
 }
 // the way out from floor l: the assembly point on the ground, else a stair toward the ground
-function towardGround(s, l) { const to = l > 0 ? l - 1 : l + 1; return l !== 0 && s.at[String(l)] && s.at[String(to)] ? to : null; }
+// (14 Dec: a stair may pass a floor by -- the cafe floor's fire-exit stair runs outside from the
+// cafe floor to the garden -- so the next floor it serves, not simply the next floor)
+function nextAt(s, l, dir) { const ks = Object.keys(s.at).map(Number).filter(k => dir < 0 ? k < l : k > l); return ks.length ? (dir < 0 ? Math.max(...ks) : Math.min(...ks)) : null; }
+function towardGround(s, l) { if (l === 0 || !s.at[String(l)]) return null; const to = nextAt(s, l, l > 0 ? -1 : 1); return to != null && Math.abs(to) < Math.abs(l) ? to : null; }
 function targets(g, l, base) {
   const src = [];
   if (l === 0) return rectCells(g, DATA.assembly.rect, 0, src);
@@ -470,10 +473,10 @@ function onStair() {
 }
 function stairGo(dir) {
   if (G.phase !== 'run' || st.busy) return;
-  const s = onStair(), l = st.l, to = l + dir;
+  const s = onStair(), l = st.l;
   if (!s) { W.popup('Floor sirf stairs se', 'Hara EXIT board wali stairs dhoondo'); return; }
-  if (Math.abs(to) > Math.abs(l) || l === 0) { G.wrong++; W.popup(l === 0 ? 'Bahar niklo!' : 'Aag me upar nahi!', l === 0 ? 'Ground floor se building ke bahar' : 'Neeche, ground floor ki taraf'); return; }
-  const r = s.at[String(to)];
+  if (Math.abs(l + dir) > Math.abs(l) || l === 0) { G.wrong++; W.popup(l === 0 ? 'Bahar niklo!' : 'Aag me upar nahi!', l === 0 ? 'Ground floor se building ke bahar' : 'Neeche, ground floor ki taraf'); return; }
+  const to = nextAt(s, l, dir), r = to == null ? null : s.at[String(to)];
   if (!r) { W.popup('Ye stairs yahin tak', s.name); return; }
   // off the stair at its foot (the treads are drawn on the ground floor)
   W.go(to, (s.arrive || {})[String(to)] || mid(r), st.yaw, dir < 0 ? 'neeche ja rahe hain…' : 'upar ja rahe hain…');

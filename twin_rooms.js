@@ -448,6 +448,13 @@ const ATRIUM = [21.8, 24.8, 5.2, 8.2];
 // top at the washroom end, going down westward. From his words; no camera sees this corner.
 // (its top step 1.3 m short of the washroom wall: the floor there is the landing it is entered from)
 const VEND = [26.45, 38.3], BSTAIR = [19.7, 39.95, 5.85, 1.4];
+// 14 Dec (Shamroze, with the cameras nvr4 ch12 -- the door he ringed -- and nvr1 ch12): the cafe
+// floor's fire exit, a door in the Gaming Area's tall wall behind the snooker table and the black
+// steel stair from it down the west side to the smoking garden (plan metres: the flights' outer
+// edge x0, width w, the top landing's garden edge zt, n risers a flight); the basement's, a
+// window of the Basement Meeting Room's west wall (z from, to) out to a light well and the garden.
+// His words and the cameras, no plan yet -- correct them from the fire-exit plans.
+const CAFE_FS = {x0: -1.25, w: 1.1, zt: 14.3, go: 0.25, n: 20}, B_WIN = [28.3, 29.5];
 const rooms = {}, groups = {};
 // 5 Dec (Shamroze's walk of the ground floor: AutoOS and Creative on the
 // lobby's right, the left lane's rooms on its sides): a room may open to the
@@ -1637,7 +1644,21 @@ function buildGaming(r, g) {
   const lt = new THREE.Group(); g.add(lt);
   lightTiles(r, g, 947);
   const navy = new THREE.MeshStandardMaterial({color: 0x232c45, roughness: 1}), orangeCloth = new THREE.MeshStandardMaterial({color: 0xd4561f, roughness: 1});
-  const pool = new THREE.Group(); g.add(pool); pool.position.set(r.w * 0.36, 0, r.d * 0.4);
+  // 14 Dec (nvr4 ch12, the door Shamroze ringed): the snooker table stands before the tall grey
+  // wall on the garden side, palms in planters along it, and in it the fire-exit door (CAFE_FS)
+  const pool = new THREE.Group(); g.add(pool); pool.position.set(4.6, 0, 2.3);
+  { const FW = 3.0, d0 = 0.4, DW = 0.95, steel = new THREE.MeshStandardMaterial({color: 0x9aa0a4, roughness: 0.5, metalness: 0.35});
+    const greyR = new THREE.MeshStandardMaterial({color: 0xa4a6a5, roughness: 0.92});
+    wall(d0, 0, 0, 0, greyR, g, FW); wall(r.w - d0 - DW, d0 + DW, 0, 0, greyR, g, FW);
+    box(DW, FW - 2.15, 0.12, greyR, d0 + DW / 2, (FW + 2.15) / 2, 0, g);
+    box(DW - 0.03, 2.12, 0.05, steel, d0 + DW / 2, 1.06, 0.03, g);                       // the steel door, shut
+    box(DW * 0.72, 0.05, 0.06, M.chrome, d0 + DW / 2, 1.0, 0.09, g);                     // its push bar
+    const sign = tex(192, 64, (c, cw, ch) => { c.fillStyle = '#12a150'; c.fillRect(0, 0, cw, ch);
+      c.fillStyle = '#fff'; c.font = 'bold 40px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('EXIT', cw / 2, ch / 2 + 2); }, [-1, 1]);
+    box(0.5, 0.18, 0.05, new THREE.MeshBasicMaterial({color: 0x12a150}), d0 + DW / 2, 2.4, 0.08, g);
+    plane(0.48, 0.16, new THREE.MeshBasicMaterial({map: sign}), d0 + DW / 2, 2.4, 0.11, 0, g);
+    for (const px of [2.3, 8.6, 11.8, 15.0, 18.2]) { box(1.3, 0.5, 0.5, greyR, px, 0.25, 0.36, g);
+      const c = clump(0.34, 1300 + Math.round(px * 10)); c.position.set(px, 0.85, 0.36); c.scale.y = 2.2; g.add(c); } }
   box(2.75, 0.2, 1.55, navy, 0, 0.8, 0, pool, 0.05); box(2.79, 0.18, 1.59, navy, 0, 0.66, 0, pool, 0.02);
   for (const [lx, lz] of [[-1.15, -0.6], [1.15, -0.6], [-1.15, 0.6], [1.15, 0.6]]) cyl(0.09, 0.07, 0.6, M.black, lx, 0.3, lz, pool);
   const fz = new THREE.Group(); g.add(fz); fz.position.set(r.w * 0.76, 0, r.d * 0.3);
@@ -1660,7 +1681,7 @@ function buildGaming(r, g) {
   const scr = plane(r.w - 0.8, (r.d - 2.2) / 2, new THREE.MeshStandardMaterial({map: cut, transparent: true, opacity: 0.55, alphaTest: 0.3, depthWrite: false, side: THREE.DoubleSide, roughness: 0.7}), r.w / 2, H - 0.07, 0.4 + (r.d - 2.2) / 4, 0, g);
   scr.rotation.x = Math.PI / 2; scr.castShadow = true;
   asset(lt, r, 'LT-01');
-  people(r, g, [[r.w * 0.36 - 1.7, r.d * 0.4, false], [1.5, r.d - 1.35, true], [2.6, r.d - 1.35, true], [r.w * 0.76, r.d * 0.3 + 0.8, false]]);
+  people(r, g, [[pool.position.x + 0.4, pool.position.z + 1.4, false], [1.5, r.d - 1.35, true], [2.6, r.d - 1.35, true], [r.w * 0.76, r.d * 0.3 + 0.8, false]]);
 }
 function buildCommons(r, g) {
   // the first floor's open commons (nvr1 ch18/21; 5 Dec, his videos): a light
@@ -2278,13 +2299,8 @@ function buildSmoking(r, g) {
   plane(r.d, 1.0, new THREE.MeshStandardMaterial({color: 0x2f7a55, roughness: 1, transparent: true, opacity: 0.8, side: THREE.DoubleSide}), 0.07, 2.7, r.d / 2, Math.PI / 2, g).castShadow = false;
   pots(g, 0.2, 0.5, r.d - 1.0, 9, 940);
   trolleyExt(g, 0.9, r.d - 0.4);
-  const st = new THREE.Group(); g.add(st); const grate = new THREE.MeshStandardMaterial({color: 0x2a2d31, roughness: 0.6, metalness: 0.5});
-  for (let i = 0; i < 8; i++) box(0.9, 0.04, 0.28, grate, r.w - 0.8, 0.2 + i * 0.3, 1.0 + i * 0.28, st);
-  const sl = Math.hypot(8 * 0.28, 8 * 0.3), sa = Math.atan2(8 * 0.3, 8 * 0.28);
-  for (const dx of [-0.47, 0.47]) { const s = box(0.03, 0.18, sl, M.black, r.w - 0.8 + dx, 1.15, 1.0 + 3.5 * 0.28, st); s.rotation.x = -sa;
-    const h = box(0.03, 0.03, sl, M.black, r.w - 0.8 + dx, 2.05, 1.0 + 3.5 * 0.28, st); h.rotation.x = -sa;
-    for (const t of [0, 0.5, 1]) box(0.025, 0.9, 0.025, M.black, r.w - 0.8 + dx, 0.65 + t * 7 * 0.3, 1.0 + t * 7 * 0.28, st); }
-  tree(r.w * 0.5, r.d * 0.6, 3.0, g, false);
+  // (the black steel stair is the cafe floor's fire exit: fireWays, from the ground floor's slab)
+  tree(r.w * 0.45, r.d * 0.6, 3.0, g, false);
   const lt = new THREE.Group(); g.add(lt); for (const z of [1, 3, 5]) halo(0.9, 0.8, z, 0xfff2d0, 0.4, lt); asset(lt, r, 'LT-01');
   people(r, g, [[2.0, 2.0, false], [2.6, 3.4, false]]);
 }
@@ -2991,6 +3007,8 @@ function facade(len, segs, yb, top, band) {
     if (kind === 'gap') { solid(a, b, H, top); continue; }
     if (kind === 'door') { solid(a, b, 2.2, top); doorAt(B, a, b); continue; }
     if (kind === 'rail') { railAt(B, a, b, b1); continue; }
+    // the basement's fire-exit window (B_WIN): big enough to climb out of, sill 1.25, head 2.75
+    if (kind === 'exitwin') { solid(a, b, b1, 1.25); solid(a, b, 2.75, top); solid(a, a + 0.05, 1.25, 2.75); solid(b - 0.05, b, 1.25, 2.75); winAt(B, mid(a, b), b - a - 0.1, 1.25, 2.75); continue; }
     if (kind === 'parapet') { solid(a, b, b1, 1.1); B.add(SM.cap, sbx(b - a, 0.06, WT + 0.1, mid(a, b), 1.13, WT / 2)); if (o && o.slats) slatsAt(B, a, b, 1.16, 2.75); continue; }
     // windows: 'win' (sill 0.9, head 2.45) or the basement's 'high' (2.1 to 2.65)
     const [sill, head, wmax] = kind === 'high' ? [2.1, 2.65, 1.6] : [0.9, 2.45, 1.9];
@@ -3029,14 +3047,14 @@ function blockWalls(g, l, X, Z, W, D, sides, yb, top, band) {
 const PASS = new Set(['open', 'gap', 'door']), structSegs = [];
 // [underside, top, sides, floor band] by floor: the main block and the annex
 const MAINW = {
-  '-1': [-0.3, H, {front: 'high', back: 'high', left: 'high', right: 'high'}, [-0.3, 0.01, null]],
+  '-1': [-0.3, H, {front: 'high', back: 'high', left: {fill: 'high', parts: [[B_WIN[0], B_WIN[1], 'exitwin']]}, right: 'high'}, [-0.3, 0.01, null]],
   // the way in from the garden (the Main Lobby's glass, 0.6 m back) and the
   // Lobby Area's door are openings; the back's two doors: the washroom's and
   // the emergency exit's
   '0': [-CEIL, H, {front: {fill: 'win', parts: [[6.9, 17.1, 'gap'], [24.0, 28.3, 'gap']]},
     back: {fill: 'win', parts: [[27.75, 28.65, 'door'], [30.6, 31.7, 'door']]}, left: 'win', right: 'win'}],
   '1': [-CEIL, H, {front: 'win', back: 'win', left: 'win', right: 'win'}],
-  '2': [-CEIL, 1.16, {front: {fill: 'parapet', slats: true}, back: 'parapet', left: 'parapet', right: 'parapet'}],
+  '2': [-CEIL, 1.16, {front: {fill: 'parapet', slats: true, parts: [[0.55, 1.6, 'open']]}, back: 'parapet', left: 'parapet', right: 'parapet'}],
 };
 // 9 Dec (Shamroze: "जनरेटर साइड की सीढ़ियाँ हैं कॉमन्स के लिए ... ग्राउंड फ्लोर से
 // रास्ता है ऊपर का फर्स्ट फ्लोर का कॉमन से"): the Commons' black steel stair is on
@@ -3101,6 +3119,62 @@ function basementStair(g) {
   gl(w, 0.012, x0 + w / 2, z0); gl(0.012, d, x0, z0 + d / 2);
   for (const [px, pz] of [[x0, z0], [x0 + w / 2, z0], [x0 + w, z0], [x0, z0 + d]]) box(0.035, 0.92, 0.035, M.black, px - cx, 0.46, pz - cz, g);
 }
+// the fire exits off the west side (CAFE_FS, B_WIN): on the ground, the black steel stair from the
+// cafe floor's door down to the smoking garden (two flights, a landing between, the top landing
+// outside the door), the basement window's light well with its rungs and the slate path from it
+// to the garden; in the basement, steps up to the window and its EXIT board
+const B_WELL = [-1.3, B_WIN[0] - 0.1, 1.3 - 0.12, B_WIN[1] - B_WIN[0] + 0.2];
+function fireWays(g, l) {
+  const X = v => v - cx, Z = v => v - cz, steelM = new THREE.MeshStandardMaterial({color: 0x2a2d31, roughness: 0.6, metalness: 0.5});
+  const exitSign = (x, y, z, ry, text) => { const t = tex(192, 64, (c, cw, ch) => { c.fillStyle = '#12a150'; c.fillRect(0, 0, cw, ch);
+    c.fillStyle = '#fff'; c.font = 'bold 34px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, cw / 2, ch / 2 + 2); }, [-1, 1]);
+    plane(0.5, 0.17, new THREE.MeshBasicMaterial({map: t}), x, y, z, ry, g); };
+  if (l === -1) {
+    // the window as the room sees it (the Basement Meeting Room's own wall stands at x 0.5, in front
+    // of the facade's), three steel steps up to its sill, and the board over it
+    const zc = (B_WIN[0] + B_WIN[1]) / 2, ww = B_WIN[1] - B_WIN[0], xi = 0.57, y0 = -LEVEL;
+    box(0.02, 1.5, ww, new THREE.MeshStandardMaterial({color: 0x1d2a33, roughness: 0.15, metalness: 0.3}), X(xi), y0 + 2.0, Z(zc), g);
+    for (const [h, d, y, dz] of [[0.05, ww + 0.1, 1.25, 0], [0.05, ww + 0.1, 2.75, 0], [1.55, 0.05, 2.0, -ww / 2], [1.55, 0.05, 2.0, ww / 2], [1.5, 0.04, 2.0, 0]])
+      box(0.05, h, d, M.black, X(xi + 0.02), y0 + y, Z(zc + dz), g);
+    for (let k = 1; k <= 3; k++) box(0.32, k * 0.36, 0.9, steelM, X(xi + (3 - k) * 0.3 + 0.17), y0 + k * 0.18, Z(zc), g);
+    box(0.04, 0.19, 0.52, new THREE.MeshBasicMaterial({color: 0x12a150}), X(xi + 0.03), y0 + 2.95, Z(zc), g);
+    exitSign(X(xi + 0.06), y0 + 2.95, Z(zc), Math.PI / 2, 'EXIT ▲');
+    return;
+  }
+  const S = CAFE_FS, rise = LEVEL / S.n, run = (S.n - 1) * S.go, xc = X(S.x0 + S.w / 2), xo = 1.6;
+  const flight = (zTop, yTop) => {
+    for (let i = 1; i < S.n; i++) box(S.w, 0.04, S.go - 0.02, steelM, xc, yTop - i * rise - 0.02, Z(zTop - (i - 0.5) * S.go), g);
+    const L = Math.hypot(run, LEVEL), a = Math.atan2(LEVEL, run), zm = Z(zTop - run / 2), ym = yTop - LEVEL / 2 - rise / 2;
+    for (const dx of [-S.w / 2 - 0.02, S.w / 2 + 0.02]) {
+      box(0.04, 0.22, L, M.black, xc + dx, ym, zm, g).rotation.x = -a;                  // the stringers
+      box(0.035, 0.035, L, M.black, xc + dx, ym + 0.95, zm, g).rotation.x = -a;         // the rails
+      for (const t of [0.15, 0.5, 0.85]) box(0.025, 0.95, 0.025, M.black, xc + dx, yTop - LEVEL * t + 0.45 - rise / 2, Z(zTop - run * t), g);
+    }
+  };
+  const top = 2 * LEVEL, zMid = S.zt - run - 1.0;
+  flight(S.zt, top); flight(zMid, LEVEL);
+  // the landings: between the flights, and at the top (outside the door, to the building)
+  box(S.w, 0.06, 1.0, steelM, xc, LEVEL - 0.03, Z(zMid + 0.5), g);
+  box(xo - S.x0, 0.06, 15.5 - S.zt, steelM, X((S.x0 + xo) / 2), top - 0.03, Z((S.zt + 15.5) / 2), g);
+  const rail = (x0, z0, x1, z1, y) => { const L = Math.hypot(x1 - x0, z1 - z0), b = box(0.035, 0.035, L, M.black, X((x0 + x1) / 2), y + 1.0, Z((z0 + z1) / 2), g); b.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+    for (const [px, pz] of [[x0, z0], [x1, z1]]) box(0.035, 1.0, 0.035, M.black, X(px), y + 0.5, Z(pz), g); };
+  rail(S.x0, S.zt, S.x0, 15.5, top); rail(S.x0 + S.w, S.zt, xo, S.zt, top); rail(xo, S.zt, xo, 15.5, top);
+  rail(S.x0, zMid, S.x0, zMid + 1.0, LEVEL); rail(S.x0, zMid, S.x0 + S.w, zMid, LEVEL);
+  // its steel posts down to the garden
+  for (const [px, pz, y] of [[S.x0, S.zt, top], [S.x0, 15.45, top], [xo, S.zt, top], [S.x0, zMid, LEVEL], [S.x0 + S.w, zMid, LEVEL], [S.x0 + S.w, zMid + 1.0, LEVEL]])
+    box(0.08, y, 0.08, M.black, X(px), y / 2, Z(pz), g);
+  // the basement window's light well: three walls down to under the sill, rungs up its outer wall
+  const [wx, wz, ww, wd] = B_WELL, yb = -LEVEL + 1.15, cw = new THREE.MeshStandardMaterial({color: 0xbcbab4, roughness: 0.9});
+  box(0.12, -yb + 0.12, wd, cw, X(wx + 0.06), (yb + 0.12) / 2, Z(wz + wd / 2), g);
+  for (const z of [wz, wz + wd]) box(ww, -yb + 0.12, 0.12, cw, X(wx + ww / 2), (yb + 0.12) / 2, Z(z), g);
+  box(ww, 0.05, wd, cw, X(wx + ww / 2), yb, Z(wz + wd / 2), g);
+  for (let k = 0; k < 4; k++) box(0.05, 0.04, 0.45, M.chrome, X(wx + 0.17), yb + 0.4 + k * 0.33, Z(wz + wd / 2), g);
+  // the slate path from it along the west side to the smoking garden
+  const pg = new THREE.Group(); pg.position.set(X(-2.4), 0, Z(15.2)); g.add(pg);
+  const p = stoneGrass({w: 1.1, d: wz - 15.2}, pg, 336); p.material.map.wrapS = p.material.map.wrapT = THREE.RepeatWrapping;
+  p.material.map.repeat.set(1, (wz - 15.2) / 1.1); p.material.map.needsUpdate = true;
+  exitSign(X(wx - 0.2), 0.9, Z(wz + wd / 2), -Math.PI / 2, 'EXIT');
+}
 function buildSlab(l, g) {
   const cr = l === 2 && cafeRoom(), well = cr ? [[cr.x + 0.04, cr.z + 1.1, cr.w - 0.08, cr.d - 1.14]] : [];
   const top = l * LEVEL - 0.015, th = l < 0 ? 0.285 : CEIL - 0.015, holes = l === 1 ? [[...ATRIUM, 0.8]] : l === 2 ? [ATRIUM, ...well] : l === 0 ? [BSTAIR] : [];
@@ -3108,6 +3182,7 @@ function buildSlab(l, g) {
   slabMesh(g, F, holes, top, th);
   finishMesh(g, F, holes, l * LEVEL - 0.008, SM.fin[String(l)]);
   if (l === 0) try { basementStair(g); } catch (e) { console.warn('basement stair', e); }
+  if (l === 0 || l === -1) try { fireWays(g, l); } catch (e) { console.warn('fire ways', e); }
   if (l === 0) slabMesh(g, ANNEX, [], top, 0.285);
   if (l === 1) { slabMesh(g, ANNEX, [], top, th); finishMesh(g, ANNEX, [], l * LEVEL - 0.008, SM.terrazzo); }
 }
@@ -3132,7 +3207,7 @@ function buildGround(g) {
   // (14 Dec: open over the basement stair's opening, BSTAIR, so its flight shows going down)
   const S = new THREE.Shape(), [hx, hz, hw, hd] = BSTAIR, P = (s, pts) => { s.moveTo(pts[0][0] - cx, -(pts[0][1] - cz)); for (const q of pts.slice(1)) s.lineTo(q[0] - cx, -(q[1] - cz)); };
   P(S, [[-22, -25.5], [54, -25.5], [54, 56.5], [-22, 56.5]]);
-  const hole = new THREE.Path(); P(hole, [[hx, hz], [hx, hz + hd], [hx + hw, hz + hd], [hx + hw, hz]]); S.holes.push(hole);
+  for (const [hx, hz, hw, hd] of [BSTAIR, B_WELL]) { const hole = new THREE.Path(); P(hole, [[hx, hz], [hx, hz + hd], [hx + hw, hz + hd], [hx + hw, hz]]); S.holes.push(hole); }
   const p = new THREE.ShapeGeometry(S); p.rotateX(-Math.PI / 2); p.translate(0, -0.03, 0); muv(p);
   const m = new THREE.Mesh(p, SM.ground); m.receiveShadow = true; m.userData.noAO = true; g.add(m);
 }

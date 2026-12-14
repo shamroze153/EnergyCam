@@ -108,7 +108,8 @@ def problems(d=None, ids=None):
                 out.append("stair %s: floor %s is not one the walk has" % (sid, lv))
             if not _rect(r):
                 out.append("stair %s: floor %s has no rect" % (sid, lv))
-            elif not s.get("walk") and not _inside(r, BUILDING, 0.3):
+            # (14 Dec: an outside stair's ground landing is in the garden -- the cafe floor's fire exit)
+            elif not s.get("walk") and not (s.get("outside") and lv == 0) and not _inside(r, BUILDING, 0.3):
                 out.append("stair %s: floor %s's landing is outside the building" % (sid, lv))
         for lv, pt in (s.get("arrive") or {}).items():
             if str(lv) not in {str(k) for k in at}:
@@ -117,8 +118,8 @@ def problems(d=None, ids=None):
                 out.append("stair %s: floor %s's arrival point is not in the building" % (sid, lv))
         if s.get("plan_id") and s["plan_id"] not in ids:
             out.append("stair %s: plan_id %s is not a 3D place" % (sid, s["plan_id"]))
-        if s.get("source") not in ("andaza", "plan", "video", "tape"):
-            out.append("stair %s: source must be andaza / plan / video / tape" % sid)
+        if s.get("source") not in ("andaza", "plan", "video", "tape", "camera"):
+            out.append("stair %s: source must be andaza / plan / video / tape / camera" % sid)
     # every floor the walk has can reach the ground floor by its stairs
     links = {}
     for s in stairs:

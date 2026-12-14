@@ -78,6 +78,29 @@ stairs:
 # Ways out of the building on the ground floor (the facade's openings).
 # One of those with `can_block: true` is blocked in each drill; at least
 # two stay open, so there is always another way.
+  # 14 Dec, Shamroze (the door he ringed on nvr4 ch12; the black stair on
+  # nvr1 ch12): the cafe floor's fire exit -- the door in the Gaming Area's
+  # tall wall behind the snooker table, a black steel stair down the west
+  # side to the smoking garden (twin_rooms.js CAFE_FS). It passes the first
+  # floor by: fire_drill.js nextAt.
+  - id: cafe_fire
+    name: Cafe floor fire exit (steel stair)
+    source: camera
+    outside: true
+    at:
+      "2": [0.45, 16.0, 1.4, 1.1]
+      "0": [-2.6, 3.9, 1.2, 1.1]
+  # Same day, his words: "basement ki window ... fire exit ... smoking area
+  # me". Which window is andaza: the Basement Meeting Room's west one
+  # (twin_rooms.js B_WIN), a light well and a path to the garden.
+  - id: basement_window
+    name: Basement fire-exit window
+    source: andaza
+    outside: true
+    at:
+      "-1": [0.6, 28.3, 1.2, 1.2]
+      "0": [-2.6, 13.6, 1.4, 1.2]
+
 exits:
   - id: front
     name: Main entrance (Main Lobby)
