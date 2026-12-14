@@ -1,8 +1,17 @@
-# EnergyCam: handoff -- START HERE (updated 13 Dec 2026: section 00000, then 0000, 000, 00)
+# EnergyCam: handoff -- START HERE (updated 14 Dec 2026: PENDING KAAM, then section 00000, 0000, 000, 00)
+
+**Prompt for a new session (Shamroze pastes this):** "C:\hfm_energy_project mein kaam continue karna hai.
+Pehle CLAUDE.md aur HANDOFF.md parho (PENDING KAAM list, phir section 00000). Mujhe short Roman Urdu mein
+pending kaam ki list do, number ke saath, phir main bataunga kaunsa pehle. Credit kam hai: jo bana hua hai
+wahi use karo. 3D mein tabdeeli: pehle tasveer bhejo, push meri OK ke baad. Kabhi apply/submit/payment nahi."
 
 ## PENDING KAAM (when Shamroze says "pending kaam batao", answer from this list, in order)
 
 Keep this list current: strike an item when it is done, add new ones at the right place.
+
+0. **Restart the loop once** (`restart_loop.bat --evidence --alerts`, his to run) if not done since
+   11 Dec: the AutoOS evening view check (`anchor_also`, ac_units.yaml, commit 51a37c3) is read only
+   at the loop's start.
 
 1. **Phone look in the 3D walk -- APPROVED 13 Dec** ("isko add krdo"). Turning the phone turns
    the walk's camera (DeviceOrientation; iPhone needs a tap to allow motion). Plan and limits in
@@ -30,7 +39,10 @@ Keep this list current: strike an item when it is done, add new ones at the righ
    remote's codes, then the loop sends "off" or "26 C" over WiFi and the camera confirms. Code by
    Claude; flashing by him (Arduino IDE).
 8. **Laptop:** disk C ~11 GB free; the water tank board silent since 10 Dec (power / WiFi).
-9. **Funding deadline 14 Dec** (`funding/`, git-ignored). Never apply or submit for him.
+9. **Funding** (`funding/research/calendar.md`, git-ignored; re-checked 14 Dec). PropTech Connect awards
+   close **16 Dec** (needs Disrupt's OK, fee unread); Create AI Agents Championship says "January 2027",
+   no day -- register in December to be safe, read its IP terms first; NIC Karachi Cohort 17 and INVENT
+   2026: no call online yet (phone IBA CED). Never apply, submit or pay for him.
 10. **Free realism (later):** Hunyuan3D-2 / TRELLIS Hugging Face Spaces for single objects from his
     own phone photos (never a CCTV picture there); Poly Haven CC0 textures are already in.
 11. **Direct3D-V3 (he asked 13 Dec; saved for later, nothing installed):**
