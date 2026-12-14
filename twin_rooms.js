@@ -2863,7 +2863,10 @@ const SM = {};
     '-1': std({map: T2((c, w, h) => { noisy(c, w, h, '#8f9194', 3000, 0.06, 1617); const q = rnd(1619);
       for (let i = 0; i < 40; i++) { c.strokeStyle = 'rgba(255,255,255,' + q() * 0.05 + ')'; c.lineWidth = 6 + q() * 10; c.beginPath(); c.arc(q() * w, q() * h, 30 + q() * 60, q() * 6, q() * 6 + 1.2); c.stroke(); } }, 4), roughness: 0.6}),
     '0': std({map: T2((c, w, h) => planks(c, w, h, 1611, 62, 80, 32, 96), 2.4), roughness: 0.55}),
-    '1': std({map: T2((c, w, h) => planks(c, w, h, 1613, 118, 144, 21, 64), 1.6), roughness: 0.5}),
+    // 14 Dec, his 170 phone photos of the first floor: its ways are near-black
+    // brown wood-look tiles (~rgb 45,38,32 in the photos), not warm light ones
+    '1': std({map: T2((c, w, h) => { const q = rnd(1613); for (let y = 0; y < h; y += 21) for (let x = -(Math.round(y / 21) % 2) * 64; x < w; x += 128) {
+      const v = 50 + q() * 20; c.fillStyle = 'rgb(' + v + ',' + (v - 8) + ',' + (v - 15) + ')'; c.fillRect(x + 1, y + 1, 126, 19); } }, 1.6), roughness: 0.35}),
     '2': std({map: T2((c, w, h) => { const q = rnd(1615), t = w / 4; c.fillStyle = '#b9b1a1'; c.fillRect(0, 0, w, h);
       for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = 214 + q() * 14; c.fillStyle = 'rgb(' + v + ',' + (v - 6) + ',' + (v - 18) + ')'; c.fillRect(x * t + 1.5, y * t + 1.5, t - 3, t - 3); } }, 2.4), roughness: 0.75}),
   };
