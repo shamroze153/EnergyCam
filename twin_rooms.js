@@ -442,6 +442,12 @@ const LEVEL = 3.6;             // floor to floor, m
 // 5 Dec night (his overview video): the courtyard's void, open through the
 // first floor and glazed over on the cafe floor (Atrium Glass) -- on the plan
 const ATRIUM = [21.8, 24.8, 5.2, 8.2];
+// 14 Dec (Shamroze: "vending machine washroom wali deewar ke saath ... uske saath hi basement mein
+// jaane ki seedhiyan"): the snack machine's place (plan x, z of its middle) against the washroom's
+// side wall, and the stair down to the basement beside it, along the back wall: [x, z, w, d], its
+// top at the washroom end, going down westward. From his words; no camera sees this corner.
+// (its top step 1.3 m short of the washroom wall: the floor there is the landing it is entered from)
+const VEND = [26.45, 38.3], BSTAIR = [19.7, 39.95, 5.85, 1.4];
 const rooms = {}, groups = {};
 // 5 Dec (Shamroze's walk of the ground floor: AutoOS and Creative on the
 // lobby's right, the left lane's rooms on its sides): a room may open to the
@@ -2000,11 +2006,14 @@ function buildCourtyard(r, g) {
   // white columns round the void, up to the first floor's slab; planters at two corners
   for (const [x, z] of [[vx0 - 0.35, vz0 - 0.35], [vx1 + 0.35, vz0 - 0.35], [vx0 - 0.35, vz1 + 0.35], [vx1 + 0.35, vz1 + 0.35], [vx0 - 0.35, (vz0 + vz1) / 2], [vx1 + 0.35, (vz0 + vz1) / 2]])
   { const c = cyl(0.17, 0.17, H, M.wall, x, H / 2, z, g, 18); if (segRec) segRec.push({o: c, len: 0.34, d: null, h: H, sq: 1}); }
-  for (const [x, z] of [[vx0 - 0.9, vz0 - 0.9], [vx1 + 0.9, vz1 + 0.9]]) { cyl(0.3, 0.24, 0.6, M.white, x, 0.3, z, g, 18); const c = clump(0.42, 1531 + Math.round(x)); c.position.set(x, 1.05, z); c.scale.y = 1.5; g.add(c); }
+  // (14 Dec: the second planter where the booth stood -- the booth took its corner)
+  for (const [x, z] of [[vx0 - 0.9, vz0 - 0.9], [0.95, Math.min(r.d - 2.0, vz1 - 1.0)]]) { cyl(0.3, 0.24, 0.6, M.white, x, 0.3, z, g, 18); const c = clump(0.42, 1531 + Math.round(x)); c.position.set(x, 1.05, z); c.scale.y = 1.5; g.add(c); }
   // the purple booth: slatted, a round seat in its face, the neon above it
   const lob = rooms['H Ground Floor Lobby'];
   const pslat = tex(128, 256, (c, w, h) => { c.fillStyle = '#6a2a9a'; c.fillRect(0, 0, w, h); c.fillStyle = '#4e1d74'; for (let x = 0; x < w; x += 16) c.fillRect(x, 0, 3, h); });
-  const booth = new THREE.Group(); booth.position.set(0.95, 0, Math.min(r.d - 2.0, vz1 - 1.0)); booth.rotation.y = Math.PI; g.add(booth);
+  // (14 Dec, Shamroze: "kiosk aayega jahan vending machine hai") in the far corner by the
+  // Admin room, where the machine stood, its round seat toward the grass
+  const booth = new THREE.Group(); booth.position.set(r.w - 0.8, 0, r.d - 0.95); g.add(booth);
   box(1.3, 2.5, 1.7, new THREE.MeshStandardMaterial({map: pslat, roughness: 0.7}), 0, 1.25, 0, booth);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(0.62, 32), new THREE.MeshStandardMaterial({color: 0x2a0f40, roughness: 0.9})); hole.rotation.y = -Math.PI / 2; hole.position.set(-0.66, 1.0, 0); booth.add(hole);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.05, 8, 40), new THREE.MeshStandardMaterial({color: 0x9b6fd0, roughness: 0.5})); rim.rotation.y = -Math.PI / 2; rim.position.set(-0.67, 1.0, 0); booth.add(rim);
@@ -2017,11 +2026,13 @@ function buildCourtyard(r, g) {
   // the snack vending machine at the far end, its lit glass front
   const goods = tex(128, 256, (c, w, h) => { c.fillStyle = '#dfe8f2'; c.fillRect(0, 0, w, h); const q = rnd(149); const cols = ['#d23b3b', '#f2b631', '#2f7fd8', '#3aa655', '#f07a2a'];
     for (let y = 14; y < h - 30; y += 34) { c.fillStyle = '#9aa7b4'; c.fillRect(0, y + 22, w, 3); for (let x = 6; x < w - 10; x += 20) { c.fillStyle = cols[Math.floor(q() * cols.length)]; c.fillRect(x, y, 14, 22); } } });
-  const vm = new THREE.Group(); vm.position.set(r.w - 0.55, 0, r.d - 0.6); g.add(vm);
+  // (14 Dec, Shamroze: "vending machine aayegi washroom wali deewar ke saath, thoda sa pehle")
+  // its back to the washroom's side wall, near the wall's front end, facing the back way
+  const vm = new THREE.Group(); vm.position.set(VEND[0] - r.x, 0, VEND[1] - r.z); g.add(vm);
   box(0.8, 1.85, 0.85, new THREE.MeshStandardMaterial({color: 0x1f3f8a, roughness: 0.5}), 0, 0.925, 0, vm, 0.03);
   const vf = plane(0.55, 1.2, new THREE.MeshStandardMaterial({map: goods, emissive: 0xffffff, emissiveMap: goods, emissiveIntensity: 0.55, roughness: 0.2}), -0.41, 1.15, -0.08, -Math.PI / 2, vm); vf.castShadow = false;
   box(0.02, 0.5, 0.18, M.black, -0.41, 1.05, 0.3, vm);
-  if (lob) asset(vm, lob, 'VM-01'); halo(r.w - 1.0, 1.2, r.d - 0.6, 0xdfe8ff, 0.6, g);
+  if (lob) asset(vm, lob, 'VM-01'); halo(VEND[0] - r.x - 0.45, 1.2, VEND[1] - r.z, 0xdfe8ff, 0.6, g);
   // its lights under the first floor's edge
   const lt = new THREE.Group(); g.add(lt);
   for (const [x, z] of [[vx0 - 1.6, vz0 - 1.6], [vx1 + 0.8, vz1 + 0.8]]) { cyl(0.07, 0.07, 0.02, M.shelfLight, x, H - 0.01, z, lt); halo(x, H - 0.05, z, 0xfff6e0, 0.55, lt); }
@@ -3074,12 +3085,29 @@ function buildCafeU(g) {
   const s = new THREE.Group(); s.position.set(r.x - cx, LEVEL, r.z - cz); g.add(s);
   woodU(s, Object.assign(cafePlan(r), {top: 0, topFull: true}));
 }
+// the straight flight in BSTAIR's opening: the H stairs' timber treads on a white core, from the
+// ground floor at the washroom end down to the basement floor at the far end; a glass rail on a
+// black bar round the opening's open sides (the back wall is the building's)
+function basementStair(g) {
+  const {tread, riser} = stairWood(), [x0, z0, w, d] = BSTAIR, n = 20, rise = LEVEL / n, run = (w - 0.3) / (n - 1);
+  const fw = d - 0.06, zc = z0 + d / 2 - cz, xt = x0 + w - 0.15;
+  for (let k = 1; k < n; k++) {
+    const y = -k * rise, xc = xt - (k - 0.5) * run - cx, b = y - 0.035 + LEVEL;
+    box(run, b, fw, M.wall, xc, -LEVEL + b / 2, zc, g);
+    box(run + 0.025, 0.035, fw, tread, xc - 0.0125, y - 0.0175, zc, g);
+    box(0.014, rise - 0.035, fw, riser, xc + run / 2 + 0.007, y + rise / 2 - 0.0175, zc, g);
+  }
+  const gl = (bw, bd, x, z) => { box(bw, 0.8, bd, M.glass, x - cx, 0.49, z - cz, g).castShadow = false; box(Math.max(bw, 0.05), 0.05, Math.max(bd, 0.05), M.black, x - cx, 0.92, z - cz, g); };
+  gl(w, 0.012, x0 + w / 2, z0); gl(0.012, d, x0, z0 + d / 2);
+  for (const [px, pz] of [[x0, z0], [x0 + w / 2, z0], [x0 + w, z0], [x0, z0 + d]]) box(0.035, 0.92, 0.035, M.black, px - cx, 0.46, pz - cz, g);
+}
 function buildSlab(l, g) {
   const cr = l === 2 && cafeRoom(), well = cr ? [[cr.x + 0.04, cr.z + 1.1, cr.w - 0.08, cr.d - 1.14]] : [];
-  const top = l * LEVEL - 0.015, th = l < 0 ? 0.285 : CEIL - 0.015, holes = l === 1 ? [[...ATRIUM, 0.8]] : l === 2 ? [ATRIUM, ...well] : [];
+  const top = l * LEVEL - 0.015, th = l < 0 ? 0.285 : CEIL - 0.015, holes = l === 1 ? [[...ATRIUM, 0.8]] : l === 2 ? [ATRIUM, ...well] : l === 0 ? [BSTAIR] : [];
   const F = l < 0 ? BASE : BUILDING;
   slabMesh(g, F, holes, top, th);
   finishMesh(g, F, holes, l * LEVEL - 0.008, SM.fin[String(l)]);
+  if (l === 0) try { basementStair(g); } catch (e) { console.warn('basement stair', e); }
   if (l === 0) slabMesh(g, ANNEX, [], top, 0.285);
   if (l === 1) { slabMesh(g, ANNEX, [], top, th); finishMesh(g, ANNEX, [], l * LEVEL - 0.008, SM.terrazzo); }
 }
@@ -3101,7 +3129,11 @@ function buildGhost(l, g) {
     const m = new THREE.Mesh(geo, [SM.brick, SM.brick, SM.ceil, SM.ceil, SM.shop, SM.render]); m.castShadow = m.receiveShadow = true; m.userData.noAO = true; g.add(m); }
 }
 function buildGround(g) {
-  const p = new THREE.PlaneGeometry(76, 82); p.rotateX(-Math.PI / 2); p.translate(16 - cx, -0.03, 15.5 - cz); muv(p);
+  // (14 Dec: open over the basement stair's opening, BSTAIR, so its flight shows going down)
+  const S = new THREE.Shape(), [hx, hz, hw, hd] = BSTAIR, P = (s, pts) => { s.moveTo(pts[0][0] - cx, -(pts[0][1] - cz)); for (const q of pts.slice(1)) s.lineTo(q[0] - cx, -(q[1] - cz)); };
+  P(S, [[-22, -25.5], [54, -25.5], [54, 56.5], [-22, 56.5]]);
+  const hole = new THREE.Path(); P(hole, [[hx, hz], [hx, hz + hd], [hx + hw, hz + hd], [hx + hw, hz]]); S.holes.push(hole);
+  const p = new THREE.ShapeGeometry(S); p.rotateX(-Math.PI / 2); p.translate(0, -0.03, 0); muv(p);
   const m = new THREE.Mesh(p, SM.ground); m.receiveShadow = true; m.userData.noAO = true; g.add(m);
 }
 // "Outside": roofs on the cafe floor's rooms and the two outbuildings, solar
