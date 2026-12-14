@@ -1683,10 +1683,18 @@ function buildGaming(r, g) {
     plane(0.48, 0.16, new THREE.MeshBasicMaterial({map: sign}), 0.11, 2.4, zc, Math.PI / 2, g);
     for (const pz of [1.0, 2.7, 4.2, d0 + DW + 1.0, d0 + DW + 2.5]) { box(0.5, 0.5, 1.3, greyR, 0.36, 0.25, pz, g);
       const c = clump(0.34, 1300 + Math.round(pz * 10)); c.position.set(0.36, 0.85, pz); c.scale.y = 2.2; g.add(c); } }
-  box(2.75, 0.2, 1.55, navy, 0, 0.8, 0, pool, 0.05); box(2.79, 0.18, 1.59, navy, 0, 0.66, 0, pool, 0.02);
-  for (const [lx, lz] of [[-1.15, -0.6], [1.15, -0.6], [-1.15, 0.6], [1.15, 0.6]]) cyl(0.09, 0.07, 0.6, M.black, lx, 0.3, lz, pool);
+  // (14 Dec, ch08 and ch12 by day: the covers are off -- green baize in a dark wood frame, and the
+  // foosball table a bright blue cabinet on four legs, its rods across)
+  const dkWood = new THREE.MeshStandardMaterial({color: 0x3b2619, roughness: 0.6}), baize = new THREE.MeshStandardMaterial({color: 0x1f7a3c, roughness: 0.95});
+  box(2.75, 0.16, 1.55, dkWood, 0, 0.72, 0, pool, 0.03); box(2.45, 0.02, 1.25, baize, 0, 0.81, 0, pool);
+  for (const s of [-1, 1]) { box(2.75, 0.06, 0.15, dkWood, 0, 0.83, s * 0.7, pool); box(0.15, 0.06, 1.25, dkWood, s * 1.3, 0.83, 0, pool); }
+  for (const [lx, lz] of [[-1.15, -0.6], [1.15, -0.6], [-1.15, 0.6], [1.15, 0.6]]) cyl(0.09, 0.07, 0.64, dkWood, lx, 0.32, lz, pool);
   const fz = new THREE.Group(); g.add(fz); fz.position.set(r.w * 0.76, 0, r.d * 0.3);
-  box(1.4, 0.95, 0.9, orangeCloth, 0, 0.475, 0, fz, 0.1); box(1.25, 0.12, 0.75, orangeCloth, 0, 0.98, 0, fz, 0.05);
+  const fBlue = new THREE.MeshStandardMaterial({color: 0x2f62c8, roughness: 0.5});
+  box(1.2, 0.28, 0.72, fBlue, 0, 0.76, 0, fz, 0.02); box(1.08, 0.02, 0.62, baize, 0, 0.66, 0, fz);
+  for (const lx of [-0.52, 0.52]) for (const lz of [-0.28, 0.28]) box(0.08, 0.62, 0.08, fBlue, lx, 0.31, lz, fz);
+  for (let i = 0; i < 8; i++) { const x = -0.47 + i * 0.134, rod = cyl(0.009, 0.009, 1.0, M.chrome, x, 0.86, 0, fz, 6); rod.rotation.x = Math.PI / 2;
+    cyl(0.018, 0.018, 0.1, M.black, x, 0.86, i % 2 ? 0.55 : -0.55, fz, 8).rotation.x = Math.PI / 2; }
   // the tiers along the back: two seats high, the planter on top
   const conc = new THREE.MeshStandardMaterial({color: 0xd6d3cc, roughness: 0.9});
   for (let k = 0; k < 3; k++) box(r.w - 0.8, 0.42 * (k + 1), 0.55, conc, r.w / 2, 0.21 * (k + 1), r.d - 1.375 + k * 0.55, g);
