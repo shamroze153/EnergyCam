@@ -31,6 +31,11 @@ Keep this list current: strike an item when it is done, add new ones at the righ
    first: 141 MR 01 (its camera moved 11 Dec), MR 02, Room 21, 141-D MR01/MR02, Room 32 ch26.
 5. **The 3D on a real phone:** look once at the walk, stairs and genset gate (not yet seen).
    Also ask whether the bright violet box in the ground-floor courtyard is meant to be there.
+   - 14 Dec, from his 170 phone photos of the first floor (`twin_scans/photos_1F_2026-12-14/`,
+     local; numbered sheets in `sheets/`, photos 0-95 looked at): the ways' dark brown tiles
+     (8444504), oak slat panels by the offices' doors and the lounge's beige floor and mustard
+     bolsters (2587811). Left from the photos: 96-169 not yet looked at; the atrium's slatted
+     ceiling and the lounge's raised platform edge.
 6. **Real walls for the 3D:** Magicplan (Android) plans of 140-H ground floor, 3-4 rooms, plus the
    fire-exit plan photo -> build the walls to real measure. Then the phone-measuring idea (item 2 of
    `docs/idea_phone_camera.md`).
