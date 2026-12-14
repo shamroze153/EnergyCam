@@ -649,7 +649,9 @@ function colourRoom(r, g) {
     }
     // (a little of its own light stands in for the bounce off a white office's ceiling and floor:
     // without it a back wall in the key light's shadow read dark brown, the cameras' walls are white)
-    if ((o.material === M.wall || o.material === M.beige) && wallC) o.material = made.w || (made.w = new THREE.MeshStandardMaterial({color: wallC, roughness: 0.9, emissive: wallC, emissiveIntensity: 0.18,
+    // (14 Dec, his first-floor photos 48-71: the offices' walls are a clean white paint; on the
+    // plaster texture the measured colour left them a mottled grey-beige -- lifted there)
+    if ((o.material === M.wall || o.material === M.beige) && wallC) o.material = made.w || (made.w = new THREE.MeshStandardMaterial({color: ((rooms[r.name] || r).level || 0) === 1 && M.wall.userData.real ? wallC.clone().multiplyScalar(1.4) : wallC, roughness: 0.9, emissive: wallC, emissiveIntensity: 0.18,
       map: M.wall.userData.real ? M.wall.map : null, normalMap: M.wall.userData.real ? M.wall.normalMap : null}));
     else if (o.material === M.concrete && c.wall) { if (!made.c) { made.c = M.concrete.clone(); made.c.color.copy(neutral(c.wall, 0.2)); } o.material = made.c; }
     else if (o.material === M.chairOrange && furn[0]) { if (!made.o) { made.o = M.chairOrange.clone(); made.o.color.set(furn[0]); } o.material = made.o; }   // (a clone keeps the real fabric)
