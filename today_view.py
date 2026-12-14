@@ -807,7 +807,7 @@ def power(meters, day=None, cycle=None, months=None, ac=None, solar=None):
         pace = {"units": total[expected], "rs": rs, "span": span,
                 "vs": [(lab, v) for lab, v, kind in bars if kind == "bill"]}
     return {"cols": cols, "rows": rows, "total": total, "solar": solar,
-            "rs": rs, "span": span,
+            "rs": rs, "span": span, "codes": list(meters),
             "ac_units": sum(v[1] for v in (ac or {}).values()) if ac else None,
             "bars": bars, "left_out": left_out, "pace": pace}
 
@@ -905,6 +905,20 @@ def power_html(mode, p, campus):
         notes.append("This bill (%s) expected about <b>%s</b>, each meter "
                      "at its own last bills' rate" % (esc(p["span"]),
                                                        _rs(p["rs"])))
+    # 14 Dec (Shamroze: "apna estimate ... actual bill wo bhi likh dena"):
+    # the latest bill beside what our own readings add up to over its dates
+    for c in p.get("bill_check") or []:
+        lab = dict((code, SHORT.get(l, l)) for code, l in p.get("codes") or []
+                   ).get(c["meter"], c["meter"])
+        d = c["est_units"] - c["bill_units"]
+        notes.append(
+            "Last bill, %s (%s to %s): <b>%s units, %s</b> &middot; our readings "
+            "for those days: %s units (%s%s%%)" % (
+                esc(lab), c["start"].strftime("%d %b"),
+                c["end"].strftime("%d %b"), _n(c["bill_units"]),
+                _rs(c["bill_rs"]), _n(c["est_units"]), "+" if d >= 0 else "−",
+                ("%.1f" % abs(100 * d / c["bill_units"]))
+                if c["bill_units"] else "0"))
     if p.get("ac_units"):
         notes.append("AC: the %d unit%s a camera reads, between the same two "
                      "readings, minute by minute at their rated kW. Units no "

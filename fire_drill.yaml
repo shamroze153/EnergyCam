@@ -23,10 +23,12 @@ label: "Drill / Training Simulation -- asli fire drill ka badal nahi"
 walk_mps: 1.2
 flight_s: 10
 
-# The floors a drill may start on. The Cafe floor waits: in the walk its
-# places are islands (no floor between them and the Cafe Stairs), so no way
-# out can be walked there yet -- the plan photos will join them.
-drill_floors: [-1, 0, 1]
+# The floors a drill may start on. 14 Dec: the Cafe floor joins -- since the
+# 13 Dec stairs its ways reach the Cafe Stairs from six of its eight places
+# (the longest, Prompt Cafe Gate, ~69 s). Gaming Area and Inverter Room still
+# have no way in the walk (no door drawn): a random start there moves to the
+# nearest place with a way (fire_drill.js start). The plan photos will fix them.
+drill_floors: [-1, 0, 1, 2]
 
 # A stair core: where its landing is on each floor it serves. 13 Dec: the H
 # Stairs are drawn as the U of Shamroze's first-floor video (in at the back
@@ -137,3 +139,13 @@ extinguishers:
   - level: 2
     at: [24.3, 20.2]
     source: video
+  # 14 Dec: the two the 3D already draws, now marked for the drill too --
+  # the first floor's, by the coffee alcove at the corridor's end (his 5 Dec
+  # video and his phone photos of 14 Dec, 102-103 and 114-115), and the
+  # Admin Room's on the ground floor (its camera; twin_rooms.js adminRoom)
+  - level: 1
+    at: [26.0, 40.95]
+    source: photo
+  - level: 0
+    at: [28.1, 33.9]
+    source: camera

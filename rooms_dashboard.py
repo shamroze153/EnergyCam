@@ -2622,13 +2622,14 @@ def _bill_error(e):
         st.error("Could not save (%s)." % type(e).__name__)
 
 
-def bill_form(now, meters, bills):
+def bill_form(now, meters, bills, days=None):
     """A paper electricity bill typed on the Energy tab (9 Dec, bill_entry):
     the meter, from / to, units, rupees, and the tariff, peak / off-peak
     units and MDI (kept in the row's note), with Rs a unit worked out; then
     the back of the bill's past months, a row each; then the bills as
     entered. Saved only on a button -- a typo far from the usual rate is
     held until Save is pressed again."""
+    from datetime import date
     import bill_entry as be
     if st.session_state.pop("bill_reset", False):
         for k in ("bill_units", "bill_rs", "bill_tariff", "bill_peak",
@@ -2652,6 +2653,20 @@ def bill_form(now, meters, bills):
                                   format="DD/MM/YYYY", key="bill_from")
         end = top[2].date_input("Bill to", value=last, format="DD/MM/YYYY",
                                 key="bill_to")
+        # 14 Dec (Shamroze: "bill daalun to wo khud hi adjust kar le ke ...
+        # is tareekh se is tareekh tak aaya hoga"): dates not known -- the
+        # month the bill is for, and its dates found in the meter's readings
+        auto = st.columns([2, 1])
+        guess = auto[0].checkbox(
+            "I don't know the bill's dates: work them out from the meter "
+            "readings", key="bill_guess")
+        months = [(first.year, first.month)]
+        for _ in range(5):
+            y, m = months[-1]
+            months.append((y, m - 1) if m > 1 else (y - 1, 12))
+        bill_month = auto[1].selectbox(
+            "The bill is for", months, key="bill_month",
+            format_func=lambda ym: date(ym[0], ym[1], 1).strftime("%B %Y"))
         mid = st.columns(3)
         units = mid[0].number_input("Units (kWh)", min_value=0.0, value=None,
                                     step=1.0, format="%.0f", key="bill_units")
@@ -2672,6 +2687,23 @@ def bill_form(now, meters, bills):
                                   key="bill_mdi")
         note = st.text_input("Note (optional)", key="bill_note")
         sent = st.form_submit_button("Save the bill", type="primary")
+    if sent and guess and units:
+        g = None
+        if days is not None and len(days) and code in days:
+            g = be.guess_period(dict(zip(days["day"], days[code])), units,
+                                *bill_month)
+        if not g:
+            st.error("The meter readings cannot place %s units in a 28-33 "
+                     "day stretch round %s (too few readings that month, or "
+                     "no stretch within 8%%). Type the dates from the bill, "
+                     "or leave them as the calendar month."
+                     % (format(int(units or 0), ","),
+                        date(bill_month[0], bill_month[1], 1).strftime("%B %Y")))
+            return
+        start, end = g["start"], g["end"]
+        note = ("dates worked out from the readings (%s units read, %.1f%% "
+                "off)" % (format(int(round(g["units"])), ","), 100 * g["off"])
+                + ("; " + note if note else ""))
     if sent:
         mine = bills[bills["meter"] == code] if len(bills) else bills
         have = [(pd.Timestamp(a).date(), pd.Timestamp(b).date())
@@ -3316,8 +3348,7 @@ def show_meters(df, recent, now):
     # The bill under way, the 7th to the 7th (Shamroze, 24 Nov), when the
     # readings give a day; else the older card, a month at the week's pace.
     days_read = ev.day_series(readings, mine, solar)
-    cyc = ev.cycle_estimate(days_read, mine, my_bills, now,
-                            int(a.get("bill_day", ev.BILL_DAY) or ev.BILL_DAY))
+    cyc = ev.cycle_estimate(days_read, mine, my_bills, now, bill_day(my_bills, a))
     month = ev.cycle_page(mode, cyc, mine, my_bills) or \
         ev.month_page(mode, est, mine, rates, my_bills)
     # Reading to reading (17 Nov) is the workings behind the days: folded
@@ -3360,7 +3391,7 @@ def show_meters(df, recent, now):
     # bill typed here -- its dates, units, rupees, tariff, peak / off-peak
     # and MDI -- and the back of the bill's past months
     with st.expander("Add a bill (from the paper bill)"):
-        guarded("Add a bill", lambda: bill_form(now, mine, bills))
+        guarded("Add a bill", lambda: bill_form(now, mine, bills, days_read))
     # 30 Nov (Shamroze): the readings by date -- a day filled in or fixed, a
     # forgotten one skipped and assumed. 1 Dec ("ajeeb si"): folded away,
     # opened only when a past day needs fixing
@@ -8209,6 +8240,49 @@ def show_monitor(df, now):
                 unsafe_allow_html=True)
 
 
+def bill_day(my_bills, a):
+    """The day the bill under way started (14 Dec): the latest bill typed
+    with its own dates, or worked out from the readings, says it
+    (bill_entry.bill_day_from); else rooms.yaml's `bill_day`, else the 7th."""
+    import bill_entry as be
+    import energy_view as ev
+    got = None
+    if my_bills is not None and len(my_bills):
+        try:
+            got = be.bill_day_from(my_bills.to_dict("records"))
+        except Exception:                                   # noqa: BLE001
+            got = None
+    return int(got or a.get("bill_day", ev.BILL_DAY) or ev.BILL_DAY)
+
+
+def bill_check(ds, bills, mine):
+    """Our reckoning against the latest bill (14 Dec, Shamroze: "apna
+    estimate jo tumne lagaya tha, actual bill wo bhi likh dena ... today so
+    far me"): for each meter's latest bill, the units its own readings add
+    up to over the bill's dates (an unread day at the readings' mean, as
+    guess_period does) beside the bill's units, and the rupees at the
+    bill's own rate. None where the readings cover under 80% of the days."""
+    if bills is None or not len(bills) or ds is None or not len(ds):
+        return None
+    out = []
+    for code in mine["code"]:
+        b = bills[bills["meter"] == code]
+        if not len(b) or code not in ds:
+            continue
+        b = b.sort_values("period_end").iloc[-1]
+        s, e = pd.Timestamp(b["period_start"]), pd.Timestamp(b["period_end"])
+        win = ds[(ds["day"] >= s) & (ds["day"] <= e)][code].dropna()
+        n = (e - s).days + 1
+        if len(win) < 0.8 * n:
+            continue
+        est = float(win.sum()) + (n - len(win)) * float(win.mean())
+        units, rs = float(b["units"]), float(b["amount_rs"] or 0)
+        out.append({"meter": code, "start": s, "end": e, "bill_units": units,
+                    "bill_rs": rs, "est_units": est,
+                    "est_rs": est * rs / units if units else None})
+    return out or None
+
+
 def today_power(df, now, where=None):
     """today_view.power's figures for this campus's meters (where: the
     campus df is of, when not this page's -- the chat on 141-C/D asks for
@@ -8269,14 +8343,16 @@ def today_power(df, now, where=None):
         except Exception:                                   # noqa: BLE001
             ac = None
     my_bills = bills[bills["meter"].isin(codes)] if len(bills) else None
-    cyc = ev.cycle_estimate(ds, mine, my_bills, now,
-                            int(a.get("bill_day", ev.BILL_DAY) or ev.BILL_DAY)) \
+    cyc = ev.cycle_estimate(ds, mine, my_bills, now, bill_day(my_bills, a)) \
         if len(ds) else None
     months = []
     if my_bills is not None and len(my_bills):
         mb = ev.month_bills(my_bills, mine)
         mb = mb[~mb["impossible"]]
-        mb = mb.assign(m=pd.to_datetime(mb["period_end"]).dt.to_period("M"))
+        # the month a bill is for: its middle (14 Dec: a 14 Nov-13 Dec bill,
+        # its dates worked out from the readings, is November's, not Dec's)
+        s0, e0 = pd.to_datetime(mb["period_start"]), pd.to_datetime(mb["period_end"])
+        mb = mb.assign(m=(s0 + (e0 - s0) / 2).dt.to_period("M"))
         per = {p: dict(zip(g["meter"], g["units"].astype(float)))
                for p, g in mb.groupby("m")}
         # the bill under way is mostly the month it starts in (the 7th to the
@@ -8292,7 +8368,13 @@ def today_power(df, now, where=None):
             p = month - back
             if p in per:
                 months.append((p.strftime("%b %Y"), per[p]))
-    return today_view.power(order, day, cyc, months, ac, sun)
+    out = today_view.power(order, day, cyc, months, ac, sun)
+    if out:
+        try:
+            out["bill_check"] = bill_check(ds, my_bills, mine)
+        except Exception:                                   # noqa: BLE001
+            out["bill_check"] = None
+    return out
 
 
 def show_today(df, now):

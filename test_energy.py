@@ -180,6 +180,32 @@ def check_bill_entry():
     check("bill: the back's months, blanks skipped, bad rows said",
           rows == [(date(2026, 10, 1), date(2026, 10, 31), 11623.0,
                     887174.92)] and len(probs) == 2, (rows, probs))
+    # 14 Dec: the bill's dates worked out from the daily readings -- 300 a
+    # day from 14 Oct, 500 a day from 14 Nov, so a 14 Nov-13 Dec bill of
+    # 15,000 units can only be that window; a day unread is no matter
+    from datetime import timedelta
+    import pandas as pd
+    daily = {date(2026, 10, 1) + timedelta(days=i):
+             (500.0 if date(2026, 10, 1) + timedelta(days=i) >= date(2026, 11, 14)
+              else 300.0) for i in range(80)}
+    daily[date(2026, 11, 20)] = None
+    g = be.guess_period(daily, 15000, 2026, 11)
+    check("bill: its dates from the readings",
+          g and (g["start"], g["end"]) == (date(2026, 11, 14), date(2026, 12, 13))
+          and g["off"] < 0.01, g)
+    check("bill: units no window matches, no guess",
+          be.guess_period(daily, 40000, 2026, 11) is None)
+    check("bill: no readings that month, no guess",
+          be.guess_period(daily, 15000, 2027, 3) is None)
+    check("bill: Timestamps as days too",
+          be.guess_period({pd.Timestamp(d): v for d, v in daily.items()},
+                          15000, 2026, 11) == g)
+    check("bill: the cycle's day from a bill typed with its own dates",
+          be.bill_day_from([{"period_start": date(2026, 10, 1), "period_end": date(2026, 10, 31)},
+                            {"period_start": pd.Timestamp("2026-11-14"),
+                             "period_end": pd.Timestamp("2026-12-13")}]) == 14
+          and be.bill_day_from([{"period_start": date(2026, 10, 1),
+                                 "period_end": date(2026, 10, 31)}]) is None)
 
 
 def main():

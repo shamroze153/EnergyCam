@@ -25,7 +25,8 @@ ok("fire_drill.yaml sound: %s" % bad, not bad)
 ok("label says Drill / Training Simulation", all(w in D["label"] for w in fd.LABEL_WORDS))
 ok("every stair and exit says where it comes from",
    all(x.get("source") for x in D["stairs"] + D["exits"]) and D["assembly"].get("source"))
-ok("the Cafe floor waits (its places are islands in the walk)", 2 not in D["drill_floors"])
+ok("all four floors in the drill (14 Dec: the Cafe floor joined)", sorted(D["drill_floors"]) == [-1, 0, 1, 2])
+ok("an extinguisher on the first floor (his 14 Dec photos)", any(x["level"] == 1 for x in D["extinguishers"]))
 ok("three ways out, so one can be blocked", len(D["exits"]) >= 3)
 
 # ------------------------------------------------------------ broken yamls are caught

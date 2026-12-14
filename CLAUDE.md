@@ -121,6 +121,13 @@ the back of the bill's past months as a row each. A rate outside Rs
 20-150 a unit, a repeat or peak+off-peak not adding up is held until Save
 is pressed again. The dashboard's role may write bills only after an admin
 runs `sql/13_bills_from_the_page.sql` once (the form says so till then).
+14 Dec (Shamroze does not know K-Electric's reading days): "I don't know the
+bill's dates" + the month -> `bill_entry.guess_period` finds the 28-33 day
+stretch of the meter's daily units within 8% of the bill's units (else it
+asks for the dates); the latest bill with its own dates sets the bill under
+way's start day (`rooms_dashboard.bill_day`, else rooms.yaml `bill_day`, 7);
+a bill's month is its middle; the Today card says the last bill beside our
+readings over its dates (`bill_check`).
 
 Presence audit (9 Dec): the machines' export ends 2 Dec (Odoo since), so
 the attendance part, the desk-less camera day and desk naming stand still;
