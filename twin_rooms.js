@@ -4435,7 +4435,7 @@ if (!is141) {
   function climbStep(dt) {
     const c = st.climb, P = c.pts;
     // (13 Dec) on the level -- round to a stair's foot -- a walk's pace; on the treads a stair's
-    const nx = P[Math.min(c.i + 1, P.length - 1)], flat = Math.abs(nx[2] - P[c.i][2]) < 1e-3 && Math.hypot(nx[0] - P[c.i][0], nx[1] - P[c.i][1]) > 0.5, V = flat ? 2.4 : 1.6;
+    const nx = P[Math.min(c.i + 1, P.length - 1)], flat = Math.abs(nx[2] - P[c.i][2]) < 1e-3 && Math.hypot(nx[0] - P[c.i][0], nx[1] - P[c.i][1]) > 0.5, V = flat ? 3.2 : 2.1;    // 14 Dec: quicker, with the walk
     let left = V * dt;
     while (left > 1e-6 && c.i < P.length - 1) {
       const a = P[c.i], b = P[c.i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1e-6, s = Math.min(L, c.s + left);
@@ -4445,7 +4445,7 @@ if (!is141) {
     st.p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; st.y = a[2] + (b[2] - a[2]) * f;
     const hx = b[0] - a[0], hz = b[1] - a[1];
     if (Math.hypot(hx, hz) > 1e-3) { let d = Math.atan2(hx, hz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 10); }
-    st.as = G.v = flat ? 1.75 : 1.25; amp = Math.min(1, amp + dt * 6); advance(V * dt, dt); lean(dt, 0, 0);
+    st.as = G.v = flat ? 2.35 : 1.65; amp = Math.min(1, amp + dt * 6); advance(V * dt, dt); lean(dt, 0, 0);
     pose(amp); placeCam(dt); if (++cutN % 6 === 0) cutaway(); invalidate(160);
     // 13 Dec (Shamroze: "hang hojati"): the floor it is going to is built a little at a time
     // while it climbs, not all at once at the top (a phone froze there)
@@ -4535,7 +4535,9 @@ if (!is141) {
       // (11 Dec night) an everyday walk, 1.55 m/s -- a brisk version of the captured walk (2.4 made the legs
       // lunge); the stick walks slower or faster with the push and runs at its edge
       // (13 Dec, Shamroze: "thoda sa fast kar do walk") a quicker step: 1.75 m/s, running 3.1
-      const n = Math.max(1, m), top = SK ? 3.1 : 4.6, sp = stick ? (m > 0.9 ? top : 0.95 + (SK ? 0.8 : 0.85) * Math.min(1, m / 0.9)) : run ? top : SK ? 1.75 : 1.8;
+      // (14 Dec, Shamroze: "character ki speed b tez kro ... bht slow chal raha") a brisk walk, 2.5 m/s,
+      // running 4.2 -- the gait above quickens its legs with the speed, so the feet still keep up
+      const n = Math.max(1, m), top = SK ? 4.2 : 5.2, sp = stick ? (m > 0.9 ? top : 1.3 + (SK ? 1.2 : 1.3) * Math.min(1, m / 0.9)) : run ? top : SK ? 2.5 : 2.6;
       const wx = (-Math.sin(st.yaw) * f + Math.cos(st.yaw) * s) / n, wz = (-Math.cos(st.yaw) * f - Math.sin(st.yaw) * s) / n;
       tv = [MX * wx * sp, wz * sp];
     }
