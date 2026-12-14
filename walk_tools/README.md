@@ -8,6 +8,9 @@ dashboard or the loop. Output goes to `frames/walk_test/` (local, git-ignored).
 2. `python walk_tools/stairs_try.py` -- walks at the H Stairs, the Cafe Stairs and the genset's
    black steel stair from nine sides (holding W) and says whether each climb starts and lands on
    the next floor; then the genset yard and `fireDrill.check()`.
+2b. `python walk_tools/drill_try.py` -- plays the fire drill from 10 random starts and 5 fixed
+   ones (gaming area, basement, mosque, first floor): follows `fireDrill.path()` with the walk's
+   own moves (walls and all), takes each stair it reaches, and prints done / NO PATH / STUCK.
 3. `python walk_tools/walk_prof.py <tag>` -- the walk as a phone would run it (CPU 4x slower):
    fps and frames over 120 ms per phase, draw calls, and the functions that took the time.
    `python walk_tools/hitch_stacks.py frames/walk_test/prof_<tag>_cpu.json` lists each long busy

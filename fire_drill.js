@@ -829,7 +829,9 @@ function check() {
 window.fireDrill = {state: () => ({phase: G.phase, t: +(G.t || 0).toFixed(1), hp: Math.round(G.hp || 0), l: st.l, fire: G.fire && G.fire.name,
   fireAt: G.fire && [+G.fire.x.toFixed(1), +G.fire.z.toFixed(1)], blocked: G.blocked && G.blocked.id,
   crouch: !!G.crouch, smoke: G.grid ? +smokeAt(G.grid, st.p[0], st.p[1]).toFixed(2) : 0, idealM: Math.round(G.idealM || 0), hints: G.hints, out: G.outT}),
-  start, end: endDrill, routes, check, stair: stairGo, crouch: setCrouch, hint, brief: () => { card(briefHtml()); wireBrief(); },
+  start, end: endDrill, routes, check, stair: stairGo,
+  // (14 Dec, for the checks: the way out from where the figure stands, as the hint shows it)
+  path: () => { if (!G.grid || !G.route) return null; const c = freeNear(G.grid, st.p[0], st.p[1], 2); return c < 0 || !isFinite(G.route[c]) ? null : pathFrom(G.grid, G.route, c); }, crouch: setCrouch, hint, brief: () => { card(briefHtml()); wireBrief(); },
   // the way out from where the figure stands (for the checks: a test walks it)
   path: () => { if (!G.grid || !G.route) return null; const c = freeNear(G.grid, st.p[0], st.p[1], 2); return c >= 0 && isFinite(G.route[c]) ? pathFrom(G.grid, G.route, c) : null; }};
 }
