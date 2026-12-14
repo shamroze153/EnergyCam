@@ -3294,6 +3294,26 @@ function frontFeatures(l, g) {
     for (const y of [fy0 + 0.025, fy1 - 0.025]) B.add(SM.dark, sbx(len, 0.05, 0.05, xb, y, fz + 0.03));
     let k = 0; for (let x = x0 + 0.06; x < tx - 0.03; x += 0.11) B.add(k++ % 3 ? SM.slat : SM.slat2, sbx(0.06, fy1 - fy0 - 0.1, 0.035, x - cx, (fy0 + fy1) / 2, fz));
     for (let x = x0 + 1.2; x < tx; x += 2.4) B.add(SM.dark, sbx(0.05, fy1 - fy0, 0.05, x - cx, (fy0 + fy1) / 2, fz + 0.06));
+    // 14 Dec, his genset / smoking / commons video at 60-90 s: over the reed fence the solar panels
+    // stand raised on a black steel frame -- posts up from the terrace, a beam along the front and
+    // the back, two rows of panels tilted to the garden, the back row higher
+    const pf = Z + 0.15, pb = Z + 3.35, hf = yb + 4.0, hb = yb + 4.45, ang = Math.atan2(hb - hf, pb - pf);
+    for (let x = x0 + 0.5; x < tx - 0.2; x += 2.4) for (const [pz, ph] of [[pf, hf], [pb, hb]]) B.add(SM.dark, sbx(0.08, ph - yb, 0.08, x - cx, yb + (ph - yb) / 2, Zc(pz)));
+    for (const [pz, ph] of [[pf, hf], [pb, hb]]) B.add(SM.dark, sbx(tx - x0 - 0.3, 0.1, 0.08, xb, ph + 0.05, Zc(pz)));
+    for (let x = x0 + 0.5; x < tx - 0.2; x += 2.4) { const rg = new THREE.BoxGeometry(0.06, 0.08, Math.hypot(pb - pf, hb - hf) + 0.3); rg.rotateX(-ang); rg.translate(x - cx, (hf + hb) / 2 + 0.1, Zc((pf + pb) / 2)); B.add(SM.dark, rg); }
+    for (const [zc, yc] of [[pf + 0.8, hf + 0.32], [pf + 2.45, hf + 0.55]]) for (let x = x0 + 0.65; x + 0.5 < tx - 0.1; x += 1.06) {
+      const pg = new THREE.BoxGeometry(1.0, 0.04, 1.7); pg.rotateX(-ang - 0.1); pg.translate(x - cx, yc, Zc(zc)); B.add(SM.pv, pg); }
+  }
+  if (l === 1) {
+    // 14 Dec, his video at 66 s and the Cyber Security Room's camera (xvr3 ch2, the curve in its
+    // foreground): right of the H tower, at the front's east end, the first floor's curved glass
+    // bay -- a half drum of glass between white slab bands, frosted to about a metre
+    const R = 1.9, bx = X + BUILDING[2] - R - 0.1 - cx, bz = Zc(zf), A0 = Math.PI / 2, AL = Math.PI;
+    const frost = new THREE.MeshStandardMaterial({color: 0xe6ecef, roughness: 0.5, transparent: true, opacity: 0.82});
+    const drum = (rr, h, y, open, mat) => { const c = new THREE.CylinderGeometry(rr, rr, h, 40, 1, open, A0, AL); c.translate(bx, y + h / 2, bz); B.add(mat, c); };
+    drum(R + 0.14, 0.3, LEVEL - 0.3, false, SM.cap); drum(R + 0.18, 0.32, LEVEL + H, false, SM.cap);
+    drum(R, H, LEVEL, true, SM.glass); drum(R - 0.02, 0.95, LEVEL, true, frost);
+    for (let i = 0; i <= 6; i++) { const a = A0 + i * AL / 6; B.add(SM.frame, sbx(0.05, H, 0.05, bx + R * Math.sin(a), LEVEL + H / 2, bz + R * Math.cos(a))); }
   }
   B.flush(w); g.add(w); cutWalls.push({g: w, n: [0, -1], p: [X + BUILDING[2] / 2, Z]});
 }
