@@ -217,7 +217,7 @@ function drawMarks() {
     const l = +k, to = towardGround(s, l);
     if (to == null) continue;
     const [x, z] = mid(s.at[k]);
-    add(sign(l, x, z, 2.55, signTex(l < 0 ? 'EXIT ▲' : 'EXIT ▼', s.walk ? 'steel stair' : 'stairs', '#15803d', '#fff')));
+    add(sign(l, x, z, 2.55, signTex(l < 0 ? 'EXIT ▲' : 'EXIT ▼', s.sign || (s.walk ? 'steel stair' : 'stairs'), '#15803d', '#fff')));
     add(floorGlow(l, x, z, 3.2, 0x22c55e, 0.55));
   }
   for (const e of DATA.exits) {
@@ -264,15 +264,42 @@ function makeFire(l, x, z, k) {
   }
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({map: haloTex, color: 0xff6a1a, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide}));
   glow.rotation.x = -Math.PI / 2; glow.position.y = 0.05; g.add(glow);
+  // 14 Dec, Shamroze: "thora dhuan ... bhi dikhao": a column of smoke rising off the fire and
+  // spreading under the ceiling, and sparks
+  const puffs = [], embers = [];
+  for (let i = 0; i < 12; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: puffTex, color: i % 3 ? 0x3f3d3c : 0x6a6662, transparent: true, opacity: 0, depthWrite: false}));
+    sp.userData = {ph: i / 12, dx: (Math.random() - 0.5) * 0.6, dz: (Math.random() - 0.5) * 0.6}; sp.renderOrder = 3; g.add(sp); puffs.push(sp);
+  }
+  for (let i = 0; i < 10; i++) {
+    const e = new THREE.Sprite(new THREE.SpriteMaterial({map: haloTex, color: 0xffa020, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false}));
+    e.scale.setScalar(0.09); e.userData = {ph: Math.random(), a: Math.random() * 6.28}; e.renderOrder = 4; g.add(e); embers.push(e);
+  }
   g.scale.setScalar(k || 1); drillG.add(g);
-  return {g, flames, glow, l, x, z};
+  return {g, flames, glow, puffs, embers, l, x, z};
 }
+const puffTex = canvasTex(128, 128, (x, w) => {
+  for (let i = 0; i < 9; i++) {
+    const px = w * (0.3 + 0.4 * Math.random()), py = w * (0.3 + 0.4 * Math.random()), r = w * (0.18 + 0.14 * Math.random()), g = x.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w);
+  }
+});
 function animFire(f, now, t) {
   if (!f) return;
   const grow = Math.min(1.7, 0.75 + t / 70);
   f.g.scale.setScalar(grow);
   for (const m of f.flames) { const p = m.userData.ph; m.scale.y = 0.75 + 0.3 * Math.sin(now / 85 + p) + 0.12 * Math.sin(now / 37 + p * 2); m.scale.x = m.scale.z = 0.9 + 0.12 * Math.sin(now / 63 + p); }
   f.glow.material.opacity = 0.7 + 0.25 * Math.sin(now / 70);
+  const T = now / 1000;
+  for (const s of f.puffs || []) {      // up for the first half of its life, then out under the ceiling
+    const u = (T * 0.16 + s.userData.ph) % 1, up = Math.min(u / 0.55, 1), sp = u > 0.55 ? (u - 0.55) / 0.45 * 1.5 : 0;
+    s.position.set(s.userData.dx * (1 + sp * 2.6), 0.5 + 1.7 * up, s.userData.dz * (1 + sp * 2.6));
+    s.scale.setScalar(0.7 + 1.9 * u); s.material.opacity = 0.78 * Math.sin(Math.PI * u);
+  }
+  for (const e of f.embers || []) {
+    const u = (T * 0.5 + e.userData.ph) % 1, a = e.userData.a + u * 3;
+    e.position.set(Math.cos(a) * 0.3 * u, 0.3 + 1.4 * u, Math.sin(a) * 0.3 * u); e.material.opacity = 1 - u;
+  }
 }
 // the smoke: a canvas of the floor's cells as two grey layers, 1.5 and 2.3 m up
 const smoke = {cv: document.createElement('canvas'), tex: null, planes: [], box: null, a: null, noise: null};
@@ -617,6 +644,7 @@ function begin() {
   document.documentElement.classList.add('drill'); drillG.visible = true; if (W.beacons) W.beacons.visible = false;
   ['fdTag', 'fdHud', 'fdBtns'].forEach(id => on(id, true));
   hookButtons(true); setCrouch(false); hud();
+  if (W.openGate) W.openGate(true);                 // the genset gate stands open to the street (14 Dec)
   sirenOn(true, true);
   const fl = $('fdFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
   W.popup('🔥 FIRE ALARM!', G.fire ? 'Aag: ' + short(G.fire.name) + ' · foran niklo, lift nahi' : 'Foran niklo, lift nahi', true);
@@ -687,7 +715,7 @@ function finish(kind) {
 function simTag() { return '<div class="sim"><div>⚠ ' + esc(DATA.label || 'Drill / Training Simulation') + '</div></div>'; }
 function lessons() { return '<p style="margin:8px 0 2px"><b>Yaad rakhein</b></p><ol>' + LESSONS.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol>'; }
 function endDrill(keepCard) {
-  G.phase = 'off'; sirenOn(false); setCrouch(false); hookButtons(false);
+  G.phase = 'off'; sirenOn(false); setCrouch(false); hookButtons(false); if (W.openGate) W.openGate(false);
   ['fdTag', 'fdHud', 'fdBtns', 'fdStair'].forEach(id => on(id, false));
   document.documentElement.classList.remove('drill');
   if (G.fire) { drillG.remove(G.fire.g); G.fire = null; }

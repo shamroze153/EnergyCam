@@ -27,7 +27,8 @@ ok("every stair and exit says where it comes from",
    all(x.get("source") for x in D["stairs"] + D["exits"]) and D["assembly"].get("source"))
 ok("all four floors in the drill (14 Dec: the Cafe floor joined)", sorted(D["drill_floors"]) == [-1, 0, 1, 2])
 ok("an extinguisher on the first floor (his 14 Dec photos)", any(x["level"] == 1 for x in D["extinguishers"]))
-ok("three ways out, so one can be blocked", len(D["exits"]) >= 3)
+# 14 Dec, Shamroze: two ground-floor exits (main gate, genset gate), so none is blocked in a drill
+ok("two ways out, none blockable", len(D["exits"]) >= 2 and not any(e.get("can_block") for e in D["exits"]))
 
 # ------------------------------------------------------------ broken yamls are caught
 def broken(fn):
@@ -42,7 +43,7 @@ ok("a floor with no stair", broken(lambda d: [s["at"].pop("-1", None) for s in d
 ok("the basement has two ways up", sum("-1" in s["at"] for s in D["stairs"]) >= 2)
 ok("a landing outside the building", broken(lambda d: d["stairs"][0]["at"].update({"1": [50, 50, 2, 2]})))
 ok("a bad rect", broken(lambda d: d["exits"][0].update(rect=[1, 2, 3])))
-ok("two exits and one blocked", broken(lambda d: d.update(exits=d["exits"][:2])))
+ok("two exits and one blocked", broken(lambda d: [e.update(can_block=True) for e in d["exits"]]))
 ok("assembly point inside", broken(lambda d: d["assembly"].update(rect=[10, 20, 3, 3])))
 ok("an unknown plan id", broken(lambda d: d["exits"][0].update(plan_id="140H-GF-XX")))
 ok("arrival off the building", broken(lambda d: d["stairs"][0]["arrive"].update({"0": [26.2, 5.0]})))

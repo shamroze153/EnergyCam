@@ -57,15 +57,17 @@ stairs:
   # drawn at DL Department's back (twin_rooms.py, DL's `exit`), coming up
   # in the ground floor's Back Passage -- correct it when the plan comes.
   - id: basement_exit
-    name: Basement fire-exit stair
+    name: Basement fire-exit door (to the back street)
+    sign: back street
     # 14 Dec, Shamroze: "stairs se utarte hi ... fire ka darwaza hai push ka ... H ke bahar back
     # street pe": the door in DL's back wall at the basement stair's foot, a well stair up to the
-    # back street (twin_rooms.js B_FX); walked
+    # back street; corrected the same day: the door opens straight onto the back street, at the
+    # basement's level there, which rises along the back to the ground (B_FX, B_LANE); walked
     walk: true
     source: andaza
     at:
       "-1": [18.4, 40.25, 1.3, 0.9]
-      "0": [10.6, 41.4, 1.0, 1.0]
+      "0": [38.6, 41.6, 1.2, 2.0]
   # The Commons' black steel stair: the walk itself takes the figure down
   # it, tread by tread (twin_rooms.js CSTAIR / STAIR_TOP), so it is only a
   # sign and a way out for the Commons here. 9 Dec, Shamroze: it is on the
@@ -114,19 +116,10 @@ exits:
     plan_id: 140H-GF-98
     source: andaza
     rect: [6.9, 14.3, 10.2, 1.0]
-    can_block: true
-  - id: lobby
-    name: Lobby Area door
-    plan_id: 140H-GF-16
-    source: andaza
-    rect: [24.0, 14.5, 4.3, 0.9]
-    can_block: true
-  - id: back
-    name: Emergency Exit (back)
-    plan_id: 140H-GF-35
-    source: andaza
-    rect: [30.2, 41.75, 1.9, 1.0]
-    can_block: true
+    can_block: false   # (two exits only: neither is blocked in a drill)
+  # 14 Dec, Shamroze: the ground floor has two fire exits, the main gate and the genset gate (the
+  # cafe's people come down to the smoking garden and out by the genset): the "Lobby Area door" and
+  # the back "Emergency Exit" are no exits of the drill
   # 13 Dec, Shamroze described it: after the genset comes the smoking area;
   # the genset sits where the walls of the genset area, the reception and the
   # board room meet; behind the genset there is one more gate, which can serve
@@ -142,7 +135,7 @@ exits:
     source: andaza
     note: "Shamroze described it on 13 Dec 2026"
     rect: [-2.4, -2.9, 2.4, 1.0]
-    can_block: true
+    can_block: false   # (two exits only: neither is blocked in a drill)
 
 # Where everybody gathers, outside the gate (a guess: ask Shamroze).
 assembly:

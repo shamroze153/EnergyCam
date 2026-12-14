@@ -459,9 +459,12 @@ const VEND = [26.45, 38.3], BSTAIR = [19.7, 39.95, 5.85, 1.4];
 const CAFE_FS = {x0: -1.25, w: 1.1, zt: 21.0, go: 0.25, n: 20}, B_WIN = [28.3, 29.5];
 // 14 Dec (Shamroze: "basement ke stair se utarte hi andar ek fire ka darwaza hai push ka, wahan se
 // niklogey to H ke bahar back street pe"): the push-bar door in DL Department's back wall at the
-// basement stair's foot, and outside it a well along the building's back with a concrete stair up
-// to the back street (where it stands along the back is andaza; fire_drill.yaml basement_exit)
-const B_FX = {x0: 18.6, dw: 0.95, zw: 41.2, well: [11.9, 41.32, 7.9, 1.1], n: 20, go: 0.29};
+// basement stair's foot, opening straight onto the back street ("direct street mein"), which lies
+// at the basement's level there and rises along the back (B_LANE: flat to x0, a ramp to x1) to the
+// ground by H Backside Street. Where the slope is, is andaza (fire_drill.yaml basement_exit)
+const GATE_LEAVES = [];                 // the genset gate's two leaves (and the bolt between), opened in a drill
+const PE_LEAVES = [];                   // the basement's push-bar door, opened onto the back street in a drill
+const B_FX = {x0: 18.6, dw: 0.95, zw: 41.2, well: [11.9, 41.32, 7.9, 1.1]}, B_LANE = [26.0, 38.0];
 const rooms = {}, groups = {};
 // 5 Dec (Shamroze's walk of the ground floor: AutoOS and Creative on the
 // lobby's right, the left lane's rooms on its sides): a room may open to the
@@ -1702,7 +1705,8 @@ function buildGaming(r, g) {
     box(0.75, 0.08, 0.42, orangeCloth, x, y + 0.04, z, g, 0.03); const pw = box(0.34, 0.3, 0.1, navy, x + 0.18, y + 0.22, z + 0.15, g, 0.04); pw.rotation.x = -0.25; }
   box(r.w - 0.8, 0.06, 0.5, M.soil, r.w / 2, 1.29, r.d - 0.275, g);
   for (let i = 0; i < 6; i++) { const c = clump(0.32, 960 + i); c.position.set(0.8 + i * (r.w - 1.6) / 5, 1.6, r.d - 0.3); c.scale.y = 1.6; g.add(c); halo(0.8 + i * (r.w - 1.6) / 5, 1.4, r.d - 0.6, 0xfff2d0, 0.35, lt); }
-  wall(r.w, 0, r.d, 0, M.wall, g, 1.9); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g, 1.1);
+  // (14 Dec: no back or east wall -- the camera sees the cafe's glass straight past the tiers, and the
+  // walk goes on through the open floor (OPEN2): a wall drawn there was walked through)
   // the black steel pergola: posts and the beams of its screen roof
   for (const [px, pz] of [[0.4, 0.4], [r.w - 0.4, 0.4], [0.4, r.d - 1.8], [r.w - 0.4, r.d - 1.8]]) box(0.1, H, 0.1, M.black, px, H / 2, pz, g);
   for (let i = 0; i < 7; i++) box(r.w - 0.6, 0.05, 0.06, M.black, r.w / 2, H - 0.03, 0.4 + i * (r.d - 2.2) / 6, g);
@@ -2277,22 +2281,28 @@ function buildGenset(r, g) {
   // the yard opens to the campus (the smoking area's side); the genset stands
   // in it beside the steel stair, where the yard meets the board room; the
   // gate is in the boundary wall behind it, the street side
-  { const G0 = 3.5, G1 = 5.9, gw = new THREE.Group(); gw.position.set(0, 0, 0); g.add(gw);
+  // 14 Dec (Shamroze: the cafe's people come down to the smoking garden "aur genset se bahar niklenge"):
+  // the gate is a way out -- its gap is no wall to the walk, and its leaves swing open to the street
+  // while a fire drill runs (twinWalk.openGate, from fire_drill.js)
+  { const G0 = 3.5, G1 = 5.9, gw = new THREE.Group(); gw.position.set(0, 0, 0); g.add(gw); GATE_LEAVES.length = 0; GATE_LEAVES.open = GATE_LEAVES.open || false;
     box(G0, 2.4, 0.12, wm, G0 / 2, 1.2, 0, gw); box(r.w - G1, 2.4, 0.12, wm, (G1 + r.w) / 2, 1.2, 0, gw);
-    if (segRec) segRec.push({o: gw, len: r.w, d: null, h: 2.4});
+    if (segRec) { const sa = new THREE.Group(), sb = new THREE.Group(); sb.position.x = G1; gw.add(sa, sb);
+      segRec.push({o: sa, len: G0, d: null, h: 2.4}, {o: sb, len: r.w - G1, d: null, h: 2.4}); }
     for (const x of [G0, G1]) box(0.16, 2.42, 0.16, M.dark, x, 1.21, 0, gw);
     const sheet = new THREE.MeshStandardMaterial({color: 0xd9d4c6, roughness: 0.65, metalness: 0.25}), Lf = (G1 - G0 - 0.18) / 2;
     for (const [x0, sd] of [[G0 + 0.08, 1], [G1 - 0.08, -1]]) {        // each leaf from its hinge post
-      const xc = x0 + sd * Lf / 2;
-      box(Lf, 2.2, 0.05, sheet, xc, 1.17, 0, gw);
-      for (const y of [0.32, 0.62, 0.92, 1.22, 1.52, 1.82]) for (const dz of [-0.035, 0.035]) box(Lf - 0.04, 0.035, 0.02, sheet, xc, y, dz, gw);
-      for (const dz of [-0.04, 0.04]) { box(Lf, 0.06, 0.03, sheet, xc, 2.24, dz, gw); box(Lf, 0.06, 0.03, sheet, xc, 0.1, dz, gw); }
-      for (const y of [0.35, 1.95]) box(0.05, 0.14, 0.09, M.dark, x0 - sd * 0.01, y, 0, gw);      // hinges
-      box(0.025, 0.4, 0.025, M.dark, x0 + sd * (Lf - 0.08), 0.22, 0.05, gw);                    // the drop bolt
+      const lv = new THREE.Group(); lv.position.x = x0; gw.add(lv); GATE_LEAVES.push({p: lv, sd}); const xc = sd * Lf / 2;
+      box(Lf, 2.2, 0.05, sheet, xc, 1.17, 0, lv);
+      for (const y of [0.32, 0.62, 0.92, 1.22, 1.52, 1.82]) for (const dz of [-0.035, 0.035]) box(Lf - 0.04, 0.035, 0.02, sheet, xc, y, dz, lv);
+      for (const dz of [-0.04, 0.04]) { box(Lf, 0.06, 0.03, sheet, xc, 2.24, dz, lv); box(Lf, 0.06, 0.03, sheet, xc, 0.1, dz, lv); }
+      box(0.05, 0.14, 0.09, M.dark, -sd * 0.01, 0.35, 0, lv); box(0.05, 0.14, 0.09, M.dark, -sd * 0.01, 1.95, 0, lv);   // hinges
+      box(0.025, 0.4, 0.025, M.dark, sd * (Lf - 0.08), 0.22, 0.05, lv);                         // the drop bolt
+      if (sd > 0) box(0.34, 0.12, 0.012, new THREE.MeshBasicMaterial({color: 0xc8352b}), Lf * 0.45, 1.67, 0.05, lv);    // the red notice (yard side)
     }
-    box(0.03, 2.2, 0.07, M.dark, (G0 + G1) / 2, 1.17, 0, gw);                                       // where the leaves meet
-    for (const dz of [-0.06, 0.06]) { box(0.34, 0.05, 0.03, M.dark, (G0 + G1) / 2, 1.08, dz, gw); box(0.12, 0.07, 0.05, M.dark, (G0 + G1) / 2 + 0.11, 1.08, dz, gw); }  // the bolt
-    box(0.34, 0.12, 0.012, new THREE.MeshBasicMaterial({color: 0xc8352b}), G0 + 0.08 + Lf * 0.45, 1.67, 0.05, gw);    // the red notice (yard side)
+    if (GATE_LEAVES.open) for (const L of GATE_LEAVES) L.p.rotation.y = L.sd * 1.45;   // (a floor drawn again mid-drill)
+    const mid = new THREE.Group(); gw.add(mid); GATE_LEAVES.push({p: mid, mid: true}); mid.visible = !GATE_LEAVES.open;
+    box(0.03, 2.2, 0.07, M.dark, (G0 + G1) / 2, 1.17, 0, mid);                                      // where the leaves meet
+    for (const dz of [-0.06, 0.06]) { box(0.34, 0.05, 0.03, M.dark, (G0 + G1) / 2, 1.08, dz, mid); box(0.12, 0.07, 0.05, M.dark, (G0 + G1) / 2 + 0.11, 1.08, dz, mid); }  // the bolt
     const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x2 = c.getContext('2d');
     x2.fillStyle = '#15803d'; x2.fillRect(0, 0, 256, 96); x2.fillStyle = '#fff'; x2.textAlign = 'center'; x2.textBaseline = 'middle';
     x2.font = '800 50px system-ui, Arial, sans-serif'; x2.fillText('EXIT', 128, 40); x2.font = '700 17px system-ui, Arial, sans-serif'; x2.fillText('EMERGENCY', 128, 79);
@@ -2311,6 +2321,9 @@ function buildGenset(r, g) {
     plane(-zb, 1.1, net, r.w + 0.07, 2.95, zb / 2, Math.PI / 2, g).castShadow = false; }
   const gs = new THREE.Group(); gs.position.set(4.6, 0, 2.3); gs.rotation.y = Math.PI; g.add(gs);    // (its badge to the campus)
   box(2.9, 0.15, 1.3, M.dark, 0, 0.075, 0, gs);
+  if (segRec) for (const [x, z, ry, len] of [[-1.45, -0.65, 0, 2.9], [-1.45, 0.65, 0, 2.9], [-1.45, -0.65, -Math.PI / 2, 1.3], [1.45, -0.65, -Math.PI / 2, 1.3]]) {
+    const e = new THREE.Group(); e.position.set(x, 0, z); e.rotation.y = ry; gs.add(e); segRec.push({o: e, len, d: null, h: 1.7});   // (14 Dec: the walk goes round the set, not through it)
+  }
   box(2.8, 1.55, 1.2, new THREE.MeshStandardMaterial({color: 0xd8cfb6, roughness: 0.7}), 0, 0.92, 0, gs, 0.05);
   for (const dx of [-0.7, 0.7]) box(1.2, 1.2, 0.01, new THREE.MeshStandardMaterial({color: 0xcfc5aa, roughness: 0.7}), dx, 0.95, -0.605, gs);
   box(0.32, 0.12, 0.01, new THREE.MeshBasicMaterial({color: 0xf2c200}), 0.5, 1.35, -0.612, gs);
@@ -3040,6 +3053,12 @@ function facade(len, segs, yb, top, band) {
     if (kind === 'open') continue;
     if (kind === 'solid' || kind === 'brick') { solid(a, b, b1, top, kind === 'brick' ? SM.brick : null); continue; }
     if (kind === 'gap') { solid(a, b, H, top); continue; }
+    // 14 Dec, his garden video (64 s): the Main Lobby's way in is glass from the floor up, on white mullions
+    if (kind === 'glassgap') { solid(a, b, H, top); const n = Math.max(1, Math.round((b - a) / 1.25)), gp = new THREE.PlaneGeometry(b - a, H - 0.08);
+      gp.translate(mid(a, b), H / 2, 0.12); B.add(SM.glass, gp);
+      for (let i = 0; i <= n; i++) B.add(SM.frame, sbx(0.07, H, 0.1, a + (b - a) * i / n, H / 2, 0.12));
+      for (const y of [0.04, H - 0.04]) B.add(SM.frame, sbx(b - a, 0.08, 0.1, mid(a, b), y, 0.12));
+      continue; }
     if (kind === 'door') { solid(a, b, 2.2, top); doorAt(B, a, b); continue; }
     if (kind === 'rail') { railAt(B, a, b, b1); continue; }
     // the basement's fire-exit window (B_WIN): big enough to climb out of, sill 1.25, head 2.75
@@ -3052,12 +3071,6 @@ function facade(len, segs, yb, top, band) {
     solid(a, b, b1, sill); solid(a, b, head, top);
     let e = a;
     for (let i = 0; i < n; i++) { const xc = a + (i + 0.5) * bw; solid(e, xc - ww / 2, sill, head); winAt(B, xc, ww, sill, head); e = xc + ww / 2; }
-    // 14 Dec, his garden video (64 s): the Main Lobby's way in is glass from the floor up, on white mullions
-    if (kind === 'glassgap') { solid(a, b, H, top); const n = Math.max(1, Math.round((b - a) / 1.25)), gp = new THREE.PlaneGeometry(b - a, H - 0.08);
-      gp.translate(mid(a, b), H / 2, 0.12); B.add(SM.glass, gp);
-      for (let i = 0; i <= n; i++) B.add(SM.frame, sbx(0.07, H, 0.1, a + (b - a) * i / n, H / 2, 0.12));
-      for (const y of [0.04, H - 0.04]) B.add(SM.frame, sbx(b - a, 0.08, 0.1, mid(a, b), y, 0.12));
-      continue; }
     solid(e, b, sill, head);
   }
   B.flush(g);
@@ -3187,29 +3200,36 @@ function fireWays(g, l) {
     exitSign(X(xi + 0.06), y0 + 2.95, Z(zc), Math.PI / 2, 'EXIT ▲');
     // the push-bar door at the basement stair's foot (B_FX), its EXIT board and the red call point
     const steelD = new THREE.MeshStandardMaterial({color: 0x8d9296, roughness: 0.45, metalness: 0.4}), dc = B_FX.x0 + B_FX.dw / 2, zi = B_FX.zw - 0.05;
-    box(B_FX.dw, 2.12, 0.05, steelD, X(dc), y0 + 1.06, Z(zi), g);
-    box(B_FX.dw * 0.75, 0.05, 0.07, M.chrome, X(dc), y0 + 1.0, Z(zi - 0.06), g);
+    { // the leaf on its hinge: it swings out onto the street while a drill runs (twinWalk.openGate) --
+      // 14 Dec, Shamroze: "push bar direct back street pe khulega"
+      const hx = B_FX.x0, hz = (zi + B_FX.well[1] - 0.05) / 2, pv = new THREE.Group(); pv.position.set(X(hx), 0, Z(hz)); g.add(pv);
+      const lx = X(dc) - X(hx), out = Math.sign(Z(hz + 1) - Z(hz)) || 1;
+      box(B_FX.dw, 2.12, 0.14, steelD, lx, y0 + 1.06, 0, pv);
+      box(B_FX.dw * 0.75, 0.05, 0.07, M.chrome, lx, y0 + 1.0, Z(zi - 0.06) - Z(hz), pv);
+      PE_LEAVES.length = 0; PE_LEAVES.push({p: pv, a: -Math.sign(lx) * out * 1.45});
+      if (GATE_LEAVES.open) pv.rotation.y = PE_LEAVES[0].a;
+    }
     for (const px of [B_FX.x0 - 0.03, B_FX.x0 + B_FX.dw + 0.03]) box(0.06, 2.15, 0.12, steelD, X(px), y0 + 1.075, Z(zi), g);
     box(0.12, 0.12, 0.05, new THREE.MeshStandardMaterial({color: 0xd42020, roughness: 0.4}), X(B_FX.x0 - 0.35), y0 + 1.45, Z(zi - 0.03), g);
     box(0.52, 0.19, 0.04, new THREE.MeshBasicMaterial({color: 0x12a150}), X(dc), y0 + 2.4, Z(zi - 0.03), g);
     exitSign(X(dc), y0 + 2.4, Z(zi - 0.06), Math.PI, 'EXIT');
+  { // outside (14 Dec, corrected -- Shamroze: "darwaza kholenge to direct back street mein niklenge"): the back
+      // street behind H lies at the basement's level by the door (B_FX), and rises along the back to the
+      // ground by H Backside Street (B_LANE); a retaining wall on its far side, a rail along the top
+      const wz = B_FX.well[1], xL = B_FX.well[0], zS = 44.0, xA = -1.3, xB = 41.4, [x0, x1] = B_LANE, y0 = -LEVEL;
+      const pav = new THREE.MeshStandardMaterial({color: 0x8f8d87, roughness: 0.95}), cw = new THREE.MeshStandardMaterial({color: 0xbcbab4, roughness: 0.9});
+      box(x0 - xL, 0.3, zS - wz, pav, X((xL + x0) / 2), y0 - 0.15, Z((wz + zS) / 2), g);                       // the street, low
+      const run = x1 - x0, ramp = box(Math.hypot(run, LEVEL), 0.3, zS - wz, pav, X((x0 + x1) / 2), y0 / 2 - 0.15, Z((wz + zS) / 2), g);
+      ramp.rotation.z = Math.atan2(LEVEL, run);                                                                // rising to the ground
+      box(xB - x1, 0.3, zS - wz, pav, X((x1 + xB) / 2), -0.15, Z((wz + zS) / 2), g);
+      box(xL - xA, 0.3, zS - wz, pav, X((xA + xL) / 2), -0.15, Z((wz + zS) / 2), g);
+      box(x1 - xL, LEVEL + 0.9, 0.2, cw, X((xL + x1) / 2), (0.9 - LEVEL) / 2, Z(zS + 0.1), g);                 // its far side
+      box(0.2, LEVEL + 0.9, zS - wz, cw, X(xL - 0.1), (0.9 - LEVEL) / 2, Z((wz + zS) / 2), g);                  // its low end
+      for (const xr of [xL, (xL + x1) / 2]) box(x1 - xL, 0.04, 0.04, M.black, X((xL + x1) / 2), 1.0, Z(zS + 0.1), g), void xr;
+      const dc = B_FX.x0 + B_FX.dw / 2, steelD = new THREE.MeshStandardMaterial({color: 0x8d9296, roughness: 0.45, metalness: 0.4});
+      box(0.52, 0.19, 0.04, new THREE.MeshBasicMaterial({color: 0x12a150}), X(dc), y0 + 2.4, Z(wz - 0.04), g);
+    }
     return;
-  }
-  { // outside: the well along the back (B_FX), the stair up it toward the street, a low wall and rail
-    const [wx, wz, ww, wd] = B_FX.well, rise = LEVEL / B_FX.n, xs = wx + ww - 1.8, cw = new THREE.MeshStandardMaterial({color: 0xbcbab4, roughness: 0.9});
-    box(1.8, 0.1, wd, cw, X(xs + 0.9), -LEVEL + 0.05, Z(wz + wd / 2), g);                                   // the landing at the door
-    for (let i = 1; i < B_FX.n; i++) box(B_FX.go, i * rise, wd, cw, X(xs - (i - 0.5) * B_FX.go), -LEVEL + i * rise / 2, Z(wz + wd / 2), g);
-    box(ww, LEVEL + 0.9, 0.15, cw, X(wx + ww / 2), (0.9 - LEVEL) / 2, Z(wz + wd + 0.075), g);             // the street side, a low wall above
-    box(0.15, LEVEL + 0.9, wd + 0.15, cw, X(wx + ww + 0.075), (0.9 - LEVEL) / 2, Z(wz + wd / 2 + 0.075), g);
-    box(ww, 0.04, 0.04, M.black, X(wx + ww / 2), 1.0, Z(wz + wd + 0.075), g);
-    // the back street itself (nvr1 ch2/ch8: grey pavers along the back wall), round the well
-    const pav = new THREE.MeshStandardMaterial({color: 0x9c9a94, roughness: 0.95}), zS = 44.0, xA = -1.3, xB = 41.4;
-    box(wx - xA, 0.3, zS - wz, pav, X((xA + wx) / 2), -0.15, Z((wz + zS) / 2), g);
-    box(xB - (wx + ww + 0.15), 0.3, zS - wz, pav, X((wx + ww + 0.15 + xB) / 2), -0.15, Z((wz + zS) / 2), g);
-    box(ww + 0.15, 0.3, zS - (wz + wd + 0.15), pav, X(wx + (ww + 0.15) / 2), -0.15, Z((wz + wd + 0.15 + zS) / 2), g);
-    const dc = B_FX.x0 + B_FX.dw / 2, steelD = new THREE.MeshStandardMaterial({color: 0x8d9296, roughness: 0.45, metalness: 0.4});
-    box(B_FX.dw, 2.12, 0.05, steelD, X(dc), -LEVEL + 1.06, Z(wz - 0.05), g);                                // the door, from outside
-    box(0.52, 0.19, 0.04, new THREE.MeshBasicMaterial({color: 0x12a150}), X(dc), -LEVEL + 2.4, Z(wz - 0.04), g);
   }
   const S = CAFE_FS, rise = LEVEL / S.n, run = (S.n - 1) * S.go, xc = X(S.x0 + S.w / 2), xo = 1.6;
   const flight = (zTop, yTop) => {
@@ -3259,19 +3279,6 @@ function buildSlab(l, g) {
   if (l === 0) slabMesh(g, ANNEX, [], top, 0.285);
   if (l === 1) { slabMesh(g, ANNEX, [], top, th); finishMesh(g, ANNEX, [], l * LEVEL - 0.008, SM.terrazzo); }
 }
-function buildWalls(l, g) {
-  const m = MAINW[l], a = ANNEXW[l];
-  if (m) blockWalls(g, l, ...(l < 0 ? BASE : BUILDING), m[2], m[0], m[1], m[3]);
-  if (a) blockWalls(g, l, ...ANNEX, a[2], a[0], a[1], a[3]);
-  if (l === 1) voidRail(g);          // (the Commons' stair is a piece of its own, 'cstair')
-}
-// the storeys under floor l as a block, open round the void (and the annex under the Commons)
-function buildGhost(l, g) {
-  const B = bucket(), y0 = -0.3, top = l * LEVEL - CEIL, [ax, az, aw, ad] = ATRIUM, [X, Z, W, D] = BUILDING;
-  for (const [x, z, w, d] of [[X, Z, W, az - Z], [X, az + ad, W, Z + D - az - ad], [X, az, ax - X, ad], [ax + aw, az, X + W - ax - aw, ad]])
-    B.add(SM.ghost, sbx(w, top - y0, d, x + w / 2 - cx, (y0 + top) / 2, z + d / 2 - cz), -CEIL);
-  B.flush(g);
-  // under the Commons, the Reception: its glass to the garden (Shamroze, 5 Dec
 // the H stairs' tower and the cafe floor's band on the garden front (HTOWER), by floor, cut away with the front
 function frontFeatures(l, g) {
   if (l < 1) return;
@@ -3319,10 +3326,23 @@ function frontFeatures(l, g) {
   }
   B.flush(w); g.add(w); cutWalls.push({g: w, n: [0, -1], p: [X + BUILDING[2] / 2, Z]});
 }
+function buildWalls(l, g) {
+  const m = MAINW[l], a = ANNEXW[l];
+  if (m) blockWalls(g, l, ...(l < 0 ? BASE : BUILDING), m[2], m[0], m[1], m[3]);
+  if (m) try { frontFeatures(l, g); } catch (e) { console.warn('front', e); }
+  if (a) blockWalls(g, l, ...ANNEX, a[2], a[0], a[1], a[3]);
+  if (l === 1) voidRail(g);          // (the Commons' stair is a piece of its own, 'cstair')
+}
+// the storeys under floor l as a block, open round the void (and the annex under the Commons)
+function buildGhost(l, g) {
+  const B = bucket(), y0 = -0.3, top = l * LEVEL - CEIL, [ax, az, aw, ad] = ATRIUM, [X, Z, W, D] = BUILDING;
+  for (const [x, z, w, d] of [[X, Z, W, az - Z], [X, az + ad, W, Z + D - az - ad], [X, az, ax - X, ad], [ax + aw, az, X + W - ax - aw, ad]])
+    B.add(SM.ghost, sbx(w, top - y0, d, x + w / 2 - cx, (y0 + top) / 2, z + d / 2 - cz), -CEIL);
+  B.flush(g);
+  // under the Commons, the Reception: its glass to the garden (Shamroze, 5 Dec
   // night), its feature wall's back to the street, red brick at its ends
   if (l === 1) { const geo = muv(sbx(ANNEX[2], H - y0, ANNEX[3], ANNEX[0] + ANNEX[2] / 2 - cx, (y0 + H) / 2, ANNEX[1] + ANNEX[3] / 2 - cz), y0);
     const m = new THREE.Mesh(geo, [SM.brick, SM.brick, SM.ceil, SM.ceil, SM.shop, SM.render]); m.castShadow = m.receiveShadow = true; m.userData.noAO = true; g.add(m); }
-  if (m) try { frontFeatures(l, g); } catch (e) { console.warn('front', e); }
 }
 function buildGround(g) {
   // (14 Dec: open over the basement stair's opening, BSTAIR, so its flight shows going down)
@@ -4757,11 +4777,11 @@ if (!is141) {
   // 14 Dec (Shamroze: "basement ka emergency exit ... han bnao"; his video: the push-bar door at the
   // stair's foot, "H ke bahar back street pe"): through the door (B_FX), up the well's stair along
   // the building's back to the back street -- and down it again from the street
-  const PE_X = B_FX.x0 + B_FX.dw / 2, PE_Z = B_FX.well[1] + B_FX.well[3] / 2, PE_XS = B_FX.well[0] + B_FX.well[2] - 1.8, PE_XT = PE_XS - (B_FX.n - 1) * B_FX.go;
-  const PE_ZONE = [B_FX.x0 - 0.3, B_FX.zw - 0.9, B_FX.dw + 0.6, 0.9], PE_TOP = [B_FX.well[0] - 0.5, B_FX.well[1], 1.1, B_FX.well[3]], PE = true;
-  const peStair = () => [[PE_X, B_FX.zw - 0.5, 0], [PE_X, PE_Z, 0], [PE_XS, PE_Z, 0], [PE_XT, PE_Z, LEVEL], [B_FX.well[0] - 0.4, PE_Z, LEVEL]];
-  function peUp() { upFlight(peStair(), 0, [B_FX.well[0] - 0.6, PE_Z], -Math.PI / 2, 'Back street · ' + floorTitle(0)); }
-  function peDown() { downFlight(peStair().reverse(), -1, Math.PI / 2, floorTitle(-1)); }
+  const PE_X = B_FX.x0 + B_FX.dw / 2, PE_Z = 42.7, [PE_X0, PE_X1] = B_LANE;
+  const PE_ZONE = [B_FX.x0 - 0.3, B_FX.zw - 0.9, B_FX.dw + 0.6, 0.9], PE_TOP = [PE_X1 - 0.2, 41.4, 1.6, 2.6], PE = true;
+  const peStair = () => [[PE_X, B_FX.zw - 0.5, 0], [PE_X, PE_Z, 0], [PE_X0, PE_Z, 0], [PE_X1, PE_Z, LEVEL], [PE_X1 + 1.2, PE_Z, LEVEL]];
+  function peUp() { upFlight(peStair(), 0, [PE_X1 + 1.5, PE_Z], Math.PI / 2, 'Back street · ' + floorTitle(0)); }
+  function peDown() { downFlight(peStair().reverse(), -1, -Math.PI / 2, floorTitle(-1)); }
   // standing: the sun's shadows catch up, and the floors above and below are built (a little at a time)
   function prebuild() {
     if (!pre) { pre = [];
@@ -4853,7 +4873,7 @@ if (!is141) {
         if (CSR && st.l === 2 && dz > 0 && inR(st.p[0], st.p[1], CAFE_TOP)) { cafeDown(); return; }
         if (st.l === 0 && dx < 0 && st.p[0] > BSTAIR[0] + BSTAIR[2] - 0.2 && towards(BSTAIR, dx, dz, 0.35)) { bsDown(); return; }
         if (st.l === -1 && dz > 0 && dz > Math.abs(dx) * 0.7 && inR(st.p[0], st.p[1], PE_ZONE)) { peUp(); return; }
-        if (st.l === 0 && dx > 0 && dx > Math.abs(dz) * 0.7 && inR(st.p[0], st.p[1], PE_TOP)) { peDown(); return; }
+        if (st.l === 0 && dx < 0 && -dx > Math.abs(dz) * 0.7 && inR(st.p[0], st.p[1], PE_TOP)) { peDown(); return; }
         if (st.l === -1 && dx > 0 && towards(BS_BLOCK, dx, dz, 0.45)) { const zf = Math.min(st.p[1], BSTAIR[1] - 0.35);
           bsUp(st.p[0] < BXB ? null : [[st.p[0], zf, 0], [BXB - 0.6, zf, 0]]); return; }
         if (st.l === 2 && dx < 0 && -dx > Math.abs(dz) * 0.7 && inR(st.p[0], st.p[1], CF_DOOR)) { cfDown(); return; }
@@ -4910,7 +4930,8 @@ if (!is141) {
   st.tryMove = (x, z, dx, dz, n) => { st.p = [x, z]; for (let i = 0; i < n; i++) move(dx, dz); pose(0); placeCam(); fadeT = 0; fadeCheck(performance.now(), 1); invalidate(300); return st.p.map(v => +v.toFixed(2)); };
   st.floor = floor; st.toRoom = toRoom; st.camMode = camMode;
   // 9 Dec: the fire drill (fire_drill.js, a layer of its own) is handed the walk
-  window.twinWalk = {st, THREE, root, D, cx, cz, cam, ctl, LEVEL, BUILDING, ANNEX, wrap, fig, gait: () => ({G, SK, amp}), beacons, walkable, floorSegs, popup, floorTitle, invalidate: ms => invalidate(ms), go: (l, p, yaw, sub, after) => later(floorTitle(l), () => { go(l, p, yaw); if (after) after(); }, sub)};
+  const openGate = o => { GATE_LEAVES.open = !!o; for (const L of GATE_LEAVES) { if (L.mid) L.p.visible = !o; else L.p.rotation.y = o ? L.sd * 1.45 : 0; } for (const L of PE_LEAVES) L.p.rotation.y = o ? L.a : 0; invalidate(600); };
+  window.twinWalk = {st, THREE, root, D, cx, cz, cam, ctl, openGate, LEVEL, BUILDING, ANNEX, wrap, fig, gait: () => ({G, SK, amp}), beacons, walkable, floorSegs, popup, floorTitle, invalidate: ms => invalidate(ms), go: (l, p, yaw, sub, after) => later(floorTitle(l), () => { go(l, p, yaw); if (after) after(); }, sub)};
   st.info = () => ({mode: st.mode, dist: +st.dist.toFixed(1), pitch: +st.pitch.toFixed(2), found: found.size, goal: GOAL.length, beacons: beaconList.length, busy: st.busy});
   cv.tabIndex = 0;
   const KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
