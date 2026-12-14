@@ -58,10 +58,14 @@ stairs:
   # in the ground floor's Back Passage -- correct it when the plan comes.
   - id: basement_exit
     name: Basement fire-exit stair
+    # 14 Dec, Shamroze: "stairs se utarte hi ... fire ka darwaza hai push ka ... H ke bahar back
+    # street pe": the door in DL's back wall at the basement stair's foot, a well stair up to the
+    # back street (twin_rooms.js B_FX); walked
+    walk: true
     source: andaza
     at:
-      "-1": [20.1, 39.9, 1.4, 1.1]
-      "0": [20.0, 35.6, 1.6, 1.2]
+      "-1": [18.4, 40.25, 1.3, 0.9]
+      "0": [10.6, 41.4, 1.0, 1.0]
   # The Commons' black steel stair: the walk itself takes the figure down
   # it, tread by tread (twin_rooms.js CSTAIR / STAIR_TOP), so it is only a
   # sign and a way out for the Commons here. 9 Dec, Shamroze: it is on the
@@ -89,8 +93,8 @@ stairs:
     source: camera
     outside: true
     at:
-      "2": [0.45, 16.0, 1.4, 1.1]
-      "0": [-2.6, 3.9, 1.2, 1.1]
+      "2": [0.3, 21.15, 1.3, 1.0]
+      "0": [-2.4, 9.6, 1.2, 1.1]
   # Same day, his words: "basement ki window ... fire exit ... smoking area
   # me". Which window is andaza: the Basement Meeting Room's west one
   # (twin_rooms.js B_WIN), a light well and a path to the garden.

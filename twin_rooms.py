@@ -180,13 +180,9 @@ ROOMS = (
      "w": 33.3, "d": 6.7, "level": -1, "cams": ["dvr2 ch1"],
      "kind": "openoffice", "style": {"layout": "rows", "acs": 2,
                                      "accent": ["#2f7d4a", "#b08a5a"],
-                                     "seats": 27, "sides": {"front": "open"},
-                                     # the fire-exit stair's core (his
-                                     # photos 71-80: a steel door with a
-                                     # push bar, a narrow stair up behind
-                                     # it), local [x, z, w, d]; where it
-                                     # stands is a guess (fire_drill.yaml)
-                                     "exit": [19.5, 0.6, 1.6, 6.1]}},
+                                     "seats": 27, "sides": {"front": "open"}}},
+    # (14 Dec: its fire-exit door is in the back wall, out to the back
+    # street -- twin_rooms.js B_FX; the inside stair core is gone)
     {"name": "Basement Meeting Room", "id": "140H-B-04", "x": 0.5,
      "z": 27.9, "w": 9.1, "d": 6.2, "level": -1, "cams": ["nvr4 ch22"],
      "kind": "openoffice", "style": {"layout": "meeting", "acs": 1,

@@ -30,10 +30,10 @@ with sync_playwright() as p:
             if r.get("stair") is not None:
                 log.append("stair from %s" % r["stair"]); time.sleep(2.5)
                 if pg.evaluate("window.twinWalk.st.l") == r["stair"]:
-                    # a stair the walk takes itself (the cafe floor's fire exit): walk at its door and down it, holding W
+                    # a stair the walk takes itself (the cafe floor's fire exit, the basement's door): walk at its door and down it, holding W
                     pg.locator("canvas").first.focus(); pg.keyboard.down("KeyW"); t1 = time.time()
                     while time.time() - t1 < 30:
-                        w = pg.evaluate("""() => { const s = window.twinWalk.st; if (!s.climb && s.l === 2) { const dx = 1.07 - s.p[0], dz = 15.4 - s.p[1]; s.yaw = Math.atan2(dx, -dz); }
+                        w = pg.evaluate("""() => { const s = window.twinWalk.st; const T = {2: [-0.3, 21.62], "-1": [19.07, 41.6]}[s.l]; if (!s.climb && T) { const dx = T[0] - s.p[0], dz = T[1] - s.p[1]; s.yaw = Math.atan2(dx, -dz); }
                           s.lookT = performance.now() + 5000; return [s.l, !!s.climb, !!s.busy]; }""")
                         if w[0] == 0 and not w[1] and not w[2]: break
                         time.sleep(0.15)
