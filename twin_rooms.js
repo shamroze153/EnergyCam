@@ -4238,10 +4238,14 @@ if (!is141) {
     rx.fillStyle = '#fff'; rx.fill(); rx.lineWidth = 2.5; rx.strokeStyle = '#2e0854'; rx.stroke();
   }
   // the walls of floor l, in plan metres
+  // 14 Dec (Shamroze: "gaming area, cafe, masjid ... boundary walls kyun aa rahi hain ... sab ek
+  // hi khuli jagah"): the cafe floor is one open roof terrace -- its open places' own walls do not
+  // stop the walk (the mosque, pantry, inverter room and ablution keep theirs, and their doors)
+  const OPEN2 = new Set(['Gaming Area', 'Prompt Cafe', 'Prompt Cafe Gate', 'Cafe Hand Washing', 'Cafe Shoe Rack']);
   function floorSegs(l) {
     const out = [], v = new THREE.Vector3(), put = (m, x1, z1, x2, z2, solid, top) => {
       v.set(x1, 0, z1).applyMatrix4(m); const a = v.x + cx, b = v.z + cz; v.set(x2, 0, z2).applyMatrix4(m); out.push([a, b, v.x + cx, v.z + cz, solid, top]); };
-    for (const r of D.rooms) { const w = roomWalls[r.name]; if ((r.level || 0) !== l || !w) continue;
+    for (const r of D.rooms) { const w = roomWalls[r.name]; if ((r.level || 0) !== l || !w || (l === 2 && OPEN2.has(r.name))) continue;
       const g = groups[r.name]; g.updateMatrix(); for (const s of w.segs) put(g.matrix, s[0], s[1], s[2], s[3], s[4], s[5]); }
     for (const s of structSegs) if (s.l === l) { s.o.updateMatrix(); put(s.o.matrix, s.a, WT / 2, s.b, WT / 2, 1, s.top); }
     if (l === 0) for (const s of HS_WALLS) out.push([s[0], s[1], s[2], s[3], 1, H]);     // the H Stairs' sides: in only at the foot
@@ -4419,9 +4423,12 @@ if (!is141) {
       later(floorTitle(1) + ' · Cafe Stairs', () => { go(1, CAFE_IN, -Math.PI / 2); st.p = CAFE_IN.slice(); cafeUp(); }, 'to the stairs…'); return; }
     if (l === 1 && CSR && st.l === 2 && !st.climb) { cafeDown(); return; }
     if (l === 2 && CSR) { later(floorTitle(2), () => go(2, CAFE_AT, -Math.PI / 2), 'up the stair…'); return; }
-    // down to the basement: at the main stair's foot; up from it: off the H Stairs on the ground floor
-    if (l === -1 && BFOOT) { later(floorTitle(-1), () => go(-1, BFOOT, -Math.PI / 2), 'going down…'); return; }
-    if (st.l === -1 && l === 0 && HS) { later(floorTitle(0), () => go(0, HS_OUT, -Math.PI / 2), 'going up…'); return; }
+    // 14 Dec (Shamroze: "basement ki stairs ajeeb ... enter karo to dusre me aate hain ... bandaa
+    // khud chal ke jaye"): to and from the basement by the stair by the vending machine (BSTAIR),
+    // walked in sight, never a jump to another room
+    if (l === -1 && st.l === 0 && !st.climb) { bsDown(); return; }
+    if (st.l === -1 && l === 0 && !st.climb) {
+      later(floorTitle(-1) + ' · stairs', () => { go(-1, [BXB - 0.8, BZ], 0); st.p = [BXB - 0.8, BZ]; bsUp(); }, 'to the stairs…'); return; }
     later(floorTitle(l), () => go(l, keep ? st.p : null), dir > 0 ? 'going up…' : 'going down…');
   }
   function toRoom(name) {
