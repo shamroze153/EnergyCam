@@ -92,3 +92,34 @@ $5-10. What it needs and who decides:
 
 Data: everything in `twin_scans/recon/<area>/` (git-ignored; pictures of the office). Code and
 this note only in git.
+
+## Results: the first night (14-15 Dec 2026, this laptop only, free tools)
+
+Both tools ran on the Intel Iris Xe: COLMAP 4.2.1 (no-CUDA build, CPU) and Brush 0.3.0
+(WebGPU over Vulkan/DX12; no CUDA needed). Binaries checked against their SHA-256 sums. Test
+folder `C:\recon_test` (outside the project; 4.3 GB after the night), nothing uploaded.
+
+| area | frames kept / registered | COLMAP | Brush | Brush RAM peak |
+|---|---|---|---|---|
+| reception (243 frames) | 243 / 217 | 4.4 min | 30,000 steps: 97.5 min | 3.1 GB |
+| basement | 371 / 142 | 3.3 min | 15,000 steps: 29.8 min | 2.7 GB |
+| cafe + gaming | 220 / 94 | 2.8 min | 30.9 min | 2.6 GB |
+| genset + smoking | 240 / 157 | 5.8 min | 34.2 min | 2.8 GB |
+| first floor | 395 / 115 | 2.6 min | 27.9 min | 2.3 GB |
+| ground lobby | 242 / 144 | 1.7 min | 29.7 min | 2.4 GB |
+
+Frame picking (blur / repeats / people masked) took another 2.5-5 min an area. Brush kept the
+GPU at ~97% (the counter failed on two runs); CPU ~1 core; free RAM fell to ~0.4 GB at worst
+while the camera loop ran (passes stayed 4.5-6 min). COLMAP's mean reprojection error 0.68-0.83 px.
+
+**Estimate, not measured:** ~35-40 min an area at 15,000 steps, so a floor of 3-4 areas is
+~2-2.5 h and the whole of 140-H one night, at the phone videos' quality.
+
+Quality, checked against frames held out of training (`C:\recon_test\compare\`): the reception,
+the genset/solar facade and the cafe terrace are recognisable and sharp where the phone moved
+steadily; glass, narrow corridors and walls seen from very close smear; the lobby video was shot
+upright and came out weakest. COLMAP joined only part of each video into one model (94-217 of
+the frames): a slower, steadier walk, landscape, with each room filmed in a loop would join more.
+
+Viewer: Spark 2.4 (three.js) loads a 64-135 MB `.ply` in ~3-4 s and draws it at 46-60 FPS at
+848x478 on this laptop (`C:\recon_test\viewer`). Not in the live 3D: that waits for Shamroze's OK.
