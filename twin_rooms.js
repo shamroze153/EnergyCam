@@ -184,8 +184,10 @@ const M = {
   plastic: new THREE.MeshStandardMaterial({color: 0xe9e6dc, roughness: 0.7}),
   concrete: new THREE.MeshStandardMaterial({map: tex(256, 256, (c, w, h) => { c.fillStyle = '#8e9094'; c.fillRect(0, 0, w, h); const q = rnd(91);
     for (let i = 0; i < 2500; i++) { const v = 120 + q() * 50; c.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 3) + ',.35)'; c.fillRect(q() * w, q() * h, 3, 3); } }), roughness: 0.95}),
-  brick: new THREE.MeshStandardMaterial({map: tex(256, 256, (c, w, h) => { c.fillStyle = '#7a5a48'; c.fillRect(0, 0, w, h); const q = rnd(93);
-    for (let y = 0; y < h; y += 22) for (let x = -(y / 22 % 2) * 30; x < w; x += 60) { const v = q(); c.fillStyle = v < 0.5 ? '#a8603f' : v < 0.8 ? '#b9714a' : '#8f4f35'; c.fillRect(x + 2, y + 2, 56, 18); } }), roughness: 1}),
+  // (14 Dec, basement ch24: small orange-tan bricks in light mortar, ~0.22 x 0.07 m -- they were
+  // drawn a metre long and dark red)
+  brick: new THREE.MeshStandardMaterial({map: tex(256, 256, (c, w, h) => { c.fillStyle = '#e2d6c6'; c.fillRect(0, 0, w, h); const q = rnd(93);
+    for (let y = 0; y < h; y += 22) for (let x = -(y / 22 % 2) * 30; x < w; x += 60) { const v = q(); c.fillStyle = v < 0.5 ? '#e0803f' : v < 0.8 ? '#ea9257' : '#cc6c3a'; c.fillRect(x + 2, y + 2, 56, 18); } }, [5, 3.5]), roughness: 1}),
 };
 
 // ------------------------------------------------------------- helpers
@@ -632,10 +634,13 @@ function colourRoom(r, g) {
   g.traverse(o => {
     if (!o.isMesh) return;
     if (B && o.userData.room === r.name) {
-      if (o.material.userData.real) o.material.color.setRGB(...(meet ? [1.45, 1.36, 1.24] : [2.45, 2.3, 2.05])); else o.material.color.setHex(meet ? 0x8c8780 : 0xb2aca2);
+      // (14 Dec, ch21/23/24 and DL's dvr2 ch1: a grey stone, lighter than the meeting room's, not near-white)
+      if (o.material.userData.real) o.material.color.setRGB(...(meet ? [1.45, 1.36, 1.24] : [2.1, 2.0, 1.82])); else o.material.color.setHex(meet ? 0x8c8780 : 0xa8a298);
       return;
     }
-    if (B && (o.material === M.wall || o.material === M.beige || o.material === M.concrete)) { o.material = made.b || (made.b = cementWall()); return; }
+    // (14 Dec, DL's camera dvr2 ch1: its walls and columns are painted white; the cement is the
+    // big office's and the meeting room's, the rooms marked walls: concrete)
+    if (B && (r.style || {}).walls === 'concrete' && (o.material === M.wall || o.material === M.beige || o.material === M.concrete)) { o.material = made.b || (made.b = cementWall()); return; }
     if (o.userData.room === r.name && floorC) {
       // on a real tile texture the measured colour tints it, lighter (the texture brings its own shade)
       const col = floorC.clone();
@@ -1107,7 +1112,7 @@ function buildOpenOffice(r, g) {
   if (st0.pendants) { const pg = new THREE.Group(); g.add(pg);       // the basement's black bar pendants
     for (let i = 0; i < 4; i++) for (const zz of [r.d * 0.33, r.d * 0.66]) { const px = 1.6 + i * (r.w - 3.2) / 3;
       box(1.8, 0.05, 0.07, M.black, px, 2.45, zz, pg); box(1.7, 0.01, 0.04, M.shelfLight, px, 2.42, zz, pg); } }
-  if (st0.brick) for (const [px, pz, col] of [[r.w - 3.3, r.d - 0.55, 0xc4502c], [r.w - 2.5, r.d - 0.6, 0xd9762e]]) {    // the two orange bean bags under the stair
+  if (st0.brick) for (const [px, pz, col] of [[r.w - 3.3, r.d - 0.55, 0xb8343c], [r.w - 2.5, r.d - 0.6, 0xe0702a]]) {    // the bean bags under the stair, red and orange (ch24)
     const bb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), new THREE.MeshStandardMaterial({color: col, roughness: 0.95})); bb.scale.set(1, 0.62, 1); bb.position.set(px, 0.21, pz); bb.castShadow = true; g.add(bb); }
   const own = (!r.style || r.style.layout === 'rows') && r.name === 'Marketing';      // Marketing's own windows, door and poster
   // 5 Dec, the realism pass, from ch3 and ch13 (13:45): its windows are in the
@@ -1201,7 +1206,12 @@ function buildOpenOffice(r, g) {
   }
   if (st.layout === 'meeting') {                // IT Head: a white table with chairs round it, the TV on its stand
     const T_ = r.w - 1.8, z0 = r.d / 2;
-    box(1.2, 0.05, r.d - 2.4, M.white, r.w / 2, 0.75, z0, g);
+    // (14 Dec, the basement's ch22: a light greige top with a cable trough down its middle, and a
+    // black rectangular ring light hung over it)
+    box(1.2, 0.05, r.d - 2.4, st.plantwall ? new THREE.MeshStandardMaterial({color: 0xc9c2b6, roughness: 0.55}) : M.white, r.w / 2, 0.75, z0, g);
+    if (st.plantwall) { box(0.12, 0.006, r.d - 3.4, M.dark, r.w / 2, 0.776, z0, g);
+      for (const s of [-1, 1]) { box(0.04, 0.05, r.d - 3.0, M.black, r.w / 2 + s * 0.45, 2.35, z0, g); box(0.94, 0.05, 0.04, M.black, r.w / 2, 2.35, z0 + s * (r.d - 3.0) / 2, g); }
+      for (const s of [-1, 1]) cyl(0.004, 0.004, H - 2.35, M.black, r.w / 2, (H + 2.35) / 2, z0 + s * (r.d - 3.4) / 2, g, 4); }
     // (the basement's, his photos 1-13: four a side, the TV on the end wall)
     const per = st.plantwall && r.d - 3.2 >= 2.7 ? 4 : 3;
     for (const s of [-1, 1]) for (let i = 0; i < per; i++) { const zz = 1.6 + i * (r.d - 3.2) / (per - 1);
