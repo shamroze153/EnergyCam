@@ -1,7 +1,8 @@
 """Walk at every stair from several sides, holding W as a person would, and check the climb starts
 and ends on the next floor; then the genset yard walked into and the fire drill's reach check.
 Needs walk_tools/preview.py running.  usage: python walk_tools/stairs_try.py
-13 Dec 2026: all nine approaches reached the next floor (H 8.5 s, Commons 6 s, Cafe 7 s)."""
+13 Dec 2026: all nine approaches reached the next floor (H 8.5 s, Commons 6 s, Cafe 7 s).
+14 Dec: W is held all the way up (a stair is walked by the player now, not played)."""
 import time, json
 from playwright.sync_api import sync_playwright
 
@@ -23,11 +24,12 @@ with sync_playwright() as p:
         for k in range(40):
             time.sleep(0.1)
             if pg.evaluate("!!window.twinWalk.st.climb"): started = round((k + 1) * 0.1, 1); break
-        pg.keyboard.up("KeyW"); done = None
+        done = None
         if started:
             for k in range(60):
                 time.sleep(0.5)
                 if pg.evaluate("(() => { const s = window.twinWalk.st; return !s.climb && !s.busy && s.l === %d; })()" % (l + 1)): done = (k + 1) * 0.5; break
+        pg.keyboard.up("KeyW")   # (14 Dec: a stair is walked while W is held -- it no longer climbs by itself)
         end = pg.evaluate("(() => { const s = window.twinWalk.st; return [s.l, +s.p[0].toFixed(2), +s.p[1].toFixed(2)]; })()")
         ft = pg.evaluate("window.__ft.filter(t => t > %f)" % t0); gaps = sorted((b2 - a for a, b2 in zip(ft, ft[1:])), reverse=True)[:3]
         print("%-20s climb starts after %s s, on floor %s after %s s more, at %s; worst frames %s" % (

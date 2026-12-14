@@ -167,7 +167,9 @@ function targets(g, l, base) {
   for (const s of DATA.stairs) {
     const to = towardGround(s, l);
     if (to == null) continue;
-    const b = base ? base(s, to) : 0;
+    // (14 Dec, Shamroze: the basement window is the backup -- "asal emergency gate woi hy", the door at
+    // the stair's foot) a backup way counts as 40 m further, so the way shown is the real exit
+    const b = (base ? base(s, to) : 0) + (s.backup ? 40 : 0);
     if (isFinite(b)) rectCells(g, s.at[String(l)], b, src);
   }
   return src;

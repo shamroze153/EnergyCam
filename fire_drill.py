@@ -172,7 +172,7 @@ def data(d=None):
         "walk_mps": d.get("walk_mps", 1.2),
         "flight_s": d.get("flight_s", 10),
         "drill_floors": d.get("drill_floors") or [-1, 0, 1],
-        "stairs": [{"id": s["id"], "name": s.get("name", s["id"]), "walk": bool(s.get("walk")),
+        "stairs": [{"id": s["id"], "name": s.get("name", s["id"]), "walk": bool(s.get("walk")), "backup": bool(s.get("backup")),
                     "source": s.get("source"),
                     "at": {str(int(k)): v for k, v in (s.get("at") or {}).items()},
                     "arrive": {str(int(k)): v for k, v in (s.get("arrive") or {}).items()}}

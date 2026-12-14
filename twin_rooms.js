@@ -1049,9 +1049,12 @@ function buildLobby(r, g) {
 // (fire_drill.yaml, `source: andaza`). [x0, z0, w, d] in the room: the foot
 // at z0 + d (the door in the side toward x0), rising toward z0. Its walls
 // are plain walls (no doorWall), so the place's own door stays its own.
-function fireExit([x0, z0, w, d], g) {
+function fireExit([x0, z0, w, d], g, r) {
   const wm = M.concrete, DW = 0.95, dz = d - 0.3 - DW, n = 15, rise = H / n, go = 0.3, foot = z0 + d - 1.3;
-  wall(d, x0 + w, z0, -Math.PI / 2, wm, g);                        // the far side
+  // 14 Dec (Shamroze: "basement bahut ajeeb ... stairs"): the stair down from the vending machine
+  // (BSTAIR) comes in through this passage's far side at its foot -- that side stops short of it
+  const xf = r ? r.x + x0 + w : null, keep = r && r.level === -1 && xf > BSTAIR[0] && xf < BSTAIR[0] + BSTAIR[2] && BSTAIR[1] < r.z + z0 + d ? Math.max(0, BSTAIR[1] - (r.z + z0)) : d;
+  wall(keep, x0 + w, z0, -Math.PI / 2, wm, g);                     // the far side
   wall(dz, x0, z0, -Math.PI / 2, wm, g); wall(d - dz - DW, x0, z0 + dz + DW, -Math.PI / 2, wm, g);
   box(0.12, H - 2.15, DW, wm, x0, (H + 2.15) / 2, z0 + dz + DW / 2, g);   // over the door
   wall(w, x0, z0, 0, wm, g);                                       // the top end
@@ -1063,6 +1066,8 @@ function fireExit([x0, z0, w, d], g) {
   box(0.05, 2.1, DW - 0.04, steel, 0, 1.05, -DW / 2, leaf);
   box(0.07, 0.05, DW * 0.75, M.chrome, -0.06, 1.0, -DW / 2, leaf);                 // the push bar
   for (const p of [z0 + dz, z0 + dz + DW]) box(0.14, 2.15, 0.06, steel, x0, 1.075, p, g);
+  // the red fire-alarm call point beside the door (his basement video, 14 Dec)
+  box(0.05, 0.12, 0.12, new THREE.MeshStandardMaterial({color: 0xd42020, roughness: 0.4}), x0 - 0.06, 1.45, z0 + dz - 0.3, g);
   const sign = tex(192, 64, (c, cw, ch) => { c.fillStyle = '#12a150'; c.fillRect(0, 0, cw, ch);
     c.fillStyle = '#fff'; c.font = 'bold 40px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('EXIT', cw / 2, ch / 2 + 2); }, [-1, 1]);
   box(0.06, 0.18, 0.5, new THREE.MeshBasicMaterial({color: 0x12a150}), x0 - 0.05, 2.4, z0 + dz + DW / 2, g);
@@ -1274,7 +1279,7 @@ function buildOpenOffice(r, g) {
     if (own) for (const ze of [1.16, 1.1 + L / 2, 1.04 + L]) benchFrame(g, x, ze, 1.44);   // its black steel frames (ch13)
   }
   }
-  if (st0.exit) fireExit(st0.exit, g);
+  if (st0.exit) fireExit(st0.exit, g, r);
   asset(screens, r, 'PC-01'); halo(r.w / 2, 1.2, r.d / 2, 0xfff6e0, 0.7, g);
   downlights(r, g, 12, 4, 'LT-01');
   people(r, g, seats);
@@ -4412,23 +4417,17 @@ if (!is141) {
     const i = WALK_LEVELS.indexOf(st.l) + dir;
     if (i < 0 || i >= WALK_LEVELS.length) return;
     const l = WALK_LEVELS[i], keep = walkable(l, st.p[0], st.p[1]) && inR(st.p[0], st.p[1], BUILDING, 0.3);
-    // between the ground and first floors by the H Stairs, walked in sight
-    if (HS && !st.climb && ((st.l === 0 && l === 1) || (st.l === 1 && l === 0))) {
-      if (l === 0) { hsDown(); return; }
-      later(floorTitle(0) + ' · H Stairs', () => { go(0, HS_OUT, Math.PI / 2); st.p = HS_OUT.slice(); hsUp(); }, 'to the stairs…');
-      return;
-    }
-    // between the first and cafe floors by the Cafe Stairs, walked in sight (13 Dec)
-    if (l === 2 && CSR && st.l === 1 && !st.climb) {
-      later(floorTitle(1) + ' · Cafe Stairs', () => { go(1, CAFE_IN, -Math.PI / 2); st.p = CAFE_IN.slice(); cafeUp(); }, 'to the stairs…'); return; }
-    if (l === 1 && CSR && st.l === 2 && !st.climb) { cafeDown(); return; }
-    if (l === 2 && CSR) { later(floorTitle(2), () => go(2, CAFE_AT, -Math.PI / 2), 'up the stair…'); return; }
-    // 14 Dec (Shamroze: "basement ki stairs ajeeb ... enter karo to dusre me aate hain ... bandaa
-    // khud chal ke jaye"): to and from the basement by the stair by the vending machine (BSTAIR),
-    // walked in sight, never a jump to another room
-    if (l === -1 && st.l === 0 && !st.climb) { bsDown(); return; }
-    if (st.l === -1 && l === 0 && !st.climb) {
-      later(floorTitle(-1) + ' · stairs', () => { go(-1, [BXB - 0.8, BZ], 0); st.p = [BXB - 0.8, BZ]; bsUp(); }, 'to the stairs…'); return; }
+    // 14 Dec (Shamroze: "enter basement it takes us weird place and started walking itself"): the
+    // buttons are a quick way to the next floor -- the figure stands at that floor's end of the
+    // stair, facing away from it, and walks only when you walk it (walking into a stair climbs it)
+    if (st.climb) return;
+    if (HS && st.l === 0 && l === 1) { later(floorTitle(1), () => go(1, HS_UP_AT, Math.PI / 2)); return; }
+    if (HS && st.l === 1 && l === 0) { later(floorTitle(0), () => go(0, HS_OUT, 0)); return; }
+    if (CSR && st.l === 1 && l === 2) { later(floorTitle(2), () => go(2, CAFE_AT, -Math.PI / 2)); return; }
+    if (CSR && st.l === 2 && l === 1) { later(floorTitle(1), () => go(1, CAFE_IN, Math.PI)); return; }
+    if (l === 2 && CSR) { later(floorTitle(2), () => go(2, CAFE_AT, -Math.PI / 2)); return; }
+    if (st.l === 0 && l === -1) { later(floorTitle(-1), () => go(-1, [BXB - 0.9, BZ], -Math.PI / 2)); return; }
+    if (st.l === -1 && l === 0) { later(floorTitle(0), () => go(0, [BXT + 0.6, BSTAIR[1] - 0.4], 0)); return; }
     later(floorTitle(l), () => go(l, keep ? st.p : null), dir > 0 ? 'going up…' : 'going down…');
   }
   function toRoom(name) {
@@ -4543,37 +4542,57 @@ if (!is141) {
   }
   // a flight walked in sight: the figure goes along pts ([x, z, y]) at a stair's
   // pace, the camera after it, no keys taken; then done()
-  function climb(pts, done) {
-    st.climb = {pts, i: 0, s: 0, done}; st.p = [pts[0][0], pts[0][1]]; st.y = pts[0][2]; st.ahead = [0, 0]; st.aim = [0, 0]; invalidate(200);
+  // 14 Dec (Shamroze: "walk in banda khud chal ke jaye ... started walking itself"): a stair is
+  // walked by you, not played -- the figure goes along it only while you push (forward along the
+  // flight, back down it if you push the other way), stands on the tread when you let go, and steps
+  // off at either end: the far end opens the next floor, the near end leaves it where it was
+  function climb(pts, done, back) {
+    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]));
+    st.climb = {pts, cum, t: 0, v: 0, dir: 1, done, back}; st.p = [pts[0][0], pts[0][1]]; st.y = pts[0][2]; st.ahead = [0, 0]; st.aim = [0, 0]; invalidate(200);
   }
   function climbStep(dt) {
-    const c = st.climb, P = c.pts;
-    // (13 Dec) on the level -- round to a stair's foot -- a walk's pace; on the treads a stair's
-    const nx = P[Math.min(c.i + 1, P.length - 1)], flat = Math.abs(nx[2] - P[c.i][2]) < 1e-3 && Math.hypot(nx[0] - P[c.i][0], nx[1] - P[c.i][1]) > 0.5, V = flat ? 3.2 : 2.1;    // 14 Dec: quicker, with the walk
-    let left = V * dt;
-    while (left > 1e-6 && c.i < P.length - 1) {
-      const a = P[c.i], b = P[c.i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1e-6, s = Math.min(L, c.s + left);
-      left -= s - c.s; c.s = s; if (s >= L - 1e-6) { c.i++; c.s = 0; }
-    }
-    const a = P[Math.min(c.i, P.length - 1)], b = P[Math.min(c.i + 1, P.length - 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1e-6, f = Math.min(1, c.s / L);
-    st.p = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; st.y = a[2] + (b[2] - a[2]) * f;
-    const hx = b[0] - a[0], hz = b[1] - a[1];
-    if (Math.hypot(hx, hz) > 1e-3) { let d = Math.atan2(hx, hz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 10); }
-    st.as = G.v = flat ? 2.35 : 1.65; amp = Math.min(1, amp + dt * 6); advance(V * dt, dt); lean(dt, 0, 0);
-    pose(amp); placeCam(dt); if (++cutN % 6 === 0) cutaway(); invalidate(160);
+    const c = st.climb, P = c.pts, T = c.cum[c.cum.length - 1];
+    let i = 0; while (i < P.length - 2 && c.cum[i + 1] <= c.t) i++;
+    const a = P[i], b = P[i + 1] || a;
+    const k = st.keys; let f = -st.joy[1], s = st.joy[0];
+    if (k.KeyW || k.ArrowUp) f += 1; if (k.KeyS || k.ArrowDown) f -= 1; if (k.KeyD || k.ArrowRight) s += 1; if (k.KeyA || k.ArrowLeft) s -= 1;
+    const m = Math.hypot(f, s), run = k.ShiftLeft || k.ShiftRight;
+    // forward (W, the stick pushed) goes on the way you came onto the stair -- round its landings
+    // and turns too; back (S, the stick pulled) goes back the other way
+    const want = m > 0.08 ? (f < -0.2 ? -c.dir : c.dir) : 0;
+    // on the level (round to a stair's foot, a landing) a walk's pace; on the treads a stair's
+    const flat = Math.abs(b[2] - a[2]) < 1e-3, V = (flat ? 2.3 : 1.7) * (run ? 1.5 : 1);
+    c.v += (want * V - c.v) * (1 - Math.exp(-dt * (want ? 7 : 10)));
+    if (!want && Math.abs(c.v) < 0.03) c.v = 0;
+    const t0 = c.t; c.t = Math.max(0, Math.min(T, c.t + c.v * dt));
+    let j = 0; while (j < P.length - 2 && c.cum[j + 1] <= c.t) j++;
+    const A = P[j], B = P[j + 1] || A, L = c.cum[j + 1] - c.cum[j] || 1e-6, u = Math.min(1, Math.max(0, (c.t - c.cum[j]) / L));
+    st.p = [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u]; st.y = A[2] + (B[2] - A[2]) * u;
+    const hx = (B[0] - A[0]) * (c.v < 0 ? -1 : 1), hz = (B[1] - A[1]) * (c.v < 0 ? -1 : 1);
+    if (Math.abs(c.v) > 0.05 && Math.hypot(hx, hz) > 1e-3) { let d = Math.atan2(hx, hz) - st.head; d = Math.atan2(Math.sin(d), Math.cos(d)); st.head += d * Math.min(1, dt * 10); }
+    // pushing on, the camera comes round behind as on the level
+    if (want && f > 0.2 && performance.now() > st.lookT) { let dy = Math.atan2(-MX * Math.sin(st.head), -Math.cos(st.head)) - st.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); st.yaw += dy * (1 - Math.exp(-dt * 1.5)); }
+    const gone = Math.abs(c.t - t0), sp = dt > 0 ? gone / dt : 0;
+    st.as = G.v = sp; amp = want || sp > 0.05 ? Math.min(1, amp + dt * 6) : Math.max(0, amp - dt * 3.2); advance(gone, dt); lean(dt, 0, 0);
+    pose(amp); placeCam(dt); if (gone > 0 && ++cutN % 6 === 0) cutaway(); invalidate(160);
     // 13 Dec (Shamroze: "hang hojati"): the floor it is going to is built a little at a time
     // while it climbs, not all at once at the top (a phone froze there)
     { const t = performance.now(); if ((!pre || pre.length) && t > preT) { preT = t + (phone ? 300 : 150); prebuild(); } }    // (not every frame)
-    if (c.i >= P.length - 1) { st.climb = null; st.cool = performance.now() + 900; if (c.done) c.done(); }
+    if (c.t >= T - 1e-4 && c.v > 0) { st.climb = null; st.cool = performance.now() + 900; if (c.done) c.done(); }
+    else if (c.t <= 1e-4 && c.v < 0) { st.climb = null; st.y = P[0][2]; st.cool = performance.now() + 1500; st.v = [0, 0]; if (c.back) c.back(); }
   }
   // up or down a flight: up is walked on this floor, then the floor above opens;
-  // down opens the floor below at the flight's top and walks it down
+  // down opens the floor below at the flight's top and is walked down (back up: the floor above again)
   function upFlight(pts, l, at, yaw, title) {
     climb([[st.p[0], st.p[1], st.y || 0]].concat(pts), () => later(title, () => { st.y = 0; go(l, at, yaw); }, 'up the stair…'));
   }
   function downFlight(pts, l, yaw, title) {
-    const top = pts[0];
-    later(title, () => { go(l, [top[0], top[1]], yaw); st.y = top[2]; climb(pts, () => { st.y = 0; pose(0); placeCam(); }); }, 'down the stair…');
+    const top = pts[0], from = st.l, back = st.p.slice(), byaw = st.yaw, ftitle = floorTitle(from);
+    later(title, () => { go(l, [top[0], top[1]], yaw);
+      // (the path runs bottom-to-top; the figure starts at its top end, going down: the bottom end
+      // stands it on this floor, the top end takes it back to the floor it came from)
+      climb(pts.slice().reverse(), () => later(ftitle, () => { st.y = 0; go(from, back, byaw); }, 'up the stair…'), () => { st.y = 0; pose(0); placeCam(); });
+      const c = st.climb; c.t = c.cum[c.cum.length - 1]; c.dir = -1; st.p = [top[0], top[1]]; st.y = top[2]; }, 'down the stair…');
   }
   // the H Stairs from the foot to the first floor (seen from the lobby's side there:
   // from behind, the Cyber Security room's back wall stood between the camera and the figure)
@@ -4610,6 +4629,15 @@ if (!is141) {
   const bsPath = () => [[BXB - 0.6, BZ, 0], [BXB, BZ, 0], [BXT, BZ, LEVEL], [BXT + 0.5, BZ, LEVEL]];   // y from the basement floor
   function bsDown() { downFlight(bsPath().reverse(), -1, -Math.PI / 2, floorTitle(-1)); }
   function bsUp(lead) { upFlight((lead || []).concat(bsPath()), 0, [BXT + 0.6, BSTAIR[1] - 0.4], 0, floorTitle(0)); }
+  // 14 Dec (Shamroze: "cafe exit area not working, exit gate me enter hi nai ho pa rahe"): the cafe
+  // floor's fire-exit door (the Gaming Area's wall, CAFE_FS) walked through, along its landing and
+  // down the black steel stair's two flights to the smoking garden -- and up it again; y from the ground
+  const CF_X = CAFE_FS.x0 + CAFE_FS.w / 2, CF_RUN = (CAFE_FS.n - 1) * CAFE_FS.go, CF_MID = CAFE_FS.zt - CF_RUN - 1.0, CF_Z0 = CF_MID - CF_RUN;
+  const CF_DOOR = [0.55, 15.7, 1.05, 0.95], CF_FOOT = [CAFE_FS.x0, CF_Z0 - 0.35, CAFE_FS.w, 0.5];
+  const cfStair = () => [[CF_X, CF_Z0 - 0.3, 0], [CF_X, CF_Z0, 0], [CF_X, CF_MID, LEVEL], [CF_X, CF_MID + 1.0, LEVEL], [CF_X, CAFE_FS.zt, 2 * LEVEL],
+    [CF_X, 14.9, 2 * LEVEL], [1.07, 14.9, 2 * LEVEL], [1.07, 16.3, 2 * LEVEL]];
+  function cfDown() { downFlight(cfStair().reverse(), 0, 0, 'Fire exit · ' + floorTitle(0)); }
+  function cfUp() { upFlight(cfStair(), 2, [1.07, 16.6], Math.PI, floorTitle(2)); }
   // standing: the sun's shadows catch up, and the floors above and below are built (a little at a time)
   function prebuild() {
     if (!pre) { pre = [];
@@ -4659,7 +4687,10 @@ if (!is141) {
       // (13 Dec, Shamroze: "thoda sa fast kar do walk") a quicker step: 1.75 m/s, running 3.1
       // (14 Dec, Shamroze: "character ki speed b tez kro ... bht slow chal raha") a brisk walk, 2.5 m/s,
       // running 4.2 -- the gait above quickens its legs with the speed, so the feet still keep up
-      const n = Math.max(1, m), top = SK ? 4.2 : 5.2, sp = stick ? (m > 0.9 ? top : 1.3 + (SK ? 1.2 : 1.3) * Math.min(1, m / 0.9)) : run ? top : SK ? 2.5 : 2.6;
+      // (14 Dec, Shamroze: "character walk is weird ... make his walk smooth"): 2.5 m/s was past where
+      // the gait starts blending into a run (runOf, 2.2) -- a half-walk, half-run lope. The walk is
+      // 2.15, the quickest pure walk; Shift / the stick's edge runs
+      const n = Math.max(1, m), top = SK ? 4.2 : 5.2, sp = stick ? (m > 0.9 ? top : 1.3 + 0.85 * Math.min(1, m / 0.9)) : run ? top : 2.15;
       const wx = (-Math.sin(st.yaw) * f + Math.cos(st.yaw) * s) / n, wz = (-Math.cos(st.yaw) * f - Math.sin(st.yaw) * s) / n;
       tv = [MX * wx * sp, wz * sp];
     }
@@ -4699,6 +4730,8 @@ if (!is141) {
         if (st.l === 0 && dx < 0 && st.p[0] > BSTAIR[0] + BSTAIR[2] - 0.2 && towards(BSTAIR, dx, dz, 0.35)) { bsDown(); return; }
         if (st.l === -1 && towards(BS_BLOCK, dx, dz, 0.45)) { const zf = Math.min(st.p[1], BSTAIR[1] - 0.35);
           bsUp(st.p[0] < BXB ? null : [[st.p[0], zf, 0], [BXB - 0.6, zf, 0]]); return; }
+        if (st.l === 2 && dz < 0 && inR(st.p[0], st.p[1], CF_DOOR)) { cfDown(); return; }
+        if (st.l === 0 && st.p[1] < CF_Z0 + 1.4 && towards(CF_FOOT, dx, dz, 0.9)) { cfUp(); return; }
       }
       if (now > st.nearT) { st.nearT = now + 250; here(now); }
     } else {

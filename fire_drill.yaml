@@ -85,6 +85,7 @@ stairs:
   # floor by: fire_drill.js nextAt.
   - id: cafe_fire
     name: Cafe floor fire exit (steel stair)
+    walk: true
     source: camera
     outside: true
     at:
@@ -94,7 +95,9 @@ stairs:
   # me". Which window is andaza: the Basement Meeting Room's west one
   # (twin_rooms.js B_WIN), a light well and a path to the garden.
   - id: basement_window
-    name: Basement fire-exit window
+    name: Basement fire-exit window (backup)
+    # 14 Dec, Shamroze: "window wala jo rasta h ... chair rakh kr nikalne ka ... window is backup, asal emergency gate woi hy" (the door at the basement stair's foot): taken only when the door is far
+    backup: true
     source: andaza
     outside: true
     at:

@@ -27,7 +27,18 @@ with sync_playwright() as p:
             r = pg.evaluate(STEP)
             if r["s"]["phase"] != "run": break
             if r.get("nopath"): log.append("NO PATH at %s" % r["at"]); break
-            if r.get("stair") is not None: log.append("stair from %s" % r["stair"]); time.sleep(2.5); continue
+            if r.get("stair") is not None:
+                log.append("stair from %s" % r["stair"]); time.sleep(2.5)
+                if pg.evaluate("window.twinWalk.st.l") == r["stair"]:
+                    # a stair the walk takes itself (the cafe floor's fire exit): walk at its door and down it, holding W
+                    pg.locator("canvas").first.focus(); pg.keyboard.down("KeyW"); t1 = time.time()
+                    while time.time() - t1 < 30:
+                        w = pg.evaluate("""() => { const s = window.twinWalk.st; if (!s.climb && s.l === 2) { const dx = 1.07 - s.p[0], dz = 15.4 - s.p[1]; s.yaw = Math.atan2(dx, -dz); }
+                          s.lookT = performance.now() + 5000; return [s.l, !!s.climb, !!s.busy]; }""")
+                        if w[0] == 0 and not w[1] and not w[2]: break
+                        time.sleep(0.15)
+                    pg.keyboard.up("KeyW"); log.append("walked it down to %s" % pg.evaluate("window.twinWalk.st.l"))
+                continue
             if r.get("moved") is not None:
                 stuck = stuck + 1 if r["moved"] < 0.02 else 0
                 if stuck > 40: log.append("STUCK at %s" % r["at"]); break
