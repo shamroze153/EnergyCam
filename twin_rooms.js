@@ -2870,7 +2870,8 @@ const SM = {};
   const T2 = (draw, U) => tex(256, 256, draw, [1 / U, 1 / U]);        // a texture laid in metres
   const std = (o) => new THREE.MeshStandardMaterial(o);
   SM.render = std({map: T2((c, w, h) => { noisy(c, w, h, '#ebeae5', 2400, 0.045, 1601);
-    for (let y = 0; y < h; y += 32) { c.fillStyle = 'rgba(0,0,0,.065)'; c.fillRect(0, y, w, 2); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(0, y + 2, w, 1); } }, 2.4), roughness: 0.9});
+    // 14 Dec, his garden video: the walls are white boards with a clear dark line every 0.3 m
+    for (let y = 0; y < h; y += 32) { c.fillStyle = 'rgba(0,0,0,.13)'; c.fillRect(0, y, w, 2); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(0, y + 2, w, 1); } }, 2.4), roughness: 0.9});
   SM.band = std({map: T2((c, w, h) => noisy(c, w, h, '#d3d1ca', 2000, 0.06, 1603), 2), roughness: 0.85});
   SM.ceil = std({color: 0xf1f0ec, roughness: 0.95});
   SM.glass = new THREE.MeshPhysicalMaterial({color: 0x3b5060, roughness: 0.05, metalness: 0.15, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false});
@@ -2878,7 +2879,7 @@ const SM = {};
   SM.dark = std({color: 0x2a2e33, roughness: 0.45, metalness: 0.5});
   SM.door = std({color: 0x8b9298, roughness: 0.5, metalness: 0.45});
   SM.cap = std({color: 0xdcdad3, roughness: 0.8});
-  SM.slat = std({color: 0x7b5535, roughness: 0.75}); SM.slat2 = std({color: 0x664428, roughness: 0.8});
+  SM.slat = std({color: 0x8c4a2f, roughness: 0.75}); SM.slat2 = std({color: 0x713a22, roughness: 0.8});     // the reed fence's red-brown (his video)
   SM.tread = std({color: 0x3a3e43, roughness: 0.6, metalness: 0.5});
   SM.steel = std({color: 0x99a0a6, roughness: 0.4, metalness: 0.7});
   SM.brick = std({map: T2((c, w, h) => { c.fillStyle = '#c4b8a8'; c.fillRect(0, 0, w, h); const q = rnd(1607), ch = h / 12, bw = w / 4;
@@ -3029,6 +3030,12 @@ function facade(len, segs, yb, top, band) {
     solid(a, b, b1, sill); solid(a, b, head, top);
     let e = a;
     for (let i = 0; i < n; i++) { const xc = a + (i + 0.5) * bw; solid(e, xc - ww / 2, sill, head); winAt(B, xc, ww, sill, head); e = xc + ww / 2; }
+    // 14 Dec, his garden video (64 s): the Main Lobby's way in is glass from the floor up, on white mullions
+    if (kind === 'glassgap') { solid(a, b, H, top); const n = Math.max(1, Math.round((b - a) / 1.25)), gp = new THREE.PlaneGeometry(b - a, H - 0.08);
+      gp.translate(mid(a, b), H / 2, 0.12); B.add(SM.glass, gp);
+      for (let i = 0; i <= n; i++) B.add(SM.frame, sbx(0.07, H, 0.1, a + (b - a) * i / n, H / 2, 0.12));
+      for (const y of [0.04, H - 0.04]) B.add(SM.frame, sbx(b - a, 0.08, 0.1, mid(a, b), y, 0.12));
+      continue; }
     solid(e, b, sill, head);
   }
   B.flush(g);
@@ -3056,17 +3063,22 @@ function blockWalls(g, l, X, Z, W, D, sides, yb, top, band) {
   }
 }
 // walk mode walks through these; every other run of a facade stops it
-const PASS = new Set(['open', 'gap', 'door']), structSegs = [];
+const PASS = new Set(['open', 'gap', 'door', 'glassgap']), structSegs = [];
+// 14 Dec, his garden video (60-87 s): the garden front is no plain box. The H stairs' tower (plan x
+// from, width) stands TP proud with a column of small windows from the first floor up past the cafe
+// floor's fence, under a flat cap; left of it the cafe floor's parapet is a white band BANDP proud
+// with a sloped underside, the reed fence on its edge (frontFeatures)
+const HTOWER = [23.9, 3.0], TP = 0.35, BANDP = 0.45;
 // [underside, top, sides, floor band] by floor: the main block and the annex
 const MAINW = {
   '-1': [-0.3, H, {front: 'high', back: 'high', left: {fill: 'high', parts: [[B_WIN[0], B_WIN[1], 'exitwin']]}, right: 'high'}, [-0.3, 0.01, null]],
   // the way in from the garden (the Main Lobby's glass, 0.6 m back) and the
   // Lobby Area's door are openings; the back's two doors: the washroom's and
   // the emergency exit's
-  '0': [-CEIL, H, {front: {fill: 'win', parts: [[6.9, 17.1, 'gap'], [24.0, 28.3, 'gap']]},
+  '0': [-CEIL, H, {front: {fill: 'win', parts: [[6.9, 17.1, 'glassgap'], [24.0, 28.3, 'gap']]},
     back: {fill: 'win', parts: [[27.75, 28.65, 'door'], [30.6, 31.7, 'door']]}, left: 'win', right: 'win'}],
   '1': [-CEIL, H, {front: 'win', back: 'win', left: 'win', right: 'win'}],
-  '2': [-CEIL, 1.16, {front: {fill: 'parapet', slats: true}, back: 'parapet', left: {fill: 'parapet', parts: [[CAFE_FS.zt + 0.1, CAFE_FS.zt + 1.25, 'open']]}, right: 'parapet'}],
+  '2': [-CEIL, 1.16, {front: {fill: 'parapet', slats: true, parts: [[BUILDING[0] - WT, HTOWER[0] + HTOWER[1], 'parapet']]}, back: 'parapet', left: {fill: 'parapet', parts: [[CAFE_FS.zt + 0.1, CAFE_FS.zt + 1.25, 'open']]}, right: 'parapet'}],
 };
 // 9 Dec (Shamroze: "जनरेटर साइड की सीढ़ियाँ हैं कॉमन्स के लिए ... ग्राउंड फ्लोर से
 // रास्ता है ऊपर का फर्स्ट फ्लोर का कॉमन से"): the Commons' black steel stair is on
@@ -3238,9 +3250,37 @@ function buildGhost(l, g) {
     B.add(SM.ghost, sbx(w, top - y0, d, x + w / 2 - cx, (y0 + top) / 2, z + d / 2 - cz), -CEIL);
   B.flush(g);
   // under the Commons, the Reception: its glass to the garden (Shamroze, 5 Dec
+// the H stairs' tower and the cafe floor's band on the garden front (HTOWER), by floor, cut away with the front
+function frontFeatures(l, g) {
+  if (l < 1) return;
+  const B = bucket(), w = new THREE.Group(), [X, Z] = BUILDING, zf = Z - WT, Zc = v => v - cz, [tx, tw] = HTOWER, xm = tx + tw / 2 - cx;
+  const y0 = l === 1 ? LEVEL - 0.3 : 2 * LEVEL, y1 = l === 1 ? 2 * LEVEL : 2 * LEVEL + 3.2, zo = zf - TP;
+  B.add(SM.render, sbx(tw, y1 - y0, TP, xm, (y0 + y1) / 2, Zc(zf - TP / 2)));
+  for (let y = LEVEL + 0.15; y + 0.56 < 2 * LEVEL + 2.85; y += 0.68) {                        // the stacked windows, one column up both floors
+    if (y < y0 - 0.01 || y >= y1) continue;
+    const gp = new THREE.PlaneGeometry(1.9, 0.5); gp.translate(xm, y + 0.27, Zc(zo - 0.01)); B.add(SM.glass, gp);
+    for (const yy of [y, y + 0.54]) B.add(SM.frame, sbx(2.02, 0.05, 0.06, xm, yy, Zc(zo - 0.02)));
+    for (const dx of [-0.98, 0, 0.98]) B.add(SM.frame, sbx(0.05, 0.54, 0.06, xm + dx, y + 0.27, Zc(zo - 0.02)));
+  }
+  if (l === 2) {
+    B.add(SM.cap, sbx(tw + 0.3, 0.14, TP + 0.3, xm, y1 + 0.07, Zc(zf - TP / 2)));               // the tower's flat cap
+    const x0 = X - WT, len = tx - x0, xb = x0 + len / 2 - cx, yb = 2 * LEVEL, ze = zf - BANDP;
+    B.add(SM.render, sbx(len, 1.85, BANDP, xb, yb + 0.175, Zc(zf - BANDP / 2)));                 // the band, -0.75 to 1.1
+    B.add(SM.cap, sbx(len, 0.06, BANDP + 0.05, xb, yb + 1.13, Zc(zf - BANDP / 2)));
+    const tri = new THREE.Shape(); tri.moveTo(0, -0.75); tri.lineTo(BANDP, -0.75); tri.lineTo(0, -1.35); tri.lineTo(0, -0.75);
+    const wedge = new THREE.ExtrudeGeometry(tri, {depth: len, bevelEnabled: false}); wedge.rotateY(Math.PI / 2); wedge.translate(x0 - cx, yb, Zc(zf));
+    const wm = new THREE.Mesh(muv(wedge), SM.render); wm.castShadow = wm.receiveShadow = true; wm.userData.noAO = true; w.add(wm);   // its sloped underside (unindexed: its own mesh)
+    const fy0 = yb + 1.16, fy1 = yb + 2.75, fz = Zc(ze + 0.06);                                // the reed fence on its edge
+    for (const y of [fy0 + 0.025, fy1 - 0.025]) B.add(SM.dark, sbx(len, 0.05, 0.05, xb, y, fz + 0.03));
+    let k = 0; for (let x = x0 + 0.06; x < tx - 0.03; x += 0.11) B.add(k++ % 3 ? SM.slat : SM.slat2, sbx(0.06, fy1 - fy0 - 0.1, 0.035, x - cx, (fy0 + fy1) / 2, fz));
+    for (let x = x0 + 1.2; x < tx; x += 2.4) B.add(SM.dark, sbx(0.05, fy1 - fy0, 0.05, x - cx, (fy0 + fy1) / 2, fz + 0.06));
+  }
+  B.flush(w); g.add(w); cutWalls.push({g: w, n: [0, -1], p: [X + BUILDING[2] / 2, Z]});
+}
   // night), its feature wall's back to the street, red brick at its ends
   if (l === 1) { const geo = muv(sbx(ANNEX[2], H - y0, ANNEX[3], ANNEX[0] + ANNEX[2] / 2 - cx, (y0 + H) / 2, ANNEX[1] + ANNEX[3] / 2 - cz), y0);
     const m = new THREE.Mesh(geo, [SM.brick, SM.brick, SM.ceil, SM.ceil, SM.shop, SM.render]); m.castShadow = m.receiveShadow = true; m.userData.noAO = true; g.add(m); }
+  if (m) try { frontFeatures(l, g); } catch (e) { console.warn('front', e); }
 }
 function buildGround(g) {
   // (14 Dec: open over the basement stair's opening, BSTAIR, so its flight shows going down)
