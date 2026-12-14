@@ -2122,6 +2122,8 @@ function stoneGrass(r, g, seed) {
   const t = tex(256, 256, (c, w, h) => { c.fillStyle = '#5d7a3a'; c.fillRect(0, 0, w, h); const q = rnd(seed);
     for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) { const v = 105 + q() * 40; c.fillStyle = 'rgb(' + v + ',' + (v + 4) + ',' + (v + 10) + ')'; c.fillRect(x + 5, y + 5, 54, 54);
       c.strokeStyle = 'rgba(40,44,50,.22)'; c.lineWidth = 2; for (let k = 0; k < 1; k++) { c.beginPath(); c.moveTo(x + 8 + q() * 46, y + 8); c.quadraticCurveTo(x + 32, y + 32, x + 8 + q() * 46, y + 56); c.stroke(); } } }, [r.w / 2.2, r.d / 2.2]);
+  // (14 Dec, the smoking area's ch12 and his video at 70-74 s: the squares are laid on the diagonal)
+  t.center.set(0.5, 0.5); t.rotation = Math.PI / 4;
   const f = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: t, roughness: 0.95}), r.w / 2, 0.006, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2; f.castShadow = false;
   return f;
 }
