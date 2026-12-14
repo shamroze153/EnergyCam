@@ -4520,6 +4520,14 @@ if (!is141) {
   function cafeDown() {
     downFlight(cafePath().reverse().concat([[CSR.x + CUP.xa, CAFE_IN[1], 0], [CAFE_IN[0], CAFE_IN[1], 0]]), 1, Math.PI, floorTitle(1));
   }
+  // 14 Dec (Shamroze: "haan, chalne wali"): the basement stair by the vending machine (BSTAIR,
+  // basementStair) walked both ways: down from its landing at the washroom end, heading into it;
+  // up from the basement walking at its flight from any side (round to its foot first)
+  const BZ = BSTAIR[1] + BSTAIR[3] / 2, BXT = BSTAIR[0] + BSTAIR[2] - 0.15, BXB = BXT - (BSTAIR[2] - 0.3);
+  const BS_BLOCK = [BXB, BSTAIR[1], BXT - BXB, BSTAIR[3]];
+  const bsPath = () => [[BXB - 0.6, BZ, 0], [BXB, BZ, 0], [BXT, BZ, LEVEL], [BXT + 0.5, BZ, LEVEL]];   // y from the basement floor
+  function bsDown() { downFlight(bsPath().reverse(), -1, -Math.PI / 2, floorTitle(-1)); }
+  function bsUp(lead) { upFlight((lead || []).concat(bsPath()), 0, [BXT + 0.6, BSTAIR[1] - 0.4], 0, floorTitle(0)); }
   // standing: the sun's shadows catch up, and the floors above and below are built (a little at a time)
   function prebuild() {
     if (!pre) { pre = [];
@@ -4606,6 +4614,9 @@ if (!is141) {
         if (CSR && st.l === 1 && inR(st.p[0], st.p[1], CAFE_FOOT)) { cafeUp(); return; }
         if (CSR && st.l === 1 && st.p[0] > CSR.x + CSR.w / 2 && towards([CSR.x, CSR.z, CSR.w, CSR.d], dx, dz)) { cafeUp(roundTo(CAFE_IN[0], CAFE_IN[1])); return; }
         if (CSR && st.l === 2 && dz > 0 && inR(st.p[0], st.p[1], CAFE_TOP)) { cafeDown(); return; }
+        if (st.l === 0 && dx < 0 && st.p[0] > BSTAIR[0] + BSTAIR[2] - 0.2 && towards(BSTAIR, dx, dz, 0.35)) { bsDown(); return; }
+        if (st.l === -1 && towards(BS_BLOCK, dx, dz, 0.45)) { const zf = Math.min(st.p[1], BSTAIR[1] - 0.35);
+          bsUp(st.p[0] < BXB ? null : [[st.p[0], zf, 0], [BXB - 0.6, zf, 0]]); return; }
       }
       if (now > st.nearT) { st.nearT = now + 250; here(now); }
     } else {
