@@ -496,6 +496,22 @@ function buildRoom(r) {
   try { builderOf(r)(r, g); } finally { roomWalls[r.name] = wallsOf(r, g, segRec); segRec = null; }
   colourRoom(r, g);
   try { roomSign(r, g); } catch (e) {}
+  try { doorSlats(r, g); } catch (e) {}
+}
+// 14 Dec, his phone photos of the first floor (24-90): beside nearly every
+// room's glass door stands a tall oak panel of horizontal slats, on the
+// corridor side. Drawn for the first floor's rooms only, where it fits.
+function doorSlats(r, g) {
+  if ((r.level || 0) !== 1 || SIGN_SKIP.has(r.kind) || !['openoffice', 'datacentre'].includes(r.kind)) return;
+  const w = roomWalls[r.name]; if (!w || !w.door || !w.door.hw) return;
+  const [px, pz] = w.door.p, [nx, nz] = w.door.n, tx = -nz, tz = nx, off = w.door.hw + 0.3;
+  const fits = (x, z) => x > 0.25 && x < r.w - 0.25 && z > -0.3 && z < r.d + 0.3 && (Math.abs(nz) > 0.5 || (z > 0.25 && z < r.d - 0.25));
+  for (const s of [1, -1]) {
+    const x = px + s * tx * off, z = pz + s * tz * off;
+    if (!fits(x, z)) continue;
+    const b = box(0.45, H, 0.1, oakSlatMat(), x + nx * 0.07, H / 2, z + nz * 0.07, g); b.rotation.y = Math.atan2(nx, nz); b.castShadow = false;
+    return;
+  }
 }
 function builderOf(r) {
   return ({reception: buildReception, boardroom: buildBoard, lobbyarea: buildLobbyArea, lobby: buildLobby, openoffice: buildOpenOffice, admin: buildAdmin, cafe: buildCafe, mosque: buildMosque, pantry: buildPantry, gaming: buildGaming, commons: buildCommons,
@@ -529,7 +545,7 @@ function wallsOf(r, g, recs) {
   }
   const [p, q] = door; let tx = q[0] - p[0], tz = q[1] - p[1]; const tl = Math.hypot(tx, tz) || 1; tx /= tl; tz /= tl;
   let n = [-tz, tx]; if (n[0] * (mid[0] - p[0]) + n[1] * (mid[1] - p[1]) > 0) n = [tz, -tx];
-  return {segs, door: {p, n}};
+  return {segs, door: {p, n, hw: tl}};
 }
 // the place's name on a dark sign over its door, outside (5 Dec night,
 // Shamroze: "हर रूम के बाहर उसका नाम भी लिख देना ... ये क्रिएटिव है, ये ऑटो")
@@ -1708,12 +1724,14 @@ function buildDataCentre(r, g) {
 }
 function buildLounge(r, g) {
   // the first floor lobby: timber-look floor, brown armchairs with green bolsters, a glass table, the slatted wall
-  const wood = tex(256, 256, (c, w, h) => { const q = rnd(101); for (let y = 0; y < h; y += 32) { const v = 120 + q() * 40; c.fillStyle = 'rgb(' + v + ',' + (v - 18) + ',' + (v - 38) + ')'; c.fillRect(0, y, w, 31); } });
+  // (14 Dec, his photos: the lounge's platform is a light beige laminate)
+  const wood = tex(256, 256, (c, w, h) => { const q = rnd(101); for (let y = 0; y < h; y += 32) { const v = 168 + q() * 26; c.fillStyle = 'rgb(' + v + ',' + (v - 14) + ',' + (v - 32) + ')'; c.fillRect(0, y, w, 31); } });
   const fl = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: wood, roughness: 0.6}), r.w / 2, 0.004, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2;
   wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
   const slats = tex(128, 256, (c, w, h) => { c.fillStyle = '#c8b79a'; c.fillRect(0, 0, w, h); c.fillStyle = '#8c7a5e'; for (let y = 0; y < h; y += 16) c.fillRect(0, y, w, 4); });
   plane(1.0, H, new THREE.MeshStandardMaterial({map: slats}), 1.2, H / 2, r.d - 0.07, Math.PI, g);
-  const brown = new THREE.MeshStandardMaterial({color: 0x4a3326, roughness: 0.9}), lime = new THREE.MeshStandardMaterial({color: 0x8db33a, roughness: 0.8});
+  // 14 Dec, his photos 27-30, 66-71: the bolsters are mustard yellow, not lime
+  const brown = new THREE.MeshStandardMaterial({color: 0x4a3326, roughness: 0.9}), lime = new THREE.MeshStandardMaterial({color: 0xc9a02a, roughness: 0.8});
   // 1 Dec: each armchair a seat for people() (back on -z), so its sitter faces out of it
   for (const [ax, az, ry] of [[3.2, 1.6, 0.4], [4.2, 1.4, -0.2], [3.4, 3.0, Math.PI - 0.3], [4.8, 2.8, Math.PI + 0.4]]) { const c = new THREE.Group(); c.position.set(ax, 0, az); c.rotation.y = ry; g.add(c);
     c.userData.seatRy = ry + Math.PI;
