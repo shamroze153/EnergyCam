@@ -43,7 +43,7 @@ ok("a floor with no stair", broken(lambda d: [s["at"].pop("-1", None) for s in d
 ok("the basement has two ways up", sum("-1" in s["at"] for s in D["stairs"]) >= 2)
 ok("a landing outside the building", broken(lambda d: d["stairs"][0]["at"].update({"1": [50, 50, 2, 2]})))
 ok("a bad rect", broken(lambda d: d["exits"][0].update(rect=[1, 2, 3])))
-ok("two exits and one blocked", broken(lambda d: [e.update(can_block=True) for e in d["exits"]]))
+ok("two exits and one blocked", broken(lambda d: [d.update(exits=d["exits"][:2])] + [e.update(can_block=True) for e in d["exits"]]))
 ok("assembly point inside", broken(lambda d: d["assembly"].update(rect=[10, 20, 3, 3])))
 ok("an unknown plan id", broken(lambda d: d["exits"][0].update(plan_id="140H-GF-XX")))
 ok("arrival off the building", broken(lambda d: d["stairs"][0]["arrive"].update({"0": [26.2, 5.0]})))

@@ -129,6 +129,17 @@ exits:
   # (his genset video, 19 s), 2.4 m. Corrected the same day ("genset k
   # Baad exit wall aegi"): the yard is open to the campus and the gate is in
   # the boundary wall on the far side of the genset (the street side).
+  # 15 Dec, Shamroze's "Emergency exit" video ("cafe se stairs utar ke user ke paas 2 options -- genset
+  # wala gate warna 1 or emergency exit"): from the steel stair's foot the other way, along the west
+  # side, a yard and a narrow alley to a blue steel door with a BREAK GLASS call point (nvr1 ch20
+  # "Emergency Exit" sees the alley). The door is real (his video); how far along the west side it is,
+  # is a guess. The rect is the alley in front of the door (twin_rooms.js W_EX)
+  - id: emergency_door
+    name: Emergency door (blue, west alley)
+    plan_id: 140H-GF-35
+    source: video
+    rect: [-1.55, 40.2, 1.43, 0.9]
+    can_block: false
   - id: genset_gate
     name: Genset gate (behind the genset)
     plan_id: 140H-GF-32
