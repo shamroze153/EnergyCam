@@ -5189,6 +5189,9 @@ if (!is141) {
           walkTo([st.p, [XM, st.p[1]], [XM, HS_UP_AT[1]], HS_UP_AT], hsDown); return; }
         if (st.l === -1 && dx < 0 && -dx > Math.abs(dz) * 0.7 && inR(st.p[0], st.p[1], PE_ZONE)) { peUp(); return; }
         if (st.l === 0 && dx < 0 && -dx > Math.abs(dz) * 0.7 && inR(st.p[0], st.p[1], PE_TOP)) { peDown(); return; }
+        // 15 Dec (Shamroze: "emergency gate ... kaam nai kr ra"): the west alley's blue door, walked at, opens
+        if (st.l === 0 && !GATE_LEAVES.open && dz > 0 && dz > Math.abs(dx) * 0.7 && inR(st.p[0], st.p[1], [W_DOOR[0], W_DOOR[1] - 0.9, W_DOOR[2], 0.95])) {
+          openGate(true); popup('Emergency door', 'opened · out to the back street'); }
         if (BK && st.l === -1 && towards(BK_RECT, dx, dz, 0.45)) { const zf = Math.min(st.p[1], BK_RECT[1] - 0.3), atFoot = st.p[0] > BK.x1 + 0.2;
           bkUp(atFoot ? [[BK.x1 + 0.45, st.p[1], 0]] : [[st.p[0], zf, 0], [BK.x1 + 0.45, zf, 0]]); return; }
         if (st.l === -1 && dx > 0 && towards(BS_BLOCK, dx, dz, 0.45)) { const zf = Math.min(st.p[1], BSTAIR[1] - 0.35);

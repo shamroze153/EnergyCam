@@ -791,6 +791,9 @@ function begin() {
   drawMarks();
   st.segs = W.floorSegs(st.l);                      // fresh walls (no barrier of an old drill)
   withBarrier();
+  // the genset gate and the emergency doors open before the way out is worked out (15 Dec: the grid was
+  // made with the west alley's blue door shut, so no way ever went through it)
+  if (W.openGate) W.openGate(true);
   floorChanged();
   if (G.fire) { drillG.remove(G.fire.g); }
   G.fire = placeFire();
@@ -803,7 +806,6 @@ function begin() {
   document.documentElement.classList.add('drill'); drillG.visible = true; if (W.beacons) W.beacons.visible = false;
   ['fdTag', 'fdHud', 'fdBtns'].forEach(id => on(id, true));
   hookButtons(true); setCrouch(false); hud();
-  if (W.openGate) W.openGate(true);                 // the genset gate stands open to the street (14 Dec)
   sirenOn(true, true);
   const fl = $('fdFlash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
   W.popup('🔥 FIRE ALARM!', G.fire ? 'Aag: ' + short(G.fire.name) + ' · foran niklo, lift nahi' : 'Foran niklo, lift nahi', true);
