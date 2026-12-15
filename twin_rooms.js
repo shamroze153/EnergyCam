@@ -1119,6 +1119,18 @@ function buildOpenOffice(r, g) {
       box(1.8, 0.05, 0.07, M.black, px, 2.45, zz, pg); box(1.7, 0.01, 0.04, M.shelfLight, px, 2.42, zz, pg); } }
   if (st0.brick) for (const [px, pz, col] of [[r.w - 3.3, r.d - 0.55, 0xb8343c], [r.w - 2.5, r.d - 0.6, 0xe0702a]]) {    // the bean bags under the stair, red and orange (ch24)
     const bb = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 14), new THREE.MeshStandardMaterial({color: col, roughness: 0.95})); bb.scale.set(1, 0.62, 1); bb.position.set(px, 0.21, pz); bb.castShadow = true; g.add(bb); }
+  if (st0.brick) {
+    // 15 Dec (Shamroze: "camera se dekh ke real touch"; ch24): at the brick wall's end the water
+    // dispenser (white, its blue bottle on top), a white cabinet with the printer beside it, and two
+    // thin timber shelves on the brick
+    const wh = new THREE.MeshStandardMaterial({color: 0xeceae6, roughness: 0.5}), dk = new THREE.MeshStandardMaterial({color: 0x2b2d30, roughness: 0.5});
+    const wx = r.w - 5.15, wz = r.d - 0.32;
+    box(0.32, 0.95, 0.32, wh, wx, 0.475, wz, g); box(0.2, 0.18, 0.02, dk, wx, 0.82, wz - 0.17, g);
+    const bot = cyl(0.13, 0.13, 0.42, new THREE.MeshStandardMaterial({color: 0x5aa7e6, roughness: 0.15, metalness: 0.0, transparent: true, opacity: 0.8}), wx, 1.16, wz, g, 16); bot.castShadow = false;
+    box(0.55, 0.85, 0.9, wh, r.w - 5.1, 0.425, r.d - 1.1, g); box(0.45, 0.22, 0.4, new THREE.MeshStandardMaterial({color: 0xd9d9d6, roughness: 0.45}), r.w - 5.1, 0.96, r.d - 1.1, g);
+    const shelf = new THREE.MeshStandardMaterial({color: 0x9a6b42, roughness: 0.7});
+    for (const y of [1.45, 1.95]) box(1.1, 0.04, 0.18, shelf, r.w - 4.25, y, r.d - 0.17, g);
+  }
   const own = (!r.style || r.style.layout === 'rows') && r.name === 'Marketing';      // Marketing's own windows, door and poster
   // 5 Dec, the realism pass, from ch3 and ch13 (13:45): its windows are in the
   // long back wall, not the end -- three, floor to 2.3 m, daylight behind a
@@ -4113,12 +4125,20 @@ if (!is141) {
   // down, so no floor there to walk on
   const CSR = D.rooms.find(r => r.kind === 'cafestairs' && r.level === 2 && !r.opens);
   const NOGO = CSR ? {2: [[CSR.x, CSR.z + 1.1, CSR.w, CSR.d - 1.1]]} : {};
+  // 15 Dec (Shamroze: "basement stairs not working"): walked at from the courtyard's side, the figure
+  // went out over the basement stair's opening on the ground floor and never down it -- the openings
+  // of a stair going down are no floor to walk on (the basement stair's, the H Stairs' on the first
+  // floor); walking at one takes the figure round to its top and down it
+  NOGO[0] = [[BSTAIR[0], BSTAIR[1], BSTAIR[2] - 0.15, BSTAIR[3]]];
+  if (HS) NOGO[1] = [[HS.x, HS.z, HS.w, HS.d - 0.05]];
   // 13 Dec ("1st to cafe"): the Cafe Stairs walked up from the first floor the same
   // way (cafePlan; the first floor draws them, piece 'cafeU'): in at the foot from the
   // open side toward the Cyber Security room, off on the top landing as before
   const CUP = CSR ? cafePlan(CSR) : null, CAFE_FOOT = CSR ? [CSR.x + CSR.w / 2 + 0.1, CSR.z + 0.1, CSR.w / 2 - 0.1, 1.0] : null;
   const CAFE_IN = CSR ? [CSR.x + CSR.w + 0.5, CSR.z + 0.55] : null, CAFE_AT = CSR ? [CSR.x + CSR.w / 2, CSR.z + 0.55] : null;
-  const CAFE_TOP = CSR ? [CSR.x, CSR.z + 0.78, CSR.w / 2, 0.32] : null;      // the top landing's edge over the way down
+  // the top landing over the way down -- (15 Dec) its whole width: the floor opens at CAFE_AT, on the
+  // old strip's very edge, and walking back down from there only slid along the opening
+  const CAFE_TOP = CSR ? [CSR.x, CSR.z + 0.3, CSR.w, 0.8] : null;
   const cafePath = () => uPath(CSR, CUP).concat([[CAFE_AT[0], CAFE_AT[1], LEVEL]]);
   const CAFE_WALLS = CSR ? [[CSR.x, CSR.z, CSR.x, CSR.z + CSR.d], [CSR.x, CSR.z + CSR.d, CSR.x + CSR.w, CSR.z + CSR.d],
     [CSR.x + CSR.w, CSR.z + 1.1, CSR.x + CSR.w, CSR.z + CSR.d], [CSR.x, CSR.z, CSR.x + CSR.w, CSR.z]] : [];
@@ -4215,6 +4235,24 @@ if (!is141) {
     const feet = ['L', 'R'].flatMap(s => [[by['foot.' + s], new THREE.Vector3(...clip.feet[s].heel)], [by[clip.feet[s].toeBone] || by['foot.' + s], new THREE.Vector3(...clip.feet[s].toe)]]);
     SK = {mesh, by, Q, ST, n: clip.n, rate: clip.rate, sway: clip.sway, rootP: by.root.position.clone(), feet, y0: 0};
     SK.y0 = soleLow(); rig.add(mesh);
+  }
+  // 15 Dec (Shamroze: "dusre character b run kr rahe ho"): another person on the walker's skeleton, moved
+  // by the same capture at its own step -- the fire drill's colleagues (null until the people have loaded)
+  function npcWalker(k) {
+    const S = (HUM.w || {}).walker_skin; if (!S || !S.skin || !S.skin.bones || !S.skin.clip) return null;
+    const B = S.skin.bones, clip = S.skin.clip, G0 = B.map(b => new THREE.Matrix4().fromArray(b[2])), bones = [], inv = [];
+    B.forEach((b, j) => { const bo = new THREE.Bone(); bo.name = b[0];
+      (b[1] >= 0 ? new THREE.Matrix4().copy(G0[b[1]]).invert().multiply(G0[j]) : G0[j].clone()).decompose(bo.position, bo.quaternion, bo.scale);
+      bones.push(bo); inv.push(G0[j].clone().invert()); });
+    const TINT = [0xffffff, 0xdbe6ff, 0xffe4d8, 0xe2f7e6], m = S.m.clone(); m.color = new THREE.Color(TINT[k % TINT.length]);
+    const mesh = new THREE.SkinnedMesh(S.g, m); mesh.frustumCulled = false; mesh.castShadow = true;
+    B.forEach((b, j) => (b[1] >= 0 ? bones[b[1]] : mesh).add(bones[j]));
+    mesh.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4());
+    const by = {}; for (const b of bones) by[b.name] = b;
+    const names = clip.bones.filter(nm => by[nm]), ST = {}; for (const nm of names) ST[nm] = new THREE.Quaternion().fromArray(clip.stand[nm]);
+    const g = new THREE.Group(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(); g.add(mesh);
+    return {obj: g, set(ph, a) { const n = clip.n, x = (((ph / (2 * Math.PI)) % 1 + 1) % 1) * n, i0 = Math.floor(x) % n, i1 = (i0 + 1) % n, f = x - Math.floor(x);
+      for (const nm of names) { q.fromArray(clip.q[nm], i0 * 4); q2.fromArray(clip.q[nm], i1 * 4); q.slerp(q2, f); by[nm].quaternion.copy(ST[nm]).slerp(q, a); } }};
   }
   // (the capture is a walk: a quicker pace takes the same movements further -- a brisk walk, not a run)
   const skAmp = (a, v) => a * (1 + 0.9 * runOf(v));
@@ -4514,6 +4552,13 @@ if (!is141) {
   // where a floor is opened: the way in on the ground, else before its biggest place's door
   function bestSpot(l) {
     if (l === 0) return {p: SPAWN[0], yaw: Math.PI};
+    // 15 Dec (Shamroze: "JB cafe click kren to start cafe se hona chayye masjid se nai, like entry se"):
+    // a floor's tab opens it at its way in -- the cafe floor at the Prompt Cafe's gate, the others at
+    // the top or the foot of their stair -- not at its biggest place's door (the cafe floor opened at
+    // the Mosque)
+    if (l === 2) { const s = doorSpot('Prompt Cafe Gate') || doorSpot('Prompt Cafe'); if (s) return s; if (CSR) return {p: CAFE_AT, yaw: -Math.PI / 2}; }
+    if (l === 1 && HS) return {p: HS_UP_AT, yaw: Math.PI / 2};
+    if (l === -1) return {p: [BSTAIR[0] - 0.9, BSTAIR[1] + BSTAIR[3] / 2], yaw: -Math.PI / 2};
     const rs = D.rooms.filter(r => (r.level || 0) === l && !SIGN_SKIP.has(r.kind) && r.w * r.d < 150).sort((a, b) => b.w * b.d - a.w * a.d);
     for (const r of rs) { const s = doorSpot(r.name); if (s) return s; }
     return {p: SPAWN[l], yaw: st.yaw};
@@ -4719,23 +4764,36 @@ if (!is141) {
   }
   // up or down a flight: up is walked on this floor, then the floor above opens;
   // down opens the floor below at the flight's top and is walked down (back up: the floor above again)
-  function upFlight(pts, l, at, yaw, title) {
-    climb([[st.p[0], st.p[1], st.y || 0]].concat(pts), () => later(title, () => { st.y = 0; go(l, at, yaw); }, 'up the stair…'));
+  function upFlight(pts, l, at, yaw, title, after) {
+    climb([[st.p[0], st.p[1], st.y || 0]].concat(pts), () => later(title, () => { st.y = 0; go(l, at, yaw); if (after) after(); }, 'up the stair…'));
   }
-  function downFlight(pts, l, yaw, title) {
+  // 15 Dec (Shamroze: "Sb stairs ko apas me milado ... k Banda Uper nichey aram se asake"): a way
+  // walked on the level the same way as a flight (only while you push), then the next thing --
+  // the stairs joined: off the H Stairs on the first floor and still pushing, on to the Cafe Stairs'
+  // foot and up; down the Cafe Stairs and still pushing, on to the H Stairs and down
+  const pushing = () => !!(st.keys.KeyW || st.keys.ArrowUp || -st.joy[1] > 0.2 || Math.hypot(st.joy[0], st.joy[1]) > 0.35);
+  function walkTo(pts, then) { climb(pts.map(q => [q[0], q[1], 0]), then); }
+  function downFlight(pts, l, yaw, title, arrive) {
     const top = pts[0], from = st.l, back = st.p.slice(), byaw = st.yaw, ftitle = floorTitle(from);
     later(title, () => { go(l, [top[0], top[1]], yaw);
       // (the path runs bottom-to-top; the figure starts at its top end, going down: the bottom end
       // stands it on this floor, the top end takes it back to the floor it came from)
-      climb(pts.slice().reverse(), () => later(ftitle, () => { st.y = 0; go(from, back, byaw); }, 'up the stair…'), () => { st.y = 0; pose(0); placeCam(); });
+      climb(pts.slice().reverse(), () => later(ftitle, () => { st.y = 0; go(from, back, byaw); }, 'up the stair…'), () => { st.y = 0; pose(0); placeCam(); if (arrive) arrive(); });
       const c = st.climb; c.t = c.cum[c.cum.length - 1]; c.dir = -1; st.p = [top[0], top[1]]; st.y = top[2]; }, 'down the stair…');
   }
   // the H Stairs from the foot to the first floor (seen from the lobby's side there:
   // from behind, the Cyber Security room's back wall stood between the camera and the figure)
-  function hsUp(lead) { upFlight((lead || []).concat(hsPath()), 1, HS_UP_AT, Math.PI / 2, floorTitle(1)); }
+  // the first floor's way between the two stairs: off the H Stairs' top, along the gap between the two
+  // stairwells, to the Cafe Stairs' foot
+  const XM = HS && CSR ? (CSR.x + CSR.w + HS.x) / 2 : 0;
+  const hsToCafe = () => [HS_UP_AT, [XM, HS_UP_AT[1]], [XM, CAFE_IN[1]], CAFE_IN];
+  function hsUp(lead) { upFlight((lead || []).concat(hsPath()), 1, HS_UP_AT, Math.PI / 2, floorTitle(1), () => {
+    if (CSR && pushing()) { popup(floorTitle(1), 'keep walking: on up to the Cafe floor · let go to stay'); walkTo(hsToCafe(), () => cafeUp()); } }); }
   function hsDown() {         // the first floor down the H Stairs: off at the foot, into the lobby
     downFlight(hsPath().reverse().concat([[HS.x + 0.3, HS_OUT[1], 0], [HS_OUT[0], HS_OUT[1], 0]]), 0, 0, floorTitle(0));
   }
+  // the H Stairs' top on the first floor (walk on heading down them)
+  const HS_TOP1 = HS ? [HS_UP_AT[0] - 0.75, HS.z + HS.d - 0.1, 1.5, 0.85] : null;
   function cafeUp(lead) { upFlight((lead || []).concat(cafePath()), 2, CAFE_AT, -Math.PI / 2, floorTitle(2)); }   // the first floor up the Cafe Stairs
   // 13 Dec (Shamroze: "stairs p nai Chara jaraha"): only a strip at the foot started a
   // climb, and the stair's other open sides stopped the figure at an unseen line. Now
@@ -4755,7 +4813,8 @@ if (!is141) {
   const CS_RECT = [CS.x0, CS.foot, CS.w, CS.zt + 1.2 - CS.foot];
   function csUp(lead) { upFlight((lead || []).concat(CS_UP), 1, [ANNEX[0] + 0.7, CS.zt + 0.6], Math.PI / 2, 'Commons'); }
   function cafeDown() {
-    downFlight(cafePath().reverse().concat([[CSR.x + CUP.xa, CAFE_IN[1], 0], [CAFE_IN[0], CAFE_IN[1], 0]]), 1, Math.PI, floorTitle(1));
+    downFlight(cafePath().reverse().concat([[CSR.x + CUP.xa, CAFE_IN[1], 0], [CAFE_IN[0], CAFE_IN[1], 0]]), 1, Math.PI, floorTitle(1), () => {
+      if (HS && pushing()) { popup(floorTitle(1), 'keep walking: on down to the Ground floor · let go to stay'); walkTo(hsToCafe().reverse(), hsDown); } });
   }
   // 14 Dec (Shamroze: "haan, chalne wali"): the basement stair by the vending machine (BSTAIR,
   // basementStair) walked both ways: down from its landing at the washroom end, heading into it;
@@ -4765,6 +4824,15 @@ if (!is141) {
   const bsPath = () => [[BXB - 0.6, BZ, 0], [BXB, BZ, 0], [BXT, BZ, LEVEL], [BXT + 0.5, BZ, LEVEL]];   // y from the basement floor
   function bsDown() { downFlight(bsPath().reverse(), -1, -Math.PI / 2, floorTitle(-1)); }
   function bsUp(lead) { upFlight((lead || []).concat(bsPath()), 0, [BXT + 0.6, BSTAIR[1] - 0.4], 0, floorTitle(0)); }
+  // 15 Dec (Shamroze: "basement stairs not working"; camera nvr4 ch24): the floating stair on the
+  // orange brick wall -- the one the basement's camera sees, white slabs rising off the brick -- could
+  // not be climbed. Walked at, the figure goes round to its foot and up its slabs; the ground floor
+  // opens at the basement stair's landing by the vending machine
+  const BK = BRK ? {x1: BRK.x + BRK.w - 0.6, x0: BRK.x + BRK.w - 0.6 - 11 * 0.27, z: BRK.z + BRK.d - 0.53} : null;
+  const BK_RECT = BK ? [BK.x0 - 0.15, BK.z - 0.47, BK.x1 - BK.x0 + 0.3, 0.94] : null;
+  const bkPath = () => { const out = [[BK.x1 + 0.45, BK.z, 0]]; for (let i = 0; i < 12; i++) out.push([BK.x1 - i * 0.27, BK.z, 0.2 * (i + 1)]);
+    out.push([BK.x0 - 0.35, BK.z, 2.75]); return out; };
+  function bkUp(lead) { upFlight((lead || []).concat(bkPath()), 0, [BXT + 0.6, BSTAIR[1] - 0.4], 0, floorTitle(0)); }
   // 14 Dec (Shamroze: "cafe exit area not working, exit gate me enter hi nai ho pa rahe"): the cafe
   // floor's fire-exit door (the Gaming Area's wall, CAFE_FS) walked through, along its landing and
   // down the black steel stair's two flights to the smoking garden -- and up it again; y from the ground
@@ -4872,8 +4940,18 @@ if (!is141) {
         if (CSR && st.l === 1 && st.p[0] > CSR.x + CSR.w / 2 && towards([CSR.x, CSR.z, CSR.w, CSR.d], dx, dz)) { cafeUp(roundTo(CAFE_IN[0], CAFE_IN[1])); return; }
         if (CSR && st.l === 2 && dz > 0 && inR(st.p[0], st.p[1], CAFE_TOP)) { cafeDown(); return; }
         if (st.l === 0 && dx < 0 && st.p[0] > BSTAIR[0] + BSTAIR[2] - 0.2 && towards(BSTAIR, dx, dz, 0.35)) { bsDown(); return; }
+        // (15 Dec) the basement stair walked at from its side or its far end: round to its top, then down
+        if (st.l === 0 && st.p[0] < BXT && towards(BS_BLOCK, dx, dz, 0.4)) { const zl = Math.min(st.p[1], BSTAIR[1] - 0.45);
+          walkTo([st.p, [st.p[0], zl], [BXT + 0.45, zl], [BXT + 0.45, BZ]], bsDown); return; }
+        // (15 Dec) the H Stairs walked down from the first floor: at their top heading in, or at them from
+        // the way between the two stairwells (round to the top first)
+        if (HS && st.l === 1 && dz < 0 && inR(st.p[0], st.p[1], HS_TOP1)) { hsDown(); return; }
+        if (HS && CSR && st.l === 1 && st.p[0] < HS.x && st.p[0] > CSR.x + CSR.w && towards([HS.x, HS.z, HS.w, HS.d], dx, dz, 0.45)) {
+          walkTo([st.p, [XM, st.p[1]], [XM, HS_UP_AT[1]], HS_UP_AT], hsDown); return; }
         if (st.l === -1 && dz > 0 && dz > Math.abs(dx) * 0.7 && inR(st.p[0], st.p[1], PE_ZONE)) { peUp(); return; }
         if (st.l === 0 && dx < 0 && -dx > Math.abs(dz) * 0.7 && inR(st.p[0], st.p[1], PE_TOP)) { peDown(); return; }
+        if (BK && st.l === -1 && towards(BK_RECT, dx, dz, 0.45)) { const zf = Math.min(st.p[1], BK_RECT[1] - 0.3), atFoot = st.p[0] > BK.x1 + 0.2;
+          bkUp(atFoot ? [[BK.x1 + 0.45, st.p[1], 0]] : [[st.p[0], zf, 0], [BK.x1 + 0.45, zf, 0]]); return; }
         if (st.l === -1 && dx > 0 && towards(BS_BLOCK, dx, dz, 0.45)) { const zf = Math.min(st.p[1], BSTAIR[1] - 0.35);
           bsUp(st.p[0] < BXB ? null : [[st.p[0], zf, 0], [BXB - 0.6, zf, 0]]); return; }
         if (st.l === 2 && dx < 0 && -dx > Math.abs(dz) * 0.7 && inR(st.p[0], st.p[1], CF_DOOR)) { cfDown(); return; }
@@ -4931,7 +5009,9 @@ if (!is141) {
   st.floor = floor; st.toRoom = toRoom; st.camMode = camMode;
   // 9 Dec: the fire drill (fire_drill.js, a layer of its own) is handed the walk
   const openGate = o => { GATE_LEAVES.open = !!o; for (const L of GATE_LEAVES) { if (L.mid) L.p.visible = !o; else L.p.rotation.y = o ? L.sd * 1.45 : 0; } for (const L of PE_LEAVES) L.p.rotation.y = o ? L.a : 0; invalidate(600); };
-  window.twinWalk = {st, THREE, root, D, cx, cz, cam, ctl, openGate, LEVEL, BUILDING, ANNEX, wrap, fig, gait: () => ({G, SK, amp}), beacons, walkable, floorSegs, popup, floorTitle, invalidate: ms => invalidate(ms), go: (l, p, yaw, sub, after) => later(floorTitle(l), () => { go(l, p, yaw); if (after) after(); }, sub)};
+  window.twinWalk = {st, THREE, root, D, cx, cz, cam, ctl, openGate, LEVEL, BUILDING, ANNEX, wrap, fig, gait: () => ({G, SK, amp}), beacons, walkable, floorSegs, popup, floorTitle, invalidate: ms => invalidate(ms),
+  npc: k => { try { return npcWalker(k); } catch (e) { return null; } },
+  person: k => HUM.u.length ? new THREE.Mesh(figure(false, k), figMatOf(false, k)) : null, go: (l, p, yaw, sub, after) => later(floorTitle(l), () => { go(l, p, yaw); if (after) after(); }, sub)};
   st.info = () => ({mode: st.mode, dist: +st.dist.toFixed(1), pitch: +st.pitch.toFixed(2), found: found.size, goal: GOAL.length, beacons: beaconList.length, busy: st.busy});
   cv.tabIndex = 0;
   const KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);

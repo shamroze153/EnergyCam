@@ -219,22 +219,171 @@ function drawMarks() {
     const [x, z] = mid(s.at[k]);
     add(sign(l, x, z, 2.55, signTex(l < 0 ? 'EXIT ▲' : 'EXIT ▼', s.sign || (s.walk ? 'steel stair' : 'stairs'), '#15803d', '#fff')));
     add(floorGlow(l, x, z, 3.2, 0x22c55e, 0.55));
+    // (beside the stair, never over its opening: the first side of it the walk can stand on)
+    const r = s.at[k], wp = [[r[0] - 0.55, r[1] + r[3] / 2], [r[0] + r[2] + 0.55, r[1] + r[3] / 2], [r[0] + r[2] / 2, r[1] - 0.55], [r[0] + r[2] / 2, r[1] + r[3] + 0.55]]
+      .find(q => !W.walkable || W.walkable(l, q[0], q[1])) || [x + 0.7, z];
+    warden(l, wp[0], wp[1], 'THIS WAY!', l < 0 ? 'Stairs up ▲' : 'Stairs down ▼');
   }
   for (const e of DATA.exits) {
     const [x, z] = mid(e.rect), blocked = G.blocked && G.blocked.id === e.id;
     add(sign(0, x, z, 2.6, blocked ? signTex('BLOCKED ✕', 'raasta band', '#b91c1c', '#fff') : signTex('EXIT', short(e.name).replace(/ \(.*\)/, ''), '#15803d', '#fff')));
     if (blocked) barrier(e.rect);
+    else warden(0, x + 0.7, z, 'EXIT HERE!', 'Keep going, don\'t stop');
   }
   const a = DATA.assembly, [ax, az] = mid(a.rect);
   add(sign(0, ax, az, 2.4, signTex('ASSEMBLY', 'POINT', '#15803d', '#fff'), 1.25));
+  warden(0, ax + 1.3, az, 'ASSEMBLY POINT', 'Wait here · stay calm');
   const ring = new THREE.Mesh(new THREE.RingGeometry(Math.min(a.rect[2], a.rect[3]) / 2 - 0.35, Math.min(a.rect[2], a.rect[3]) / 2, 48), glowMat(0x22c55e, 0.85));
   ring.rotation.x = -Math.PI / 2; ring.position.set(ax - cx, 0.05, az - cz); ring.userData.l = 0; marks.add(ring);
   add(floorGlow(0, ax, az, Math.min(a.rect[2], a.rect[3]) * 1.1, 0x22c55e, 0.35));
+  exts.length = 0;
   for (const xt of DATA.extinguishers || []) {
-    const [x, z] = xt.at, l = xt.level, m = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.5, 14), new THREE.MeshStandardMaterial({color: 0xd61f1f, roughness: 0.4}));
-    m.position.set(x - cx, l * LEVEL + 0.25, z - cz); m.userData.l = l; marks.add(m);
-    add(sign(l, x, z, 1.25, signTex('FIRE EXT.', null, '#b91c1c', '#fff'), 0.45));
+    const [x, z] = xt.at, l = xt.level, m = extMesh();
+    m.position.set(x - cx, l * LEVEL, z - cz); m.userData.l = l; marks.add(m);
+    const sg = add(sign(l, x, z, 1.25, signTex('FIRE EXT.', 'F: pick up', '#b91c1c', '#fff'), 0.5));
+    exts.push({l, x, z, m, sg});
   }
+}
+// 15 Dec (Shamroze: "dusre character b run kr rahe ho or help kr re ho k is taraf run there, like
+// English me"): people in the drill -- a fire warden in a yellow vest and white helmet at every stair
+// and way out, waving and telling the way (in English), and a few colleagues on your floor running
+// out along the way the drill knows; follow them. Simple figures, no person of the office: a drill.
+const crew = new THREE.Group(); drillG.add(crew);
+const NPC_M = {}, npcMat = c => NPC_M[c] || (NPC_M[c] = new THREE.MeshStandardMaterial({color: c, roughness: 0.75}));
+function person(shirt, isWarden) {
+  const g = new THREE.Group(), top = npcMat(isWarden ? 0xfacc15 : shirt); g.userData.legs = []; g.userData.arms = [];
+  for (const sx of [-0.09, 0.09]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.8, 0.15), npcMat(0x2f3440)); leg.geometry.translate(0, -0.4, 0); leg.position.set(sx, 0.8, 0); leg.castShadow = true; g.add(leg); g.userData.legs.push(leg); }
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.68, 12), top); body.position.y = 1.14; body.castShadow = true; g.add(body);
+  for (const sx of [-0.25, 0.25]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.6, 0.1), top); arm.geometry.translate(0, -0.27, 0); arm.position.set(sx, 1.44, 0); g.add(arm); g.userData.arms.push(arm); }
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), npcMat(0xc68e6a)); head.position.y = 1.62; g.add(head);
+  if (isWarden) { const hat = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), npcMat(0xf8fafc)); hat.position.y = 1.64; g.add(hat); }
+  return g;
+}
+function bubble(top, sub, y, s) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({map: signTex(top, sub, '#ffffff', '#0f172a'), depthWrite: false, toneMapped: false}));
+  sp.scale.set(1.45 * (s || 1), 0.5 * (s || 1), 1); sp.position.y = y; sp.renderOrder = 3; return sp;
+}
+// a warden: one of the office's real-looking people (MakeHuman, as the 3D's) in a hi-vis vest and a white
+// helmet; the drawn figure until the people have loaded
+let wardenK = 0;
+function warden(l, x, z, top, sub) {
+  const real = W.person && W.person(7 + wardenK++);
+  let g;
+  if (real) {
+    g = new THREE.Group(); real.castShadow = true; g.add(real);
+    const vest = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.19, 0.46, 16, 1, true), new THREE.MeshStandardMaterial({color: 0xfde047, emissive: 0x6b5d00, roughness: 0.6, side: THREE.DoubleSide}));
+    vest.position.y = 1.2; g.add(vest);
+    for (const y of [1.06, 1.3]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.2, 0.035, 16, 1, true), new THREE.MeshStandardMaterial({color: 0xe5e7eb, emissive: 0x555555, metalness: 0.4, roughness: 0.3, side: THREE.DoubleSide})); band.position.y = y; g.add(band); }
+    const hat = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), npcMat(0xf8fafc)); hat.position.y = 1.66; g.add(hat);
+    g.userData.arms = null;
+  } else g = person(0, true);
+  g.position.set(x - cx, l * LEVEL, z - cz); g.userData.l = l; g.userData.warden = 1; g.add(bubble(top, sub, 2.1, 0.8)); marks.add(g); return g;
+}
+const SHIRTS = [0x2563eb, 0xdb2777, 0x0d9488, 0x7c3aed, 0xea580c, 0x475569];
+function spawnRunners() {
+  crew.clear(); if (!G.grid || !G.route) return;
+  const want = PHONE ? 2 : 3;
+  for (let tries = 0; tries < 60 && crew.children.length < want; tries++) {
+    const c = freeNear(G.grid, st.p[0] + (Math.random() - 0.5) * 18, st.p[1] + (Math.random() - 0.5) * 18, 1.5);
+    if (c < 0 || !isFinite(G.route[c]) || G.route[c] < 4) continue;
+    const [x, z] = centre(G.grid, c); if (Math.hypot(x - st.p[0], z - st.p[1]) < 2.5) continue;
+    const path = pathFrom(G.grid, G.route, c); if (path.length < 6) continue;
+    const k = crew.children.length, wk = W.npc && W.npc(k), g = wk ? wk.obj : person(SHIRTS[k % SHIRTS.length]);
+    if (!k) g.add(bubble('FOLLOW ME!', 'This way out', 2.1, 0.75));
+    g.position.set(x - cx, st.l * LEVEL, z - cz); g.userData = Object.assign(g.userData, {l: st.l, path, i: 0, sp: 2.5 + Math.random() * 0.6, ph: Math.random() * 6, wait: 0.6 + Math.random() * 1.2, wk});
+    crew.add(g);
+  }
+}
+let crewT = 0;
+function crewFrame(now, dt) {
+  let busy = false;
+  for (const g of crew.children.slice()) {
+    const u = g.userData; if (u.l !== st.l) continue;
+    if (u.wait > 0) { u.wait -= dt; continue; }          // a moment to notice the alarm, then off
+    let go = u.sp * dt;
+    while (go > 0 && u.i < u.path.length - 1) {
+      const [tx, tz] = u.path[u.i + 1], px = g.position.x + cx, pz = g.position.z + cz, d = Math.hypot(tx - px, tz - pz);
+      if (d <= go) { g.position.x = tx - cx; g.position.z = tz - cz; go -= d; u.i++; }
+      else { g.position.x += (tx - px) / d * go; g.position.z += (tz - pz) / d * go; g.rotation.y = Math.atan2(tx - px, tz - pz); go = 0; }
+    }
+    if (u.wk) { u.ph += u.sp * dt / (1.3 + 0.25 * u.sp) * 2 * Math.PI; u.wk.set(u.ph, 1.45); g.position.y = st.l * LEVEL; }   // a stride (two steps) a turn of the capture
+    else { u.ph += dt * u.sp * 3.2; const s = Math.sin(u.ph);
+      u.legs[0].rotation.x = 0.75 * s; u.legs[1].rotation.x = -0.75 * s; u.arms[0].rotation.x = -0.8 * s; u.arms[1].rotation.x = 0.8 * s;
+      g.position.y = st.l * LEVEL + 0.04 * Math.abs(Math.cos(u.ph)); }
+    if (u.i >= u.path.length - 1) crew.remove(g); else busy = true;
+  }
+  // the wardens on this floor face you and wave
+  for (const g of marks.children) {
+    if (!g.userData.warden || g.userData.l !== st.l) continue;
+    const dx = st.p[0] - (g.position.x + cx), dz = st.p[1] - (g.position.z + cz);
+    if (dx * dx + dz * dz > 400) continue;
+    g.rotation.y = Math.atan2(dx, dz); busy = true;
+    if (g.userData.arms) g.userData.arms[1].rotation.z = 2.5 + 0.45 * Math.sin(now / 160);
+  }
+  if (busy && now > crewT) { crewT = now + (PHONE ? 66 : 33); W.invalidate(1); }
+}
+// 15 Dec (Shamroze: "fire extinguisher use krna b seekha skte ho ... hath me leker use krna seekhle"):
+// the drill's extinguishers can be picked up (F, or the 🧯 button) and used on the fire the way a
+// course teaches it -- PASS: Pull the pin, Aim at the base, Squeeze, Sweep side to side -- from 2-4 m,
+// facing the fire. A small fire goes out; the lesson after it stays: leave, and tell the warden.
+const exts = [];
+function extMesh() {
+  const g = new THREE.Group(), red = new THREE.MeshStandardMaterial({color: 0xd61f1f, roughness: 0.35, metalness: 0.1}), blk = npcMat(0x1f2937);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.46, 18), red); body.position.y = 0.25; body.castShadow = true; g.add(body);
+  const top = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), red); top.position.y = 0.48; g.add(top);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.07, 0.12), blk); head.position.set(0, 0.57, 0.02); g.add(head);
+  const hose = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 8), blk); hose.position.set(0.08, 0.38, 0.06); hose.rotation.z = 0.25; g.add(hose);
+  const pin = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.006, 6, 12), npcMat(0xfacc15)); pin.position.set(0, 0.57, 0.09); g.add(pin); g.userData.pin = pin;
+  const label = new THREE.Mesh(new THREE.CylinderGeometry(0.0865, 0.0865, 0.14, 18, 1, true), npcMat(0xf8fafc)); label.position.y = 0.26; g.add(label);
+  return g;
+}
+const sprayTex = puffTexOf();
+function puffTexOf() { return canvasTex(64, 64, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, w, w); }); }
+const spray = new THREE.Group(); spray.visible = false; drillG.add(spray);
+for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: sprayTex, color: 0xf1f5f9, transparent: true, opacity: 0.85, depthWrite: false})); s.userData.ph = i / 16; spray.add(s); }
+let held = null, extKey = false, extT = 0;
+function extNear() { return exts.find(e => e.l === st.l && e.m.visible && Math.hypot(st.p[0] - e.x, st.p[1] - e.z) < 1.6); }
+function fireNear() { const f = G.fire; return f && f.l === st.l && Math.hypot(st.p[0] - f.x, st.p[1] - f.z) < 7 ? f : null; }
+function extAction() {                           // a tap of F / the button: pick up, then pull the pin
+  if (G.phase !== 'run') return;
+  if (!G.ext) { const e = extNear(); if (!e) return;
+    G.ext = {e, pulled: false, charge: 100}; e.m.visible = false; e.sg.visible = false;
+    held = extMesh(); held.position.set(0.24, 0.42, 0.05); held.scale.setScalar(0.95); W.fig.add(held);
+    W.popup('🧯 Extinguisher uthaya', 'Aag ke paas jao (2-4 m) · phir F: Pull the pin'); W.invalidate(300); return; }
+  if (!G.ext.pulled && fireNear()) { G.ext.pulled = true; if (held && held.userData.pin) held.userData.pin.visible = false;
+    W.popup('📌 P — Pin nikaal di', 'A — Aim: aag ki jad (base) ki taraf muh karo · S — Squeeze: F dabaye rakho · S — Sweep'); W.invalidate(200); }
+}
+function extFrame(now, dt) {
+  const b = $('fdExtBtn'), f = fireNear(), e = !G.ext && extNear();
+  let label = '';
+  if (e) label = '🧯 Uthao' + (coarse() ? '' : '  (F)');
+  else if (G.ext && f && !G.ext.pulled) label = '📌 Pull the pin' + (coarse() ? '' : '  (F)');
+  else if (G.ext && f && G.ext.pulled && G.ext.charge > 0) label = '💨 Squeeze & sweep' + (coarse() ? ' (daba ke rakho)' : '  (F daba ke rakho)');
+  if (label) { if (b.textContent !== label) b.textContent = label; on('fdExt', true); } else on('fdExt', false);
+  const spraying = extKey && G.ext && G.ext.pulled && f && G.ext.charge > 0;
+  spray.visible = !!spraying;
+  if (!spraying) return;
+  const d = Math.hypot(f.x - st.p[0], f.z - st.p[1]), hx = Math.sin(st.head || 0), hz = Math.cos(st.head || 0);   // (the figure faces +z at head 0)
+  const cosA = ((f.x - st.p[0]) * hx + (f.z - st.p[1]) * hz) / Math.max(d, 0.01), aimed = cosA > Math.cos(40 * Math.PI / 180) || d < 1.2;
+  G.ext.charge = Math.max(0, G.ext.charge - dt * 8);
+  if (now > extT) {
+    if (!aimed) { extT = now + 2500; W.popup('A — Aim', 'Aag ki taraf muh karo, jad (base) par nishana'); }
+    else if (d > 4.5) { extT = now + 2500; W.popup('Thora qareeb', '2-4 m se chalao'); }
+  }
+  if (aimed && d <= 4.5) f.k = Math.max(0, (f.k == null ? 1 : f.k) - dt * 0.2);
+  // the cloud from the nozzle to the fire's base, sweeping side to side
+  const n0 = new THREE.Vector3(); held.getWorldPosition(n0); n0.y += 0.3;
+  const tx = f.x - cx, ty = f.l * LEVEL + 0.25, tz = f.z - cz, sw = Math.sin(now / 260) * 0.7, px = -(tz - n0.z), pz = tx - n0.x, pl = Math.hypot(px, pz) || 1;
+  for (const s of spray.children) {
+    const u = (now / 650 + s.userData.ph) % 1, k = aimed ? 1 : 0.6;
+    s.position.set(n0.x + (tx - n0.x) * u * k + px / pl * sw * u, n0.y + (ty - n0.y) * u * k, n0.z + (tz - n0.z) * u * k + pz / pl * sw * u);
+    s.scale.setScalar(0.25 + 1.1 * u); s.material.opacity = 0.95 * (1 - u * 0.7);
+  }
+  W.invalidate(1);
+  if (f.k <= 0) {                                 // out
+    drillG.remove(f.g); G.fire = null; G.fireOut = true; spray.visible = false; extKey = false;
+    W.popup('✅ Aag bujh gayi! (PASS sahi)', 'Ab bhi bahar niklo aur warden ko batao', true);
+  } else if (G.ext.charge <= 0) W.popup('Extinguisher khali', 'Aag nahi bujhi: foran bahar niklo');
 }
 // a red and white barrier across a blocked way out (its four sides are walls for the figure)
 function barrier(r) {
@@ -287,7 +436,7 @@ const puffTex = canvasTex(128, 128, (x, w) => {
 function animFire(f, now, t) {
   if (!f) return;
   const grow = Math.min(1.7, 0.75 + t / 70);
-  f.g.scale.setScalar(grow);
+  f.g.scale.setScalar(grow * (f.k == null ? 1 : Math.max(0.04, f.k)));   // (an extinguisher shrinks it)
   for (const m of f.flames) { const p = m.userData.ph; m.scale.y = 0.75 + 0.3 * Math.sin(now / 85 + p) + 0.12 * Math.sin(now / 37 + p * 2); m.scale.x = m.scale.z = 0.9 + 0.12 * Math.sin(now / 63 + p); }
   f.glow.material.opacity = 0.7 + 0.25 * Math.sin(now / 70);
   const T = now / 1000;
@@ -423,6 +572,9 @@ box-shadow:0 0 16px rgba(239,68,68,.35)}
 color:#fff;font:800 13px/1.1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;padding:0 12px}
 #fdBtns button.on{background:#f59e0b;color:#111;border-color:#fbbf24}
 #fdStair{left:50%;bottom:92px;transform:translateX(-50%)}
+#fdExt{left:50%;bottom:162px;transform:translateX(-50%)}
+#fdExt button{height:52px;padding:0 16px;border-radius:14px;border:1px solid #fca5a5;background:#b91c1c;color:#fff;font:800 15px system-ui,sans-serif;box-shadow:0 0 16px rgba(239,68,68,.6);cursor:pointer;touch-action:none}
+html.touch #fdExt{left:auto;right:78px;transform:none;bottom:160px}
 #fdStair button{background:#15803d;border-color:#4ade80;font-size:15px;box-shadow:0 0 16px rgba(34,197,94,.6)}
 html.touch #fdBtns{left:auto;right:78px;transform:none}
 html.touch #fdStair{left:auto;right:78px;transform:none;bottom:90px}
@@ -469,6 +621,7 @@ ui.innerHTML = '<button type="button" class="fd" id="fdGo">🔥 Fire drill</butt
   '<div class="fd" id="fdHud"><div class="t" id="fdTime">0:00<small>time</small></div><div class="hp"><i id="fdHp"></i></div>' +
   '<div class="obj" id="fdObj"></div><div class="fire" id="fdFire"></div></div>' +
   '<div class="fd" id="fdStair"><button type="button" id="fdStairBtn"></button></div>' +
+  '<div class="fd" id="fdExt"><button type="button" id="fdExtBtn"></button></div>' +
   '<div class="fd" id="fdBtns"><button type="button" id="fdCrouch">⬇ Jhuko<small class="k"><br>C</small></button><button type="button" id="fdHint">💡 Raasta<br><small><span class="k">H · </span>−150</small></button></div>' +
   '<div class="fd" id="fdFlash"></div><div class="fd" id="fdCard"><div class="in" id="fdIn"></div></div>';
 const wrap = W.wrap;
@@ -568,7 +721,7 @@ function frame(now) {
     if (!G.crouch && now > warnT) { warnT = now + 6000; W.popup('Dhuan! Jhuko', 'C dabao ya ⬇ Jhuko · saaf hawa neeche hoti hai'); }
   }
   const f = G.fire;
-  if (f && f.l === st.l && Math.hypot(st.p[0] - f.x, st.p[1] - f.z) < 2.4 * Math.min(1.7, 0.75 + G.t / 70)) {
+  if (f && f.l === st.l && Math.hypot(st.p[0] - f.x, st.p[1] - f.z) < 2.4 * Math.min(1.7, 0.75 + G.t / 70) * (f.k == null ? 1 : f.k)) {
     G.hp -= 18 * dt;
     if (now > warnT) { warnT = now + 4000; W.popup('Bohat garam!', 'Aag se door raho'); }
   }
@@ -583,6 +736,8 @@ function frame(now) {
   if (s && st.l !== 0) { sb.textContent = st.l > 0 ? '🪜 ▼ Neeche jao' + (coarse() ? '' : '  (Q)') : '🪜 ▲ Upar jao' + (coarse() ? '' : '  (E)'); sb.dataset.dir = st.l > 0 ? '-1' : '1'; on('fdStair', true); }
   else on('fdStair', false);
   if (hintG.visible && now > (G.hintUntil || 0)) { hintG.visible = false; W.invalidate(1); }
+  crewFrame(now, dt);
+  extFrame(now, dt);
   fireFrame(now, G.t);
   if (now > hudT) { hudT = now + 120; hud(); }   // the HUD is the page's, not the 3D's: no redraw
 }
@@ -628,7 +783,8 @@ function chooseBlocked() {
 function begin() {
   closeCard();
   Object.assign(G, {phase: 'run', t0: performance.now(), t: 0, hp: 100, crouch: false, hints: 0, wrong: 0, smokeT: 0, crouchT: 0,
-    flights: 0, idealM: 0, trail: {}, outT: null, wasIn: true, calm: false, last: 0, lastL: null, segs: null, hintUntil: 0});
+    flights: 0, idealM: 0, trail: {}, outT: null, wasIn: true, calm: false, last: 0, lastL: null, segs: null, hintUntil: 0, ext: null, fireOut: false});
+  if (held) { W.fig.remove(held); held = null; } extKey = false; spray.visible = false;
   G.blocked = chooseBlocked(); G.barSegs = G.blocked ? barrierSegs(G.blocked.rect) : null;
   drawMarks();
   st.segs = W.floorSegs(st.l);                      // fresh walls (no barrier of an old drill)
@@ -636,6 +792,7 @@ function begin() {
   floorChanged();
   if (G.fire) { drillG.remove(G.fire.g); }
   G.fire = placeFire();
+  spawnRunners();
   G.smoke = smokeField(G.grid, st.l); levelVis(st.l);
   const c = freeNear(G.grid, st.p[0], st.p[1], 2);
   G.idealM = c >= 0 && isFinite(G.route[c]) ? G.route[c] : 0;
@@ -680,13 +837,15 @@ function points() {
   const rows = [['Shuru', 1000], ['Waqt (andazan ' + mmss(ideal) + ' ka raasta)', -Math.round(over * 4)], ['Sehat ' + Math.round(G.hp) + '%', -Math.round((100 - G.hp) * 3)],
     ['Hints ' + G.hints, -150 * G.hints], ['Upar jaane ki koshish ' + G.wrong, -50 * G.wrong]].filter((r, i) => !i || r[1]);
   if (crouchOk) rows.push(['Dhuan me jhuk kar chale', 100]);
+  if (G.fireOut) rows.push(['Extinguisher sahi chalaya (PASS)', 150]);
   const tot = Math.max(0, rows.reduce((s, r) => s + r[1], 0));
   const medal = tot >= 850 ? ['🥇 Gold', '#fbbf24'] : tot >= 650 ? ['🥈 Silver', '#d4d4d8'] : tot >= 400 ? ['🥉 Bronze', '#d97706'] : ['🔁 Phir practice', '#a1a1aa'];
   return {rows, tot, medal, ideal};
 }
 const LESSONS = ['Alarm suno, kaam chhoro, foran niklo. Saaman ke liye wapas mat jao.', 'Lift kabhi nahi, sirf stairs.',
   'Dhuan me jhuk kar chalo: saaf hawa neeche hoti hai.', 'Darwaza kholne se pehle haath ki pusht se chhoo kar dekho; garam ho to doosra raasta.',
-  'Hara EXIT board dekho. Raasta band ho to doosra lo.', 'Bahar Assembly Point par jao aur warden ko batao ke aap bahar hain.'];
+  'Hara EXIT board dekho. Raasta band ho to doosra lo.',
+  'Aag chhoti ho to hi extinguisher: PASS -- Pin nikaalo, jad par Aim, Squeeze, Sweep; 2-4 m se. Bari aag: bas niklo.', 'Bahar Assembly Point par jao aur warden ko batao ke aap bahar hain.'];
 function finish(kind) {
   G.phase = kind === 'done' ? 'done' : 'dead'; sirenOn(false); setCrouch(false); hookButtons(false);
   ['fdHud', 'fdBtns', 'fdStair'].forEach(id => on(id, false));
@@ -716,7 +875,8 @@ function simTag() { return '<div class="sim"><div>⚠ ' + esc(DATA.label || 'Dri
 function lessons() { return '<p style="margin:8px 0 2px"><b>Yaad rakhein</b></p><ol>' + LESSONS.map(t => '<li>' + esc(t) + '</li>').join('') + '</ol>'; }
 function endDrill(keepCard) {
   G.phase = 'off'; sirenOn(false); setCrouch(false); hookButtons(false); if (W.openGate) W.openGate(false);
-  ['fdTag', 'fdHud', 'fdBtns', 'fdStair'].forEach(id => on(id, false));
+  ['fdTag', 'fdHud', 'fdBtns', 'fdStair', 'fdExt'].forEach(id => on(id, false));
+  if (held) { W.fig.remove(held); held = null; } extKey = false; spray.visible = false; crew.clear();
   document.documentElement.classList.remove('drill');
   if (G.fire) { drillG.remove(G.fire.g); G.fire = null; }
   hintG.clear(); marks.clear(); drillG.visible = false; G.barSegs = null; G.smoke = null;
@@ -742,8 +902,10 @@ window.addEventListener('keydown', e => {
   if (c === 'KeyE' || c === 'PageUp' || c === 'KeyQ' || c === 'PageDown') { stop(); if (!e.repeat) stairGo(c === 'KeyE' || c === 'PageUp' ? 1 : -1); }
   else if (c === 'KeyC') { stop(); if (!e.repeat) setCrouch(!G.crouch); }
   else if (c === 'KeyH') { stop(); if (!e.repeat) hint(); }
+  else if (c === 'KeyF') { stop(); if (G.ext && G.ext.pulled && fireNear()) extKey = true; else if (!e.repeat) extAction(); }
   else if (e.key === 'Escape') { stop(); endDrill(); }
 }, true);
+window.addEventListener('keyup', e => { if (e.code === 'KeyF') extKey = false; }, true);
 // the walk's own step and exit, wrapped: crouching walks slower (its clock runs slower), and leaving the walk ends a drill
 const step0 = st.step;
 st.step = now => {
@@ -779,6 +941,8 @@ $('fdMute').onclick = () => { muted = !muted; $('fdMute').textContent = muted ? 
 $('fdCrouch').onclick = () => setCrouch(!G.crouch);
 $('fdHint').onclick = hint;
 $('fdStairBtn').onclick = () => stairGo(+$('fdStairBtn').dataset.dir || -1);
+{ const eb = $('fdExtBtn'), down = e => { e.preventDefault(); if (G.ext && G.ext.pulled && fireNear()) extKey = true; else extAction(); }, up = () => { extKey = false; };
+  eb.addEventListener('pointerdown', down); eb.addEventListener('pointerup', up); eb.addEventListener('pointerleave', up); eb.addEventListener('pointercancel', up); }
 // the way walked, floor by floor (the street at the bottom, as you walk in)
 function drawMaps() {
   const box = $('fdMaps'); if (!box) return;
