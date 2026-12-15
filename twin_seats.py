@@ -92,9 +92,10 @@ def dump(maps):
         "cameras:"]
     for cam in sorted(maps):
         m = maps[cam]
-        lines.append("  %s: {room: %s, source: %s, ok: %s, h: %s}" % (
+        lines.append("  %s: {room: %s, source: %s, ok: %s, %sh: %s}" % (
             cam, json.dumps(m["room"]), m.get("source", "depth"),
-            "true" if m["ok"] else "false", json.dumps(m["h"])))
+            "true" if m["ok"] else "false",
+            "k1: %s, " % m["k1"] if m.get("k1") else "", json.dumps(m["h"])))
     return "\n".join(lines) + "\n"
 
 
@@ -147,12 +148,27 @@ def _clamp(p, rect, inset=INSET):
             round(min(max(p[1], y + i), y + d - i), 2)]
 
 
+def undistort(points, k1, shape=(1920, 1080), hfov=100.0):
+    """Picture points (x / width, y / height) as the pinhole camera the
+    homography assumes would see them: the wide lens's barrel taken out
+    (lens.py; the division model, k1 < 0, in the pinhole's units)."""
+    w, h = shape
+    f = (w / 2.0) / np.tan(np.radians(hfov / 2.0))
+    p = np.asarray(points, np.float64).reshape(-1, 2)
+    x, y = (p[:, 0] * w - w / 2.0) / f, (p[:, 1] * h - h / 2.0) / f
+    s = np.maximum(0.25, 1.0 + float(k1) * (x * x + y * y))
+    return np.stack([(x / s * f + w / 2.0) / w, (y / s * f + h / 2.0) / h], -1)
+
+
 def place(points, cam, maps, rects, slack=SLACK):
     """Picture points (x / width, y / height) of camera `cam` on the plan:
-    those that land in (or just outside) its room, held inside its walls."""
+    those that land in (or just outside) its room, held inside its walls.
+    15 Dec: a camera with a measured lens (k1, lens.py) is straightened first."""
     m = maps.get(cam)
     if not m or m["room"] not in rects or not len(points):
         return []
+    if m.get("k1"):
+        points = undistort(points, m["k1"])
     out = []
     for p in twin_look.apply(m["h"], points):
         if np.isnan(p).any() or not _inside(p, rects[m["room"]], slack):

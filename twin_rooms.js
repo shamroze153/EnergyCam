@@ -2676,7 +2676,11 @@ function placePeople(name) {
   const c = crowd[name]; if (!c) return;
   const {r, g, spots} = c, src = rooms[name] || r;     // the live numbers are on the plan's own copy
   const old = []; g.traverse(o => { if (o.userData.person) old.push(o); });
+  // 15 Dec (Shamroze's single-camera twin video: "motion filtering"): where each person was, so the
+  // new figures walk there from the old places instead of jumping (glide, below)
+  const was = old.filter(o => o.visible !== false).map(o => ({x: o.position.x, z: o.position.z, ry: o.rotation.y, s: !!(o.userData.fig || [])[0]}));
   old.forEach(o => o.parent && o.parent.remove(o));    // (shared geometry and material: nothing to free)
+  const settle = () => glide(g, was);
   const n = Math.max(0, Math.min(60, src.people || 0));
   if (!n) return;
   // every seat in the room in the room's own frame: a sitter faces the way
@@ -2740,6 +2744,40 @@ function placePeople(name) {
     if (x > r.w - 0.3 || placed.some(([a, b]) => Math.hypot(a - x, b - z) < 0.6)) continue;
     put(x, z, false, null, i++);
   }
+  settle();
+}
+// 15 Dec (Shamroze: "smoothing krdo"): the live people move, never jump. Each new figure is matched to
+// the nearest place somebody stood a moment ago (the closest pairs first, within 4 m) and walks from
+// there; standing, under 0.35 m it stays where it was (a box's foot wobbles from one look to the next:
+// no shuffling on the spot -- the filter); a sitter slides only into a chair close by, else it is there
+const GLIDE = []; let glideOn = false;
+function glide(g, was) {
+  try { if (!was.length || mode === 'replay') return; } catch (e) { return; }
+  const now = []; g.traverse(o => { if (o.userData.person) now.push(o); });
+  const pairs = [];
+  now.forEach((o, i) => was.forEach((w, j) => { const d = Math.hypot(o.position.x - w.x, o.position.z - w.z); if (d < 4) pairs.push([d, i, j]); }));
+  pairs.sort((a, b) => a[0] - b[0]);
+  const ti = new Set(), tj = new Set();
+  for (const [d, i, j] of pairs) {
+    if (ti.has(i) || tj.has(j)) continue; ti.add(i); tj.add(j);
+    const o = now[i], w = was[j], sits = !!(o.userData.fig || [])[0];
+    if (d < 0.35 && !sits && !w.s) { o.position.x = w.x; o.position.z = w.z; o.rotation.y = w.ry; continue; }
+    if (d < 0.05 || (sits && d > 1.5)) continue;
+    const x1 = o.position.x, z1 = o.position.z;
+    GLIDE.push({o, x0: w.x, z0: w.z, x1, z1, ry1: o.rotation.y, t0: performance.now(), dur: 700 + 450 * Math.min(4, d)});
+    o.position.x = w.x; o.position.z = w.z;
+    if (!sits) o.rotation.y = Math.atan2(w.x - x1, w.z - z1);   // (a figure faces -z: toward where it goes)
+  }
+  if (GLIDE.length && !glideOn) { glideOn = true; requestAnimationFrame(glideStep); }
+}
+function glideStep(now) {
+  for (let k = GLIDE.length - 1; k >= 0; k--) {
+    const q = GLIDE[k], u = Math.min(1, (now - q.t0) / q.dur), e = u * u * (3 - 2 * u);
+    q.o.position.x = q.x0 + (q.x1 - q.x0) * e; q.o.position.z = q.z0 + (q.z1 - q.z0) * e;
+    if (u >= 1) { q.o.rotation.y = q.ry1; GLIDE.splice(k, 1); }
+  }
+  invalidate(150);
+  if (GLIDE.length) requestAnimationFrame(glideStep); else { glideOn = false; R.shadowMap.needsUpdate = true; }
 }
 function acHalo(r, key, x, y, z, g) {
   const a = r.assets.find(t => t.key === key);
