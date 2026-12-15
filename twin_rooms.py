@@ -197,8 +197,9 @@ ROOMS = (
                                      "plantwall": True,
                                      "sides": {"front": "open", "right": "door"},
                                      "door": [4.6, 5.5]}},
-    {"name": "Room 17", "id": "140H-1F-06", "x": 0.1, "z": 23.2, "w": 5.5,
-     "d": 18.2, "level": 1, "cams": ["xvr3 ch3", "xvr3 ch5", "xvr3 ch8"],
+    {"name": "Room 17", "id": "140H-1F-06", "x": 0.1, "z": 27.1, "w": 5.5,
+     "d": 14.3,   # 15 Dec: the plan's 14'4" deep (was 18.2)
+     "level": 1, "cams": ["xvr3 ch3", "xvr3 ch5", "xvr3 ch8"],
      # 5 Dec: its own layout, from ch3 / ch5 (twin_rooms.js labsRoom)
      "kind": "openoffice", "style": {"layout": "labs", "acs": 3}},
     {"name": "Room 18", "id": "140H-1F-08", "x": 5.7, "z": 36.1,

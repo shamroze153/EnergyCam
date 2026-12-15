@@ -91,7 +91,8 @@ rooms:
   - {id: 140H-1F-03, name: First Floor Lobby, floor: First floor, kind: lobby, rect: [17.8, 36.9, 8.5, 4.3], source: cameras}
   - {id: 140H-1F-04, name: H First Floor Lobby, floor: First floor, kind: lobby, rect: [10.4, 30.2, 6.1, 4.7], source: cameras}
   - {id: 140H-1F-05, name: DR Rooms Lobby, floor: First floor, kind: lobby, rect: [0.2, 15.5, 16, 4.5], source: cameras}
-  - {id: 140H-1F-06, name: Room 17, floor: First floor, kind: office, rect: [0.1, 23.2, 5.5, 18.2], source: cameras}
+  - {id: 140H-1F-06, name: Room 17, floor: First floor, kind: office, rect: [0.1, 27.1, 5.5, 14.3], source: plan}
+  - {id: 140H-1F-11, name: First Floor Corridor, floor: First floor, kind: lobby, rect: [0.1, 20.0, 5.5, 7.1], source: plan}
   - {id: 140H-1F-07, name: Data Centre Operations, floor: First floor, kind: server, rect: [27.9, 25, 6.1, 5.8], source: cameras}
   - {id: 140H-1F-08, name: Room 18, floor: First floor, kind: office, rect: [5.7, 36.1, 11.9, 5.2], source: cameras}
   # --- Cafe floor

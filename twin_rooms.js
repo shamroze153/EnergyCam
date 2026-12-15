@@ -9,6 +9,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const D = __DATA__;
 const wrap = document.getElementById('wrap'), side = document.getElementById('side');
@@ -762,7 +763,7 @@ function compactRoom(name) {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || pick.has(o)) return;
     const m = o.material, ge = o.geometry, u = o.userData;
     if (!m || Array.isArray(m) || m.transparent || !ge || !ge.attributes.position || Object.keys(ge.morphAttributes).length) return;
-    if (u.room || u.sign || u.scan || u.acGlow || !still(o)) return;
+    if (u.room || u.sign || u.scan || u.acGlow || u.rad || !still(o)) return;   // (15 Dec: a leaf clump stays its own, for realPlant)
     rel.multiplyMatrices(inv, o.matrixWorld); if (rel.determinant() <= 0) return;
     bx.setFromObject(o); if (bx.min.y > y0 + 1.0 && bx.max.y > y0 + 3.0) return;
     const sig = m.uuid + '|' + (+o.castShadow) + (+o.receiveShadow) + '|' + o.renderOrder + '|' + (ge.index ? 'i' : 'n') + '|' +
@@ -929,7 +930,36 @@ function clump(rad, seed) {
     col[i * 3] = tone[0] * shade * dark; col[i * 3 + 1] = tone[1] * shade * dark; col[i * 3 + 2] = tone[2] * shade * dark;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, leafMat); m.castShadow = true; return m;
+  const m = new THREE.Mesh(geo, leafMat); m.castShadow = true; m.userData.rad = rad; m.userData.seed = seed;
+  realPlant(m); return m;
+}
+// 15 Dec ("har cheez real"): every drawn leaf clump in a pot or a bed becomes Poly Haven's
+// scanned Anthurium (CC0, static/plants/anthurium), as wide as the clump, sitting where its foot
+// was; the clump stays until the plant has loaded, or if it never does. A phone dresses 60.
+const PLANTS = []; let anth = null, anthAsked = false;
+function realPlant(m) {
+  PLANTS.push(m);
+  if (anth) { setTimeout(() => dressPlant(m), 0); return; }
+  if (anthAsked) return; anthAsked = true;
+  let url; try { url = new URL('app/static/plants/anthurium/anthurium.gltf', document.baseURI).href; } catch (e) { return; }
+  new GLTFLoader().load(url, gl => {
+    const found = []; gl.scene.traverse(o => { if (o.isMesh && /^anthurium/.test(o.name)) found.push(o); });
+    const parts = found.map(o => { const v = new THREE.Group(), c = o.clone(); c.position.set(0, 0, 0); v.add(c);
+      v.traverse(k => { if (k.isMesh) { k.castShadow = true; if (k.material) k.material.side = THREE.DoubleSide; } });
+      const bb = new THREE.Box3().setFromObject(v), ctr = bb.getCenter(new THREE.Vector3()); c.position.sub(new THREE.Vector3(ctr.x, bb.min.y, ctr.z));
+      v.userData.w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z); return v; }).filter(v => v.userData.w > 0.05);
+    if (!parts.length) return;
+    anth = parts; PLANTS.forEach(dressPlant);
+    try { R.shadowMap.needsUpdate = true; invalidate(600); } catch (e) {}
+  }, undefined, () => {});
+}
+let plantsDressed = 0;
+function dressPlant(m) {
+  if (!anth || m.userData.real || m.userData.noReal || !m.parent || (phone && plantsDressed >= 60)) return;
+  let p = m.parent; while (p) { if (p.userData && p.userData.real) return; p = p.parent; }   // (a tree's canopy: the tree is dressed)
+  const r = m.userData.rad, v = anth[(m.userData.seed || 0) % anth.length].clone(), s = r * 2.3 / v.userData.w;
+  v.scale.setScalar(s); v.position.copy(m.position); v.position.y -= r * 0.75; v.rotation.y = (m.userData.seed || 0) % 6;
+  m.parent.add(v); m.visible = false; m.userData.real = true; plantsDressed++;
 }
 function frond(len, droop) {
   // a palm frond: a long strip that narrows to its tip and bends down
@@ -956,9 +986,37 @@ function tree(x, z, h, g, palm) {
       const f = frond(1.25 + q() * 0.35, 0.45 + q() * 0.3); f.position.y = h;
       f.rotation.y = i * Math.PI * 2 / 9 + q() * 0.3; f.rotation.z = 0.15 + q() * 0.25; t.add(f);
     }
-  } else for (let i = 0; i < 4; i++) { const b = clump(0.5 - i * 0.06, seed + i); b.position.set((i % 2 - 0.5) * 0.5, h + i * 0.25, (i > 1 ? 0.3 : -0.3)); t.add(b); }
+  } else { for (let i = 0; i < 4; i++) { const b = clump(0.5 - i * 0.06, seed + i); b.position.set((i % 2 - 0.5) * 0.5, h + i * 0.25, (i > 1 ? 0.3 : -0.3)); t.add(b); }
+    realTree(t, h, seed); }
   if (segRec) segRec.push({o: t, len: 0.32, d: null, h, sq: 1});   // walk mode goes round the trunk; the camera comes before it
   return t;
+}
+// 15 Dec (Shamroze, a friend's 3D: "aik dam real lag ra"): the leafy trees become Poly Haven's
+// scanned Pachira (CC0, static/plants/pachira, 512-px textures), one of its four, as tall as
+// the drawn tree; the drawn trunk and clumps stay until it has loaded, and if it never does.
+const REAL_TREES = []; let pachira = null, pachiraAsked = false;
+function realTree(t, h, seed) {
+  REAL_TREES.push({t, h, seed});
+  if (pachira) return dressTree(REAL_TREES[REAL_TREES.length - 1]);
+  if (pachiraAsked) return; pachiraAsked = true;
+  let url; try { url = new URL('app/static/plants/pachira/pachira.gltf', document.baseURI).href; } catch (e) { return; }
+  new GLTFLoader().load(url, gl => {
+    const parts = 'abcd'.split('').map(k => { const v = new THREE.Group();
+      for (const n of ['bark', 'leaves']) { const o = gl.scene.getObjectByName('pachira_aquatica_01_' + n + '_' + k); if (o) v.add(o.clone()); }
+      v.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
+      const bb = new THREE.Box3().setFromObject(v), c = bb.getCenter(new THREE.Vector3());
+      v.children.forEach(o => o.position.sub(new THREE.Vector3(c.x, bb.min.y, c.z)));
+      v.userData.h = bb.max.y - bb.min.y; return v; }).filter(v => v.children.length && v.userData.h > 0.1);
+    if (!parts.length) return;
+    pachira = parts; REAL_TREES.forEach(dressTree);
+    try { R.shadowMap.needsUpdate = true; invalidate(600); } catch (e) {}
+  }, undefined, () => {});
+}
+function dressTree(e) {
+  if (!pachira || e.t.userData.real) return;
+  const v = pachira[e.seed % pachira.length].clone(), s = (e.h + 1.1) / v.userData.h;
+  v.scale.setScalar(s); v.rotation.y = e.seed % 7;
+  e.t.children.forEach(c => { c.visible = false; }); e.t.add(v); e.t.userData.real = true;
 }
 function bushes(x0, z0, w, d, g, n) {
   const bed = box(w, 0.3, d, M.white, x0 + w / 2, 0.15, z0 + d / 2, g); box(w - 0.1, 0.02, d - 0.1, M.soil, x0 + w / 2, 0.31, z0 + d / 2, g);
@@ -2119,7 +2177,10 @@ function buildCourtyard(r, g) {
     const q = rnd(seed);
     for (let i = 0; i < 4; i++) { const br = new THREE.Group(); br.position.set(x, 2.4 + i * 0.9, z); br.rotation.y = i * 1.9 + q(); g.add(br);
       const b = cyl(0.035, 0.065, 1.2, barkM, 0.42, 0.4, 0, br, 8); b.rotation.z = -0.95; }
-    for (let i = 0; i < 7; i++) { const c = clump(0.5 + q() * 0.35, seed + i); c.position.set(x + (q() - 0.5) * 1.9, TALL - 1.7 + q() * 1.8, z + (q() - 0.5) * 1.9); g.add(c); }
+    // 15 Dec: the crown a group, so the scanned Pachira (realTree) takes its place when it loads
+    const crown = new THREE.Group(); crown.position.set(x, TALL - 3.2, z); g.add(crown);
+    for (let i = 0; i < 7; i++) { const c = clump(0.5 + q() * 0.35, seed + i); c.userData.noReal = true; c.position.set((q() - 0.5) * 1.9, 1.5 + q() * 1.8, (q() - 0.5) * 1.9); crown.add(c); }
+    realTree(crown, 2.6, seed);
   }
   // cast-iron park benches with red-brown slats, facing the grass
   const slat = new THREE.MeshStandardMaterial({color: 0x8a4a2e, roughness: 0.75}), iron = new THREE.MeshStandardMaterial({color: 0xcfd2d4, roughness: 0.35, metalness: 0.7});
