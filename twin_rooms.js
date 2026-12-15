@@ -456,7 +456,8 @@ const VEND = [26.45, 38.3], BSTAIR = [19.7, 39.95, 5.85, 1.4];
 // edge x0, width w, the top landing's garden edge zt, n risers a flight); the basement's, a
 // window of the Basement Meeting Room's west wall (z from, to) out to a light well and the garden.
 // His words and the cameras, no plan yet -- correct them from the fire-exit plans.
-const CAFE_FS = {x0: -1.25, w: 1.1, zt: 21.0, go: 0.25, n: 20}, B_WIN = [28.3, 29.5];
+// (15 Dec, the plan: the basement's rooms start at z 31.1, so the window moved with DL Department's west wall)
+const CAFE_FS = {x0: -1.25, w: 1.1, zt: 21.0, go: 0.25, n: 20}, B_WIN = [31.9, 33.1];
 // 14 Dec (Shamroze: "basement ke stair se utarte hi andar ek fire ka darwaza hai push ka, wahan se
 // niklogey to H ke bahar back street pe"): the push-bar door in DL Department's back wall at the
 // basement stair's foot, opening straight onto the back street ("direct street mein"), which lies
@@ -1159,7 +1160,8 @@ function buildOpenOffice(r, g) {
   // 10 Dec (Shamroze: the basement is one L): a side may be 'open' (the next
   // place's floor goes on), a solid 'wall', or glass with a 'door' (st0.door)
   const SD = st0.sides || {};
-  if (SD.back !== 'open') wall(r.w, 0, r.d, 0, wm, g);
+  if (SD.back === 'door') glassWall(r.w, 0, r.d, 0, g, ...(st0.door || [1.0, 1.9]));   // (15 Dec: the basement's rooms, glass to the corridor)
+  else if (SD.back !== 'open') wall(r.w, 0, r.d, 0, wm, g);
   else if (st0.brick) wall(4.8, r.w - 4.8, r.d, 0, wm, g);      // the brick wall stands on its own
   if (SD.left !== 'open') wall(r.d, 0, r.d, Math.PI / 2, wm, g);
   if (st0.brick) {
@@ -3019,8 +3021,12 @@ const BUILDING = [0, 15.5, 34, 26], ANNEX = [2.8, -3.1, 18.0, 6.0];
 // 10 Dec: the basement lies under the back of the building only (Shamroze's
 // own layout, 10 Dec 10:38, took the parking out of its front): its floor,
 // walls and walk end 0.3 m in front of its rooms
-const BASE = (() => { const z = D.rooms.filter(r => r.level === -1 && r.z > BUILDING[1] && r.z < BUILDING[1] + BUILDING[3]).map(r => r.z);
-  if (!z.length) return BUILDING; const z0 = Math.max(BUILDING[1], Math.min(...z) - 0.3); return [BUILDING[0], z0, BUILDING[2], BUILDING[1] + BUILDING[3] - z0]; })();
+// the basement's shell: from its rooms' front to the building's back, and (15 Dec, the plan) from the
+// west wall only as far east as its rooms and its stair go -- not under the whole building
+const BASE = (() => { const rs = D.rooms.filter(r => r.level === -1 && r.z > BUILDING[1] && r.z < BUILDING[1] + BUILDING[3]);
+  if (!rs.length) return BUILDING; const z0 = Math.max(BUILDING[1], Math.min(...rs.map(r => r.z)) - 0.3);
+  const x1 = Math.min(BUILDING[0] + BUILDING[2], Math.max(BSTAIR[0] + BSTAIR[2], ...rs.map(r => r.x + r.w)) + 0.15);
+  return [BUILDING[0], z0, x1 - BUILDING[0], BUILDING[1] + BUILDING[3] - z0]; })();
 const WT = 0.25, CEIL = LEVEL - H;        // wall thickness; slab and ceiling under each floor
 const SM = {};
 {
@@ -3337,6 +3343,10 @@ function fireWays(g, l) {
     box(0.15, wh, zb - z1, wM, X(xw), y0 + wh / 2, Z((z1 + zb) / 2), g);
     box(0.15, wh - 2.2, z1 - z0, wM, X(xw), y0 + 2.2 + (wh - 2.2) / 2, Z(zf), g);
     box(xw - xl, wh, 0.15, wM, X((xl + xw) / 2), y0 + wh / 2, Z(zn), g);
+    // 15 Dec (the plan): the corridor's back wall west of the lobby (earth behind it), and the stair's
+    // back wall in the camera's small orange bricks (nvr4 ch24), its treads against them
+    box(xl - BASE[0], wh, 0.15, wM, X((BASE[0] + xl) / 2), y0 + wh / 2, Z(zn), g);
+    plane(BSTAIR[2], wh, M.brick, X(BSTAIR[0] + BSTAIR[2] / 2), y0 + wh / 2, Z(BSTAIR[1] + BSTAIR[3] - 0.01), Math.PI, g);
     box(0.15, wh, zb - zn, wM, X(xl), y0 + wh / 2, Z((zn + zb) / 2), g);
     { // the leaf on its hinge (at z1): it swings away from the stair into the lobby while a drill runs
       // (twinWalk.openGate) -- 14 Dec, Shamroze: "push bar direct back street pe khulega"
@@ -4343,7 +4353,7 @@ if (!is141) {
   // 10 Dec: the basement is reached at the main stair's foot, by the orange
   // brick wall and its bean bags (his basement video at 60 s)
   const BRK = D.rooms.find(r => r.level === -1 && r.style && r.style.brick), BFOOT = BRK ? [BRK.x + BRK.w - 1.6, BRK.z + BRK.d - 1.5] : null;
-  const SPAWN = new Proxy({'-1': BFOOT || [9.4, 20.2], 0: [28.6, 3.6], 1: [14.0, 22.4], 2: [25.4, 22.0]},
+  const SPAWN = new Proxy({'-1': BFOOT || [BSTAIR[0] - 0.6, BSTAIR[1] - 0.9], 0: [28.6, 3.6], 1: [14.0, 22.4], 2: [25.4, 22.0]},
     {get: (o, k) => o[k] || [BUILDING[0] + BUILDING[2] / 2, BUILDING[1] + BUILDING[3] / 2]});
   const lv = D.rooms.filter(r => !(r.level || 0));
   const SITE = [Math.min(...lv.map(r => r.x)) - 2, Math.min(...lv.map(r => r.z)) - 2, Math.max(...lv.map(r => r.x + r.w)) + 2, Math.max(...lv.map(r => r.z + r.d)) + 2];
@@ -4665,7 +4675,7 @@ if (!is141) {
     if (l === 0) for (const s of HS_WALLS) out.push([s[0], s[1], s[2], s[3], 1, H]);     // the H Stairs' sides: in only at the foot
     if (l === 1) for (const s of CAFE_WALLS) out.push([s[0], s[1], s[2], s[3], 1, H]);   // the Cafe Stairs' too
     if (l === -1) { const {xw, zw} = B_FX, xl = B_FX.x0 - 0.05, zn = BSTAIR[1];       // the fire door's wall at the flight's foot, its lobby
-      out.push([xw, zn, xw, zw, 1, H], [xl, zn, xw, zn, 1, H], [xl, zn, xl, zw, 1, H]); }
+      out.push([xw, zn, xw, zw, 1, H], [xl, zn, xw, zn, 1, H], [xl, zn, xl, zw, 1, H], [BASE[0], zn, xl, zn, 1, H]); }
     if (l === 1 || l === 2) { const [x, z, w, d] = ATRIUM; out.push([x, z, x + w, z, 0, 1], [x + w, z, x + w, z + d, 0, 1], [x + w, z + d, x, z + d, 0, 1], [x, z + d, x, z, 0, 1]); }
     // [x1, z1, x2, z2, its box (4), solid, its top over the floor]
     return out.map(s => s.slice(0, 4).concat([Math.min(s[0], s[2]) - 0.5, Math.max(s[0], s[2]) + 0.5, Math.min(s[1], s[3]) - 0.5, Math.max(s[1], s[3]) + 0.5, s[4] ? 1 : 0, s[5] || H]));

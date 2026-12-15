@@ -164,36 +164,39 @@ ROOMS = (
     # first floor's big white tables (xvr3 ch3, ch11); the Prompt Cafe's
     # oak tables, orange and blue shell chairs, track spots and stone wall
     # (nvr4 ch14); the Mosque's prayer lines, green jali and red niche (ch6)
-    {"name": "Basement", "id": "140H-B-02", "x": 9.7, "z": 27.6, "w": 24.2,
-     "d": 6.8, "level": -1, "cams": ["nvr4 ch21", "nvr4 ch23", "nvr4 ch24",
-                                     "nvr4 ch25"], "kind": "openoffice",
-     # 10 Dec (Shamroze: the basement is an L, the meeting room in its
-     # inner corner; "bohat saari seat bana di"): this wing and DL
-     # Department are one open floor -- no wall between them, nor between
-     # this wing and the meeting room's glass -- and the two wings hold the
-     # admin sheet's 51 basement seats (seating.yaml), not the ~100 their
-     # size would take: 24 here, 27 there (split by floor area, a guess)
+    # 15 Dec (Shamroze: the architect's plan, "plan jaisa, 3 room"): the
+    # basement is three rooms side by side, all 21'8" (6.6 m) deep -- 386,
+    # 204 and 362 sq ft -- with a 7 ft corridor along their back and the
+    # stair beside the corridor's east end (twin_scans/plans_2026-12-15,
+    # laptop only). Depths are the plan's; along x the rooms are spread over
+    # the 3D's own width from the west wall (the fire-exit window) to the
+    # stair, as the ground floor above them is drawn wider than the plan.
+    # Which camera room is which of the three is a guess: the meeting room
+    # the small one, its glass door into the open office as in photos 16-20.
+    {"name": "Basement", "id": "140H-B-02", "x": 15.65, "z": 31.1, "w": 9.95,
+     "d": 6.55, "level": -1, "cams": ["nvr4 ch21", "nvr4 ch23", "nvr4 ch24",
+                                      "nvr4 ch25"], "kind": "openoffice",
+     # the admin sheet's 51 basement seats (seating.yaml): 24 here, 27 in DL
      "style": {"layout": "rows", "acs": 3, "walls": "concrete",
-               "pendants": True, "plants": True, "brick": True,
-               "seats": 24, "sides": {"back": "open", "left": "open"}}},
-    {"name": "DL Department", "id": "140H-B-03", "x": 0.5, "z": 34.5,
-     "w": 33.3, "d": 6.7, "level": -1, "cams": ["dvr2 ch1"],
+               "pendants": True, "plants": True,
+               "seats": 24, "door": [3.3, 4.3],
+               "sides": {"back": "door", "front": "open", "left": "open",
+                         "right": "open"}}},
+    {"name": "DL Department", "id": "140H-B-03", "x": 0.5, "z": 31.1,
+     "w": 9.75, "d": 6.55, "level": -1, "cams": ["dvr2 ch1"],
      "kind": "openoffice", "style": {"layout": "rows", "acs": 2,
                                      "accent": ["#2f7d4a", "#b08a5a"],
-                                     "seats": 27, "sides": {"front": "open"}}},
-    # (14 Dec: its fire-exit door is in the back wall, out to the back
-    # street -- twin_rooms.js B_FX; the inside stair core is gone)
-    {"name": "Basement Meeting Room", "id": "140H-B-04", "x": 0.5,
-     "z": 27.9, "w": 9.1, "d": 6.2, "level": -1, "cams": ["nvr4 ch22"],
+                                     "seats": 27, "door": [7.4, 8.4],
+                                     "sides": {"back": "door", "front": "open",
+                                               "right": "open"}}},
+    {"name": "Basement Meeting Room", "id": "140H-B-04", "x": 10.4,
+     "z": 31.1, "w": 5.1, "d": 6.55, "level": -1, "cams": ["nvr4 ch22"],
      "kind": "openoffice", "style": {"layout": "meeting", "acs": 1,
                                      "walls": "concrete",
                                      # 5 Dec video: curtain, bamboo, flip chart
                                      "plantwall": True,
-                                     # 10 Dec: its glass side, with the door,
-                                     # faces the open office (photos 16-20);
-                                     # nothing is in front of it
-                                     "sides": {"front": "wall", "right": "door"},
-                                     "door": [1.0, 1.9]}},
+                                     "sides": {"front": "open", "right": "door"},
+                                     "door": [4.6, 5.5]}},
     {"name": "Room 17", "id": "140H-1F-06", "x": 0.1, "z": 23.2, "w": 5.5,
      "d": 18.2, "level": 1, "cams": ["xvr3 ch3", "xvr3 ch5", "xvr3 ch8"],
      # 5 Dec: its own layout, from ch3 / ch5 (twin_rooms.js labsRoom)

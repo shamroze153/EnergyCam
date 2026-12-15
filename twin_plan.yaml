@@ -45,9 +45,9 @@ floors:
 rooms:
   # --- Basement
   - {id: 140H-B-01, name: H Basement Parking, floor: Basement, kind: parking, rect: [0, 15.5, 18.9, 9.4], source: cameras, removed: true}
-  - {id: 140H-B-02, name: Basement, floor: Basement, kind: office, rect: [9.7, 27.6, 24.2, 6.8], source: cameras}
-  - {id: 140H-B-03, name: DL Department, floor: Basement, kind: office, rect: [0.5, 34.5, 33.3, 6.7], source: cameras}
-  - {id: 140H-B-04, name: Basement Meeting Room, floor: Basement, kind: meeting, rect: [0.5, 27.9, 9.1, 6.2], source: cameras}
+  - {id: 140H-B-02, name: Basement, floor: Basement, kind: office, rect: [15.65, 31.1, 9.95, 6.55], source: plan}
+  - {id: 140H-B-03, name: DL Department, floor: Basement, kind: office, rect: [0.5, 31.1, 9.75, 6.55], source: plan}
+  - {id: 140H-B-04, name: Basement Meeting Room, floor: Basement, kind: meeting, rect: [10.4, 31.1, 5.1, 6.55], source: plan}
   # --- Ground floor
   - {id: 140H-GF-01, name: P1 Parking, floor: Ground floor, kind: parking, rect: [-10, -13, 8.5, 4.4], source: cameras, out: true}
   - {id: 140H-GF-02, name: P2 Parking, floor: Ground floor, kind: parking, rect: [-1, -13, 8.5, 4.4], source: cameras, out: true}

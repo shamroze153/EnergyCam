@@ -40,17 +40,24 @@ stairs:
     name: H Stairs
     plan_id: 140H-GF-15
     source: andaza
-    # 10 Dec: in the basement its foot is by the orange brick wall and the
-    # bean bags (his basement video at 60 s; the walk arrives there too) --
-    # the basement lies under the back of the building only
+    # (15 Dec, the architect's plan: the H Stairs do not go down; the basement has its own stair)
     at:
-      "-1": [31.3, 32.3, 2.2, 1.6]
       "0": [28.3, 19.2, 2.7, 1.1]
       "1": [28.35, 20.45, 1.3, 0.8]
       "2": [23.9, 15.7, 3.0, 4.8]
     # where the figure steps off on the ground floor (in the lobby, beside the foot)
     arrive:
       "0": [27.85, 19.8]
+  # 15 Dec, the architect's plan (twin_scans/plans_2026-12-15, laptop only): the basement's one
+  # stair, beside the corridor's east end, its brick back wall the camera's (twin_rooms.js BSTAIR);
+  # the walk climbs it, foot by the fire door, top by the vending machine
+  - id: basement
+    name: Basement stair
+    source: plan
+    walk: true
+    at:
+      "-1": [18.9, 40.0, 0.75, 1.3]
+      "0": [25.6, 40.0, 0.8, 1.3]
   # 10 Dec, Shamroze's basement photos 71-80: the basement's fire exit -- a
   # steel door with a push bar under a green EXIT sign, a narrow straight
   # stair up behind it to the outside. The photos do not show WHERE it is:
@@ -99,7 +106,7 @@ stairs:
       "2": [0.3, 21.15, 1.3, 1.0]
       "0": [-2.4, 9.6, 1.2, 1.1]
   # Same day, his words: "basement ki window ... fire exit ... smoking area
-  # me". Which window is andaza: the Basement Meeting Room's west one
+  # me". Which window is andaza: (15 Dec, the plan) DL Department's west one
   # (twin_rooms.js B_WIN), a light well and a path to the garden.
   - id: basement_window
     name: Basement fire-exit window (backup)
@@ -108,7 +115,7 @@ stairs:
     source: andaza
     outside: true
     at:
-      "-1": [0.6, 28.3, 1.2, 1.2]
+      "-1": [0.6, 31.9, 1.2, 1.2]
       "0": [-2.6, 13.6, 1.4, 1.2]
 
 exits:
