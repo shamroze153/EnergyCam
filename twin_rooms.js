@@ -777,7 +777,16 @@ function buildReception(r, g) {
   // length (0: the lounge end, w: the stair end), z its depth (0: the glass
   // facade, d: the feature wall behind the counter).
   // the glass facade along the front, its sliding doors and their operator
-  glassWall(r.w, 0, 0, 0, g, 2.3, 4.4);
+  // 15 Dec, his phone photos (7-9, 33-44): frameless glass -- no mullions, only the floor and head
+  // channels -- between square white piers, and over it a dark awning of white lattice (jali) work
+  { const fg = glassWall(r.w, 0, 0, 0, g, 2.3, 4.4);
+    for (const m of fg.children.slice()) { const p = m.geometry && m.geometry.parameters; if (p && p.width === 0.05 && p.height === H) fg.remove(m); }
+    for (const px of [4.62, 7.78]) box(0.32, H, 0.32, M.white, px, H / 2, -0.04, g, 0.01);
+    const lat = tex(512, 128, (c, w, h) => { c.fillStyle = '#2d3034'; c.fillRect(0, 0, w, h); c.strokeStyle = '#e8e6e0'; c.lineWidth = 5;
+      for (let y = 0; y <= h; y += 32) for (let x = (y / 32 % 2) * 16; x <= w; x += 32) { c.beginPath(); c.arc(x, y, 15, 0, Math.PI * 2); c.stroke(); }
+      c.fillStyle = '#e8e6e0'; c.fillRect(0, 0, w, 6); c.fillRect(0, h - 6, w, 6); }, [Math.round(r.w / 1.6), 1]);
+    const aw = plane(r.w, 0.75, new THREE.MeshStandardMaterial({map: lat, roughness: 0.6, metalness: 0.3, side: THREE.DoubleSide}), r.w / 2, H + 0.06, -0.36, 0, g);
+    aw.rotation.x = -Math.PI / 2 + 0.14; aw.castShadow = false; }
   const op = box(2.3, 0.16, 0.14, M.frame, 3.35, 2.45, 0.08, g); asset(op, r, 'DR-01');
   halo(3.35, 2.3, 0.2, 0xfff6e0, 0.5, g);
   // 10 Dec, Shamroze's photos 1-42: the back wall runs, from the lounge end,
@@ -832,10 +841,19 @@ function buildReception(r, g) {
   // the room is mirrored into place, so its lettering is drawn mirrored too
   const lt = logo('disrupt.com', '#16181c'); lt.wrapS = THREE.RepeatWrapping; lt.repeat.x = -1;
   plane(2.1, 0.55, new THREE.MeshBasicMaterial({map: lt, transparent: true}), xs.sofa, 2.05, r.d - 0.075, Math.PI, g);
-  sofa(2.8, xs.sofa, r.d - 0.48, Math.PI, g, 3);                       // under the logo
+  // 15 Dec, his photos 40-44: the logo and the sofa sit in a white arched alcove (a round-headed
+  // frame standing proud of the wall), the sofa's navy cushions set on their points, the ottoman teal
+  { const ah = new THREE.Shape(), o = 1.6, i = 1.42, ys = 2.25, am = new THREE.MeshStandardMaterial({color: 0xf2f0eb, roughness: 0.85});
+    ah.moveTo(-o, H - 0.02); ah.lineTo(-o, ys); ah.lineTo(-i, ys); ah.quadraticCurveTo(0, ys + 0.72, i, ys); ah.lineTo(o, ys); ah.lineTo(o, H - 0.02); ah.lineTo(-o, H - 0.02);
+    const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(ah, {depth: 0.14, bevelEnabled: false, curveSegments: 16}), am);
+    arch.position.set(xs.sofa, 0, r.d - 0.2); arch.castShadow = arch.receiveShadow = true; g.add(arch);
+    for (const s of [-1, 1]) box(o - i, ys, 0.14, am, xs.sofa + s * (o + i) / 2, ys / 2, r.d - 0.13, g); }
+  { const sf = sofa(2.8, xs.sofa, r.d - 0.48, Math.PI, g, 3);           // under the logo
+    for (const c of sf.children.slice(-3)) { c.rotation.z = Math.PI / 4; c.scale.set(0.85, 0.85, 1); } }
   const rug = box(2.6, 0.015, 1.9, M.rug, xs.sofa, 0.008, r.d - 1.85, g); rug.castShadow = false;
   { const tb = cyl(0.5, 0.36, 0.38, new THREE.MeshStandardMaterial({color: 0xecebe6, roughness: 0.75}), xs.sofa, 0.2, r.d - 1.75, g, 4); tb.rotation.y = Math.PI / 4; }
-  box(0.62, 0.42, 0.62, M.blue, 1.0, 0.21, (r.d + 1.1) / 2 - 0.4, g, 0.06);   // the blue ottoman
+  { const teal = M.blue.clone(); teal.color.setHex(0x2f6680);
+    box(0.62, 0.42, 0.62, teal, 1.0, 0.21, (r.d + 1.1) / 2 - 0.4, g, 0.06); }   // the blue ottoman
   // the jali alcove: the carved white panel, the split AC over it, two
   // armchairs and the small round table with the framed bird between them
   plane(1.7, H, M.jali, xs.jali, H / 2, r.d - 0.07, Math.PI, g);
@@ -962,22 +980,36 @@ function buildEntrance(r, g) {
   const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.1, 0.45, 12, 1, true), new THREE.MeshStandardMaterial({color: 0x2f5fa8, side: THREE.DoubleSide, roughness: 0.8}));
   canopy.position.y = 2.25; canopy.castShadow = true; um.add(canopy);
   // the boundary wall with its gate; trees over it
-  box(6.6, 2.6, 0.22, M.wall, 3.3, 1.3, 1.7, g); box(r.w - 8.7, 2.6, 0.22, M.wall, 8.7 + (r.w - 8.7) / 2, 1.3, 1.7, g);
-  box(0.3, 2.9, 0.3, M.wall, 6.5, 1.45, 1.7, g); box(0.3, 2.9, 0.3, M.wall, 8.8, 1.45, 1.7, g);
+  // 15 Dec, his phone photos (1-6, 0, 145-148): the walls at the gate are white paint, not grey
+  // plaster; the turnstile stands in a white box -- a flat white roof over the passage on the
+  // lockers' wall and a tall white wall on the planters' side -- with a glass door to the street
+  const ww = M.wall.clone();
+  ww.map = null; ww.color.setHex(0xf1f0ec); if (ww.normalMap) ww.normalScale = new THREE.Vector2(0.35, 0.35);   // (the plaster's relief, not its stains)
+  box(6.6, 2.6, 0.22, ww, 3.3, 1.3, 1.7, g); box(r.w - 8.7, 2.6, 0.22, ww, 8.7 + (r.w - 8.7) / 2, 1.3, 1.7, g);
+  box(0.3, 2.9, 0.3, ww, 6.5, 1.45, 1.7, g); box(0.3, 2.9, 0.3, ww, 8.8, 1.45, 1.7, g);
+  box(2.66, 0.2, 1.8, ww, 7.65, 2.62, 2.5, g);                                 // the gate box's roof
+  box(0.14, 3.0, 1.9, ww, 6.43, 1.5, 2.65, g);                                 // its tall side wall by the planters
+  { const gd = new THREE.Group(); gd.position.set(6.62, 0, 1.62); gd.rotation.y = 1.45; g.add(gd);   // the street door, standing open by the tall wall
+    box(1.0, 2.25, 0.02, M.glass, 0.5, 1.13, 0, gd).castShadow = false;
+    for (const [w, h, x, y] of [[1.0, 0.05, 0.5, 2.24], [1.0, 0.05, 0.5, 0.03], [0.05, 2.25, 0.02, 1.13], [0.05, 2.25, 0.98, 1.13]]) box(w, h, 0.04, M.steel, x, y, 0, gd);
+    for (const s of [-1, 1]) box(0.03, 1.2, 0.03, M.steel, 0.88, 1.1, s * 0.06, gd); }
   tree(2.6, 2.4, 2.8, g, true); tree(10.3, 2.4, 2.6, g, false);
   const gl = new THREE.Group(); g.add(gl);
   for (const lx of [6.5, 8.8]) { box(0.18, 0.12, 0.18, M.white, lx, 3.0, 1.7, gl); halo(lx, 3.0, 1.85, 0xfff2d0, 0.6, g); }
   // the gate (Entry H, ch5): the tripod turnstile between steel rails
+  // (15 Dec, his photos 1-5: a brushed steel body, its top a dark sloped reader with a small light)
   const ts = new THREE.Group(); g.add(ts);
   box(0.32, 1.0, 0.36, M.steel, 7.65, 0.5, 2.4, ts, 0.03);
-  box(0.25, 0.06, 0.2, new THREE.MeshStandardMaterial({color: 0x111111, emissive: 0x22c55e, emissiveIntensity: 0.6}), 7.65, 1.0, 2.25, ts);
+  { const top = box(0.3, 0.05, 0.3, M.black, 7.65, 1.02, 2.4, ts); top.rotation.x = 0.2; }
+  box(0.08, 0.03, 0.05, new THREE.MeshStandardMaterial({color: 0x111111, emissive: 0x22c55e, emissiveIntensity: 0.8}), 7.65, 1.06, 2.3, ts);
   for (let i = 0; i < 3; i++) { const arm = cyl(0.025, 0.025, 0.55, M.steel, 7.65, 0.92, 2.4, ts); arm.rotation.z = Math.PI / 2; arm.rotation.y = i * Math.PI * 2 / 3; arm.position.x = 7.65 - Math.cos(i * Math.PI * 2 / 3) * 0.28; arm.position.z = 2.4 + Math.sin(i * Math.PI * 2 / 3) * 0.28; }
   asset(ts, r, 'TS-01'); halo(7.65, 1.15, 2.4, 0xfff6e0, 0.6, g);
   for (const rx of [6.85, 8.45]) { const rail = cyl(0.03, 0.03, 1.5, M.steel, rx, 1.0, 2.55, g); rail.rotation.x = Math.PI / 2;
     cyl(0.03, 0.03, 1.0, M.steel, rx, 0.5, 1.85, g); cyl(0.03, 0.03, 1.0, M.steel, rx, 0.5, 3.25, g); }
   // the passage (Attendance Machine H, ch17): pavers, the white lockers on
   // the right with the attendance machine, planters on the left
-  flat(2.1, 2.8, M.pavers, 6.6, 1.8, 0, 0.8);
+  // (15 Dec, his photos 1-5: the pavers are charcoal grey, not red-brown)
+  { const pv = flat(2.1, 2.8, M.pavers, 6.6, 1.8, 0, 0.8); pv.material.color.setRGB(0.32, 0.31, 0.31); }
   const lockers = new THREE.Group(); g.add(lockers);
   box(0.5, 2.3, 2.7, M.locker, 8.95, 1.15, 3.15, lockers, 0.02);
   for (let i = 0; i < 6; i++) box(0.01, 2.2, 0.01, M.dark, 8.695, 1.15, 1.9 + i * 0.5, lockers);
@@ -989,9 +1021,13 @@ function buildEntrance(r, g) {
   bushes(4.9, 1.9, 1.6, 2.6, g, 9);
   // the courtyard (140-H After Entrance, ch14): the diamond stone path to
   // the Reception's glass, the lawn on its right, planters and stone on its left
-  flat(2.1, 4.5, M.diamond, 6.6, 4.6, 0, 1.2);
+  // 15 Dec, his photos 0 and 145-148: past the gate the way is big dark riven slate slabs, laid square
+  const slate = new THREE.MeshStandardMaterial({roughness: 0.85, map: tex(256, 256, (c, w, h) => { c.fillStyle = '#585a5c'; c.fillRect(0, 0, w, h); const q = rnd(1215);
+    for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { const v = 58 + q() * 26; c.fillStyle = 'rgb(' + v + ',' + (v + 2) + ',' + (v + 6) + ')'; c.fillRect(x * 128 + 3, y * 128 + 3, 122, 122);
+      c.strokeStyle = 'rgba(200,204,208,.22)'; c.lineWidth = 1.5; for (let k = 0; k < 5; k++) { c.beginPath(); const y0 = y * 128 + 8 + q() * 112; c.moveTo(x * 128 + 4, y0); c.bezierCurveTo(x * 128 + 40, y0 + (q() - 0.5) * 40, x * 128 + 90, y0 + (q() - 0.5) * 40, x * 128 + 124, y0 + (q() - 0.5) * 30); c.stroke(); } } }, [1, 1])});
+  flat(2.1, 4.5, slate, 6.6, 4.6, 0, 1.2);
   flat(2.1, r.d - 4.6 - 0.02, M.lawn, 8.9, 4.6, 0, 2);
-  flat(6.4, r.d - 4.6 - 1.15, M.diamond, 0.2, 4.6, -0.005, 1.2);
+  flat(6.4, r.d - 4.6 - 1.15, slate, 0.2, 4.6, -0.005, 1.2);
   bushes(4.6, 4.8, 1.8, 0.9, g, 6); bushes(0.4, 4.8, 2.2, 0.8, g, 7); bushes(10.0, 4.7, 0.9, 1.1, g, 4);
   tree(1.2, 6.3, 2.6, g, true);
   const bl = new THREE.Group(); g.add(bl);
@@ -2438,7 +2474,22 @@ function buildGarden(r, g) {
 function buildHall(r, g) {
   lightTiles(r, g, 919);
   const mid = r.w / 2;
-  glassWall(r.w, 0, 0, 0, g, mid - 0.9, mid + 0.9);
+  { const fw = glassWall(r.w, 0, 0, 0, g, mid - 0.9, mid + 0.9), wf = new THREE.MeshStandardMaterial({color: 0xf0f0ed, roughness: 0.35, metalness: 0.25});
+    for (const m of fw.children) if (m.material === M.frame) m.material = wf; }          // (15 Dec, his photos 24-25: white frames)
+  // 15 Dec, his phone photos 24-27 and 149-152: in the front's glass the way in is a tall timber
+  // pivot door -- horizontal boards, a long steel pull bar -- under a white head; drawn standing
+  // open into the building (the front's own 'gap', plan x 11.15-12.65, 0.8-1.05 m before this glass)
+  { const X0 = 11.15 - r.x, X1 = 12.65 - r.x, zf = BUILDING[1] - WT / 2 - r.z, dh = 2.42;
+    const tg = muv(new THREE.BoxGeometry(X1 - X0, H - dh, WT), -(H - dh) / 2), tr = new THREE.Mesh(tg, SM.render);
+    tr.position.set((X0 + X1) / 2, (H + dh) / 2, zf); tr.castShadow = tr.receiveShadow = true; g.add(tr);
+    for (const x of [X0 + 0.03, X1 - 0.03]) box(0.06, dh, WT + 0.02, M.chrome, x, dh / 2, zf, g);
+    const boards = tex(256, 512, (c, w, h) => { const q = rnd(1217); for (let y = 0; y < h; y += 32) { const v = q();
+        c.fillStyle = 'rgb(' + Math.round(132 + v * 28) + ',' + Math.round(98 + v * 22) + ',' + Math.round(68 + v * 16) + ')'; c.fillRect(0, y, w, 32);
+        for (let k = 0; k < 7; k++) { c.strokeStyle = 'rgba(90,62,40,' + (0.12 + q() * 0.15) + ')'; c.lineWidth = 1 + q(); c.beginPath(); const yy = y + 3 + q() * 26; c.moveTo(0, yy); c.bezierCurveTo(w * 0.3, yy + (q() - 0.5) * 6, w * 0.7, yy + (q() - 0.5) * 6, w, yy + (q() - 0.5) * 5); c.stroke(); }
+        c.fillStyle = 'rgba(60,40,25,.55)'; c.fillRect(0, y, w, 2); } });
+    const Lw = X1 - X0 - 0.1, pv = new THREE.Group(); pv.position.set(X1 - 0.2, 0, zf); pv.rotation.y = 1.35; g.add(pv);
+    box(Lw, dh - 0.02, 0.06, new THREE.MeshStandardMaterial({map: boards, roughness: 0.6}), -Lw / 2 + 0.15, dh / 2, 0, pv);
+    for (const s of [-1, 1]) { box(0.035, 1.75, 0.035, M.chrome, -Lw + 0.45, 1.05, s * 0.1, pv); for (const y of [0.25, 1.85]) box(0.025, 0.025, 0.07, M.chrome, -Lw + 0.45, y, s * 0.065, pv); } }
   wall(r.d, 0, r.d, Math.PI / 2, M.wall, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
   const rug = new THREE.MeshStandardMaterial({color: 0x8e9196, roughness: 1}), seats = [];
   for (const x of [r.w * 0.24, r.w * 0.76]) {
@@ -3168,7 +3219,9 @@ const MAINW = {
   // the way in from the garden (the Main Lobby's glass, 0.6 m back) and the
   // Lobby Area's door are openings; the back's two doors: the washroom's and
   // the emergency exit's
-  '0': [-CEIL, H, {front: {fill: 'win', parts: [[6.9, 17.1, 'glassgap'], [24.0, 28.3, 'gap']]},
+  // (15 Dec, his phone photos 24-27, 149-152: the way in is a timber pivot door in the glass,
+  // its opening a 'gap' -- walked through as the glass was; the door is drawn by buildHall)
+  '0': [-CEIL, H, {front: {fill: 'win', parts: [[6.9, 11.15, 'glassgap'], [11.15, 12.65, 'gap'], [12.65, 17.1, 'glassgap'], [24.0, 28.3, 'gap']]},
     back: {fill: 'win', parts: [[27.75, 28.65, 'door'], [30.6, 31.7, 'door']]}, left: 'win', right: 'win'}],
   '1': [-CEIL, H, {front: 'win', back: 'win', left: 'win', right: 'win'}],
   '2': [-CEIL, 1.16, {front: {fill: 'parapet', slats: true, parts: [[BUILDING[0] - WT, HTOWER[0] + HTOWER[1], 'parapet']]}, back: 'parapet', left: {fill: 'parapet', parts: [[CAFE_FS.zt + 0.1, CAFE_FS.zt + 1.25, 'open']]}, right: 'parapet'}],
@@ -3224,7 +3277,10 @@ function buildCafeU(g) {
 // ground floor at the washroom end down to the basement floor at the far end; a glass rail on a
 // black bar round the opening's open sides (the back wall is the building's)
 function basementStair(g) {
-  const {tread, riser} = stairWood(), [x0, z0, w, d] = BSTAIR, n = 20, rise = LEVEL / n, run = (w - 0.3) / (n - 1);
+  // (15 Dec, his phone photos 187-195: its treads and risers are a light tan-brown, not the H stairs' red timber)
+  const tread = stairWood().tread.clone(), riser = new THREE.MeshStandardMaterial({color: 0x8c735a, roughness: 0.75});
+  tread.color = new THREE.Color(0xa48a6c);
+  const [x0, z0, w, d] = BSTAIR, n = 20, rise = LEVEL / n, run = (w - 0.3) / (n - 1);
   const fw = d - 0.06, zc = z0 + d / 2 - cz, xt = x0 + w - 0.15;
   for (let k = 1; k < n; k++) {
     const y = -k * rise, xc = xt - (k - 0.5) * run - cx, b = y - 0.035 + LEVEL;
@@ -3257,7 +3313,9 @@ function fireWays(g, l) {
     box(0.04, 0.19, 0.52, new THREE.MeshBasicMaterial({color: 0x12a150}), X(xi + 0.03), y0 + 2.95, Z(zc), g);
     exitSign(X(xi + 0.06), y0 + 2.95, Z(zc), Math.PI / 2, 'EXIT ▲');
     // the push-bar door at the basement stair's foot (B_FX), its EXIT board and the red call point
-    const steelD = new THREE.MeshStandardMaterial({color: 0x8d9296, roughness: 0.45, metalness: 0.4}), dc = B_FX.x0 + B_FX.dw / 2, zi = B_FX.zw - 0.05;
+    // (15 Dec, his phone photo 194: the door and its frame are painted cream, its sign the red
+    // EMERGENCY EXIT board with the running man, an arrow down and the Urdu under it)
+    const steelD = new THREE.MeshStandardMaterial({color: 0xd2c5a6, roughness: 0.5, metalness: 0.15}), dc = B_FX.x0 + B_FX.dw / 2, zi = B_FX.zw - 0.05;
     { // the leaf on its hinge: it swings out onto the street while a drill runs (twinWalk.openGate) --
       // 14 Dec, Shamroze: "push bar direct back street pe khulega"
       const hx = B_FX.x0, hz = (zi + B_FX.well[1] - 0.05) / 2, pv = new THREE.Group(); pv.position.set(X(hx), 0, Z(hz)); g.add(pv);
@@ -3269,8 +3327,15 @@ function fireWays(g, l) {
     }
     for (const px of [B_FX.x0 - 0.03, B_FX.x0 + B_FX.dw + 0.03]) box(0.06, 2.15, 0.12, steelD, X(px), y0 + 1.075, Z(zi), g);
     box(0.12, 0.12, 0.05, new THREE.MeshStandardMaterial({color: 0xd42020, roughness: 0.4}), X(B_FX.x0 - 0.35), y0 + 1.45, Z(zi - 0.03), g);
-    box(0.52, 0.19, 0.04, new THREE.MeshBasicMaterial({color: 0x12a150}), X(dc), y0 + 2.4, Z(zi - 0.03), g);
-    exitSign(X(dc), y0 + 2.4, Z(zi - 0.06), Math.PI, 'EXIT');
+    { const rs = tex(384, 128, (c, w, h) => { c.fillStyle = '#d3322c'; c.fillRect(0, 0, w, h); c.strokeStyle = '#f4f4f2'; c.lineWidth = 4; c.strokeRect(5, 5, w - 10, h - 10);
+        c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 30px Arial'; c.fillText('EMERGENCY', 118, 30); c.fillText('EXIT', 118, 60);
+        c.font = 'bold 26px "Segoe UI", Tahoma, Arial, sans-serif'; c.fillText('ہنگامی اخراج', 118, 96);
+        c.strokeStyle = '#fff'; c.lineWidth = 7; c.lineCap = 'round'; c.beginPath(); c.arc(262, 30, 9, 0, 7); c.fillStyle = '#fff'; c.fill();
+        c.beginPath(); c.moveTo(258, 44); c.lineTo(250, 74); c.moveTo(250, 74); c.lineTo(268, 92); c.lineTo(262, 110); c.moveTo(250, 74); c.lineTo(234, 98);
+        c.moveTo(256, 52); c.lineTo(276, 62); c.moveTo(256, 52); c.lineTo(238, 60); c.stroke();
+        c.lineWidth = 8; c.beginPath(); c.moveTo(330, 22); c.lineTo(330, 100); c.moveTo(308, 78); c.lineTo(330, 104); c.lineTo(352, 78); c.stroke(); }, [-1, 1]);
+      box(0.7, 0.25, 0.03, M.chrome, X(dc), y0 + 2.42, Z(zi - 0.025), g);
+      plane(0.66, 0.22, new THREE.MeshBasicMaterial({map: rs}), X(dc), y0 + 2.42, Z(zi - 0.045), Math.PI, g); }
   { // outside (14 Dec, corrected -- Shamroze: "darwaza kholenge to direct back street mein niklenge"): the back
       // street behind H lies at the basement's level by the door (B_FX), and rises along the back to the
       // ground by H Backside Street (B_LANE); a retaining wall on its far side, a rail along the top
@@ -3329,7 +3394,19 @@ function fireWays(g, l) {
 }
 function westExit(g, X, Z, tex) {
   const E = W_EX, [yx, yz, yw, yd] = E.yard, [dx0, dx1, dz] = E.door, H = 2.5;
-  const conc = new THREE.MeshStandardMaterial({color: 0x8e8c87, roughness: 0.95}), wallM = new THREE.MeshStandardMaterial({color: 0xe6e3dc, roughness: 0.9});
+  // 15 Dec, his phone photos 128-143: the yard's and the alley's walls are whitewash, weathered --
+  // grey-brown stains and peeling patches, dirt along the foot, a cap line along the top
+  const weathered = tex(256, 256, (c, w, h) => { c.fillStyle = '#e0ddd5'; c.fillRect(0, 0, w, h); const q = rnd(1219);
+    for (let i = 0; i < 26; i++) { const x = q() * w, y = q() * h, rr = 10 + q() * 34, gr = c.createRadialGradient(x, y, 0, x, y, rr);
+      gr.addColorStop(0, 'rgba(140,128,110,' + (0.06 + q() * 0.1) + ')'); gr.addColorStop(1, 'rgba(140,128,110,0)'); c.fillStyle = gr; c.fillRect(x - rr, y - rr, 2 * rr, 2 * rr); }
+    for (let i = 0; i < 30; i++) { c.strokeStyle = 'rgba(' + (110 + q() * 30) + ',' + (100 + q() * 25) + ',' + (88 + q() * 20) + ',' + (0.12 + q() * 0.16) + ')'; c.lineWidth = 0.8 + q() * 1.6;
+      c.beginPath(); let x = q() * w, y = 40 + q() * (h - 70); c.moveTo(x, y); for (let k = 0; k < 4; k++) { x += (q() - 0.3) * 9; y += (q() - 0.5) * 5; c.lineTo(x, y); } c.stroke(); }
+    for (let i = 0; i < 40; i++) { c.fillStyle = 'rgba(120,112,100,' + q() * 0.08 + ')'; c.fillRect(q() * w, 12, 1 + q() * 2, 30 + q() * 90); }
+    const ft = c.createLinearGradient(0, h - 26, 0, h); ft.addColorStop(0, 'rgba(110,100,86,0)'); ft.addColorStop(1, 'rgba(110,100,86,.45)'); c.fillStyle = ft; c.fillRect(0, h - 26, w, 26);
+    c.fillStyle = 'rgba(90,85,78,.35)'; c.fillRect(0, 9, w, 2); }, [1 / 2.5, 1 / 2.5]);
+  const conc = new THREE.MeshStandardMaterial({color: 0x8e8c87, roughness: 0.95}), wallM = new THREE.MeshStandardMaterial({map: weathered, roughness: 0.92});
+  // (each wall its own box, its texture laid in metres from its foot -- not stretched over its length)
+  const wb = (w, h, d, x, y, z) => { const m = new THREE.Mesh(muv(new THREE.BoxGeometry(w, h, d), -h / 2), wallM); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const ac = new THREE.MeshStandardMaterial({color: 0xeceae5, roughness: 0.5}), dark = new THREE.MeshStandardMaterial({color: 0x30353a, roughness: 0.6});
   // the ground: the passage beside the slate path, then the yard and the alley
   box(1.25, 0.04, 28.15 - 15.2, conc, X(-0.675), 0.02, Z((15.2 + 28.15) / 2), g);           // (beside the slate path, short of the light well)
@@ -3337,14 +3414,14 @@ function westExit(g, X, Z, tex) {
   box(yw, 0.04, yd, conc, X(yx + yw / 2), 0.02, Z(yz + yd / 2), g);
   box(-0.05 - E.alley, 0.04, dz - (yz + yd), conc, X((E.alley - 0.05) / 2), 0.02, Z((yz + yd + dz) / 2), g);
   // the boundary walls (white, weathered) round the passage, the yard and the alley
-  box(0.15, H, 33.8 - 15.2, wallM, X(E.wall), H / 2, Z((15.2 + 33.8) / 2), g);
-  box(E.wall - yx, H, 0.15, wallM, X((yx + E.wall) / 2), H / 2, Z(yz), g);
-  box(0.15, H, yd, wallM, X(yx), H / 2, Z(yz + yd / 2), g);
-  box(E.alley - yx, H, 0.15, wallM, X((yx + E.alley) / 2), H / 2, Z(yz + yd), g);
-  box(0.15, H, dz - (yz + yd), wallM, X(E.alley), H / 2, Z((yz + yd + dz) / 2), g);
+  wb(0.15, H, 33.8 - 15.2, X(E.wall), H / 2, Z((15.2 + 33.8) / 2));
+  wb(E.wall - yx, H, 0.15, X((yx + E.wall) / 2), H / 2, Z(yz));
+  wb(0.15, H, yd, X(yx), H / 2, Z(yz + yd / 2));
+  wb(E.alley - yx, H, 0.15, X((yx + E.alley) / 2), H / 2, Z(yz + yd));
+  wb(0.15, H, dz - (yz + yd), X(E.alley), H / 2, Z((yz + yd + dz) / 2));
   // the planter: a white kerb, earth, palms and marigolds
   const pl = E.plant - 0.55, pz0 = 15.4, pz1 = 33.6;
-  box(0.55, 0.45, pz1 - pz0, wallM, X(pl + 0.275), 0.225, Z((pz0 + pz1) / 2), g);
+  box(0.55, 0.45, pz1 - pz0, new THREE.MeshStandardMaterial({color: 0xe6e3dc, roughness: 0.9}), X(pl + 0.275), 0.225, Z((pz0 + pz1) / 2), g);
   box(0.45, 0.02, pz1 - pz0 - 0.1, new THREE.MeshStandardMaterial({color: 0x4a3a2c, roughness: 1}), X(pl + 0.275), 0.455, Z((pz0 + pz1) / 2), g);
   const leaf = new THREE.MeshStandardMaterial({color: 0x3f7a3a, roughness: 0.8, flatShading: true}), mari = new THREE.MeshStandardMaterial({color: 0xf2b416, roughness: 0.7});
   for (let z = pz0 + 0.4, k = 0; z < pz1 - 0.2; z += 0.55, k++) {
@@ -3371,12 +3448,16 @@ function westExit(g, X, Z, tex) {
   trunk.position.set(X(yx + 0.8), 1.7, Z(yz + yd - 0.8)); g.add(trunk);
   const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 0), leaf); crown.position.set(X(yx + 0.8), 3.9, Z(yz + yd - 0.8)); crown.scale.y = 0.7; g.add(crown);
   // the blue steel door at the alley's end (on its hinge by the building, out onto the street in a drill)
-  box(0.18, H, 0.18, wallM, X(dx0 - 0.09), H / 2, Z(dz), g); box(dx1 - dx0 + 0.2, H - 2.15, 0.18, wallM, X((dx0 + dx1) / 2), 2.15 + (H - 2.15) / 2, Z(dz), g);
+  wb(0.18, H, 0.18, X(dx0 - 0.09), H / 2, Z(dz)); wb(dx1 - dx0 + 0.2, H - 2.15, 0.18, X((dx0 + dx1) / 2), 2.15 + (H - 2.15) / 2, Z(dz));
   const pv = new THREE.Group(); pv.position.set(X(dx1), 0, Z(dz)); g.add(pv); PE_LEAVES.push({p: pv, a: 1.4});
-  const blue = new THREE.MeshStandardMaterial({color: 0x6f9cbc, roughness: 0.55, metalness: 0.35}), w = dx1 - dx0;
+  // (15 Dec, his photos 140-143: a plain sheet of steel blue in a frame of angle, shut by a hasp and padlock at its free edge)
+  const blue = new THREE.MeshStandardMaterial({color: 0x5f90b8, roughness: 0.55, metalness: 0.35}), w = dx1 - dx0;
+  const rim = new THREE.MeshStandardMaterial({color: 0x527fa3, roughness: 0.6, metalness: 0.35});
   box(w, 2.12, 0.05, blue, -w / 2, 1.07, 0, pv);
-  for (const y of [0.55, 1.6]) box(w - 0.12, 0.04, 0.02, new THREE.MeshStandardMaterial({color: 0x5d88a6, roughness: 0.6}), -w / 2, y, -0.035, pv);
-  box(0.32, 0.04, 0.04, M.chrome, -w + 0.3, 1.1, -0.04, pv); box(0.06, 0.09, 0.04, new THREE.MeshStandardMaterial({color: 0x8a6d2b, metalness: 0.6, roughness: 0.4}), -w + 0.16, 1.03, -0.06, pv);
+  for (const s of [-1, 1]) { for (const y of [0.04, 2.1]) box(w, 0.06, 0.02, rim, -w / 2, y, s * 0.035, pv); for (const x of [-0.03, -w + 0.03]) box(0.06, 2.12, 0.02, rim, x, 1.07, s * 0.035, pv); }
+  const brass = new THREE.MeshStandardMaterial({color: 0x8a6d2b, metalness: 0.6, roughness: 0.4});
+  box(0.05, 0.2, 0.02, M.chrome, -w + 0.06, 1.1, -0.045, pv); box(0.12, 0.04, 0.03, M.chrome, -w + 0.08, 1.15, -0.06, pv);   // the hasp
+  box(0.06, 0.07, 0.03, brass, -w + 0.06, 1.04, -0.075, pv);                                                                   // its padlock
   if (GATE_LEAVES.open) pv.rotation.y = 1.4;
   const st = tex(192, 64, (c, cw, ch) => { c.fillStyle = '#12a150'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#fff'; c.font = 'bold 30px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('EXIT', cw / 2, ch / 2 + 2); }, [-1, 1]);
   plane(0.5, 0.17, new THREE.MeshBasicMaterial({map: st}), X((dx0 + dx1) / 2), 2.32, Z(dz - 0.1), Math.PI, g);
