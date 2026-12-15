@@ -277,8 +277,10 @@ function warden(l, x, z, top, sub) {
     const hat = new THREE.Mesh(new THREE.SphereGeometry(0.135, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), npcMat(0xf8fafc)); hat.position.y = 1.66; g.add(hat);
     g.userData.arms = null;
   } else g = person(0, true);
-  g.position.set(x - cx, l * LEVEL, z - cz); g.userData.l = l; g.userData.warden = 1; g.add(bubble(top, sub, 2.1, 0.8)); marks.add(g); return g;
+  g.position.set(x - cx, l * LEVEL + gy(l, x, z), z - cz); g.userData.l = l; g.userData.warden = 1; g.add(bubble(top, sub, 2.1, 0.8)); marks.add(g); return g;
 }
+// the ground's height where the walk has it low (twinWalk.groundY: the west side, 15 Dec)
+const gy = (l, x, z) => (l === 0 && W && W.groundY ? W.groundY(x, z) : 0);
 const SHIRTS = [0x2563eb, 0xdb2777, 0x0d9488, 0x7c3aed, 0xea580c, 0x475569];
 function spawnRunners() {
   crew.clear(); if (!G.grid || !G.route) return;
@@ -290,7 +292,7 @@ function spawnRunners() {
     const path = pathFrom(G.grid, G.route, c); if (path.length < 6) continue;
     const k = crew.children.length, wk = W.npc && W.npc(k), g = wk ? wk.obj : person(SHIRTS[k % SHIRTS.length]);
     if (!k) g.add(bubble('FOLLOW ME!', 'This way out', 2.1, 0.75));
-    g.position.set(x - cx, st.l * LEVEL, z - cz); g.userData = Object.assign(g.userData, {l: st.l, path, i: 0, sp: 2.5 + Math.random() * 0.6, ph: Math.random() * 6, wait: 0.6 + Math.random() * 1.2, wk});
+    g.position.set(x - cx, st.l * LEVEL + gy(st.l, x, z), z - cz); g.userData = Object.assign(g.userData, {l: st.l, path, i: 0, sp: 2.5 + Math.random() * 0.6, ph: Math.random() * 6, wait: 0.6 + Math.random() * 1.2, wk});
     crew.add(g);
   }
 }
@@ -306,10 +308,10 @@ function crewFrame(now, dt) {
       if (d <= go) { g.position.x = tx - cx; g.position.z = tz - cz; go -= d; u.i++; }
       else { g.position.x += (tx - px) / d * go; g.position.z += (tz - pz) / d * go; g.rotation.y = Math.atan2(tx - px, tz - pz); go = 0; }
     }
-    if (u.wk) { u.ph += u.sp * dt / (1.3 + 0.25 * u.sp) * 2 * Math.PI; u.wk.set(u.ph, 1.45); g.position.y = st.l * LEVEL; }   // a stride (two steps) a turn of the capture
+    if (u.wk) { u.ph += u.sp * dt / (1.3 + 0.25 * u.sp) * 2 * Math.PI; u.wk.set(u.ph, 1.45); g.position.y = st.l * LEVEL + gy(st.l, g.position.x + cx, g.position.z + cz); }   // a stride (two steps) a turn of the capture
     else { u.ph += dt * u.sp * 3.2; const s = Math.sin(u.ph);
       u.legs[0].rotation.x = 0.75 * s; u.legs[1].rotation.x = -0.75 * s; u.arms[0].rotation.x = -0.8 * s; u.arms[1].rotation.x = 0.8 * s;
-      g.position.y = st.l * LEVEL + 0.04 * Math.abs(Math.cos(u.ph)); }
+      g.position.y = st.l * LEVEL + gy(st.l, g.position.x + cx, g.position.z + cz) + 0.04 * Math.abs(Math.cos(u.ph)); }
     if (u.i >= u.path.length - 1) crew.remove(g); else busy = true;
   }
   // the wardens on this floor face you and wave

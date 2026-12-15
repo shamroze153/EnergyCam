@@ -464,7 +464,10 @@ const CAFE_FS = {x0: -1.25, w: 1.1, zt: 21.0, go: 0.25, n: 20}, B_WIN = [28.3, 2
 // ground by H Backside Street. Where the slope is, is andaza (fire_drill.yaml basement_exit)
 const GATE_LEAVES = [];                 // the genset gate's two leaves (and the bolt between), opened in a drill
 const PE_LEAVES = [];                   // the basement's push-bar door, opened onto the back street in a drill
-const B_FX = {x0: 18.6, dw: 0.95, zw: 41.2, well: [11.9, 41.32, 7.9, 1.1]}, B_LANE = [26.0, 38.0];
+// 15 Dec (his photos 189-194: the door stands straight ahead at the flight's foot, not beside it): the
+// push-bar door in a cross wall at the foot (xw, from zd, dw wide), a short lobby behind it, and its
+// way out through the back wall (x0, ow wide) onto the street -- the lobby is andaza
+const B_FX = {xw: 18.75, zd: 40.2, x0: 17.8, ow: 0.9, dw: 0.95, zw: 41.2, well: [11.9, 41.32, 7.9, 1.1]}, B_LANE = [26.0, 38.0];
 // 15 Dec (Shamroze's "Emergency exit" video: "cafe se stairs utar ke ... 2 options, genset wala gate warna 1
 // or emergency exit"): from the steel stair's foot the other way -- along the west side (AC outdoor units on
 // the wall, the basement's low windows, a planter of marigolds), a yard (a manhole, a yellow water tank, a
@@ -473,6 +476,18 @@ const B_FX = {x0: 18.6, dw: 0.95, zw: 41.2, well: [11.9, 41.32, 7.9, 1.1]}, B_LA
 // (fire_drill.yaml emergency_door). The door swings out while a drill runs (PE_LEAVES)
 const W_EX = {wall: -3.1, plant: -2.45, yard: [-5.6, 33.8, 5.5, 4.6], alley: -1.7, door: [-1.55, -0.12, 41.2]};
 const W_DOOR = [W_EX.door[0], W_EX.door[2] - 0.08, W_EX.door[1] - W_EX.door[0], 0.16];
+// 15 Dec (his photos 96, 103-104, 140-143): the west side lies DROP below the garden -- five slate steps
+// down at the passage's head (W_STEPS, z), the passage, the yard and the alley low; past the blue door
+// the street is low too until five steps up (W_UP, x) -- those last steps are andaza
+const DROP = 0.9, W_STEPS = [15.3, 16.7], W_UP = [0.0, 1.4];
+const W_HOLE = [[-2.45, 15.3], [-0.05, 15.3], [-0.05, 41.32], [W_UP[1], 41.32], [W_UP[1], 44.0], [-1.3, 44.0], [-1.3, 41.32],
+  [W_EX.alley, 41.32], [W_EX.alley, 38.4], [W_EX.yard[0], 38.4], [W_EX.yard[0], 33.8], [W_EX.plant, 33.8]];
+function westY(x, z) {          // the ground's height (plan metres) where the west side is low; 0 elsewhere
+  if (z >= 41.32) return z > 44.05 || x < -1.35 || x > W_UP[1] ? 0 : x <= W_UP[0] ? -DROP : -DROP * (1 - (x - W_UP[0]) / (W_UP[1] - W_UP[0]));
+  const inP = x >= W_EX.plant && x <= 0 && z >= W_STEPS[0], inY = x >= W_EX.yard[0] && x < W_EX.plant && z >= 33.8 && z <= 38.4;
+  if (!inP && !inY) return 0;
+  return z < W_STEPS[1] ? -DROP * (z - W_STEPS[0]) / (W_STEPS[1] - W_STEPS[0]) : -DROP;
+}
 const rooms = {}, groups = {};
 // 5 Dec (Shamroze's walk of the ground floor: AutoOS and Creative on the
 // lobby's right, the left lane's rooms on its sides): a room may open to the
@@ -3215,7 +3230,7 @@ const PASS = new Set(['open', 'gap', 'door', 'glassgap']), structSegs = [];
 const HTOWER = [23.9, 3.0], TP = 0.35, BANDP = 0.45;
 // [underside, top, sides, floor band] by floor: the main block and the annex
 const MAINW = {
-  '-1': [-0.3, H, {front: 'high', back: 'high', left: {fill: 'high', parts: [[B_WIN[0], B_WIN[1], 'exitwin']]}, right: 'high'}, [-0.3, 0.01, null]],
+  '-1': [-0.3, H, {front: 'high', back: {fill: 'high', parts: [[B_FX.x0, B_FX.x0 + B_FX.ow, 'gap']]}, left: {fill: 'high', parts: [[B_WIN[0], B_WIN[1], 'exitwin']]}, right: 'high'}, [-0.3, 0.01, null]],
   // the way in from the garden (the Main Lobby's glass, 0.6 m back) and the
   // Lobby Area's door are openings; the back's two doors: the washroom's and
   // the emergency exit's
@@ -3315,18 +3330,25 @@ function fireWays(g, l) {
     // the push-bar door at the basement stair's foot (B_FX), its EXIT board and the red call point
     // (15 Dec, his phone photo 194: the door and its frame are painted cream, its sign the red
     // EMERGENCY EXIT board with the running man, an arrow down and the Urdu under it)
-    const steelD = new THREE.MeshStandardMaterial({color: 0xd2c5a6, roughness: 0.5, metalness: 0.15}), dc = B_FX.x0 + B_FX.dw / 2, zi = B_FX.zw - 0.05;
-    { // the leaf on its hinge: it swings out onto the street while a drill runs (twinWalk.openGate) --
-      // 14 Dec, Shamroze: "push bar direct back street pe khulega"
-      const hx = B_FX.x0, hz = (zi + B_FX.well[1] - 0.05) / 2, pv = new THREE.Group(); pv.position.set(X(hx), 0, Z(hz)); g.add(pv);
-      const lx = X(dc) - X(hx), out = Math.sign(Z(hz + 1) - Z(hz)) || 1;
-      box(B_FX.dw, 2.12, 0.14, steelD, lx, y0 + 1.06, 0, pv);
-      box(B_FX.dw * 0.75, 0.05, 0.07, M.chrome, lx, y0 + 1.0, Z(zi - 0.06) - Z(hz), pv);
-      PE_LEAVES.length = 0; PE_LEAVES.push({p: pv, a: -Math.sign(lx) * out * 1.45});
+    const steelD = new THREE.MeshStandardMaterial({color: 0xd2c5a6, roughness: 0.5, metalness: 0.15}), xw = B_FX.xw, z0 = B_FX.zd, z1 = z0 + B_FX.dw, zf = (z0 + z1) / 2;
+    const zn = BSTAIR[1], zb = B_FX.zw, xl = B_FX.x0 - 0.05, wh = H, wM = new THREE.MeshStandardMaterial({color: 0xe8e6e1, roughness: 0.9});
+    // the cross wall at the flight's foot (the door's), and the lobby's north and west walls
+    box(0.15, wh, z0 - zn, wM, X(xw), y0 + wh / 2, Z((zn + z0) / 2), g);
+    box(0.15, wh, zb - z1, wM, X(xw), y0 + wh / 2, Z((z1 + zb) / 2), g);
+    box(0.15, wh - 2.2, z1 - z0, wM, X(xw), y0 + 2.2 + (wh - 2.2) / 2, Z(zf), g);
+    box(xw - xl, wh, 0.15, wM, X((xl + xw) / 2), y0 + wh / 2, Z(zn), g);
+    box(0.15, wh, zb - zn, wM, X(xl), y0 + wh / 2, Z((zn + zb) / 2), g);
+    { // the leaf on its hinge (at z1): it swings away from the stair into the lobby while a drill runs
+      // (twinWalk.openGate) -- 14 Dec, Shamroze: "push bar direct back street pe khulega"
+      const pv = new THREE.Group(); pv.position.set(X(xw), 0, Z(z1)); g.add(pv);
+      const lz = Z(zf) - Z(z1), side = Math.sign(X(xw + 1) - X(xw)) || 1;
+      box(0.12, 2.12, B_FX.dw, steelD, 0, y0 + 1.06, lz, pv);
+      box(0.07, 0.05, B_FX.dw * 0.75, M.chrome, side * 0.09, y0 + 1.0, lz, pv);
+      PE_LEAVES.length = 0; PE_LEAVES.push({p: pv, a: Math.sign(lz) * side * 1.45});
       if (GATE_LEAVES.open) pv.rotation.y = PE_LEAVES[0].a;
     }
-    for (const px of [B_FX.x0 - 0.03, B_FX.x0 + B_FX.dw + 0.03]) box(0.06, 2.15, 0.12, steelD, X(px), y0 + 1.075, Z(zi), g);
-    box(0.12, 0.12, 0.05, new THREE.MeshStandardMaterial({color: 0xd42020, roughness: 0.4}), X(B_FX.x0 - 0.35), y0 + 1.45, Z(zi - 0.03), g);
+    for (const pz of [z0 - 0.03, z1 + 0.03]) box(0.12, 2.15, 0.06, steelD, X(xw + 0.02), y0 + 1.075, Z(pz), g);
+    box(0.12, 0.12, 0.05, new THREE.MeshStandardMaterial({color: 0xd42020, roughness: 0.4}), X(xw + 0.45), y0 + 1.45, Z(zb - 0.08), g);
     { const rs = tex(384, 128, (c, w, h) => { c.fillStyle = '#d3322c'; c.fillRect(0, 0, w, h); c.strokeStyle = '#f4f4f2'; c.lineWidth = 4; c.strokeRect(5, 5, w - 10, h - 10);
         c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 30px Arial'; c.fillText('EMERGENCY', 118, 30); c.fillText('EXIT', 118, 60);
         c.font = 'bold 26px "Segoe UI", Tahoma, Arial, sans-serif'; c.fillText('ہنگامی اخراج', 118, 96);
@@ -3334,8 +3356,8 @@ function fireWays(g, l) {
         c.beginPath(); c.moveTo(258, 44); c.lineTo(250, 74); c.moveTo(250, 74); c.lineTo(268, 92); c.lineTo(262, 110); c.moveTo(250, 74); c.lineTo(234, 98);
         c.moveTo(256, 52); c.lineTo(276, 62); c.moveTo(256, 52); c.lineTo(238, 60); c.stroke();
         c.lineWidth = 8; c.beginPath(); c.moveTo(330, 22); c.lineTo(330, 100); c.moveTo(308, 78); c.lineTo(330, 104); c.lineTo(352, 78); c.stroke(); }, [-1, 1]);
-      box(0.7, 0.25, 0.03, M.chrome, X(dc), y0 + 2.42, Z(zi - 0.025), g);
-      plane(0.66, 0.22, new THREE.MeshBasicMaterial({map: rs}), X(dc), y0 + 2.42, Z(zi - 0.045), Math.PI, g); }
+      box(0.03, 0.25, 0.7, M.chrome, X(xw + 0.09), y0 + 2.42, Z(zf), g);
+      plane(0.66, 0.22, new THREE.MeshBasicMaterial({map: rs}), X(xw + 0.11), y0 + 2.42, Z(zf), Math.PI / 2, g); }
   { // outside (14 Dec, corrected -- Shamroze: "darwaza kholenge to direct back street mein niklenge"): the back
       // street behind H lies at the basement's level by the door (B_FX), and rises along the back to the
       // ground by H Backside Street (B_LANE); a retaining wall on its far side, a rail along the top
@@ -3345,12 +3367,14 @@ function fireWays(g, l) {
       const run = x1 - x0, ramp = box(Math.hypot(run, LEVEL), 0.3, zS - wz, pav, X((x0 + x1) / 2), y0 / 2 - 0.15, Z((wz + zS) / 2), g);
       ramp.rotation.z = Math.atan2(LEVEL, run);                                                                // rising to the ground
       box(xB - x1, 0.3, zS - wz, pav, X((x1 + xB) / 2), -0.15, Z((wz + zS) / 2), g);
-      box(xL - xA, 0.3, zS - wz, pav, X((xA + xL) / 2), -0.15, Z((wz + zS) / 2), g);
+      box(xL - W_UP[1], 0.3, zS - wz, pav, X((W_UP[1] + xL) / 2), -0.15, Z((wz + zS) / 2), g);   // (west of W_UP: westExit's)
+      void xA;
       box(x1 - xL, LEVEL + 0.9, 0.2, cw, X((xL + x1) / 2), (0.9 - LEVEL) / 2, Z(zS + 0.1), g);                 // its far side
       box(0.2, LEVEL + 0.9, zS - wz, cw, X(xL - 0.1), (0.9 - LEVEL) / 2, Z((wz + zS) / 2), g);                  // its low end
       for (const xr of [xL, (xL + x1) / 2]) box(x1 - xL, 0.04, 0.04, M.black, X((xL + x1) / 2), 1.0, Z(zS + 0.1), g), void xr;
-      const dc = B_FX.x0 + B_FX.dw / 2, steelD = new THREE.MeshStandardMaterial({color: 0x8d9296, roughness: 0.45, metalness: 0.4});
-      box(0.52, 0.19, 0.04, new THREE.MeshBasicMaterial({color: 0x12a150}), X(dc), y0 + 2.4, Z(wz - 0.04), g);
+      const dc = B_FX.x0 + B_FX.ow / 2, lt = MAINW['-1'][1] - 2.2;
+      box(B_FX.ow + 0.1, lt, 0.5, cw, X(dc), y0 + 2.2 + lt / 2, Z(wz + 0.05), g);                        // over the way out
+      box(0.52, 0.19, 0.04, new THREE.MeshBasicMaterial({color: 0x12a150}), X(dc), y0 + 2.45, Z(wz + 0.32), g);
     }
     return;
   }
@@ -3380,16 +3404,13 @@ function fireWays(g, l) {
   for (const [px, pz, y] of [[S.x0, S.zt, top], [S.x0, zE, top], [0.1, zE, top], [S.x0, zMid, LEVEL], [S.x0 + S.w, zMid, LEVEL], [S.x0 + S.w, zMid + 1.0, LEVEL]])
     box(0.08, y, 0.08, M.black, X(px), y / 2, Z(pz), g);
   // the basement window's light well: three walls down to under the sill, rungs up its outer wall
-  const [wx, wz, ww, wd] = B_WELL, yb = -LEVEL + 1.15, cw = new THREE.MeshStandardMaterial({color: 0xbcbab4, roughness: 0.9});
-  box(0.12, -yb + 0.12, wd, cw, X(wx + 0.06), (yb + 0.12) / 2, Z(wz + wd / 2), g);
-  for (const z of [wz, wz + wd]) box(ww, -yb + 0.12, 0.12, cw, X(wx + ww / 2), (yb + 0.12) / 2, Z(z), g);
+  // (15 Dec: its rim at the west side's low ground, DROP down; the passage to it is concrete -- westExit)
+  const [wx, wz, ww, wd] = B_WELL, yb = -LEVEL + 1.15, yt = -DROP + 0.12, cw = new THREE.MeshStandardMaterial({color: 0xbcbab4, roughness: 0.9});
+  box(0.12, yt - yb, wd, cw, X(wx + 0.06), (yb + yt) / 2, Z(wz + wd / 2), g);
+  for (const z of [wz, wz + wd]) box(ww, yt - yb, 0.12, cw, X(wx + ww / 2), (yb + yt) / 2, Z(z), g);
   box(ww, 0.05, wd, cw, X(wx + ww / 2), yb, Z(wz + wd / 2), g);
-  for (let k = 0; k < 4; k++) box(0.05, 0.04, 0.45, M.chrome, X(wx + 0.17), yb + 0.4 + k * 0.33, Z(wz + wd / 2), g);
-  // the slate path from it along the west side to the smoking garden
-  const pg = new THREE.Group(); pg.position.set(X(-2.4), 0, Z(15.2)); g.add(pg);
-  const p = stoneGrass({w: 1.1, d: wz - 15.2}, pg, 336); p.material.map.wrapS = p.material.map.wrapT = THREE.RepeatWrapping;
-  p.material.map.repeat.set(1, (wz - 15.2) / 1.1); p.material.map.needsUpdate = true;
-  exitSign(X(wx - 0.2), 0.9, Z(wz + wd / 2), -Math.PI / 2, 'EXIT');
+  for (let k = 0; k < 3; k++) box(0.05, 0.04, 0.45, M.chrome, X(wx + 0.17), yb + 0.4 + k * 0.33, Z(wz + wd / 2), g);
+  exitSign(X(wx - 0.2), 0.9 - DROP, Z(wz + wd / 2), -Math.PI / 2, 'EXIT');
   try { westExit(g, X, Z, tex); } catch (e) { console.warn('west exit', e); }
 }
 function westExit(g, X, Z, tex) {
@@ -3408,20 +3429,36 @@ function westExit(g, X, Z, tex) {
   // (each wall its own box, its texture laid in metres from its foot -- not stretched over its length)
   const wb = (w, h, d, x, y, z) => { const m = new THREE.Mesh(muv(new THREE.BoxGeometry(w, h, d), -h / 2), wallM); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const ac = new THREE.MeshStandardMaterial({color: 0xeceae5, roughness: 0.5}), dark = new THREE.MeshStandardMaterial({color: 0x30353a, roughness: 0.6});
-  // the ground: the passage beside the slate path, then the yard and the alley
-  box(1.25, 0.04, 28.15 - 15.2, conc, X(-0.675), 0.02, Z((15.2 + 28.15) / 2), g);           // (beside the slate path, short of the light well)
-  box(-0.05 - E.plant, 0.04, 33.8 - 29.65, conc, X((E.plant - 0.05) / 2), 0.02, Z((29.65 + 33.8) / 2), g);
-  box(yw, 0.04, yd, conc, X(yx + yw / 2), 0.02, Z(yz + yd / 2), g);
-  box(-0.05 - E.alley, 0.04, dz - (yz + yd), conc, X((E.alley - 0.05) / 2), 0.02, Z((yz + yd + dz) / 2), g);
-  // the boundary walls (white, weathered) round the passage, the yard and the alley
-  wb(0.15, H, 33.8 - 15.2, X(E.wall), H / 2, Z((15.2 + 33.8) / 2));
-  wb(E.wall - yx, H, 0.15, X((yx + E.wall) / 2), H / 2, Z(yz));
-  wb(0.15, H, yd, X(yx), H / 2, Z(yz + yd / 2));
-  wb(E.alley - yx, H, 0.15, X((yx + E.alley) / 2), H / 2, Z(yz + yd));
-  wb(0.15, H, dz - (yz + yd), X(E.alley), H / 2, Z((yz + yd + dz) / 2));
-  // the planter: a white kerb, earth, palms and marigolds
+  // the ground, DROP below the garden: five slate steps down at the head, the passage, the yard, the alley
+  const yl = -DROP, [s0, s1] = W_STEPS, slate = new THREE.MeshStandardMaterial({color: 0x4b5157, roughness: 0.85});
+  for (let i = 0; i < 5; i++) { const zt = s0 + i * (s1 - s0) / 5, top = -DROP * (i + 1) / 5;
+    box(-0.05 - E.plant, top + DROP + 0.04, (s1 - s0) / 5 + 0.02, slate, X((E.plant - 0.05) / 2), (top + yl) / 2 + 0.02, Z(zt + (s1 - s0) / 10), g); }
+  box(-0.05 - E.plant, 0.04, B_WELL[1] - s1, conc, X((E.plant - 0.05) / 2), yl + 0.02, Z((s1 + B_WELL[1]) / 2), g);
+  box(B_WELL[0] - E.plant, 0.04, B_WELL[3], conc, X((E.plant + B_WELL[0]) / 2), yl + 0.02, Z(B_WELL[1] + B_WELL[3] / 2), g);
+  box(-0.05 - E.plant, 0.04, 33.8 - B_WELL[1] - B_WELL[3], conc, X((E.plant - 0.05) / 2), yl + 0.02, Z((B_WELL[1] + B_WELL[3] + 33.8) / 2), g);
+  box(yw, 0.04, yd, conc, X(yx + yw / 2), yl + 0.02, Z(yz + yd / 2), g);
+  box(-0.05 - E.alley, 0.04, dz + 0.12 - (yz + yd), conc, X((E.alley - 0.05) / 2), yl + 0.02, Z((yz + yd + dz + 0.12) / 2), g);
+  // the boundary walls (white, weathered) round the passage, the yard and the alley -- from the low ground up
+  const Hw = H + DROP, yw0 = (H - DROP) / 2;
+  wb(0.15, Hw, 33.8 - 15.2, X(E.wall), yw0, Z((15.2 + 33.8) / 2));
+  wb(E.wall - yx, Hw, 0.15, X((yx + E.wall) / 2), yw0, Z(yz));
+  wb(0.15, Hw, yd, X(yx), yw0, Z(yz + yd / 2));
+  wb(E.alley - yx, Hw, 0.15, X((yx + E.alley) / 2), yw0, Z(yz + yd));
+  wb(0.15, Hw, dz - (yz + yd), X(E.alley), yw0, Z((yz + yd + dz) / 2));
+  { // past the blue door the street is low too, then five steps up (W_UP, andaza), walls round the low part
+    const [u0, u1] = W_UP, xA = -1.3, wz = 41.32, zS = 44.0, pav = new THREE.MeshStandardMaterial({color: 0x8f8d87, roughness: 0.95});
+    const cw = new THREE.MeshStandardMaterial({color: 0xbcbab4, roughness: 0.9});
+    box(u0 - xA, 0.3, zS - wz, pav, X((xA + u0) / 2), -DROP - 0.15, Z((wz + zS) / 2), g);
+    for (let i = 0; i < 5; i++) { const top = -DROP + DROP * (i + 1) / 5, xs = u0 + i * (u1 - u0) / 5;
+      box((u1 - u0) / 5 + 0.02, top + DROP + 0.3, zS - wz, pav, X(xs + (u1 - u0) / 10), (top - DROP - 0.3) / 2, Z((wz + zS) / 2), g); }
+    box(0.2, DROP + 0.9, zS - wz, cw, X(xA - 0.1), (0.9 - DROP) / 2, Z((wz + zS) / 2), g);
+    box(u1 - xA, DROP + 0.9, 0.2, cw, X((xA + u1) / 2), (0.9 - DROP) / 2, Z(zS + 0.1), g);
+  }
+  // the alley's raised concrete ledge along its boundary wall (photos 140-142)
+  box(0.42, 0.5, dz - 0.3 - (yz + yd), new THREE.MeshStandardMaterial({color: 0x9a9893, roughness: 0.95}), X(E.alley + 0.29), yl + 0.25, Z((yz + yd + dz - 0.3) / 2), g);
+  // the planter: a white kerb (from the low passage up), earth, palms and marigolds
   const pl = E.plant - 0.55, pz0 = 15.4, pz1 = 33.6;
-  box(0.55, 0.45, pz1 - pz0, new THREE.MeshStandardMaterial({color: 0xe6e3dc, roughness: 0.9}), X(pl + 0.275), 0.225, Z((pz0 + pz1) / 2), g);
+  box(0.55, 0.45 + DROP, pz1 - pz0, new THREE.MeshStandardMaterial({color: 0xe6e3dc, roughness: 0.9}), X(pl + 0.275), (0.45 - DROP) / 2, Z((pz0 + pz1) / 2), g);
   box(0.45, 0.02, pz1 - pz0 - 0.1, new THREE.MeshStandardMaterial({color: 0x4a3a2c, roughness: 1}), X(pl + 0.275), 0.455, Z((pz0 + pz1) / 2), g);
   const leaf = new THREE.MeshStandardMaterial({color: 0x3f7a3a, roughness: 0.8, flatShading: true}), mari = new THREE.MeshStandardMaterial({color: 0xf2b416, roughness: 0.7});
   for (let z = pz0 + 0.4, k = 0; z < pz1 - 0.2; z += 0.55, k++) {
@@ -3437,19 +3474,20 @@ function westExit(g, X, Z, tex) {
     box(0.3, 0.6, 0.82, ac, X(-0.2), y, Z(z), g);
     const fan = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20), dark); fan.rotation.y = -Math.PI / 2; fan.position.set(X(-0.355), y, Z(z - 0.08)); g.add(fan);
     for (const o of [-0.3, 0.3]) box(0.36, 0.04, 0.04, M.black, X(-0.18), y - 0.33, Z(z + o), g);
-    box(0.02, 0.42, 1.6, new THREE.MeshStandardMaterial({color: 0x26313a, roughness: 0.15, metalness: 0.3}), X(-0.02), 0.27, Z(z), g);
+    box(0.02, 0.42, 1.6, new THREE.MeshStandardMaterial({color: 0x26313a, roughness: 0.15, metalness: 0.3}), X(-0.02), -DROP + 0.4, Z(z), g);
   }
   // the yard: a manhole, a yellow water tank, a wooden pump box, a tree
-  box(0.75, 0.02, 0.75, dark, X(yx + 2.6), 0.045, Z(yz + 2.6), g);
+  box(0.75, 0.02, 0.75, dark, X(yx + 2.6), -DROP + 0.045, Z(yz + 2.6), g);
   const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.15, 20), new THREE.MeshStandardMaterial({color: 0xe0b23a, roughness: 0.6}));
-  tank.position.set(X(yx + 0.65), 0.6, Z(yz + 0.65)); g.add(tank);
-  box(0.6, 0.5, 0.5, new THREE.MeshStandardMaterial({color: 0x9a6b3f, roughness: 0.8}), X(yx + 1.9), 0.27, Z(yz + 0.45), g);
+  tank.position.set(X(yx + 0.65), -DROP + 0.6, Z(yz + 0.65)); g.add(tank);
+  box(0.6, 0.5, 0.5, new THREE.MeshStandardMaterial({color: 0x9a6b3f, roughness: 0.8}), X(yx + 1.9), -DROP + 0.27, Z(yz + 0.45), g);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 3.4, 10), new THREE.MeshStandardMaterial({color: 0x6b5544, roughness: 0.95}));
-  trunk.position.set(X(yx + 0.8), 1.7, Z(yz + yd - 0.8)); g.add(trunk);
-  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 0), leaf); crown.position.set(X(yx + 0.8), 3.9, Z(yz + yd - 0.8)); crown.scale.y = 0.7; g.add(crown);
+  trunk.position.set(X(yx + 0.8), -DROP + 1.7, Z(yz + yd - 0.8)); g.add(trunk);
+  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 0), leaf); crown.position.set(X(yx + 0.8), -DROP + 3.9, Z(yz + yd - 0.8)); crown.scale.y = 0.7; g.add(crown);
   // the blue steel door at the alley's end (on its hinge by the building, out onto the street in a drill)
-  wb(0.18, H, 0.18, X(dx0 - 0.09), H / 2, Z(dz)); wb(dx1 - dx0 + 0.2, H - 2.15, 0.18, X((dx0 + dx1) / 2), 2.15 + (H - 2.15) / 2, Z(dz));
-  const pv = new THREE.Group(); pv.position.set(X(dx1), 0, Z(dz)); g.add(pv); PE_LEAVES.push({p: pv, a: 1.4});
+  // (15 Dec, his photos 140-143: nothing over it -- no wall, no sign, open to the sky)
+  wb(0.18, H + DROP, 0.18, X(dx0 - 0.09), (H - DROP) / 2, Z(dz));
+  const pv = new THREE.Group(); pv.position.set(X(dx1), -DROP, Z(dz)); g.add(pv); PE_LEAVES.push({p: pv, a: 1.4});
   // (15 Dec, his photos 140-143: a plain sheet of steel blue in a frame of angle, shut by a hasp and padlock at its free edge)
   const blue = new THREE.MeshStandardMaterial({color: 0x5f90b8, roughness: 0.55, metalness: 0.35}), w = dx1 - dx0;
   const rim = new THREE.MeshStandardMaterial({color: 0x527fa3, roughness: 0.6, metalness: 0.35});
@@ -3459,12 +3497,10 @@ function westExit(g, X, Z, tex) {
   box(0.05, 0.2, 0.02, M.chrome, -w + 0.06, 1.1, -0.045, pv); box(0.12, 0.04, 0.03, M.chrome, -w + 0.08, 1.15, -0.06, pv);   // the hasp
   box(0.06, 0.07, 0.03, brass, -w + 0.06, 1.04, -0.075, pv);                                                                   // its padlock
   if (GATE_LEAVES.open) pv.rotation.y = 1.4;
-  const st = tex(192, 64, (c, cw, ch) => { c.fillStyle = '#12a150'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#fff'; c.font = 'bold 30px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('EXIT', cw / 2, ch / 2 + 2); }, [-1, 1]);
-  plane(0.5, 0.17, new THREE.MeshBasicMaterial({map: st}), X((dx0 + dx1) / 2), 2.32, Z(dz - 0.1), Math.PI, g);
   // the red BREAK GLASS call point on the building's wall by the door
-  const bg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 24), new THREE.MeshStandardMaterial({color: 0xd31d1d, roughness: 0.4})); bg.rotation.z = Math.PI / 2; bg.position.set(X(-0.04), 1.45, Z(dz - 0.55)); g.add(bg);
+  const bg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 24), new THREE.MeshStandardMaterial({color: 0xd31d1d, roughness: 0.4})); bg.rotation.z = Math.PI / 2; bg.position.set(X(-0.04), 1.45 - DROP, Z(dz - 0.55)); g.add(bg);
   const bt = tex(64, 64, (c, cw) => { c.fillStyle = '#7a1414'; c.beginPath(); c.arc(cw / 2, cw / 2, cw / 2 - 2, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 10px Arial'; c.textAlign = 'center'; c.fillText('BREAK', cw / 2, 27); c.fillText('GLASS', cw / 2, 40); }, [-1, 1]);
-  plane(0.15, 0.15, new THREE.MeshBasicMaterial({map: bt, transparent: true}), X(-0.075), 1.45, Z(dz - 0.55), -Math.PI / 2, g);
+  plane(0.15, 0.15, new THREE.MeshBasicMaterial({map: bt, transparent: true}), X(-0.075), 1.45 - DROP, Z(dz - 0.55), -Math.PI / 2, g);
   // at the steel stair's foot: which way -- the genset gate, or the emergency door
   const sg = tex(384, 128, (c, cw, ch) => { c.fillStyle = '#12a150'; c.fillRect(0, 0, cw, ch); c.fillStyle = '#fff'; c.font = 'bold 30px Arial'; c.textBaseline = 'middle';
     c.textAlign = 'left'; c.fillText('← EXIT  Genset gate', 14, ch * 0.3); c.textAlign = 'right'; c.fillText('Emergency door  EXIT →', cw - 14, ch * 0.72); }, [-1, 1]);
@@ -3551,7 +3587,8 @@ function buildGround(g) {
   // (14 Dec: open over the basement stair's opening, BSTAIR, so its flight shows going down)
   const S = new THREE.Shape(), [hx, hz, hw, hd] = BSTAIR, P = (s, pts) => { s.moveTo(pts[0][0] - cx, -(pts[0][1] - cz)); for (const q of pts.slice(1)) s.lineTo(q[0] - cx, -(q[1] - cz)); };
   P(S, [[-22, -25.5], [54, -25.5], [54, 56.5], [-22, 56.5]]);
-  for (const [hx, hz, hw, hd] of [BSTAIR, B_WELL]) { const hole = new THREE.Path(); P(hole, [[hx, hz], [hx, hz + hd], [hx + hw, hz + hd], [hx + hw, hz]]); S.holes.push(hole); }
+  for (const [hx, hz, hw, hd] of [BSTAIR]) { const hole = new THREE.Path(); P(hole, [[hx, hz], [hx, hz + hd], [hx + hw, hz + hd], [hx + hw, hz]]); S.holes.push(hole); }
+  { const hole = new THREE.Path(); P(hole, W_HOLE.slice().reverse()); S.holes.push(hole); }     // the west side, low (B_WELL inside it)
   const p = new THREE.ShapeGeometry(S); p.rotateX(-Math.PI / 2); p.translate(0, -0.03, 0); muv(p);
   const m = new THREE.Mesh(p, SM.ground); m.receiveShadow = true; m.userData.noAO = true; g.add(m);
 }
@@ -4326,7 +4363,8 @@ if (!is141) {
     dr.when = () => !GATE_LEAVES.open;
     NOGO[0].push([E.wall - 0.1, 15.2, 0.2, 33.8 - 15.2], [E.plant - 0.6, 15.3, 0.6, 18.4], [yx - 0.1, yz - 0.1, E.wall - yx + 0.1, 0.2],
       [yx - 0.1, yz, 0.2, yd], [yx, yz + yd - 0.1, E.alley - yx + 0.1, 0.2], [E.alley - 0.1, yz + yd, 0.2, dz - yz - yd],
-      [yx + 0.1, yz + 0.1, 1.15, 1.15], [yx + 1.55, yz + 0.15, 0.7, 0.6], [yx + 0.5, yz + yd - 1.1, 0.6, 0.6], dr); }
+      [yx + 0.1, yz + 0.1, 1.15, 1.15], [yx + 1.55, yz + 0.15, 0.7, 0.6], [yx + 0.5, yz + yd - 1.1, 0.6, 0.6], dr,
+      [E.alley, yz + yd, 0.55, dz - 0.3 - (yz + yd)]); }                                   // (the alley's ledge)
   if (HS) NOGO[1] = [[HS.x, HS.z, HS.w, HS.d - 0.05]];
   // 13 Dec ("1st to cafe"): the Cafe Stairs walked up from the first floor the same
   // way (cafePlan; the first floor draws them, piece 'cafeU'): in at the foot from the
@@ -4626,6 +4664,8 @@ if (!is141) {
     for (const s of structSegs) if (s.l === l) { s.o.updateMatrix(); put(s.o.matrix, s.a, WT / 2, s.b, WT / 2, 1, s.top); }
     if (l === 0) for (const s of HS_WALLS) out.push([s[0], s[1], s[2], s[3], 1, H]);     // the H Stairs' sides: in only at the foot
     if (l === 1) for (const s of CAFE_WALLS) out.push([s[0], s[1], s[2], s[3], 1, H]);   // the Cafe Stairs' too
+    if (l === -1) { const {xw, zw} = B_FX, xl = B_FX.x0 - 0.05, zn = BSTAIR[1];       // the fire door's wall at the flight's foot, its lobby
+      out.push([xw, zn, xw, zw, 1, H], [xl, zn, xw, zn, 1, H], [xl, zn, xl, zw, 1, H]); }
     if (l === 1 || l === 2) { const [x, z, w, d] = ATRIUM; out.push([x, z, x + w, z, 0, 1], [x + w, z, x + w, z + d, 0, 1], [x + w, z + d, x, z + d, 0, 1], [x, z + d, x, z, 0, 1]); }
     // [x1, z1, x2, z2, its box (4), solid, its top over the floor]
     return out.map(s => s.slice(0, 4).concat([Math.min(s[0], s[2]) - 0.5, Math.max(s[0], s[2]) + 0.5, Math.min(s[1], s[3]) - 0.5, Math.max(s[1], s[3]) + 0.5, s[4] ? 1 : 0, s[5] || H]));
@@ -4643,7 +4683,7 @@ if (!is141) {
   function move(dx, dz) {
     const [x, z] = st.p;
     for (const [mx, mz] of [[dx, dz], [dx, 0], [0, dz]]) { const p = resolve(x + mx, z + mz);
-      if (walkable(st.l, p[0], p[1]) && Math.hypot(p[0] - x, p[1] - z) < 0.6) { st.p = p; return true; } }
+      if (walkable(st.l, p[0], p[1]) && Math.hypot(p[0] - x, p[1] - z) < 0.6) { st.p = p; if (st.l === 0 && !st.climb) st.y = westY(p[0], p[1]); return true; } }
     return false;
   }
   // the camera comes in front of a solid wall that would hide the figure
@@ -4755,7 +4795,7 @@ if (!is141) {
     // the Mosque)
     if (l === 2) { const s = doorSpot('Prompt Cafe Gate') || doorSpot('Prompt Cafe'); if (s) return s; if (CSR) return {p: CAFE_AT, yaw: -Math.PI / 2}; }
     if (l === 1 && HS) return {p: HS_UP_AT, yaw: Math.PI / 2};
-    if (l === -1) return {p: [BSTAIR[0] - 0.9, BSTAIR[1] + BSTAIR[3] / 2], yaw: -Math.PI / 2};
+    if (l === -1) return {p: [BSTAIR[0] - 0.45, BSTAIR[1] - 0.6], yaw: -Math.PI / 2};      // (off the landing, clear of the fire door's wall)
     const rs = D.rooms.filter(r => (r.level || 0) === l && !SIGN_SKIP.has(r.kind) && r.w * r.d < 150).sort((a, b) => b.w * b.d - a.w * a.d);
     for (const r of rs) { const s = doorSpot(r.name); if (s) return s; }
     return {p: SPAWN[l], yaw: st.yaw};
@@ -5042,9 +5082,11 @@ if (!is141) {
   // 14 Dec (Shamroze: "basement ka emergency exit ... han bnao"; his video: the push-bar door at the
   // stair's foot, "H ke bahar back street pe"): through the door (B_FX), up the well's stair along
   // the building's back to the back street -- and down it again from the street
-  const PE_X = B_FX.x0 + B_FX.dw / 2, PE_Z = 42.7, [PE_X0, PE_X1] = B_LANE;
-  const PE_ZONE = [B_FX.x0 - 0.3, B_FX.zw - 0.9, B_FX.dw + 0.6, 0.9], PE_TOP = [PE_X1 - 0.2, 41.4, 1.6, 2.6], PE = true;
-  const peStair = () => [[PE_X, B_FX.zw - 0.5, 0], [PE_X, PE_Z, 0], [PE_X0, PE_Z, 0], [PE_X1, PE_Z, LEVEL], [PE_X1 + 1.2, PE_Z, LEVEL]];
+  // (15 Dec: the door straight ahead at the flight's foot, B_FX.xw -- walked at going west, through
+  // it, across the lobby and out through the back wall)
+  const PE_X = B_FX.x0 + B_FX.ow / 2, PE_Z = 42.7, [PE_X0, PE_X1] = B_LANE, PE_ZC = B_FX.zd + B_FX.dw / 2;
+  const PE_ZONE = [B_FX.xw, B_FX.zd - 0.2, 0.9, B_FX.dw + 0.4], PE_TOP = [PE_X1 - 0.2, 41.4, 1.6, 2.6], PE = true;
+  const peStair = () => [[B_FX.xw + 0.45, PE_ZC, 0], [PE_X, PE_ZC, 0], [PE_X, PE_Z, 0], [PE_X0, PE_Z, 0], [PE_X1, PE_Z, LEVEL], [PE_X1 + 1.2, PE_Z, LEVEL]];
   function peUp() { upFlight(peStair(), 0, [PE_X1 + 1.5, PE_Z], Math.PI / 2, 'Back street · ' + floorTitle(0)); }
   function peDown() { downFlight(peStair().reverse(), -1, -Math.PI / 2, floorTitle(-1)); }
   // standing: the sun's shadows catch up, and the floors above and below are built (a little at a time)
@@ -5145,7 +5187,7 @@ if (!is141) {
         if (HS && st.l === 1 && dz < 0 && inR(st.p[0], st.p[1], HS_TOP1)) { hsDown(); return; }
         if (HS && CSR && st.l === 1 && st.p[0] < HS.x && st.p[0] > CSR.x + CSR.w && towards([HS.x, HS.z, HS.w, HS.d], dx, dz, 0.45)) {
           walkTo([st.p, [XM, st.p[1]], [XM, HS_UP_AT[1]], HS_UP_AT], hsDown); return; }
-        if (st.l === -1 && dz > 0 && dz > Math.abs(dx) * 0.7 && inR(st.p[0], st.p[1], PE_ZONE)) { peUp(); return; }
+        if (st.l === -1 && dx < 0 && -dx > Math.abs(dz) * 0.7 && inR(st.p[0], st.p[1], PE_ZONE)) { peUp(); return; }
         if (st.l === 0 && dx < 0 && -dx > Math.abs(dz) * 0.7 && inR(st.p[0], st.p[1], PE_TOP)) { peDown(); return; }
         if (BK && st.l === -1 && towards(BK_RECT, dx, dz, 0.45)) { const zf = Math.min(st.p[1], BK_RECT[1] - 0.3), atFoot = st.p[0] > BK.x1 + 0.2;
           bkUp(atFoot ? [[BK.x1 + 0.45, st.p[1], 0]] : [[st.p[0], zf, 0], [BK.x1 + 0.45, zf, 0]]); return; }
@@ -5206,7 +5248,7 @@ if (!is141) {
   st.floor = floor; st.toRoom = toRoom; st.camMode = camMode;
   // 9 Dec: the fire drill (fire_drill.js, a layer of its own) is handed the walk
   const openGate = o => { GATE_LEAVES.open = !!o; for (const L of GATE_LEAVES) { if (L.mid) L.p.visible = !o; else L.p.rotation.y = o ? L.sd * 1.45 : 0; } for (const L of PE_LEAVES) L.p.rotation.y = o ? L.a : 0; invalidate(600); };
-  window.twinWalk = {st, THREE, root, D, cx, cz, cam, ctl, openGate, LEVEL, BUILDING, ANNEX, wrap, fig, gait: () => ({G, SK, amp}), beacons, walkable, floorSegs, popup, floorTitle, invalidate: ms => invalidate(ms),
+  window.twinWalk = {st, THREE, root, D, cx, cz, cam, ctl, openGate, LEVEL, BUILDING, ANNEX, wrap, fig, gait: () => ({G, SK, amp}), beacons, walkable, floorSegs, groundY: westY, popup, floorTitle, invalidate: ms => invalidate(ms),
   npc: k => { try { return npcWalker(k); } catch (e) { return null; } },
   person: k => HUM.u.length ? new THREE.Mesh(figure(false, k), figMatOf(false, k)) : null, go: (l, p, yaw, sub, after) => later(floorTitle(l), () => { go(l, p, yaw); if (after) after(); }, sub)};
   st.info = () => ({mode: st.mode, dist: +st.dist.toFixed(1), pitch: +st.pitch.toFixed(2), found: found.size, goal: GOAL.length, beacons: beaconList.length, busy: st.busy});
