@@ -33,8 +33,8 @@ import attendance
 CACHE = os.path.join("people", "ada_cache")
 HERE = "people"                 # its reports: local, never in git
 GATE_PER_PERSON = 6
-# the day whose seat notes fix the desks' places (codes are kept by place,
-# desks_data.CODES, so any recent day gives the same codes)
+# the day whose seat notes fixed the desks' places until 17 Dec; the desks
+# now come from their codes' register (desk_seats.registered)
 DESK_DAY = "2026-11-27"
 
 
@@ -233,7 +233,9 @@ def desk_vectors():
     import desks_data
     import seat_faces
     seats = _load("seats.npz")
-    desks = desk_seats.find_desks(DESK_DAY, codes=desks_data.CODES)
+    # every numbered desk at its place (17 Dec: find_desks(DESK_DAY) found
+    # none once that day's seat notes were let go)
+    desks = desk_seats.registered(desks_data.CODES)
     # every face the loop read at a seat since AdaFace went on there
     # (seat_faces.ADA_SEATS, 27 Nov 16:00), beside the hourly pictures
     days = sorted(os.path.basename(p) for p in glob.glob(os.path.join(

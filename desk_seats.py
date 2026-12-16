@@ -69,6 +69,24 @@ def _save_codes(path, data):
     os.replace(tmp, path)
 
 
+def registered(codes):
+    """Every desk ever numbered (`codes`, desks_data.CODES): [{code,
+    recorder, channel, seat}] at its last place. Unlike find_desks it needs
+    no seat notes and writes nothing: the seats' faces are put on desks
+    with it (desk_ada.desk_vectors). 17 Dec: that took find_desks of one
+    fixed day (27 Nov), whose seat notes were let go in December -- no desk
+    was found, and every face the loop reads at a seat stopped reaching the
+    desks by face, the hourly pictures alone left."""
+    out = []
+    for cam, known in sorted((_load_codes(codes).get("desks") or {}).items()):
+        rec, ch = cam.rsplit(".", 1)
+        for n, x, y in known:
+            out.append({"code": "%s-%d" % (cam, int(n)), "recorder": rec,
+                        "channel": int(ch),
+                        "seat": [float(x), float(y)]})
+    return out
+
+
 def find_desks(upto, days=SEAT_DAYS, folder=pdx.SEATS, codes=None):
     """The regular seats of 140-H's office cameras over the last `days`
     working days up to `upto`: [{code, room, recorder, channel, seat,

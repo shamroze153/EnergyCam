@@ -810,6 +810,22 @@ def check_every_desk():
     check("two seats near one desk: the nearer keeps it",
           ds.stable_numbers("dvr2.2", [(1120, 790), (1095, 789)], reg),
           [4, 2])
+    # 17 Dec: the seats' faces go on the desks of the codes' register (no
+    # seat notes needed: those of a fixed day were let go, and no desk was
+    # found)
+    import json
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp_codes:
+        path = os.path.join(tmp_codes, "desk_codes.json")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump({"desks": {"cd_nvr1.25": [[3, 100.0, 200.0]],
+                                 "cd_nvr1.26": []}}, fh)
+        check("every numbered desk at its place, from the register",
+              ds.registered(path),
+              [{"code": "cd_nvr1.25-3", "recorder": "cd_nvr1",
+                "channel": 25, "seat": [100.0, 200.0]}])
+        check("no register: no desks",
+              ds.registered(os.path.join(tmp_codes, "none.json")), [])
     # 24 Nov: the same day's clothes -- the gate keeps a named passer's,
     # each desk its sitter's look -- pair a desk with a passer.
     import clothes_match as cm
