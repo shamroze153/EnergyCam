@@ -1,6 +1,6 @@
 # AC units and cameras -- both campuses
 
-## Where it stands (26 Nov 2026, 08:00) -- the follow-up table
+## Where it stands (16 Dec 2026) -- the follow-up table
 
 Units from rooms.yaml (Shamroze's surveys, with `unwatched_units`). **In
 camera** = some camera shows the unit well enough to try a calibration
@@ -15,18 +15,25 @@ says 22.)
 | Campus | Part | Units | In camera | Calibrated |
 |---|---|---|---|---|
 | 140-H | Basement | 6 | 5 | 2 |
-| 140-H | Ground floor | 23 | 11 | 7 |
-| 140-H | First floor (Saturday) | 22 | 2 so far | 0 |
+| 140-H | Ground floor | 23 | 11 | 10 |
+| 140-H | First floor | 22 | 2 so far | 1 |
 | 140-H | Cafe and mosque | 7 | 5 | 4 |
-| **140-H** | | **58** | **23** | **13** |
+| **140-H** | | **58** | **23** | **17** |
 | 141-C/D | Ground floors | 45 | 12 | 7 |
 | 141-C/D | First floors | 14 | 5 | 1 |
 | 141-C/D | Second floors | 14 | 9 | 3 |
 | **141-C/D** | | **73** | **26** | **11** |
-| **Both** | | **131** | **49** | **24** |
+| **Both** | | **131** | **49** | **28** |
 
-(The counts are unchanged on 26 Nov: no new unit was calibrated -- see
-the audit below for the one that is ready, Marketing's M3.)
+16 Dec, from the FM team's own switches (about 12:36-12:41) in the
+recorders' recordings, and three days of kept frames: H First Floor
+Lobby's Kenwood (nvr1 ch22, display), Marketing's M3 (dvr2 ch3, louvre),
+and both of Wellows' units on dvr2 ch16 by the dark under the flap -- W1
+(shut 12:36:00-12:37:00) and W2, the small one over the green door (shut
+at 12:36:40; the switch list's box had been drawn beside it). ch15's white
+box is W1 again, end on. The Basement's ch 23 has tilted down since 19
+Nov: its Kenwood and two splits are above the frame now, so two of the
+open area's four units are in no camera until the mount is put back up.
 
 26 Nov, 00:30-08:00, audit of every calibrated unit (Shamroze: "AC ko mat
 bhoolna"): every kept frame of 24-26 Nov (~5,900 unit readings, ~240

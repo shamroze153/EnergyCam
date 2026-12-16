@@ -10,7 +10,7 @@ wahi use karo. 3D mein tabdeeli: pehle tasveer bhejo, push meri OK ke baad. Kabh
 Keep this list current: strike an item when it is done, add new ones at the right place.
 
 0. **Restart the loop once** (`restart_loop.bat --evidence --alerts`, his to run): ac_units.yaml is
-   read only at the loop's start, and 16 Dec added two units (below).
+   read only at the loop's start, and 16 Dec added four units (below).
 
 00. **16 Dec: the 8 AC units a camera sees but nobody read -- switched by the FM team, 16 Dec
    ~12:32-12:50 (Shamroze: "sb kch abhi 12:32 k baad"; all but no. 6, DL).** The numbered list and
@@ -20,14 +20,13 @@ Keep this list current: strike an item when it is done, add new ones at the righ
    - **Done, pushed:** H First Floor Lobby's Kenwood (nvr1 ch22, display; on 12:38:20) and
      Marketing M3 (dvr2 ch3, louvre; on 12:41:00). Each from ONE switch-on: watch the next on
      period, and if it reads "off" while running (a display that dims), recalibrate.
-   - **Not found yet:** M4 (no. 2, ch3 under the clock, a small white light at ~(1720,75) lit in
-     every frame 12:20-12:47 -- no switch seen); W1 (no. 4, dvr2 ch16) ran the whole of
-     12:18-12:47, its louvre swinging (a ~2.5 min cycle at 20 s steps) -- never off; W2 (no. 3)
-     is in no frame of ch16 (try ch15); Basement splits (no. 7-8): ch23 shows neither (the change
-     at 12:33:40 is a person sitting down) -- look at ch21/ch24/ch25, 12:30-13:00. Ask Shamroze
-     the exact minutes for each before pulling more recording.
-   - W1 swings when it runs: a louvre-motion rule (difference between two frames 20-30 s apart)
-     may read it where a single frame cannot.
+   - **Done, evening:** Wellows W1 and W2 (no. 3-4, both dvr2 ch16, the dark under each flap; the
+     FM team's switch was 12:36-12:37). Both units are read, so Wellows' "off" by day is a real off;
+     in the black night (about 02:00-07:00) it stays unknown.
+   - **Basement splits (no. 7-8): not possible now.** nvr4 ch23 has tilted down since 19 Nov and no
+     AC is in its frame; ch21 has none; ch24's and ch25's Haiers are already read. Fix: tilt ch23 up
+     so the Kenwood over the window shows again, then calibrate from its next switch.
+   - **Left:** M4 (no. 2, ch3 under the clock; a small white light at ~(1720,75)).
 
 1. **Phone look in the 3D walk -- APPROVED 13 Dec** ("isko add krdo"). Turning the phone turns
    the walk's camera (DeviceOrientation; iPhone needs a tap to allow motion). Plan and limits in
