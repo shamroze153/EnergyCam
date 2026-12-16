@@ -298,6 +298,24 @@ ok("chart not in the bubble", "chart" not in cb.bubble(
 check("bubble escapes", cb.bubble("bot", ["<b>x</b> **y**"], face=False),
       '<div class="chat-b">&lt;b&gt;x&lt;/b&gt; <b>y</b></div>')
 ok("bot bubble has the face", 'class="chat-face"' in cb.bubble("bot", ["x"]))
+timed = cb.bubble("bot", ["x"], at="11:03 am")
+ok("bot: name above, time under", cb.BOT_NAME in timed and "11:03 am" in timed)
+mine = cb.bubble("you", ["hi"], at="11:04 am")
+ok("you: label and time", "You" in mine and "11:04 am" in mine)
+sn = cb.snapshot_html({"people": 84, "occupied": 19, "rooms": 40, "read": 40,
+                       "waste": ["A", "B", "C", "D"], "at": "10:48",
+                       "old": False})
+ok("snapshot: tiles and the attention card",
+   ">84<" in sn and "Attention" in sn and "and 1 more" in sn and "100%" in sn)
+ok("snapshot: nothing wasted, no card",
+   "Attention" not in cb.snapshot_html({"people": 1, "rooms": 2, "read": 2,
+                                         "waste": [], "at": "10:48"}))
+ok("snapshot: quiet cameras said", "quiet since" in cb.snapshot_html(
+    {"people": 1, "rooms": 2, "read": 2, "waste": [], "at": "9:00",
+     "old": True}))
+ok("no snapshot, nothing drawn", cb.snapshot_html(None) == "")
+check("no time: as before", cb.bubble("you", ["hi"]),
+      '<div class="chat-u">hi</div>')
 css = cb.chat_css()
 ok("css one style block", css.count("<style>") == 1)
 ok("css has the robot", "data:image/svg+xml," in css and "%(bot)s" not in css)

@@ -10247,8 +10247,33 @@ def _chat():
         nudge = chat_nudge()
     except Exception:                                       # noqa: BLE001
         nudge = None
+    try:
+        snap = chat_snapshot(df)
+    except Exception:                                       # noqa: BLE001
+        snap = None
     chatbot.render(lambda: chat_context(df, now), hours_ok=not ENERGY_ONLY,
-                   nudge=nudge)
+                   nudge=nudge, snap=snap)
+
+
+def chat_snapshot(frame):
+    """NEXA's tiles (16 Dec): this campus's rooms as the last pass left
+    them -- the same rooms the floor view draws (no street or plant)."""
+    import floors_view
+    rows = frame[~frame["zone"].fillna("").isin(floors_view.OUTSIDE)] \
+        if "zone" in frame.columns else frame
+    status = rows["status"].fillna("")
+    occupied = status == "occupied"
+    people = pd.to_numeric(rows.loc[occupied, "people"], errors="coerce")
+    unit = rows["has_unit"].fillna(False).astype(bool) \
+        if "has_unit" in rows.columns else False
+    waste = rows[(status == "empty") & (rows["ac_state"] == "on") & unit]
+    at = None
+    if last_beat is not None and not pd.isna(last_beat):
+        at = last_beat.tz_convert(PKT).strftime("%H:%M")
+    return {"people": int(people.fillna(0).sum()),
+            "occupied": int(occupied.sum()), "rooms": len(rows),
+            "read": int((status != "unknown").sum()),
+            "waste": sorted(waste["room"]), "at": at, "old": not healthy}
 
 # 7 Dec (Shamroze: K-Electric's corner chat): a button at the corner, on
 # every tab of a campus page; behind the page's own password like the form

@@ -30,7 +30,7 @@ CHOICES = [("reading", "Enter a meter reading"),
            ("prices", "Solar vs genset vs KE"),
            ("hours", "When are teams in?")]
 
-GREETING = ("Assalam o Alaikum! I am the EnergyCam assistant. What would "
+GREETING = ("Assalam o Alaikum! I am NEXA, your Digital Workplace assistant. What would "
             "you like to do? Tap a choice or type it (e.g. “reading "
             "dalni”, “bill”, “ac”, “kab "
             "aate”).")
@@ -812,43 +812,79 @@ ease-in-out infinite;}
 div.st-key-chat_corner div[data-testid="stPopover"] button *{display:none;}
 @keyframes chatbob{0%%,100%%{transform:translateY(0)}50%%{transform:
 translateY(-4px)}}
-%(p)s{background:#f7f9fd !important;color:#1d2433 !important;
-border-radius:18px !important;border:1px solid #dbe4f3 !important;}
-%(p)s p,%(p)s b,%(p)s div{color:#1d2433;}
-%(p)s button{min-height:38px !important;padding:4px 12px !important;
-background:#fff !important;color:#2b4c7e !important;
-border:1.5px solid #cfdcf0 !important;border-radius:999px !important;
-font-weight:650;}
-%(p)s button:hover{background:#eaf3ff !important;border-color:#2b4c7e
+%(p)s{background:radial-gradient(120%% 70%% at 85%% 0%%,#1b3a6b 0%%,#0e1830 55%%,
+#0a1122 100%%) !important;color:#e8eefc !important;
+border-radius:20px !important;border:1px solid rgba(120,170,255,.28) !important;
+box-shadow:0 16px 44px rgba(5,12,30,.55),0 0 0 1px rgba(80,140,255,.08) inset
 !important;}
-%(p)s button *{color:#2b4c7e !important;}
+%(p)s p,%(p)s b,%(p)s div{color:#e8eefc;}
+%(p)s button{min-height:36px !important;padding:4px 14px !important;
+background:rgba(255,255,255,.06) !important;color:#cfe3ff !important;
+border:1px solid rgba(110,170,255,.45) !important;border-radius:12px !important;
+font-weight:600;backdrop-filter:blur(6px);}
+%(p)s button:hover{background:rgba(59,140,255,.28) !important;
+border-color:#5fb0ff !important;}
+%(p)s button *{color:#cfe3ff !important;}
+%(p)s button:hover *{color:#fff !important;}
 %(p)s [data-testid="stChatInput"],%(p)s [data-testid="stChatInput"] > div{
-background:#fff !important;border-color:#cfdcf0 !important;
-border-radius:14px !important;}
-%(p)s [data-testid="stChatInput"] textarea{color:#1d2433 !important;
-background:#fff !important;}
-%(p)s [data-testid="stChatInputSubmitButton"]{background:#2b4c7e !important;
-border-radius:50%% !important;border:0 !important;}
+background:rgba(255,255,255,.06) !important;border-color:rgba(110,170,255,.45)
+!important;border-radius:14px !important;}
+%(p)s [data-testid="stChatInput"] textarea{color:#e8eefc !important;
+background:transparent !important;}
+%(p)s [data-testid="stChatInput"] textarea::placeholder{color:#8ea3c7
+!important;}
+%(p)s [data-testid="stChatInputSubmitButton"]{background:linear-gradient(135deg,
+#2f80ff,#22c3ee) !important;border-radius:10px !important;border:0 !important;}
 %(p)s [data-testid="stChatInputSubmitButton"] *{color:#fff !important;}
 %(p)s [data-testid="stVerticalBlock"]{gap:.45rem;}
-.chat-top{display:flex;align-items:center;gap:10px;margin:-4px 0 4px;
-padding:8px 12px;border-radius:14px;background:linear-gradient(135deg,
-#2b4c7e,#4a7cc7);}
-.chat-face{display:block;width:24px;height:24px;flex:0 0 24px;
-background:url("%(bot)s") center/contain no-repeat;}
-.chat-face.big{width:42px;height:42px;flex:0 0 42px;border-radius:50%%;
-background:url("%(bot)s") center/34px no-repeat,#eaf4ff;}
-.chat-top .chat-head{font-weight:750;font-size:15px;color:#fff !important;}
-.chat-top .chat-note{font-size:11.5px;color:#dbe8ff !important;}
+.chat-top{display:flex;align-items:center;gap:12px;margin:-16px -16px 2px;
+padding:14px 16px;border-radius:20px 20px 0 0;background:linear-gradient(120deg,
+rgba(47,128,255,.35),rgba(34,195,238,.18));border-bottom:1px solid
+rgba(120,170,255,.25);}
+.chat-face{display:block;width:26px;height:26px;flex:0 0 26px;
+border-radius:50%%;background:url("%(bot)s") center/20px no-repeat,#e8f1ff;
+border:1.5px solid rgba(120,200,255,.8);box-shadow:0 0 8px rgba(60,170,255,.45);}
+.chat-face.big{width:50px;height:50px;flex:0 0 50px;
+background:url("%(bot)s") center/38px no-repeat,#eef5ff;border:2px solid
+#5fb0ff;box-shadow:0 0 14px rgba(60,170,255,.6);}
+.chat-top .chat-head{font-weight:800;font-size:19px;color:#fff !important;
+letter-spacing:1.5px;display:flex;align-items:center;gap:8px;}
+.chat-live{width:9px;height:9px;border-radius:50%%;background:#3ddc84;
+box-shadow:0 0 8px #3ddc84;}
+.chat-top .chat-note{font-size:12.5px;color:#a9c4ec !important;}
+.chat-who{font-size:11.5px;color:#8ea3c7 !important;margin:8px 0 1px 34px;}
+.chat-who.u{text-align:right;margin:8px 4px 1px 0;}
+.chat-at{font-size:10.5px;color:#6f84a8 !important;margin:2px 0 4px 34px;}
+.chat-at.u{text-align:right;margin:2px 4px 4px 0;}
+.chat-foot{font-size:10.5px;color:#6f84a8 !important;text-align:right;
+margin:-2px 2px 0;}
 .chat-row{display:flex;align-items:flex-end;gap:6px;margin:5px 26px 5px 0;}
-
-.chat-b{background:#fff;border:1px solid #e1e8f4;color:#1d2433;
-border-radius:14px 14px 14px 4px;padding:8px 11px;font-size:14px;
-line-height:1.45;box-shadow:0 1px 2px rgba(43,76,126,.06);}
-.chat-u{background:#2b4c7e;color:#fff !important;border-radius:14px 14px 4px
-14px;padding:7px 12px;margin:5px 0 5px auto;font-size:14px;
+.chat-b{background:rgba(255,255,255,.07);border:1px solid rgba(120,170,255,.3);
+color:#e8eefc;border-radius:16px 16px 16px 4px;padding:9px 12px;font-size:14px;
+line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+.chat-u{background:linear-gradient(120deg,#2f80ff,#22c3ee);color:#fff
+!important;border-radius:16px 16px 4px 16px;padding:8px 13px;
+margin:2px 0 0 auto;font-size:14px;box-shadow:0 4px 12px rgba(47,128,255,.35);
 width:fit-content;max-width:80%%;text-align:left;}
-.chat-chart{font-size:12px;color:#5b6b85;margin:2px 0 -4px 30px;}
+.nx-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:2px 0;}
+.nx-t{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:12px;
+background:rgba(255,255,255,.06);border:1px solid rgba(120,170,255,.25);}
+.nx-i{width:30px;height:30px;flex:0 0 30px;border-radius:9px;display:flex;
+align-items:center;justify-content:center;font-size:16px;
+background:rgba(47,128,255,.22);}
+.nx-t.warn .nx-i{background:rgba(255,176,32,.2);}
+.nx-t.bad .nx-i{background:rgba(255,90,90,.2);}
+.nx-n{font-size:19px;font-weight:800;line-height:1.05;color:#fff !important;}
+.nx-l{font-size:10.5px;color:#a9c4ec !important;line-height:1.2;}
+.nx-at{font-size:10px;color:#6f84a8 !important;margin:2px 2px 5px;}
+.nx-snap{padding-bottom:10px;}
+.nx-warn{margin:4px 0 2px;padding:9px 11px;border-radius:12px;
+border:1.5px solid #ffb020;background:linear-gradient(120deg,
+rgba(255,176,32,.16),rgba(255,120,32,.06));box-shadow:0 0 14px
+rgba(255,176,32,.25);}
+.nx-warn .h{font-weight:800;color:#ffc24d !important;font-size:13.5px;}
+.nx-warn .s{font-size:12.5px;color:#f2e6cf !important;}
+.chat-chart{font-size:12px;color:#a9c4ec;margin:2px 0 -4px 30px;}
 %(p)s .st-key-chat_chips button{width:auto !important;}
 .chat-u b{color:#fff !important;}
 .chat-new{position:relative;}
@@ -856,7 +892,7 @@ width:fit-content;max-width:80%%;text-align:left;}
 .chat-new .chat-dots{position:absolute;left:11px;top:9px;
 animation:chatout .12s linear .5s both;}
 .chat-dots{display:inline-flex;gap:4px;padding:3px 0;}
-.chat-dots i{width:7px;height:7px;border-radius:50%%;background:#4a7cc7;
+.chat-dots i{width:7px;height:7px;border-radius:50%%;background:#5fb0ff;
 animation:chatdot .9s ease-in-out infinite;}
 .chat-dots i:nth-child(2){animation-delay:.15s}
 .chat-dots i:nth-child(3){animation-delay:.3s}
@@ -893,20 +929,73 @@ def _md(text):
     return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
 
 
-def bubble(who, lines, face=True, new=False):
+BOT_NAME = "NEXA"
+
+
+def bubble(who, lines, face=True, new=False, at=None):
     """A message as HTML; a chart item ({"chart": ...}) is drawn apart.
-    new: the newest answer -- it shows the typing dots a moment first."""
+    new: the newest answer -- it shows the typing dots a moment first.
+    at: "11:03 am" -- the sender's name above and the time under it, as
+    K-Electric's Kineto chat does (Shamroze, 16 Dec: "bot b mjhe esa")."""
     text = "<br>".join(_md(x) for x in lines if not isinstance(x, dict))
+    when = '<div class="chat-at">%s</div>' % html.escape(at) if at else ""
     if who == "you":
-        return '<div class="chat-u">%s</div>' % text
+        if not at:
+            return '<div class="chat-u">%s</div>' % text
+        return ('<div class="chat-who u">You</div><div class="chat-u">%s</div>'
+                '<div class="chat-at u">%s</div>' % (text, html.escape(at)))
     if new:
         text = ('<span class="chat-dots"><i></i><i></i><i></i></span>'
                 '<span class="chat-txt">%s</span>' % text)
     cls = "chat-b chat-new" if new else "chat-b"
     if not face:
-        return '<div class="%s">%s</div>' % (cls, text)
-    return ('<div class="chat-row"><i class="chat-face"></i><div class="%s">'
-            '%s</div></div>' % (cls, text))
+        return '<div class="%s">%s</div>%s' % (cls, text, when)
+    who_line = '<div class="chat-who">%s</div>' % BOT_NAME if at else ""
+    return ('%s<div class="chat-row"><i class="chat-face"></i><div class="%s">'
+            '%s</div></div>%s' % (who_line, cls, text,
+                                  when.replace('chat-at"', 'chat-at b"')))
+
+
+def snapshot_html(snap):
+    """The workplace right now, as four tiles and an attention card (the
+    NEXA picture Shamroze sent, 16 Dec) -- only figures the cameras gave:
+    people counted, rooms with people, empty rooms whose AC a camera sees
+    running, and the share of rooms the last pass could read."""
+    if not snap:
+        return ""
+    rooms = max(1, int(snap.get("rooms") or 0))
+    read = int(round(100.0 * int(snap.get("read") or 0) / rooms))
+    waste = list(snap.get("waste") or [])
+    old = bool(snap.get("old"))
+
+    def tile(icon, number, label, cls=""):
+        return ('<div class="nx-t %s"><div class="nx-i">%s</div><div>'
+                '<div class="nx-n">%s</div><div class="nx-l">%s</div></div>'
+                '</div>' % (cls, icon, number, label))
+    tiles = [
+        tile("\U0001F465", int(snap.get("people") or 0), "People present"),
+        tile("\U0001F6AA", "%d<span class=\"nx-l\"> / %d</span>"
+             % (int(snap.get("occupied") or 0), rooms), "Occupied rooms"),
+        tile("❄️", len(waste), "Empty rooms, AC on",
+             "warn" if waste else ""),
+        tile("\U0001F4F7", "%d%%" % read, "Rooms read, last pass",
+             "bad" if old or read < 90 else ""),
+    ]
+    h = []
+    if snap.get("at"):
+        h.append('<div class="nx-at">%s %s &middot; camera counts, not '
+                 'attendance</div>' % ("Last pass" if not old else
+                                       "⚠️ Cameras quiet since",
+                                       html.escape(snap["at"])))
+    h.append('<div class="nx-grid">%s</div>' % "".join(tiles))
+    if waste:
+        names = ", ".join(html.escape(w) for w in waste[:3])
+        more = " and %d more" % (len(waste) - 3) if len(waste) > 3 else ""
+        h.append('<div class="nx-warn"><div class="h">⚠️ Attention '
+                 'required</div><div class="s">%d empty room%s with the AC '
+                 'seen running: %s%s.</div></div>'
+                 % (len(waste), "" if len(waste) == 1 else "s", names, more))
+    return '<div class="nx-snap">%s</div>' % "".join(h)
 
 
 def greeting(nudge=None):
@@ -974,7 +1063,7 @@ def segments(lines):
         out.append(("text", buf))
     return out
 
-def render(make_ctx, hours_ok=True, nudge=None):
+def render(make_ctx, hours_ok=True, nudge=None, snap=None):
     """The corner button and its chat. make_ctx() -> step's ctx, built only
     when somebody talks to it (the figures are read then, not on every
     page). hours_ok: False in the energy-only edition (no teams' hours).
@@ -983,18 +1072,30 @@ def render(make_ctx, hours_ok=True, nudge=None):
 
     st.markdown(chat_css(), unsafe_allow_html=True)
     ss = st.session_state
+
+    def stamp():
+        from datetime import datetime, timedelta, timezone
+        t = datetime.now(timezone(timedelta(hours=5)))
+        return t.strftime("%I:%M %p").lstrip("0").lower()
+
     if "chat_log" not in ss:
         ss["chat_log"] = [("bot", greeting(nudge))]
+        ss["chat_times"] = [stamp()]
         ss["chat_state"] = new_state()
         ss["chat_buttons"] = None
 
     def say(text, shown=None):
         ctx = make_ctx()
+        times = ss.setdefault("chat_times", [])
+        times += [None] * (len(ss["chat_log"]) - len(times))
         ss["chat_log"].append(("you", [shown or text]))
+        times.append(stamp())
         state, replies, buttons = step(ss["chat_state"], text, ctx)
         ss["chat_state"], ss["chat_buttons"] = state, buttons
         ss["chat_log"].append(("bot", replies))
+        times.append(stamp())
         ss["chat_log"] = ss["chat_log"][-30:]
+        ss["chat_times"] = times[-len(ss["chat_log"]):]
 
     def typed():
         t = (ss.get("chat_text") or "").strip()
@@ -1003,21 +1104,29 @@ def render(make_ctx, hours_ok=True, nudge=None):
 
     def body():
         st.markdown('<div class="chat-top"><i class="chat-face big"></i><div>'
-                    '<div class="chat-head">EnergyCam assistant</div>'
-                    '<div class="chat-note">Here to help · answers from '
-                    'this app’s own figures</div></div></div>',
+                    '<div class="chat-head">%s<i class="chat-live" '
+                    'title="online"></i></div>'
+                    '<div class="chat-note">Digital Workplace Intelligence &middot; connected</div>'
+                    '</div></div>' % BOT_NAME,
                     unsafe_allow_html=True)
+        if snap:
+            st.markdown(snapshot_html(snap), unsafe_allow_html=True)
         try:
             box = st.container(height=240, border=False, autoscroll=True)
         except TypeError:
             box = st.container(height=240, border=False)
         with box:
             log = ss["chat_log"]
+            times = ss.get("chat_times") or []
+            times = [None] * (len(log) - len(times)) + list(times)
             for i, (who, lines) in enumerate(log):
                 new = who == "bot" and i == len(log) - 1 and i > 0
-                for kind, part in segments(lines):
+                parts = segments(lines)
+                for j, (kind, part) in enumerate(parts):
                     if kind == "text":
-                        st.markdown(bubble(who, part, new=new),
+                        # the name above the first part, the time under it
+                        st.markdown(bubble(who, part, new=new,
+                                           at=times[i] if j == 0 else None),
                                     unsafe_allow_html=True)
                         new = False
                         continue
@@ -1041,7 +1150,11 @@ def render(make_ctx, hours_ok=True, nudge=None):
             for i, (value, label) in enumerate(buttons):
                 st.button(label, key="chat_b%d_%s" % (len(ss["chat_log"]), i),
                           on_click=say, args=(value, label))
-        st.chat_input("Type here…", key="chat_text", on_submit=typed)
+        st.chat_input("Type your message here…", key="chat_text",
+                      on_submit=typed)
+        st.markdown('<div class="chat-foot">Powered by EnergyCam · answers '
+                    'from this app’s own figures</div>',
+                    unsafe_allow_html=True)
 
     part = st.fragment(body) if hasattr(st, "fragment") else body
     with st.popover("\U0001F4AC Chat", key="chat_corner"):
