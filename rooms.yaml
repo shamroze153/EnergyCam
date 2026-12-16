@@ -1157,7 +1157,10 @@ rooms:
     # across the upper part of the picture, where a split unit is
     # mounted. It was labelled visible from the survey contact sheet,
     # where a wall unit is a few pixels across. docs/camera_survey.md.
-    ac: hidden
+    # 16 Dec: one is there, at ch 13's top right under the recorder's date;
+    # its louvre is dark when it runs and it is read by that.
+    ac: visible
+    in_view: 1
     ac_tons: [1, 1, 1, 1, 1]   # survey 12 Nov: Room 18, 5 x 1 ton (Kenwood, TCL x3 one inverter, Haier inverter)
     ac_channel: 13
     empty_after_minutes: 45
