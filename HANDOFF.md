@@ -10,7 +10,7 @@ wahi use karo. 3D mein tabdeeli: pehle tasveer bhejo, push meri OK ke baad. Kabh
 Keep this list current: strike an item when it is done, add new ones at the right place.
 
 0. **Restart the loop once** (`restart_loop.bat --evidence --alerts`, his to run): ac_units.yaml is
-   read only at the loop's start, and 16 Dec added five units (below).
+   read only at the loop's start, and 16 Dec added seventeen units (below): 39 of the 48 in camera.
 
 00. **16 Dec: the 8 AC units a camera sees but nobody read -- switched by the FM team, 16 Dec
    ~12:32-12:50 (Shamroze: "sb kch abhi 12:32 k baad"; all but no. 6, DL).** The numbered list and
@@ -29,7 +29,16 @@ Keep this list current: strike an item when it is done, add new ones at the righ
    - **Done, later:** Marketing M4 (no. 2, dvr2 ch3 under the clock, the dark under its flap; the white
      light at ~(1720,75) is only a reflection). All five Marketing units are read, so its "off" is real.
      M3 is confirmed too (25 Nov: seven hours running, the flap as at 12:41). The list is finished but
-     for DL (no. 6, never switched).
+     for DL (no. 6, never switched; seen from the side, nothing on it changes 14-16 Dec).
+   - **Done, night, from the kept frames:** eleven at 141 (Room 6, Reception Meeting Room, MR 01, MR 02,
+     Room 32's asset 67, Room 32 Meeting Room, 141-D MR01 and MR02, Room 29, Room 26's two) and the
+     Prompt Cafe's Kenwood on ch20. Each one's numbers are in its block of ac_units.yaml.
+   - **Left, each needs one switch on purpose:** DL, 141 Room 7 (asset 21), Room 8, Learning Center's
+     "25", Finance's floor unit (asset 48), Room 32 Meeting Room's left split. Numbered picture:
+     `frames/share/ac_left_list.jpg` (local).
+   - **For Shamroze:** (a) Room 26 and Room 32 Meeting Room: the cameras show two ACs in each, the
+     list says one -- right? (b) cd_nvr1 ch24 ("Room 21") and ch16 ("Room 32
+     Meeting Room") are one room: which is it, and which room is ch23?
 
 1. **Phone look in the 3D walk -- APPROVED 13 Dec** ("isko add krdo"). Turning the phone turns
    the walk's camera (DeviceOrientation; iPhone needs a tap to allow motion). Plan and limits in
@@ -45,8 +54,8 @@ Keep this list current: strike an item when it is done, add new ones at the righ
    deck's ~9,240-unit forecast becomes a real figure.
 3. **141 Room 27, ch7:** the camera now shows desks, no AC (moved or replaced). Ask IT; then
    recalibrate its two units.
-4. **AC calibrations on site** (`calibrate_room.py --live`, one on/off per unit), meeting rooms
-   first: 141 MR 01 (its camera moved 11 Dec), MR 02, Room 21, 141-D MR01/MR02, Room 32 ch26.
+4. **AC calibrations on site**: the meeting rooms were done from the kept frames on 16 Dec; what is
+   left is in item 00 ("Left, each needs one switch on purpose").
 5. **The 3D on a real phone:** look once at the walk, stairs and genset gate (not yet seen).
    Also ask whether the bright violet box in the ground-floor courtyard is meant to be there.
    - 14 Dec, from his 170 phone photos of the first floor (`twin_scans/photos_1F_2026-12-14/`,

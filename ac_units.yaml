@@ -396,10 +396,10 @@ rooms:
     recorder: cd_xvr1
     channel: 15
     # 16 Dec: ch 15 was turned up some time between mid-November and 10 Dec
-    # and shows two splits face on, each with a lit display. The unit on
-    # ch 10's right-hand wall shows no change on any frame, so an "off" in
-    # the room stays unknown.
-    unseen_units: 1
+    # and shows two splits face on, each with a lit display. They are all
+    # the room shows: the "unit" on ch 10's right-hand wall is the head box
+    # of a roller blind (its chains hang below it), and the case beside
+    # ch 10 is the left split again, from the side. So its "off" is real.
     expect: colour
     frame_size: [1920, 1080]
     units:

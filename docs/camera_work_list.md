@@ -15,7 +15,7 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 |---|---|---|---|---|---|
 | 141 Assembly Meeting Room | cd_nvr2:1 cd_nvr2:4 | 1 (1) | 0 | bring a unit into frame |  |
 | 141 IT Sub Store | cd_nvr1:13 cd_nvr1:18 cd_nvr1:20 cd_nvr1:32 | 1 (1.5) | 0 | unit in view: calibrate |  |
-| 141 Reception Meeting Room | cd_nvr2:9 cd_nvr2:10 | 1 (1) | 0 | bring a unit into frame |  |
+| 141 Reception Meeting Room | cd_nvr2:9 cd_nvr2:10 | 1 (1) | 1 | done |  |
 | 141-C Cafe | cd_nvr1:2 cd_nvr1:14 | 6 (2+2+2+2+2+2) | 6 | done |  |
 
 ## 141-D · First floor
@@ -25,7 +25,7 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 | 141 Data Centre | cd_nvr1:11 cd_nvr1:19 | 1 (?) | 0 | bring a unit into frame |  |
 | 141 Finance Room | cd_nvr1:7 cd_nvr1:27 cd_nvr1:30 | 2 (?) | 1 | 1 of 2 read | the floor unit beside ch30's camera (asset no. 48) shows no change at its grille |
 | 141 Room 20 (1st floor) | cd_nvr1:29 | 1 (?) | 0 | bring a unit into frame |  |
-| 141 Room 21 (1st floor) | cd_nvr1:23 cd_nvr1:24 | 1 (?) | 0 | bring a unit into frame |  |
+| 141 Room 21 (1st floor) | cd_nvr1:23 cd_nvr1:24 | 1 (?) | 0 | none: see the note | ch24 shows the same room and unit as Room 32 Meeting Room's ch16 (16 Dec) |
 | 141-D Squat Wolf Room 0 | cd_nvr3:4 | 1 (?) | 0 | bring a unit into frame |  |
 | 141-D Squat Wolf Room 1 | cd_nvr3:5 | 1 (?) | 0 | bring a unit into frame |  |
 | 141-D Squat Wolf Room 2 | cd_nvr3:6 | 1 (?) | 0 | bring a unit into frame |  |
@@ -40,9 +40,9 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 | 141 Room 11 (ground floor) | cd_xvr3:9 | 5 (1.5+1.5+1.5+1.5+1) | 0 | bring a unit into frame |  |
 | 141 Room 3 (ground floor) | cd_xvr3:3 | 3 (1+1+1) | 0 | bring a unit into frame |  |
 | 141 Room 5 (ground floor) | cd_xvr3:5 cd_xvr3:11 | 2 (1+1) | 0 | bring a unit into frame |  |
-| 141 Room 6 (ground floor) | cd_xvr3:2 cd_xvr3:6 cd_xvr3:7 | 4 (1+1+1+1) | 0 | bring a unit into frame |  |
-| 141 Room 7 (ground floor) | cd_xvr3:1 cd_xvr3:8 | 2 (1+1) | 0 | bring a unit into frame |  |
-| 141 Room 8 (ground floor) | cd_xvr3:4 cd_xvr3:13 | 2 (1+1) | 0 | unit in view: calibrate |  |
+| 141 Room 6 (ground floor) | cd_xvr3:2 cd_xvr3:6 cd_xvr3:7 | 4 (1+1+1+1) | 1 | 1 of 4 read | bring the other three into frame |
+| 141 Room 7 (ground floor) | cd_xvr3:1 cd_xvr3:8 | 2 (1+1) | 0 | turn ch1 towards the unit's front | asset no. 21: close and from the side, nothing on it changes |
+| 141 Room 8 (ground floor) | cd_xvr3:4 cd_xvr3:13 | 2 (1+1) | 0 | turn ch4 towards the unit's front, clean its lens | from the side, nothing on it changes |
 
 ## 141-D · Second floor
 
@@ -51,14 +51,14 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 | 141 Room 22 (2nd floor) | cd_xvr1:1 | 1 (?) | 0 | bring a unit into frame | ch1 right third dark and blurred: clean lens |
 | 141 Room 24 (2nd floor) | cd_xvr1:11 | 1 (?) | 0 | bring a unit into frame |  |
 | 141 Room 25 (2nd floor) | cd_xvr1:8 | 1 (?) | 0 | bring a unit into frame | alcove chair reads as a person at night: angle, or a second camera |
-| 141 Room 26 (2nd floor) | cd_xvr1:10 cd_xvr1:15 | 1 (?) | 0 | unit in view: calibrate |  |
-| 141 Room 27 (2nd floor) | cd_xvr1:7 | 2 (?) | 2 | done |  |
+| 141 Room 26 (2nd floor) | cd_xvr1:10 cd_xvr1:15 | 1 (?) | 2 | done | two units seen, the list says one |
+| 141 Room 27 (2nd floor) | cd_xvr1:7 | 2 (?) | 2 | turn ch7 back to its two units, stream at 1920x1080 | since 14 Dec at the latest it shows desks only, at 1280x720: neither unit is read |
 | 141 Room 28 (2nd floor) | cd_xvr1:2 | 1 (?) | 0 | bring a unit into frame |  |
-| 141 Room 29 (2nd floor) | cd_xvr1:13 | 1 (?) | 0 | bring a unit into frame |  |
-| 141 Room 32 (2nd floor) | cd_nvr1:25 cd_nvr1:26 | 3 (?) | 1 | 1 of 3 read |  |
-| 141 Room 32 Meeting Room (2nd floor) | cd_nvr1:16 | 1 (?) | 0 | bring a unit into frame |  |
-| 141-D MR01 (2nd floor) | cd_nvr2:15 | 1 (?) | 0 | bring a unit into frame |  |
-| 141-D MR02 (2nd floor) | cd_nvr2:16 | 1 (?) | 0 | bring a unit into frame |  |
+| 141 Room 29 (2nd floor) | cd_xvr1:13 | 1 (?) | 1 | done |  |
+| 141 Room 32 (2nd floor) | cd_nvr1:25 cd_nvr1:26 | 3 (?) | 2 | 2 of 3 read | the third in no camera |
+| 141 Room 32 Meeting Room (2nd floor) | cd_nvr1:16 | 1 (?) | 1 | 1 of 2 read | two units seen, the list says one; the left one, cut by the top edge, needs a switch |
+| 141-D MR01 (2nd floor) | cd_nvr2:15 | 1 (?) | 1 | done |  |
+| 141-D MR02 (2nd floor) | cd_nvr2:16 | 1 (?) | 1 | done |  |
 
 ## 141 · building not written
 
@@ -71,8 +71,8 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 
 | Room | Cameras | Units (tons) | Read | To do | Notes |
 |---|---|---|---|---|---|
-| 141 MR 01 (1st floor) | cd_nvr1:9 | 1 (?) | 0 | bring a unit into frame |  |
-| 141 MR 02 (1st floor) | cd_nvr1:22 | 1 (?) | 0 | bring a unit into frame |  |
+| 141 MR 01 (1st floor) | cd_nvr1:9 | 1 (?) | 1 | done |  |
+| 141 MR 02 (1st floor) | cd_nvr1:22 | 1 (?) | 1 | done |  |
 
 ## 140-H · Basement
 
@@ -80,7 +80,7 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 |---|---|---|---|---|---|
 | Basement | nvr4:21 nvr4:23 nvr4:24 nvr4:25 | 4 (1+1+1+2) | 2 | **tighten nvr4:23's mount** | 19 Nov: nvr4:23 tilts down by itself -- its picture rose 26 px from 12:20 to 22:20, steadily, ~2.6 px an hour (ch 21, 24, 25 held still); still going at 06:17 on 20 Nov, ~44 px since 12:09, slower now (~1.3 px an hour; ch 21 within 0.5 px). Loose since the morning's adjustment? Its units cannot be calibrated until it holds still. Then, if it can, a little more down: two splits are cut by the top edge |
 | Basement Meeting Room | nvr4:22 | 1 (2) | 0 | bring a unit into frame |  |
-| DL Department | dvr2:1 | 1 (1) | 0 | bring a unit into frame |  |
+| DL Department | dvr2:1 | 1 (1) | 0 | turn ch1 towards the unit's front | at the right edge, from the side: nothing on it changes |
 
 ## 140-H · Cafe
 
@@ -94,7 +94,7 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 | Room | Cameras | Units (tons) | Read | To do | Notes |
 |---|---|---|---|---|---|
 | Data Centre Operations | dvr2:6 | 2 (1+1) | 0 | bring a unit into frame (none in view 14 Nov) |  |
-| H First Floor Lobby | nvr1:22 xvr3:16 | 1 (1) | 0 | bring a unit into frame (none in view 14 Nov) |  |
+| H First Floor Lobby | nvr1:22 xvr3:16 | 1 (1) | 1 | done | its display; washed out by the evening lamps, so unread then |
 | Room 17 | xvr3:3 xvr3:5 xvr3:8 | 4 (1.5+1.5+1+1) | 0 | bring a unit into frame (none in view 14 Nov) | ch8 dead (black) since 14 Nov midday, hazy before: clean / fix; ch3 tilt down a little (far chairs at the top edge read as people at night); units out of frame |
 | Room 18 | xvr3:11 xvr3:13 | 5 (1+1+1+1+1) | 0 | bring a unit into frame |  |
 
@@ -110,10 +110,10 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 | Cyber Security Room | xvr3:2 | 1 (1) | 0 | bring a unit into frame (none in view 14 Nov) |  |
 | HR Room | dvr2:2 | 1 (2) | 0 | bring a unit into frame | a unit top right of ch2, maybe the next room's through the glass: check |
 | IT Head Room | dvr2:11 | 1 (1.5) | 0 | bring a unit into frame |  |
-| Marketing | dvr2:3 dvr2:13 | 5 (1+1+1+1+1) | 3 | 3 of 5 read | all 5 in camera (ch3 and ch13); M1 and M2 (ch3) and the Kenwood by ch13's camera calibrated 20 Nov; the row of four on ch13 end-on |
+| Marketing | dvr2:3 dvr2:13 | 5 (1+1+1+1+1) | 5 | done | all five in camera and read |
 | Old Finance Room | xvr3:7 | 1 (1) | 0 | bring a unit into frame |  |
 | UPS Room | dvr2:5 | 1 (1) | 0 | bring a unit into frame (none in view 14 Nov) |  |
-| Wellows | dvr2:15 dvr2:16 | 2 (1+1) | 0 | unit in view: calibrate | one unit top left of ch15: calibrate (on/off); the other out of frame |
+| Wellows | dvr2:15 dvr2:16 | 2 (1+1) | 2 | done | both on ch16, by their flaps |
 
 ## No camera yet (unwatched_units)
 
