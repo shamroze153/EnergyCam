@@ -281,6 +281,30 @@ rooms:
           off_std: 2.80           # the middle of the shut ones
           taken: 2026-12-16T13:49+0500
 
+  141 Room 32 Meeting Room (2nd floor):
+    recorder: cd_nvr1
+    channel: 16
+    # 16 Dec: two splits on the far walls. The right-hand one is read; the
+    # left one (top left, by the clock) did not run once in three days of
+    # kept frames, so it is not calibrated and an "off" stays unknown.
+    unseen_units: 1
+    expect: colour
+    frame_size: [720, 576]
+    units:
+      - label: Right-hand split on the far wall, the dark line under its flap
+        # By eye: ran 14 Dec 11:38-18:52 and 16 Dec 11:33-19:32, not at all
+        # on 15 Dec. 60 running and 102 shut frames, every one read right.
+        led_roi: [454, 14, 464, 17]
+        led_std_threshold: 38.0    # running 63 at least, shut 14 at most
+        # The view check: the unit's right end and the wall beyond it. Lit
+        # frames 0.67+, the unlit morning 0.33 at most (unread then).
+        anchor_roi: [494, 2, 540, 26]
+        anchor: AAAWITA+REpQU1BQUFZYW15eXmRkZGFeW1ZTSkpKR0RBQT5ER0EqLVaBcy0AAABNAAAWITA+REpQU1BQUFZYW15eXmRkZGFeW1ZTSkpKR0RBQT5ER0EqLVaBcy0AAABNAAcbJzZBSlBTVlhbW1hWVlZWWGRkZGRkYV5bVlNTUE1KR0c+PkdNR0RNZ5DksH5eAAcbJzZBSlBTVlhbW1hWVlZWWGRkZGRkYV5bVlNTUE1KR0c+PkdNR0RNZ5DksH5eAAohLT5KUFZYW2FhYVtYWFhYW2FkZGdnZGRkXl5bWFZTUE1NRDtKWE0wHiQkNkE7AAohLT5KUFZYW2FhYVtYWFhYW2FkZGdnZGRkXl5bWFZTUE1NRDtKWE0wHiQkNkE7AA0hMERTW15eXl5eXl5eYWRnZ2RkZ2ptbW1qamdkYV5YVlZeXk0+O0pWWFBBPjs+AA0hMERTW15eXl5eXl5eYWRnZ2RkZ2ptbW1qamdkYV5YVlZeXk0+O0pWWFBBPjs+AAoeMEdYZGdkYV5eXmFkZ2dqamdqbXBzdnZ2cHBtamRhW1tTU15bSkFBOzhNRERKAAoeMEdYZGdkYV5eXmFkZ2dqamdqbXBzdnZ2cHBtamRhW1tTU15bSkFBOzhNRERKAAcbMEdbampnZGRkZGdnZ2RkZGptcHZ4e3t7dnNwbWdkXl5hWEdHU1ZQU1Y+UFA+AAcbMEdbampnZGRkZGdnZ2RkZGptcHZ4e3t7dnNwbWdkXl5hWEdHU1ZQU1Y+UFA+ABMeNlNqc3NtamdnZ2dkZ2dqbXN2e36Eh4eHfnt4dnBqZ2FbVlZWVlZWVlNKSkdEABMeNlNqc3NtamdnZ2dkZ2dqbXN2e36Eh4eHfnt4dnBqZ2FbVlZWVlZWVlNKSkdEABAhOFZqc3Nwam1tbWpqbW1wc3h7gYSKjY2NioeEgXt2cG1kXl5bWFZWVlhTUE1KABAhOFZqc3Nwam1tbWpqbW1wc3h7gYSKjY2NioeEgXt2cG1kXl5bWFZWVlhTUE1KABMnPlhtdnZzcHNzc3Bwc3N2eIGEh42Qk5WVlZWQjYqEfntzamReW1hYW15YWFZTABMnPlhtdnZzcHNzc3Bwc3N2eIGEh42Qk5WVlZWQjYqEfntzamReW1hYW15YWFZTABgtRF5ze3t2dnZ2dnZzdnZ4foeHjZOVmJiYnpuYlZCKhIF7dnBnYV5eYWReW1hWABgtRF5ze3t2dnZ2dnZzdnZ4foeHjZOVmJiYnpuYlZCKhIF7dnBnYV5eYWReW1hWByQ4TWR4gX57e3h2dnZ2dnh7foqNkJWYm56enpuYlZCKhIGEgXtzamdnamphYVtYByQ4TWR4gX57e3h2dnZ2dnh7foqNkJWYm56enpuYlZCKhIGEgXtzamdnamphYVtYDS0+U2p+hIGBgX57e3h4eHt+gZCQlZueoaGhoZ6bmJONh4SHh4F7dnNwc3BnZ2FeDS0+U2p+hIGBgX57e3h4eHt+gZCQlZueoaGhoZ6bmJONh4SHh4F7dnNwc3BnZ2FeDS1HWHCBh4SEhIGBgX5+foGEh5WYm6Gnp6qqqqekoZuVkI2KioeBfnt4eHZwbWpkDS1HWHCBh4SEhIGBgX5+foGEh5WYm6Gnp6qqqqekoZuVkI2KioeBfnt4eHZwbWpkCipKW3OEioeHh4eEhISEhIeKjZueoaetrbCws7Cqp6SemJWQioqHhIF+e3t2c3BqCipKW3OEioeHh4eEhISEhIeKjZueoaetrbCws7Cqp6SemJWQioqHhIF+e3t2c3BqECFQbYSQkJOVk5CNjYqHh4qNk5iepK2ztbW1uLWzsKqkoZuem5WNioeHhH54eHZzECFQbYSQkJOVk5CNjYqHh4qNk5iepK2ztbW1uLWzsKqkoZuem5WNioeHhH54eHZzMDtTcIeTk5WVk5CQkI2Kio2Qk56hqrO4u7u7u7i1s62npKGhnpiQjYqKh4R+e3t4MDtTcIeTk5WVk5CQkI2Kio2Qk56hqrO4u7u7u7i1s62npKGhnpiQjYqKh4R+e3t4HipWc4qVlZiYlZOTkI2NjZCTlaSqsLi+xMTEwb67uLOtqqSnpJuTkJCQjYqEhIF+HipWc4qVlZiYlZOTkI2NjZCTlaSqsLi+xMTEwb67uLOtqqSnpJuTkJCQjYqEhIF+NlBeeJCbmJubmJiVlZOQkJOVm6ettb7EysrKysfEwbu1sK2tqqSbmJWVk5CKh4SBNlBeeJCbmJubmJiVlZOQkJOVm6ettb7EysrKysfEwbu1sK2tqqSbmJWVk5CKh4SBNlBkfpWhnp6em5uYmJWTk5WYnqqwuMHHzdDQ0NDKx8S+uLW1s6qhnp6bmJOKioeENlBkfpWhnp6em5uYmJWTk5WYnqqwuMHHzdDQ0NDKx8S+uLW1s6qhnp6bmJOKioeEJzZnhJukoaSkoZ6em5iYmJueoa2zu8fN09XV2NXT0MrEvru7uLCnpKSkoZuQkI2KJzZnhJukoaSkoZ6em5iYmJueoa2zu8fN09XV2NXT0MrEvru7uLCnpKSkoZuQkI2KW2dwiqGqp6enpKGenpubm5uep7W7xM3V297e3tvY1dDKxMHBvrWtqqqnpJ6VlZOQW2dwiqGqp6enpKGenpubm5uep7W7xM3V297e3tvY1dDKxMHBvrWtqqqnpJ6VlZOQW2RzjaSqp6enpKShoZ6bm56hqrjBytPb4eTk4d7b2NPNx8TBvriwra2qp6Gbm5iVW2RzjaSqp6enpKShoZ6bm56hqrjBytPb4eTk4d7b2NPNx8TBvriwra2qp6Gbm5iVQYd+la2zsK2tqqekpKSknpuks77BytPb4eTn5OTh3tvV0MrHx8G7tbCtraeem5iVQYd+la2zsK2tqqekpKSknpuks77BytPb4eTn5OTh3tvV0MrHx8G7tbCtraeem5iVYXiBmK2zsK2tqqekpKSknpuntcHEzdXe5Ofq5+fk4d7Y083Kx8S+tbOwraqkoZ6bYXiBmK2zsK2tqqekpKSknpuntcHEzdXe5Ofq5+fk4d7Y083Kx8S+tbOwraqkoZ6b
+        measured:
+          on_std: 79.2
+          off_std: 3.7
+          taken: 2026-12-16T14:00+0500
+
   141-C Cafe:
     recorder: cd_nvr1
     channel: 14
