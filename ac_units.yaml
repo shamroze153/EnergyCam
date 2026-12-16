@@ -327,6 +327,27 @@ rooms:
           off_std: 1.2
           taken: 2026-12-15T17:55+0500
 
+  141-D MR02 (2nd floor):
+    recorder: cd_nvr2
+    channel: 16
+    expect: colour
+    frame_size: [640, 360]
+    units:
+      - label: The Kenwood, end on at the top right, the tip of its flap
+        # 16 Dec, three days of kept frames by eye: ran 14 Dec 11:58, 13:18
+        # and 14:39-20:43, 15 Dec 12:35-19:02, 16 Dec 14:17-16:11 and from
+        # 19:36; shut the rest. 68 running and 116 shut frames, all right.
+        # The infrared night is not read: it never ran in one.
+        led_roi: [507, 91, 515, 97]
+        led_std_threshold: 3.2     # flap out 4.1 at least, in 2.5 at most
+        bright_max: 215            # 14 Dec 12:56 the wall washed out (229)
+        anchor_roi: [530, 70, 570, 106]   # the case's lower end; 0.94+, a nudge 0.42
+        anchor: k5ainpWlmZWLfm5gVlRWWVteaWZhZnaGjY6Rk5GQjo2Li4uLiYuNjYuJiYuNjXUZlZOZlYmYjY6OjYmAc2hgW1tgbmZgaHuJi42QkZGQjYuLiYmJiYuLjYuJiYuLiGYBlZOTg2toaICQlpiWgXhsaGlmc2NbZn6Oi4uQkZCOjYuJiYmJiYuLiYiJiYiNg1QAkZaObDsXKWmNmZmgg4N7gIhwdV5UYYCTjYuNjo6NjYuLi4mJiY6NhYGLi4GQgD4Ak5GAWy4ODxw2UGmOmaOVi4uGiXZrdYmZk5GQjo6OjYuLi4uJhYmLiYiQjYmVdSEAlpN9XDkhFy85NjZMaIWJjZORlYV5fY2ZlZOQjo6OjY2Li4uLhYiLjY6OiYuTZAYAmZaAZlBBLjczJhwuWHmDiJCYmY2Dg42Wk5OQjo6OjY2Ni4uLhoiLkJGNhYuOVAAAnpuJeXFsVjMkHBwzaIGDfYCWmI6GhYmRkZCQkI6Ojo2NjYuLiImNkZOIgYuIQwAAnp2Rjpaei3toUDs3ZoOVoKKOjY2LiIiOk5CQkJCOjo2NjY2LjYuNk5WFhZN7KQAAm5iRkZugk5GIeGljhYuRk5OQi46Qjo2RmZWRkJCQjo6NjY2LjY2Nk5aFiZZsFAAAmZaTlpudmJmWkImAmZWRkJCRiY6TkY6VnZaRkJCQjo6NjY2NjY2OlZiFjZZZAAAAmJWWmZiVlpOTlpiOqJuYlpWWiZCWlpGWnpWRkZCQkI6NjY2NjZCQlpmDkJE/AAAAmZigo5uQm5ubnp2No5OTlpiYiJCYlpCTm46OkZGQkI6Ojo2NjZGRlpiAi4EcAAAAmZibm5mWmZaZpa2inZWRlZmTjZCRkZCQk46OkJCOjo6OkJCQkZORlpmFmWkCAAAAmZiYmJmZmYuIkJuYmJuTjpCRkJCQkJCOjo6QkJCOjo6QkJGRk5OTlpiInVQAAAAAmZmZmZmbm3hkYGRukaWYg3uRkZCQkJCQjo6QkJCOjo6QkJGRlZaVlZWLlUEAAAAAmZmbm52dnnBobGxWVHGFmKKRkZGQkJCQkJCQkJCOjo6QkJGRmJuYkY6YgBYAAAAjmZmbm52enm5ka2xcZIGNkZORkZGRkJCQkJCQkJCOjo6QkJGRm52YkI6icAAAAABBmZubm52goGheZmlea4mRkZCRkZGRkZCQkJCQkJCOjo6QkJGRnZ6YkJCoXAAAAABbmZubm52goFtRXGRZZoaTmJiTk5GRkZGRkJCQkJCOjo6QkJGRnqCYkJOqRwAAAAlwmZmbm52dnp6GaVRLdqKmmY6Tk5ORkZGRkZGQkJCOjo6QkJGRmZ6Yk5WYGQAAACyDmZmZmZubm5mTkI6Di5uYk5GTk5OTkZGRkZGQkJCOjo6QkJGRk52ZlpWDAAAAAESLmZmZmZmZmZiYoKaemJuVk5aTk5OTkZGRkZGQkJCOjo6QkJGRjpuZmZVwAAAABlmRmZiYmJiZmZiVlp6bnaKbmJmTk5OTk5GRkZGQkJCOjo6QkJGRi5ubnZVeAAAAEmuWmZmZmZmZmZaWlpaWlpWVlZWRnZ2QiZGZhpaWk5CNjpCRkZCNi5aZopEkAAAANIOGmZmZmZmZmZaWlpaWlpWVlZGGlpCQkZGQjZaTkJWbmZWQjpCRi5GZnYEWAAAAQ4iImZmZmZmZmZaWlpaWlpWVlZGImY6Zm46FjZOWlpiYlZGQkJCQi42blmsCAAAMU4uLmZmZmZmZmZaWlpaWlpWVlZWWqJiopol5iIigppWDgImRlZGLi4ibkFEAAAAhaJCNmZmZmZmZmZaWlpaWlpWVlZOQlpCWhmZrcXFTTm6Vq6aZkImJjoibgCsAAAA+gJOOmZmZmZmZmZaWlpaWlpWVlZWTkZ2YgG6QjZGIfXZxdn6IjpGTkI2YcBQAAABOiJWQmZmZmZmZmZaWlpaWlpWVlZWTiKKOc26gk52eloZ1a3B5hY2RjpOQWwAAABFejZOQmZmZmZmZmZaWlpaWlpWVlZOQfZt7XGabiJGYnaCdi3hucHmFjZmGRAAAACtwkJGOmZmZmZmZmZaWlpaWlpWVlZiolaV+bIGYiYuFgYWNnaajmIZ2iKJwHgAAAFSJk4mNmZmZmZmZmZaWlpaWlpWVlZabjph4dZOVlZCNjY6RlZWTkI2Ig6NkDgAAAGiVlYaLmJmZmZmZmZaWlpaWlpWVlZWYi5N9fpaWkZGQkJGVkY2JiY2OgaBUAAAAAHWbloiNlpiZmZmZmZiYmJaWlpWVlZabiZaQiY6eg42NjZGWk42IhYaJgZg/AAAAEXubmI6RmJmZmZmYlpiYmJaWlpWVlZaZjZaTjYuViI6RkY6LiYuJiIOAlX4eAAAARImYk46RlpmZmZiWlZaWlpaWlpWVlZWWjZWTjouOjo6QkI2JiYmJiYiIoGMHAAAAaJGYkY6RlZiYmJiWlZaWlpaWlpWVlZWWiZGTkI2Jk46NjY2Ni4iIiIuNpUkAAAAAgJiWkY6Rk5aYmJiWlZaWlpaWlpaWlpWYhY6RkY6ImI2Ii5GVkIaDhYmQoy4AAAAHjpmWkI6RjZCTlZaWlpWWlpaWlpaWlpaYdYuOkJGLmIiJjpCTkIuIhoaJhQIAAAA5lp2QiZCTiY2Qk5WVlZWVlZWWlpaWlpaWZo2QjpGOlYiJjYuLjZGVlpWRYwAAAABbm52LhpCThomNjpGTk5WVlZWWlpaWlpaRWJCTjZCQkIiLjYmGi5GYm5uYPwAAABR2m5mJhpCThYaIi42OkZWVlZWWlpaYmJWLSZaYi42QiIuLi4mIiIuOlZueGgAAADuLmZWJiJCThYOFhoiLjZOVlZWWlpaYmJODPJ6diYiOgY6NjpWWgWtgZHWJAAAAGmuVjYmOkZCThoaGhoiIiI2OkJGVlpiYmZWJTp6jjX2RgYuGhpCTbHNmaHVxAAAAL4aYkJGTlZOViIiIhoaGhoiJi46Rk5WWmJaRUZGlmIORfY2JiZCNYIV+foVZAAEUTJuek5WVlZWViIiGhoaGhoaIiYuNkJGTk5WeRniirZ6OdZGWmJWFW56mq6NDBC5EcaillpORkZWV
+        measured:
+          on_std: 12.37
+          off_std: 1.32
+          taken: 2026-12-16T14:17+0500
+
   141-C Cafe:
     recorder: cd_nvr1
     channel: 14
