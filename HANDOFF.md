@@ -10,7 +10,7 @@ wahi use karo. 3D mein tabdeeli: pehle tasveer bhejo, push meri OK ke baad. Kabh
 Keep this list current: strike an item when it is done, add new ones at the right place.
 
 0. **Restart the loop once** (`restart_loop.bat --evidence --alerts`, his to run): ac_units.yaml is
-   read only at the loop's start, and 16 Dec added four units (below).
+   read only at the loop's start, and 16 Dec added five units (below).
 
 00. **16 Dec: the 8 AC units a camera sees but nobody read -- switched by the FM team, 16 Dec
    ~12:32-12:50 (Shamroze: "sb kch abhi 12:32 k baad"; all but no. 6, DL).** The numbered list and
@@ -26,7 +26,10 @@ Keep this list current: strike an item when it is done, add new ones at the righ
    - **Basement splits (no. 7-8): not possible now.** nvr4 ch23 has tilted down since 19 Nov and no
      AC is in its frame; ch21 has none; ch24's and ch25's Haiers are already read. Fix: tilt ch23 up
      so the Kenwood over the window shows again, then calibrate from its next switch.
-   - **Left:** M4 (no. 2, ch3 under the clock; a small white light at ~(1720,75)).
+   - **Done, later:** Marketing M4 (no. 2, dvr2 ch3 under the clock, the dark under its flap; the white
+     light at ~(1720,75) is only a reflection). All five Marketing units are read, so its "off" is real.
+     M3 is confirmed too (25 Nov: seven hours running, the flap as at 12:41). The list is finished but
+     for DL (no. 6, never switched).
 
 1. **Phone look in the 3D walk -- APPROVED 13 Dec** ("isko add krdo"). Turning the phone turns
    the walk's camera (DeviceOrientation; iPhone needs a tap to allow motion). Plan and limits in

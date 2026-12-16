@@ -892,11 +892,13 @@ rooms:
     # from frames/ac_keep, nobody switching anything: the split at ch 3's
     # top left (M1), by the white light under its display -- lit while it
     # runs, its louvre open with it -- and the Kenwood by ch 13's camera, by
-    # its display (in `also:`). The other two are not read yet, so an
-    # "off" here stays unknown; any of the three seen running is a real
-    # "on". M2 (ch 3, top centre) added 20 Nov 16:30 by the small white
-    # light on its front, after its own midday switch (12:25 -> 12:38).
-    unseen_units: 1
+    # its display (in `also:`). M2 (ch 3, top centre) added 20 Nov 16:30 by
+    # the small white light on its front, after its own midday switch
+    # (12:25 -> 12:38); M3 and M4 on 16 Dec by their flaps. All five are
+    # read now, so an "off" is a real off; while one of them cannot be read
+    # (M2 in the afternoon sun) it stays unknown. The four along ch 13's far
+    # wall are ch 3's M1-M4 from the other end, in that order from the
+    # camera -- a second look at each one's flap, not more units.
     # The lighting the measurement was taken in. The contrast inside a box
     # depends on it, so a reading under the other kind is refused rather
     # than guessed at.
@@ -953,7 +955,9 @@ rooms:
         # From about 16:30 the whole face is one flat bright shade (mean
         # 199-207 on 19 and 20 Nov) and the light cannot be seen at all:
         # unread then, not "off". Running by day the box's mean is 140-176.
-        bright_max: 185
+        # 16 Dec: 185 -> 177. On 14 Dec 16:06 it ran (its flap open in ch 13
+        # 12:22-17:10) and read "off" at mean 178, the light half washed out.
+        bright_max: 177
         # Measured on 20 Nov's midday switch, M1 running throughout: on
         # 12:25, off 12:38 (Friday prayers), on again 14:11. By eye it ran
         # 19 Nov 10:07-15:35 and 20 Nov 10:32-12:25 and 14:11 on; off 19 Nov
@@ -982,7 +986,9 @@ rooms:
         # kept frames 14-16 Dec, 322) contrast 21.0 at most, darkness 0.60
         # at least (0.60 the closing flap). Both must agree. Replayed: one
         # running (the switch-on), 280 off, 79 infrared, 42 refused by the
-        # view check (late evening and night, dimmer). One switch only.
+        # view check (late evening and night, dimmer). Running, it holds the
+        # flap wide open the same way: 25 Nov 15:30-22:13, seven hours of
+        # kept frames (frames/ac_check/marketing_M3_24-25nov.jpg, local).
         led_std_threshold: 30.0
         min_std: 28.0
         dark_max: 0.56
@@ -992,6 +998,36 @@ rooms:
           on_std: 38.6
           off_std: 21.0
           taken: 2026-12-16T12:41+0500
+      - label: Small split at the far end, under the camera's clock (M4), the dark under its flap
+        led_roi: [1714, 97, 1730, 100]
+        # 16 Dec, from the recorder's recording round the FM team's switch
+        # (its flap moving 12:33:40-12:34:00, open either side) and the kept
+        # frames of 14-16 Dec. By eye it ran 14 Dec 10:36-16:36, 15 Dec
+        # 11:46-18:08 and 16 Dec 10:43-18:42 (shut at 15:19 and 16:09); shut
+        # the rest of the lit hours. It is the fourth unit of ch 13's far row
+        # -- not the Kenwood by ch 13's camera, whose "26" stayed lit through
+        # this switch. The white spot at (1720, 75) is a reflection, lit
+        # whether it runs or not: never read it.
+        led_std_threshold: 18.0
+        # Darkness decides: open 0.60 at most, shut 0.91 at least. Contrast
+        # cannot (a shut face in the evening light reaches 19, an open flap
+        # by day falls to 11), so only a floor is asked of it.
+        dark_max: 0.75
+        min_std: 8.0
+        # Some nights one lamp turns this corner plain white (box mean 203+;
+        # the brightest readable frame 176): unread then, not "off".
+        bright_max: 190
+        # The view check: the unit's lower face and its right end, with the
+        # reflection. Labelled frames 0.70+; the unlit morning (07:20-10:30,
+        # when the flap cannot be seen) 0.36 at most; every frame from before
+        # the camera's move of 19 Nov 0.30; a 50 px nudge 0.47 (0.65 on the
+        # worst frame of all: M1-M3's checks catch that move first).
+        anchor_roi: [1692, 70, 1742, 90]
+        anchor: cW5ua2lpaWZjYWFeVlZTUUtJQz47My4oJiMjKDA5QUtZaXaBiZGWmZaUmZycnJyecW5ua2lpaWZjYWFeVlZTUUtJQz47My4oJiMjKDA5QUtZaXaBiZGWmZaUmZycnJyec3FubmlpaWNjYV5eW1tbWVZRTklGPjYrJiMjKCswOUFOXmt5hI6WmZmWnJycnJyednNxcWtpaWZjYV5eXmFhXltZU1FLQzkuKCYjJigrMztJWWZzgYyWnJyZnJycnJ6ednNxcWtpaWZjYV5eXmFhXltZVlNORjswKCMjIygrMztJVmNxeYSMkZaZnJycnp6eeXZzc25ubmtpZmZjY2NjYWFhYWFbUUMzJiAgHiYuNj5LWV5eW1thcYmcnKGkpqameXZzc25ubmtpZmZjY2NjYWFhYWFbUUMzJiAgHiYuNj5LWV5eW1thcYmcnKGkpqameXZzc25ubmtmZmNjY2NjYWFhYV5ZU0k+OT5DQUE7OT5LWVtWVlljc4SOmZ6mqayseXZzc3FubmtpZmZjY2NjYWFhYVtZU0lBPkZOS0ZBOz5LW1tWVlljc4GMmaGprK6ueXZzc3FubmtpZmZjY2NjYWFhYV5eWVNTXnaGiYR5bmZjZmNeWVljc4SMlp6mrLGxeXZzc3FxbmtpaWZmY2NjY2FhYWNjY2NxlL/c5N/RuZ6GdnFuYVtjc4SOlpymrrS2eXZzc3FxbmtpaWZmY2NjY2FhYWNjY2NxlL/c5N/RuZ6GdnFuYVtjc4SOlpymrrS2eXZzc3FxbmtraWZmZmNjY2NhYWZrbnmW1P/////////////0x5yJhoyRlpymrrG0eXZzc3FxbmtraWZmZmNjY2NhYWZrbnmW1P/////////////0x5yJhoyRlpymrrG0eXZzc3FxbmtpaWZmZmZjY2NjY2FjaXOJvPT/////////////+sShlI6MlqGstLS0eXZzc3NxcW5raWlmZmZmY2NjY15haXGErtz//////////////9+0nI6JmaSutra0eXZzc3NxcW5paWlmZmZmY2NjY15hZm58nsHh/////////////9SunJGJnKaxtra0eXZzc3NzcW5ra2lpZmZmZmNjY15hZmNhW1lWPklZa4SetM/ZxK6hnJaRpK65wb+8eXZzc3NzcW5ra2lpZmZmZmNjY15hZmNhW1lWPklZa4SetM/ZxK6hnJaRpK65wb+8eXZzc3NzcW5raWlpaWZmZmZjY2NjYV5ZTj4zNjMwMztOYW5xcXN5gYmMpLG8wcG/eXZzc3NzcW5ua2lpaWZmZmZjY2ZjYV5WSzkrMy4oIys7S1ZWXmZufIaMpLG8xMG/eXZzc3NzcW5raWlpaWZmZmZjY2ZhW1lZVklBRklDQUFJUVthY2NpbnZ+nq65wcG8eXZzc3NzcXFua2lpaWlmZmZmY2ZeUVFeZmZjZmtxa2ZeW2Nxa2NeXmNrmay2wcG8eXZzc3NzcXFua2lpaWlmZmZmY2ZeUVFeZmZjZmtxa2ZeW2Nxa2NeXmNrmay2wcG8eXl5eXl5dnNzcW5uaWlmZmNhYWNjZmZpa25uc3Z2eXl8fHx+iYyGgYGEnq65vLm5eXl5eXl5dnNzcW5uaWlmZmNhYWNjZmZpa25uc3Z2eXl8fHx+iYyGgYGEnq65vLm5eXl2dnl5dnNzcXFraWZmZmNhYWNjZmZpa25xdnZ5eXx+fn6BiYyJhISGnqy2uba5eXl2dnl5eXZzc3FuaWZmY2NhYWNjZmlrbm5xeXl5fHx+fn6BjI6MhoaJnqy2uba5eXZ2dnl5eXNzcXFraWZmY2NhYWNjZmlrbm5xeXl5fH5+fn6EjI6MhoaJnqy2uba5c3Nzc3l2dnZzcXFrZmNjY2NhYWNjZmtucXNzfH5+foGBhISGkZSRjIyOoay2trS2c3Nzc3l2dnZzcXFrZmNjY2NhYWNjZmtucXNzfH5+foGBhISGkZSRjIyOoay2trS2cXFxbnFxcW5ra2tpY2NjY2NjY2ZmaW5xdnl5foGBhIaGiYaMlJaUkZGUpK60trS0cXFxbnFubm5ra2tpY2NjY2ZmZmZpa25zdnl5gYGEhIaGiYmMlpmWkZSWpK62trS0cXFubmtra2lpaWlmY2NmZmZpaWlrbnF2eXx8hISEhoaJiYmOlpyZlJSWprG2trS0cW5ua2ZmZmZjY2NjZmZpaWtra25xc3Z5fH5+hoaGiYmMjIyOmZ6clpmcqbS2trG0cW5ua2ZmZmZjY2NjZmZpaWtra25xc3Z5fH5+hoaGiYmMjIyOmZ6clpmcqbS2trG0cW5ua2NjY2NjY2Nma25xcXN2dnl5fH5+gYSEhoaJiYyMjo6OmZ6cmZyerra5trS0cW5ua2NjY2NjY2Nma25xcXN2dnl5fH5+gYSEhoaJiYyMjo6OmZ6cmZyerra5trS0cXFua2lpaWlpaWlrbnFzc3Z5fH5+gYGEhISGhoaJjIyOjoyRmZ6enJyhrrm5ubS0c3Fua2tra2tra2tucXN2eXx+foSEhISGhoaGhomJjIyOjo6RnKGenJ6hsby8ubS2c3Fua2tubm5ubm5ucXN2eXx+foSEhISGhoaGhomJjIyOjoyRmZ6enJyhsby8ubS2c3FubnFzc3Nzc3N2dnl8foGEhomJiYmJiYmJhomJiYyOjo6RnKGenJ6htL+/uba5c3FubnFzc3Nzc3N2dnl8foGEhomJiYmJiYmJhomJiYyOjo6RnKGenJ6htL+/uba5c3Nzc3N2dnZ5eXl5dnZ8foGBhIaGhoaGiYyMiYyMjI6Ojo6RlpmWlpmhtLy/v7+/c3N2dnN2dnZ5eXl5dnl8foGBhIaGhoaGiYyMjIyMjI6Ojo6RlpmWlJmhtLzBwcHBc3N2dnZ2eXl5eXx5eXl8fH5+gYSGhoSGhoyMjIyMjIyMjI6RlpmUkZmhtLzBwcHBdnZ2dnl5eXx8fHx8fHx8fH5+foSGhISGhomMiYmJiYyMjIyRlpaUkZaetr/ExMTEdnZ2dnl5eXx8fHx8fHx8fH5+foSGhISGhomMiYmJiYyMjIyRlpaUkZaetr/ExMTE
+        measured:
+          on_std: 22.6          # the middle of the open frames
+          off_std: 13.9         # the middle of the shut ones
+          taken: 2026-12-16T12:34+0500
     also:
       - recorder: dvr2
         channel: 13

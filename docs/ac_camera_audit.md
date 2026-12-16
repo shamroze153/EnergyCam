@@ -15,15 +15,15 @@ says 22.)
 | Campus | Part | Units | In camera | Calibrated |
 |---|---|---|---|---|
 | 140-H | Basement | 6 | 5 | 2 |
-| 140-H | Ground floor | 23 | 11 | 10 |
+| 140-H | Ground floor | 23 | 11 | 11 |
 | 140-H | First floor | 22 | 2 so far | 1 |
 | 140-H | Cafe and mosque | 7 | 5 | 4 |
-| **140-H** | | **58** | **23** | **17** |
+| **140-H** | | **58** | **23** | **18** |
 | 141-C/D | Ground floors | 45 | 12 | 7 |
 | 141-C/D | First floors | 14 | 5 | 1 |
 | 141-C/D | Second floors | 14 | 9 | 3 |
 | **141-C/D** | | **73** | **26** | **11** |
-| **Both** | | **131** | **49** | **28** |
+| **Both** | | **131** | **49** | **29** |
 
 16 Dec, from the FM team's own switches (about 12:36-12:41) in the
 recorders' recordings, and three days of kept frames: H First Floor
@@ -34,6 +34,16 @@ at 12:36:40; the switch list's box had been drawn beside it). ch15's white
 box is W1 again, end on. The Basement's ch 23 has tilted down since 19
 Nov: its Kenwood and two splits are above the frame now, so two of the
 open area's four units are in no camera until the mount is put back up.
+
+16 Dec, later: Marketing's M4 (dvr2 ch3, the small one under the clock) by
+the dark under its flap -- open 0.60 of its surround at most, shut 0.91 at
+least, over 226 eye-checked frames of 14-16 Dec; its flap moved at
+12:33:40 in the recording. So **all five of Marketing's units are read**
+and its "off" is a real off. Ch 13's far row is M1-M4 from the other end
+(compared switch by switch), not more units. M3's calibration holds: on
+25 Nov it ran seven hours with the flap open just as at today's 12:41. M2
+read "off" while running on 14 Dec 16:06, its light half washed out by the
+sun: from a box mean of 177 (was 185) it is unread instead.
 
 26 Nov, 00:30-08:00, audit of every calibrated unit (Shamroze: "AC ko mat
 bhoolna"): every kept frame of 24-26 Nov (~5,900 unit readings, ~240
@@ -82,7 +92,7 @@ tower 2's narrow swing (25 Nov 15:47-16:14) reads "not running"; nights
 in infrared stay unread where there is no infrared block (Finance,
 Mosque, Room 32, Room 27 when its camera sends black).
 
-Ready to calibrate, waiting for a second day: **Marketing's M3** (ch 3,
+Ready to calibrate, waiting for a second day (done 16 Dec): **Marketing's M3** (ch 3,
 top right, its louvre at about x 1470-1535, y 70-77): shut all of 24 Nov
 under the lights, switched on 25 Nov between 15:14 and 15:30 with the
 light unchanged, open to 22:13 at least (the flap drops below a dark
