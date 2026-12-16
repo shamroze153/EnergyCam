@@ -1905,3 +1905,4 @@ his 3 photos: a little cleaner, still broken -- kept off the 3D until the full p
 * 16 Dec night, AC calibration (standing agent): 141 Reception Meeting Room (cd_nvr2 ch9) by the tip of its flap: 18 running, 163 shut, none wrong.
 * 16 Dec night, AC calibration (standing agent): 141 Room 29 (cd_xvr1 ch13) by the tip of its flap: 90 running, 78 shut, none wrong.
 * 16 Dec night, AC calibration (standing agent): 141 MR 01, 1st floor (cd_nvr1 ch9) by the tip of its flap, colour and infrared: 78 running, 186 shut, none wrong. By day two of the flap's five heights fall below the box, so its "off" stays unknown. It ran from 03:13 to 14:58 on 16 Dec, lights off from 03:46 to 07:49.
+* 16 Dec night, AC calibration (standing agent): 141 Room 29's view check had been written from the wrong part of the picture (every frame refused, so unknown, never wrong); corrected and replayed from ac_units.yaml itself.
