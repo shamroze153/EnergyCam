@@ -163,7 +163,9 @@ AdaFace at 0.45 / 0.10 (67% named, 99.3% right on 1,269 machine-named gate
 crops; 141's turnstile 68 -> 907 named) into people/entrance_ada/<day>.csv,
 which face_marks reads. A day named but not 2 h apart is "seen" (in that
 day, hours not known: no hours, no arrival, the chart's dot says "seen").
-Counts: 140-H 137 of 150 with a camera day, 141-C/D 145 of 228.
+Counts (17 Dec, 01:00): 140-H 140 of 150 with a camera day, 141-C/D 147
+of 228. 141's other entrance cameras (cd_nvr1 ch17/21) were tried and
+give almost no staff faces (entrance_watch.CAMERAS' note).
 
 Water tank (9 Dec, Shamroze's own board: NodeMCU ESP8266 + JSN-SR04T probe
 over 140-H's underground tank; `tank_dashboard/`): the board serves its own

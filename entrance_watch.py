@@ -37,6 +37,11 @@ import numpy as np
 # 27 Nov: and 141's turnstile (cd_nvr2 ch 6, the 141-D machines on it;
 # Shamroze: "capture picture gate ki in ki lo, wo accurate aur saaf hoti
 # hai") -- 1920x1080, lighter than Entry H's stream
+# 16 Dec night, tried and NOT added: 141 Main Entrance's other cameras
+# (cd_nvr1 ch17, the street; ch21, the parking). Two hours of 15 Dec's
+# recording (09:30, 10:40, 18:00) gave 133 faces; AdaFace named 9, all
+# but one the gate keeper or an office boy, and one person without a camera
+# day -- not worth two more main streams decoded all day.
 CAMERAS = [("nvr1", 5), ("cd_nvr2", 6)]
 OUT = os.path.join("people", "entrance")
 LOOK = 0.4               # s between looks at the newest frame
