@@ -1898,3 +1898,4 @@ his 3 photos: a little cleaner, still broken -- kept off the 3D until the full p
 * 16 Dec night, AC calibration (standing agent): 141 Room 32 Meeting Room's right-hand split (cd_nvr1 ch16) by the dark line under its flap: 60 running, 102 shut, none wrong. Its left split never ran in three days: unread, so "off" stays unknown. cd_nvr1 ch24 (filed under Room 21) shows the same people at the same table as ch16: one room, two names -- for Shamroze.
 * 16 Dec night, AC calibration (standing agent): 141-D MR01 (cd_nvr2 ch15) by the tip of its flap: 35 running, 148 shut, none wrong.
 * 16 Dec night, AC calibration (standing agent): 141-D MR02 (cd_nvr2 ch16) by the tip of its flap: 68 running, 116 shut, none wrong.
+* 16 Dec night, AC calibration (standing agent): 141 MR 02, 1st floor (cd_nvr1 ch22) by the dark tip of its flap: 24 running, 193 shut, none wrong.

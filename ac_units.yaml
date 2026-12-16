@@ -348,6 +348,26 @@ rooms:
           off_std: 1.32
           taken: 2026-12-16T14:17+0500
 
+  141 MR 02 (1st floor):
+    recorder: cd_nvr1
+    channel: 22
+    expect: colour
+    frame_size: [720, 576]
+    units:
+      - label: The split at the right edge, end on, the dark tip of its flap
+        # 16 Dec, three days of kept frames by eye: ran 14 Dec 11:23-12:24
+        # and 13:19-14:50, 15 Dec 19:30-21:50, 16 Dec 15:59-16:33. 24 running
+        # and 193 shut frames, in every light the room has had, all right.
+        # The infrared night is not read: it never ran in one.
+        led_roi: [670, 138, 674, 146]
+        led_std_threshold: 15.0    # flap out 25 at least, in 4.6 at most
+        anchor_roi: [660, 190, 700, 226]  # the case's edge below it; 0.74+, a nudge 0.36
+        anchor: gYKEhISFhYeHh4eHiIiJiYuLi4yNjY2NjY2Pj4+Pj5CQkJCQkJCRkZOUlYifrqCBgYKChISFhYeHh4eHiIiIiYuLi4yMjY2NjY2Pj4+Pj5CQkJCQkJCQkZOUlZiampiMgYKChISFhYWHh4eHiIiIiYuLi4yMjY2Nj42Nj4+QkJCQkJCQkJCRk5SUl6CYk5WRgoKCgoSFhYWHh4eIiIiJiYuMjI2MjIyMkI+NjY+Rk5GQkJCQkZOUlJWXmJ6em5eTgoKCgoSFhYWHh4eIiIiJiYuMjI2MjIyMkI+NjY2NjY2Nj5CQkZOUlJWXmJ6em5eTgoKCgoSFhYWHh4eIiIiIiYuMjI2MjIyMj4+NjYyMjI2PkJCQkZOTlJWXmJ6empeTgoKCgoSFhYWHh4eIiIiIiYuMjI2MjIyMjI2NjYyLjI+RkZCQkZOTlJWXmJ6cmpWTgoKCgoSFhYWHh4eIiIiJiYuMjI2MjIyMi4yNjY2MjZGVlJCQkZOUlJWXmJycmpWRgoKCgoSFhYWHh4eIiIiJiYuMjI2MjIyMjIyNjYyMjZCRkZCQkZOUlJWXmJycmpWRgoKCgoSFhYWHh4eIiIiIiYuMjI2MjIyMjY2MjI2Nj4+Nj5CQkZOTlJWXmJycmJSRgoKCgoSFhYWHh4eIiIiIiYuMjI2MjIyMj42MjI+Rk5CNj5CQkZOTlJWXmJycmJSRgoKCgoSFhYWHh4eIiIiJiYuMjI2MjIyMkI2MjZGXmpWRj5CQkZOUlJWXmJubmJSQgoKCgoSFhYWHh4eIiIiJiYuMjI2MjIyMjYuLj5eipqKclZCQkZOUlJWXmJubmJSQgYKChISFhYWHh4eIiIiJi4yMjI2NjY2NkJSLjJuri5OenJGTk5SVl5eYmpybl5OPgYKChISFhYWHh4eIiIiLjIyMjI2NjY2Nj5CHjJ+fRWqUoJOUlJWXmJiam5yal5OPgYKEhISFhYWHh4eIiIiLjIyMjI2NjY2Ni4KBkaJ9ACqCpJOUlJWXmJqam5yalZGNgYKEhISFhYWHh4eIiIiLjIyMjI2NjY2NkZOUoKBaAC2Mp5OUlZeYmJqbm5uYlJCNgIKChISFhYWHh4eIiIiLjIyMjI2NjY2NjZiVmpNBAEWTopSUlZeXmJqbm5qXlJCMgIGCgoSFhYWHh4eIiIiLjIyMjI2NjY2NjJuTlYsoAE+XoJSUlZeXmJqbm5qXk5CLgIGCgoKFhYWHh4eIiIiLjIyMjI2NjY2Nj5iNkYgOAEyXo5SVlZeYmpubnJqVk4+LgIGCgoKFhYWHh4eIiIiLjIyMjI2NjY2NlZqQjG4AAFOaopSVl5iampucnJiUkY2LgIGBgYKFhYWHh4eIiIiLjIyMjI2NjY2Nj5ORfkUAAFeVnpWVl5iYmpucnJeUkIyJfoCBgYKFhYWHh4eIiIiLjIyMjI2NjY2Nj4+XeiwAAFeXn5WVl5iYmpucnJeUkIyJfoCBgYKFhYWHh4eIiIiLjIyMjI2NjY2NlI2ffh4AAFOcppWVl5iampucnJeTkIyJfYCBgYGEhYWHh4iJi4yMjI2PkJCQkJCQj5OncQAAAEyYp5iXl5qeoqOgnpWQj5CLfX6AgIGEhIWHh4iJi4yMjI2Nj5CQkJCQlJOjYgAAAEyXppiXl5qeoKKfnJWQj4+JfX5+gIGEhIWHh4iJi4uMjI2Nj5CQkJCPmJObTwAAAEuVpJiXl5ueoKCfm5WQjY2JfX6AgIGEhIWHh4iJi4uMjIyNj5CQkJCPmpOROQAAAEqTopiXmJufoKCem5SQjYuIfH1+foCChIWHh4iJi4uLi4yNj4+Pj4+PlJd+HQAAAD+NopiXmJufoJ+cmJOQjImIen1+foCCgoSFh4eIiYuLi4yNjY+Pj4+PkJ5yDgAAADeMpJiXmJufoJ+bl5CPjIiJenx9fn6CgoSEhYeIiYmLi4yNjY+Pj4+PjaNmAgAAADCLp5iXmJyfoJ+blI+Pi4eJenx9fX6CgoSFhYeIiYmLi4uMjY+Pj4+NjahaAAAAACqLq5iYmpyfoJ6ak4+PjIeJeXp8fH6BgoSFhYeIiYmJiYuMjY2Pj42NkKdEAAAAACSHqpiYmpyfoJ6YkY+QjIWLeXp6fH6BgoSEhYeIiImJiYuMjY2NjY2NkaI5AAAAAB+Cp5iYmpyfn5yXkI2QjIWJeHl6fH2AgYKEhYeIiImJiYuLjIyNjY2NmJUoAAAAABuAp5iYm56fnpuVkI+PjIeHdXZ4enx9foGEhYeIiIiJiYuJi4yNj4+MpIESAAAAABeAqJeanJ+enJiUkJONjIyAdXZ4enx8foGChYeIiIiJiYmJiYyNjY+No4ATAAAAABWBq5eanJ+enJiUkI2Ih4d+dHV2eXp8fYCChIeHh4eIiIiIiYuMjI2PnngPAAAAABOCrZeanp+enJiUkI+JiIiBcnR2eHp8fX6BgoWHh4eHh4eHiYuLjI2Ql2sIAAAAABKCrpianp+enJiTj4+JiImEcnR1eHl8fH6AgYKFhYeHh4WHiYuLjI+Tj1wAAAAAABKEr5ibnp+em5eTj4+LiIiEcXJ0dnh6fHx9gIGChYWHhYSFi4uJjJCXfT8AAAAAABOEr5ibnp+em5eTj4uFgoJ+b3FydXh6enp8fYCBhIWHhYSHi4uJjJGadTAAAAAAABKEsZqbnp+em5eRjYiFhIJ+bm9ydHZ6enp6fH6BgoWHh4SHjIyLjJOcbyYAAAAAABGCsZqbnp+em5eRjYiFhIJ+bm9xdHZ5eXl6fH2AgoWIh4SHjY2LjJSgayIAAAAAAA+CsZqcn5+em5eRjYmHh4V9bm9xdHZ5eXl6en2AgoSHiIWIj4+MjZWiayIAAAAAAAyCspqcn5+empWRjYeEhIB1bW5vcXR2eHl6fHx+gYKEgoGJjYWPkYmNSwgAAAAAAA+BsZucn5+empSQjIWHhH6CbW1ucXJ1dnl6fHx+gYKEgYCJjIGPkIF9NQAAAAAAABKCsZucn5+empSPi4WIhH2Ia21ucXJ1dnl6enx9gIKEgoGHiIKMjIB0LQAAAAAAABKFspucn5+cmJSPi4eJhX2F
+        measured:
+          on_std: 29.93
+          off_std: 2.21
+          taken: 2026-12-14T14:08+0500
+
   141-C Cafe:
     recorder: cd_nvr1
     channel: 14
