@@ -146,6 +146,15 @@ FACES_SPAN), and nodesk_places counts its unplaced time as inside. The
 hosted page gets the marks in `_attendance["faces"]` (loop restart needed).
 16 Dec counts (140-H): a camera day for 125 of 150 (was 101), machines
 only 17 (was 36); 141-C/D 94 of 228 (was 36).
+Desks by face alone (16 Dec, `desk_face_name.py`, a night job after
+desk_assign): AdaFace at 0.45 / lead 0.10 / 5+ pictures, the person's own
+best desk and nobody else's, never a person who holds a desk (a second view)
+-- 29 of 29 right on desks named without it. Named ones in
+people/named_by_face.csv (card: "named by face alone"). The doubtful go to
+ONE review PDF, only rows with the person's own face at that desk
+(people/session_handoff/review_pdf_face.py <out.pdf> "title"); his reply
+"wrong: 3, 5" -> `python desk_face_name.py --answer 3,5` (the rest named,
+the wrong refused for good).
 
 Water tank (9 Dec, Shamroze's own board: NodeMCU ESP8266 + JSN-SR04T probe
 over 140-H's underground tank; `tank_dashboard/`): the board serves its own

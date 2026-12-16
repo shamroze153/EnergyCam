@@ -16,6 +16,8 @@ runs:
                                     punches; doubtful machine names taken
                                     back; new pairs; the gate's faces
   4. desk_assign --apply            the one-to-one assignment, 1.0+ only
+     desk_face_name --apply         desks by face alone (16 Dec), its
+                                    measured bar only; the doubtful listed
   5. gate_match                     desks by the gate's votes
   6. entrance_backfill <yesterday>  the gate's lunch and evening, from the
      <today>                        recording, for tomorrow's faces
@@ -54,6 +56,10 @@ def steps(day):
         # check and the names, an hour's work, waited behind the replays
         ("desk check", [py, "desk_match.py", "--nightly"], 90 * 60),
         ("one-to-one desk names", [py, "desk_assign.py", "--apply"], 45 * 60),
+        # 16 Dec: the machines' export ended 2 Dec, so the two above name
+        # nothing new; the sitter's face alone, at its measured bar
+        ("desks by face alone", [py, "desk_face_name.py", "--apply",
+                                 "--review"], 30 * 60),
         # where people went, from the recordings (the session's nightly
         # rounds since 29 Nov; the 141 gym never opened, places_replay's own
         # rule; cd_nvr3 refuses, cd_nvr2 takes one stream); a replay cut by

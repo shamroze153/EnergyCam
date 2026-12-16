@@ -1164,7 +1164,9 @@ def report(p, c, view=REPORT_VIEWS[0], start=10.0, now=None, end=20.0,
                    if not p.get("name") and "." in str(p.get("code", ""))
                    else "",
                    "named by the attendance machines, not checked by eye"
-                   if p.get("how") == "attendance" else "",
+                   if p.get("how") == "attendance" else
+                   "named by face alone, not checked by eye"
+                   if p.get("how") == "face" else "",
                    machine_check_words(p.get("machine_check"))) if x)),
                dur(at) if came else "--",
                (" &middot; %s of time in" % pct(share)) if share is not None

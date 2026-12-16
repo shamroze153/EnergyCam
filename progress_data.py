@@ -1639,8 +1639,25 @@ def by_assignment(path=None):
                                          d["strength"])}
 
 
+# 16 Dec: desks named by the sitter's face alone (desk_face_name.py, which
+# writes this file; read here, not imported -- it reaches the face models)
+BY_FACE = os.path.join("people", "named_by_face.csv")
+
+
+def by_face(path=None):
+    """{desk code: employee_id} of the desks named by face alone."""
+    path = path or BY_FACE
+    if not os.path.exists(path):
+        return {}
+    try:
+        d = pd.read_csv(path, dtype=str).fillna("")
+    except (OSError, ValueError):
+        return {}
+    return dict(zip(d["code"], d["employee_id"]))
+
+
 def desk_people(people, hand, seats, rooms, roster=None, machine=None,
-                assigned=None):
+                assigned=None, face=None):
     """The board's people for desks named by hand (desks_data.
     load_desk_names) whose employee progress.yaml does not already have,
     and that are not a listed person's own seat: [{code (the desk's), name,
@@ -1658,7 +1675,9 @@ def desk_people(people, hand, seats, rooms, roster=None, machine=None,
                for p in people if p.get("seat")):
             continue
         r = (roster or {}).get(str(eid), {})
+        # 16 Dec: face -- named by the sitter's face alone (desk_face_name)
         how = "attendance" if (machine or {}).get(code) == str(eid) \
+            else "face" if (face or {}).get(code) == str(eid) \
             else "by hand"
         asg = (assigned or {}).get(code)
         strength = asg[1] if asg and str(asg[0]) == str(eid) else ""
@@ -1680,6 +1699,9 @@ def desk_people(people, hand, seats, rooms, roster=None, machine=None,
                                 strength, "assumed, a weak match"))) if strength
                     else ("desk %s, named by the attendance machines -- "
                           "not checked by eye" % code) if how == "attendance"
+                    else ("desk %s, named by its sitter's face alone (29 of "
+                          "29 right where tested) -- not checked by eye"
+                          % code) if how == "face"
                     else "desk %s, named on the Progress tab" % code})
         have.add(str(eid))
     return out
@@ -1735,7 +1757,7 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
     everyone = list(cfg.get("people") or [])
     if cfg.get("auto_desks", True):
         everyone += desk_people(everyone, hand, seats, rooms, roster,
-                                by_attendance(), by_assignment())
+                                by_attendance(), by_assignment(), by_face())
 
     def by_hand(person):
         for code, (eid, name) in hand.items():

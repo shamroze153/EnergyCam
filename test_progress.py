@@ -3448,6 +3448,31 @@ def check_night_jobs():
           [a[2:4] + a[6:7] for _, a, _ in nj.steps("2026-12-01")
            if "places_replay.py" in a],
           [["2026-12-01", "09:30"], ["2026-12-01", "09:30", "141"]])
+    check("night: desks by face alone right after the one-to-one names",
+          names[5], "desks by face alone")
+    # 16 Dec: desks by face alone (desk_face_name.decide) -- strong, clear
+    # of everybody, 5+ pictures, both pick each other, nobody else wants
+    # them; a best who holds a desk already is a second view, never named
+    import desk_face_name as dfn
+    dsk = {"a.1-1": (8, [("e1", 0.60), ("e2", 0.30)]),      # named
+           "a.1-2": (8, [("e3", 0.50), ("e4", 0.44)]),      # lead short
+           "a.1-3": (3, [("e5", 0.60), ("e2", 0.20)]),      # few pictures
+           "a.1-4": (9, [("e6", 0.70), ("e2", 0.20)]),      # e6 has a desk
+           "a.1-5": (9, [("e7", 0.55), ("e2", 0.20)]),      # e7 wanted
+           "a.1-6": (9, [("e7", 0.50), ("e2", 0.20)]),      #   twice
+           "a.1-7": (9, [("e8", 0.30), ("e2", 0.25)])}      # too weak
+    got = {o["code"]: o["status"] for o in dfn.decide(dsk, {"e6"})}
+    check("desks by face: only the clear, single, mutual one is named",
+          got, {"a.1-1": "name", "a.1-2": "doubt", "a.1-3": "doubt",
+                "a.1-5": "doubt", "a.1-6": "doubt"})
+    check("desks by face: a refused pair is never proposed again",
+          [o["code"] for o in dfn.decide({"a.1-1": dsk["a.1-1"]}, set(),
+                                         {("a.1-1", "e1")})], [])
+    fd = pdx.desk_people([], {"dvr9.1-3": ("90044", "Third One")},
+                         {"dvr9.1-3": ("dvr9", 1, 700.0, 100.0)}, {}, {},
+                         {}, {}, {"dvr9.1-3": "90044"})
+    check("desks by face: the card says so",
+          (fd[0]["how"], "face alone" in fd[0]["why"]), ("face", True))
     tmp = tempfile.mkdtemp()
     path, log_path = os.path.join(tmp, "last.json"), os.path.join(tmp, "l")
 
@@ -3460,14 +3485,14 @@ def check_night_jobs():
         got = nj.run("2026-12-01", run_step=step, clock=lambda: t[0],
                      path=path, log_path=log_path)
         return [s["result"] for s in got["steps"]]
-    res = night(1)                         # an hour a step: all by 07:30
+    res = night(0.9)                       # 54 min a step: all by 07:36
     check("night: a failed step is logged and the next still runs",
           (res[3].startswith("failed"), res[4], len(res),
-           sum(1 for r in res if r == "ok")), (True, "ok", 9, 8))
+           sum(1 for r in res if r == "ok")), (True, "ok", 10, 9))
     res = night(2)                         # two hours: the morning comes
     check("night: nothing new starts after the morning",
           (res[5], sum(1 for r in res if r.startswith("left"))),
-          ("left for the next night (morning)", 4))
+          ("left for the next night (morning)", 5))
     check("night: the record says done, and a dead run is no block",
           (_json.load(open(path))["state"],
            nj.already_running(path)), ("done", False))
