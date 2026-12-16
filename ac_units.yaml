@@ -452,6 +452,28 @@ rooms:
             off_std: 0.6
             taken: 2026-12-15T23:27+0500
 
+  141 Reception Meeting Room:
+    recorder: cd_nvr2
+    channel: 9
+    expect: colour
+    frame_size: [640, 360]
+    units:
+      - label: The split at the top left, from below, the tip of its flap
+        # 16 Dec, three days of kept frames by eye: ran 14 Dec 12:53, 18:15
+        # and 19:11-22:20, 16 Dec 19:34-19:57; not on 15 Dec. 18 running and
+        # 163 shut frames, all right. (14 Dec 18:53 the tip was out a little
+        # lower, below the box: not seen running.) ch 10 shows no change.
+        # The infrared night is not read: it never ran in one.
+        led_roi: [101, 114, 105, 118]
+        led_std_threshold: 5.0     # flap out 10.3 at least, in 2.0 at most
+        # The case's dark left edge, clear of the recorder's date above it.
+        anchor_roi: [10, 64, 50, 94]      # 0.94+, a nudge 0.25
+        anchor: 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
+        measured:
+          on_std: 12.7
+          off_std: 0.7
+          taken: 2026-12-14T20:58+0500
+
   141-C Cafe:
     recorder: cd_nvr1
     channel: 14
