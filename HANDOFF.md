@@ -15,8 +15,7 @@ Keep this list current: strike an item when it is done, add new ones at the righ
 00. **16 Dec: the 8 AC units a camera sees but nobody read -- switched by the FM team, 16 Dec
    ~12:32-12:50 (Shamroze: "sb kch abhi 12:32 k baad"; all but no. 6, DL).** The numbered list and
    their boxes: `frames/share/ac_switch_list.jpg` (local). Read the recorders' recordings (playback,
-   read only, one login) with the scratch tool `rec_grab.py` (copy it from this session's scratchpad
-   or rebuild it from `replay_day.playback_url`: room, rec, ch, day, from, to, step s; writes
+   read only, one login) with `python ac_rec_grab.py <room> <rec> <ch> <day> <HH:MM> <HH:MM> <step_s>` (writes
    `frames/ac_rec/<rec>_chNN/<day>_<HHMMSS>.jpg`). Recordings appear ~5 min late (404 before).
    - **Done, pushed:** H First Floor Lobby's Kenwood (nvr1 ch22, display; on 12:38:20) and
      Marketing M3 (dvr2 ch3, louvre; on 12:41:00). Each from ONE switch-on: watch the next on
@@ -473,7 +472,7 @@ These are in full in `CLAUDE.md`.
 4. Never change recorder settings. Never retry a refused recorder login (XMeye-type recorders lock the
    account).
 5. Work on `main`. Run every test before a push; push only green. Run `git status` before every commit.
-6. **The 141 gym is ladies-only 15:00–20:00.** Its camera is never opened then, and no picture from those
+6. **The 141 gym is ladies-only 15:00â€“20:00.** Its camera is never opened then, and no picture from those
    hours is kept. `private_hours` in `rooms.yaml` and `room_loop.fetch` enforce this.
 7. Never a name, ID or face number in the repo. The hosted page gets codes and numbers, plus names only
    behind the password where `progress.yaml` says `cloud_names: true`.
@@ -484,16 +483,16 @@ These are in full in `CLAUDE.md`.
 
 | Piece | How |
 |---|---|
-| **The loop** | `room_loop.py`: every camera every pass (2–10 min), YOLOv8-small, AC reading, desks, faces, places. Started with `restart_loop.bat --evidence`. **Exactly one loop**, which is a parent plus its quiet_start child. Reads `rooms.yaml` once at start: restart it after any change. Each pass is logged to `cycles.csv`. |
+| **The loop** | `room_loop.py`: every camera every pass (2â€“10 min), YOLOv8-small, AC reading, desks, faces, places. Started with `restart_loop.bat --evidence`. **Exactly one loop**, which is a parent plus its quiet_start child. Reads `rooms.yaml` once at start: restart it after any change. Each pass is logged to `cycles.csv`. |
 | **Starting it so it outlives a Claude session** | PowerShell, sandbox disabled: `Invoke-CimMethod Win32_Process Create` with `cmd.exe /c "C:\hfm_energy_project\restart_loop.bat --evidence"`. List processes with `Get-CimInstance Win32_Process`, also sandbox disabled, because the sandbox hides them. |
 | **Laptop dashboard** | `run_dashboard.bat` (`rooms_dashboard.py`, Streamlit): the full version, with names and camera pictures. |
 | **Hosted dashboard** | Streamlit Community Cloud. It redeploys from GitHub `main` by itself and never shows a camera picture. |
 | **Tools** | git at `%LOCALAPPDATA%\miniconda3\Library\bin\git.exe`; python at `%LOCALAPPDATA%\miniconda3\envs\hfm_energy\python.exe`. Commit messages go through a file (`git commit -F`), because PowerShell 5.1 breaks quotes. |
 | **Attendance** | HR's Data Studio report, a rolling 24 h window (its link is in local memory, not here). In the app browser, about every 12 h: right-click the table > Refresh data > Export chart > Export data > CSV. Then `python attendance_import.py <the .tmp file>`. |
 | **Desk naming round** (about every 3 h in office hours) | `python desk_match.py --nightly`, then `python coverage.py`. Sure pairs name themselves; doubtful ones go into one numbered review PDF for Shamroze. |
-| **Night audit** (every 2 h) | `python field_audit.py`, in the background, about 17 min. Read `field_audit_*/verify.txt` and the pictures in `frames/verify/`. Fix only what is clearly wrong: an `ignore:` box over a spot nobody uses, or a room's own `conf`. Log 2–3 lines in `docs/night_log.md`. |
+| **Night audit** (every 2 h) | `python field_audit.py`, in the background, about 17 min. Read `field_audit_*/verify.txt` and the pictures in `frames/verify/`. Fix only what is clearly wrong: an `ignore:` box over a spot nobody uses, or a room's own `conf`. Log 2â€“3 lines in `docs/night_log.md`. |
 | **Places replay** (night) | `python places_replay.py <day> 09:30 21:00`, and `--campus 141 --skip cd_nvr3 --one cd_nvr2`. |
-| **Tests** | The 25 files listed in `CLAUDE.md` (`test_room_loop.py` … `test_management.py`). All passed on 28 Nov. |
+| **Tests** | The 25 files listed in `CLAUDE.md` (`test_room_loop.py` â€¦ `test_management.py`). All passed on 28 Nov. |
 
 **Schedules die with a Claude session. Recreate them** (CronCreate; these are the ones the last session
 ran):
@@ -551,7 +550,7 @@ ran):
   * a reason for every not-seen stretch;
   * a real 3D twin, one verified floor first.
 * **Star rule (15eab13).** The shares are now of the machines' time in the building, not of the camera's
-  own first-to-last sighting. Someone seen only 12:00–13:00 used to be "100% at the desk". The star needs
+  own first-to-last sighting. Someone seen only 12:00â€“13:00 used to be "100% at the desk". The star needs
   at least 30% at the desk and at least half the time placed by a camera.
   (15eab13's commit message is stale by mistake; the night log has the right one.)
 * **Presence rename and coverage line (e098296).**
@@ -597,7 +596,7 @@ ran):
   cameras are read on 640x360 sub-streams, too small for a face.
 * Sightings away from the desk need a face. Body re-ID (OSNet) is only "possible" and needs a person to
   confirm it.
-* Naming desks: punch timing alone is about 70–85% right. Shamroze's last review was 1 of 3 right. Few
+* Naming desks: punch timing alone is about 70â€“85% right. Shamroze's last review was 1 of 3 right. Few
   141 desks are named.
 * Desk activity (phone / talking / computer) is rough. On low-resolution cameras (nvr1, nvr4) it cannot be
   told.
