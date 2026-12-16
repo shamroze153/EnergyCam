@@ -160,6 +160,12 @@ TRANSIT = ("corridor", "outside", "left")
 # progress_data.SEEN_WINDOW, the same hour. One outside (the street, the
 # gate) does not: after the last OUT punch it is the way home.
 SPAN_REACH = pdx.SEEN_WINDOW
+# 16 Dec (Shamroze: "attendance data nahi ... face khud pakdo"): the
+# machines' export ends 2 Dec. After it, a day with no desk run is started
+# by faces alone -- this many named faces (in the building, or at their own
+# gate going out), this far apart, else no day (never "absent").
+FACES_LEAST = 2
+FACES_SPAN = pd.Timedelta(minutes=60)
 # The machines' punches before this hour are the night's (a guard's round,
 # the tail of a late night): they do not start the day.
 MACHINE_FROM = 6
@@ -292,9 +298,12 @@ def _runs(line, fill=HOLE_FILL):
     return runs
 
 
-def _span(day, runs, machines, marks):
+def _span(day, runs, machines, marks, faces_alone=()):
     """(first, last) of the day (rule 1) as ns, or None. marks: the
-    sightings inside the building (ns)."""
+    sightings inside the building (ns). faces_alone (16 Dec): on a day
+    after the machines' export, with no desk run either, the faces named
+    in the building and at their own gate going out (ns) start the day --
+    FACES_LEAST of them over FACES_SPAN at least."""
     start_of_day = (pd.Timestamp(day)
                     + pd.Timedelta(hours=pdx.DAY_FROM)).value
     desk = [r for r in runs if r[2] and r[1] > start_of_day]
@@ -315,6 +324,11 @@ def _span(day, runs, machines, marks):
     for a, b, _ in machines.get("campus") or []:
         lo.append(a.value)
         hi.append(b.value)
+    if not lo and len(faces_alone) >= FACES_LEAST:
+        f = sorted(faces_alone)
+        if f[-1] - f[0] >= FACES_SPAN.value:
+            lo.append(f[0])
+            hi.append(f[-1])
     if not lo:
         return None
     a, z = min(lo), max(hi)
@@ -433,7 +447,8 @@ def _ns_spans(spans):
     return [(a.value, b.value) for a, b in spans or []]
 
 
-def day_places(day, line, sightings=(), exits=(), machines=None):
+def day_places(day, line, sightings=(), exits=(), machines=None,
+               faces_alone=False):
     """An employee's day as places, by the rules above.
 
     line       the passes at their desk: [(start, end, kind, ...)] --
@@ -444,6 +459,9 @@ def day_places(day, line, sightings=(), exits=(), machines=None):
     exits      [Timestamp]: named at the gate on the way out (exits_for)
     machines   machines_for(): first_in, last_out, inside, outings,
                campus, ins (the laptop's clock), or None
+    faces_alone  a day after the machines' export (16 Dec): with no
+               machines and no desk run, the named faces start the day
+               (_span); result["faces_alone"] says the day was so made
 
     Returns {"day", "span", "segments": [(start, end, kind, name, how)],
     "totals": {kind: minutes} (every kind), "by_place": {room: minutes},
@@ -454,15 +472,19 @@ def day_places(day, line, sightings=(), exits=(), machines=None):
     m = machines or {}
     runs = _runs(line)
     sightings = sorted(sightings or [], key=lambda g: g["t"])
-    span = _span(day, runs, m, [g["t"].value for g in sightings
-                                if g["kind"] not in OUTSIDE_KINDS])
+    inside_marks = [g["t"].value for g in sightings
+                    if g["kind"] not in OUTSIDE_KINDS]
+    alone = (inside_marks + [t.value for t in exits or ()]) \
+        if faces_alone and not machines else ()
+    span = _span(day, runs, m, inside_marks, alone)
     result = {"day": day, "span": None, "segments": [],
               "totals": {k: 0.0 for k in KINDS}, "by_place": {},
               "away_min": 0.0, "seen_min": 0.0,
               "conflicts": {"desk": 0, "outing": 0}, "unsure": [],
-              "cameras": {}}
+              "cameras": {}, "faces_alone": False}
     if span is None:
         return result
+    result["faces_alone"] = bool(alone) and not any(r[2] for r in runs)
     lo, hi = span
     runs = [(max(s, lo), min(e, hi), d) for s, e, d in runs
             if min(e, hi) > max(s, lo)]
@@ -1089,9 +1111,25 @@ def for_person(person, day, employee_id=None, notes=None, passes=None,
                               home=home, **seen)
     sightings += gate_sightings(eid, day, home)
     exits = [] if own in pdx.GATE_BLIND else exits_for(eid, day, home)
-    return day_places(day, line, sightings, exits,
-                      machines_for(eid, day, campus=home) if machines
-                      else None)
+    m = machines_for(eid, day, campus=home) if machines else None
+    return day_places(day, line, sightings, exits, m,
+                      faces_alone=machines and m is None
+                      and after_export(day))
+
+
+def after_export(day):
+    """True for a day after the machines' export's last punch (16 Dec: it
+    ends 2 Dec -- Odoo since): there the faces alone may start a day. A
+    day the export covers is the machines' (no punch = not in)."""
+    try:
+        data = _export()
+        if data is None or not len(data):
+            return False
+        _index(data)                 # sets _machines["last"], once an export
+        last = _machines.get("last")
+        return last is not None and str(day) > last.strftime("%Y-%m-%d")
+    except Exception:                                       # noqa: BLE001
+        return False
 
 
 def _round(totals):

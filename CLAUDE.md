@@ -134,6 +134,18 @@ the attendance part, the desk-less camera day and desk naming stand still;
 counts and the ranked strategy in the session notes
 (`presence_audit_2026-12-09.md`). A machines-only score now says "machines
 to 02 Dec"; a named desk unseen lately is no longer "not named".
+16 Dec (Shamroze: "attendance data nahi ... face khud pakdo"): the
+camera-only day. After the export, `productivity_view.face_marks` (first /
+last named face a day, gate + CCTV) widens a desk day (faces within 60 min
+of its ends) and makes a day of its own for anybody named 2+ times 2 h+
+apart (`how: "faces"`, "N days camera only" on the card) -- a first SEEN,
+never an arrival: no usual-in, steady-arrival or "later in" from it; a day
+with no face is not known, never away. `places_day`: past the export
+(`after_export`) faces alone start a desk-less day (FACES_LEAST /
+FACES_SPAN), and nodesk_places counts its unplaced time as inside. The
+hosted page gets the marks in `_attendance["faces"]` (loop restart needed).
+16 Dec counts (140-H): a camera day for 125 of 150 (was 101), machines
+only 17 (was 36); 141-C/D 94 of 228 (was 36).
 
 Water tank (9 Dec, Shamroze's own board: NodeMCU ESP8266 + JSN-SR04T probe
 over 140-H's underground tank; `tank_dashboard/`): the board serves its own

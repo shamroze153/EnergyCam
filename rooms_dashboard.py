@@ -7877,7 +7877,8 @@ def show_productivity(mode, people, hours, now, campus="140-H"):
             rows, roster, people, hours, now, photos, campus=campus,
             nodesk=progress_data.latest_nodesk(
                 now.strftime("%Y-%m-%d"), progress_data.nodesk_path(prefix)),
-            faces=productivity_view.face_days(after))
+            # 16 Dec: with when -- the camera-only day (first / last face)
+            faces=productivity_view.face_marks(after))
         try:
             visitors = attendance.visitors(prefix)
         except Exception:                                   # noqa: BLE001
@@ -7902,7 +7903,8 @@ def show_productivity_sent(mode, sent, people, hours, now, campus="140-H"):
                          "photo": r.get("photo", "")} for r in rows}
     emps = productivity_view.employees(rows, roster, people, hours, now,
                                        campus=campus,
-                                       nodesk=sent.get("nodesk"))
+                                       nodesk=sent.get("nodesk"),
+                                       faces=sent.get("faces"))
     productivity_section(mode, emps, sent.get("days") or [],
                          now.strftime("%d %b %H:%M"),
                          int(sent.get("visitors") or 0), now, hours, campus,

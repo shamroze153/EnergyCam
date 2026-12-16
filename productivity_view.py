@@ -95,7 +95,7 @@ def productivity(att, desk, act):
     return int(round(sum(v * w for v, w in got) / sum(w for _, w in got)))
 
 
-def camera_attendance(rows, people, now=None, gaps=()):
+def camera_attendance(rows, people, now=None, gaps=(), faces=None):
     """The machines' rows carried on by the cameras (27 Nov, Shamroze:
     "attendance to face se khud pehchane na -- ye to bas data train karne
     ke liye"): HR's export ends on a day (25 Nov, 12:21); after it, an
@@ -103,7 +103,10 @@ def camera_attendance(rows, people, now=None, gaps=()):
     and last sight of them each day (the board's history) stands in for
     the first IN and last OUT. Days the export has are never touched; a
     camera day says so (`source: "camera"`). `gaps` (export_gaps, 1 Dec):
-    days left out of their usual and hours. Returns new rows."""
+    days left out of their usual and hours. `faces` (16 Dec, face_marks):
+    {employee: {day: (first, last, n)}} -- widens a desk day, and makes a
+    day of its own for anybody named FACES_LEAST times CAMERA_DAY_MIN
+    apart ("how": "faces"). Returns new rows."""
     import pandas as pd
     end = max((d for r in rows or [] for d in (r.get("days") or {})),
               default=None)
@@ -117,20 +120,58 @@ def camera_attendance(rows, people, now=None, gaps=()):
                       for h in p.get("history") or []
                       if end < h["day"] < today
                       and pd.Timestamp(h["day"]).dayofweek < 5})
+    marks = {_key(k): v for k, v in (faces or {}).items()
+             if isinstance(v, dict)}
+    FACE_REACH = pd.Timedelta(minutes=FACE_REACH_MIN)
+
+    def after(d):
+        return end < d < today and pd.Timestamp(d).dayofweek < 5
+
+    def at(d, minute):
+        return pd.Timestamp(d) + pd.Timedelta(minutes=float(minute))
     out = []
     for r in rows or []:
         p = board.get(_key(r["eid"]))
+        fm = {d: f for d, f in (marks.get(_key(r["eid"])) or {}).items()
+              if after(d)}
         extra = {}
         for h in (p or {}).get("history") or []:
             if h["day"] in watched and h.get("first") is not None \
                     and h.get("last") is not None:
+                a, b = pd.Timestamp(h["first"]), pd.Timestamp(h["last"])
+                inside = float(h.get("span_min") or 0.0)
+                f = fm.get(h["day"])
+                # 16 Dec: their face at the gate or on a camera a little
+                # before the desk saw them, or after, widens the day
+                if f and f[0] is not None and f[1] is not None:
+                    fa, fb = at(h["day"], f[0]), at(h["day"], f[1])
+                    a2 = fa if a - FACE_REACH <= fa < a else a
+                    b2 = fb if b < fb <= b + FACE_REACH else b
+                    if (a2, b2) != (a, b):
+                        a, b = a2, b2
+                        inside = (b - a).total_seconds() / 60.0
                 extra[h["day"]] = {
-                    "first_in": pd.Timestamp(h["first"]),
-                    "last_out": pd.Timestamp(h["last"]),
-                    "inside_min": float(h.get("span_min") or 0.0),
-                    "closed": True, "outings": [], "source": "camera"}
-        if not p:
+                    "first_in": a, "last_out": b, "inside_min": inside,
+                    "closed": True, "outings": [], "source": "camera",
+                    "how": "desk"}
+        # 16 Dec (Shamroze: "attendance data nahi hai ... face khud pakdo"):
+        # a day with no desk sighting is made of the faces alone -- the
+        # first and last face named, FACES_LEAST of them CAMERA_DAY_MIN
+        # apart. First SEEN, not when they came: never an arrival, never
+        # late (how "faces"); a day with no face is not known, never away
+        for d, f in fm.items():
+            if d not in extra and len(f) > 2 and f[2] >= FACES_LEAST \
+                    and f[1] - f[0] >= CAMERA_DAY_MIN:
+                extra[d] = {"first_in": at(d, f[0]), "last_out": at(d, f[1]),
+                            "inside_min": float(f[1] - f[0]), "closed": True,
+                            "outings": [], "source": "camera",
+                            "how": "faces"}
+        if not p and not extra:
             out.append(r)
+            continue
+        if not p:
+            days = dict(r.get("days") or {}, **extra)
+            out.append(_carried(r, days, gaps, len(extra), len(extra)))
             continue
         # a named desk the cameras watched on a day and never saw them at:
         # a day out (counted in `of`, not in days_in). 3 Dec: only a day
@@ -146,25 +187,41 @@ def camera_attendance(rows, people, now=None, gaps=()):
             except (TypeError, ValueError):
                 return True          # a day kept before 3 Dec: as before
             return w != w or w >= MIN_WATCHED_DAY
-        of_days = sum(1 for d in watched if d in extra or looked(d))
+        of_days = sum(1 for d in watched if d in extra or looked(d)) \
+            + sum(1 for d in extra if d not in watched)
         days = dict(r.get("days") or {}, **extra)
-        work = [s for d, s in days.items() if pd.Timestamp(d).dayofweek < 5
-                and s.get("first_in") is not None and d not in gaps]
-        ins = sorted(s["first_in"].hour + s["first_in"].minute / 60.0
-                     for s in work)
-        outs = sorted(s["last_out"].hour + s["last_out"].minute / 60.0
-                      for s in work if s.get("last_out") is not None)
-        closed = [s for s in work if s.get("closed", True)
-                  and s.get("inside_min")]
-        out.append(dict(
-            r, days=days, days_in=(r.get("days_in") or 0) + len(extra),
-            of=(r.get("of") or 0) + of_days,
-            usual_in=ins[len(ins) // 2] if ins else r.get("usual_in"),
-            usual_out=outs[len(outs) // 2] if outs else r.get("usual_out"),
-            inside_h=(sum(s["inside_min"] for s in closed) / 60.0
-                      / len(closed)) if closed else r.get("inside_h"),
-            camera_days=len(extra)))
+        out.append(_carried(r, days, gaps, len(extra), of_days))
     return out
+
+
+# 16 Dec: a day made of faces alone (camera_attendance)
+FACES_LEAST = 2
+CAMERA_DAY_MIN = 120.0     # minutes from the first face to the last
+FACE_REACH_MIN = 60.0      # a face this near a desk day's ends widens it (places_day.SPAN_REACH)
+
+
+def _carried(r, days, gaps, n_extra, of_days):
+    """The row with the camera's days in: days in, of, usual in / out (not
+    from a faces-only day: first seen is no arrival) and hours a day."""
+    import pandas as pd
+    work = [s for d, s in days.items() if pd.Timestamp(d).dayofweek < 5
+            and s.get("first_in") is not None and d not in gaps]
+    timed = [s for s in work if s.get("how") != "faces"]
+    ins = sorted(s["first_in"].hour + s["first_in"].minute / 60.0
+                 for s in timed)
+    outs = sorted(s["last_out"].hour + s["last_out"].minute / 60.0
+                  for s in timed if s.get("last_out") is not None)
+    closed = [s for s in work if s.get("closed", True)
+              and s.get("inside_min")]
+    return dict(
+        r, days=days, days_in=(r.get("days_in") or 0) + n_extra,
+        of=(r.get("of") or 0) + of_days,
+        usual_in=ins[len(ins) // 2] if ins else r.get("usual_in"),
+        usual_out=outs[len(outs) // 2] if outs else r.get("usual_out"),
+        inside_h=(sum(s["inside_min"] for s in closed) / 60.0
+                  / len(closed)) if closed else r.get("inside_h"),
+        camera_days=n_extra,
+        face_days=sum(1 for s in days.values() if s.get("how") == "faces"))
 
 
 def face_days(days, base="people"):
@@ -173,8 +230,15 @@ def face_days(days, base="people"):
     people/entrance/<day>.csv (the gate, status "named"). 7 Dec: the
     machines' punches went to Odoo on 2 Dec, out of reach; the faces carry
     on. A day with no face is unknown, never a day away. Never raises."""
+    return {k: set(v) for k, v in face_marks(days, base).items()}
+
+
+def face_marks(days, base="people"):
+    """{employee id: {day: (first, last, n)}} -- face_days with when: the
+    first and last named face of the day in minutes after midnight, and how
+    many (16 Dec: the camera-only day, camera_attendance). Never raises."""
     import csv
-    out = {}
+    seen = {}
     for day in days or ():
         for sub, ok in (("sightings", lambda r: True),
                         ("entrance", lambda r: r.get("status") == "named")):
@@ -183,11 +247,30 @@ def face_days(days, base="people"):
                 with open(path, newline="", encoding="utf-8") as fh:
                     for r in csv.DictReader(fh):
                         eid = (r.get("employee_id") or "").strip()
-                        if eid and ok(r):
-                            out.setdefault(_key(eid), set()).add(day)
+                        if not eid or not ok(r):
+                            continue
+                        t = _minute(r.get("time"))
+                        seen.setdefault(_key(eid), {}).setdefault(
+                            day, []).append(t)
             except (OSError, ValueError, csv.Error):
                 continue
+    out = {}
+    for k, per in seen.items():
+        for day, ts in per.items():
+            ts = sorted(t for t in ts if t is not None)
+            out.setdefault(k, {})[day] = (
+                (round(ts[0], 1), round(ts[-1], 1), len(ts)) if ts
+                else (None, None, 0))
     return out
+
+
+def _minute(t):
+    """'HH:MM[:SS]' -> minutes after midnight, or None."""
+    try:
+        p = [float(x) for x in str(t).strip().split(":")]
+        return p[0] * 60.0 + p[1] + (p[2] / 60.0 if len(p) > 2 else 0.0)
+    except (TypeError, ValueError, IndexError):
+        return None
 
 
 def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
@@ -214,7 +297,7 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
              if end and (datetime.strptime(today, "%Y-%m-%d")
                          - datetime.strptime(end, "%Y-%m-%d")).days > 3
              else "")
-    rows = camera_attendance(drop_gaps(rows, gaps), people, now, gaps)
+    rows = camera_attendance(drop_gaps(rows, gaps), people, now, gaps, faces)
     board = {}
     for p in people or []:
         eid = p.get("employee_id")
@@ -270,7 +353,7 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
             "measured": (("desk camera + activity" if ac is not None else
                           "desk camera" if ds is not None
                           else "machines" + stale)
-                         + (", %d day%s by camera after the export" % (
+                         + (", %d day%s camera only" % (
                              r["camera_days"],
                              "" if r["camera_days"] == 1 else "s")
                             if r.get("camera_days") else ""))

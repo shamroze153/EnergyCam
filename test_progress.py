@@ -2607,6 +2607,43 @@ def check_attendance():
                            now=datetime(2026, 12, 3, 12, 0))
     check("... and nothing while the export is fresh",
           em_new[0]["measured"], "machines")
+    # 16 Dec: the camera-only day -- faces alone make a day after the
+    # export; first SEEN is no arrival; a short or lone face makes none
+    import pandas as _pd16
+    rows16 = [dict(rows_[1], days={"2026-12-02": {
+        "first_in": _pd16.Timestamp("2026-12-02 10:00"),
+        "last_out": _pd16.Timestamp("2026-12-02 19:00"),
+        "inside_min": 540.0, "closed": True}}, days_in=1, of=1,
+        usual_in=10.0, inside_h=9.0)]
+    faces16 = {"90043": {"2026-12-08": (13 * 60.0, 18 * 60.0, 4),
+                         "2026-12-09": (12 * 60.0, 12 * 60.0 + 50, 3),
+                         "2026-12-10": (11 * 60.0, 15 * 60.0, 1)}}
+    ca = prv.camera_attendance(rows16, [], now=datetime(2026, 12, 11, 9),
+                               faces=faces16)[0]
+    d8 = ca["days"].get("2026-12-08") or {}
+    check("camera only: faces 5 h apart make a day, said as faces",
+          (d8.get("how"), d8.get("inside_min"), ca["days_in"], ca["of"],
+           "2026-12-09" in ca["days"], "2026-12-10" in ca["days"]),
+          ("faces", 300.0, 2, 2, False, False))
+    check("camera only: the first face is no arrival (usual in kept)",
+          ca["usual_in"], 10.0)
+    import attendance_view as _av16
+    check("camera only: a faces day is no 'steady arrival' miss",
+          _av16.score(ca) == _av16.score(dict(ca, days=rows16[0]["days"])),
+          True)
+    em16 = prv.employees(rows16, ros_, [], now=datetime(2026, 12, 11, 9),
+                         faces=faces16)
+    check("camera only: the card says so",
+          "1 day camera only" in em16[0]["measured"], True)
+    import places_day as _pl16
+    t0 = _pd16.Timestamp("2026-12-08 13:00").value
+    hr = _pd16.Timedelta(minutes=90).value
+    check("places: after the export, two faces 90 min apart start a day",
+          (_pl16._span("2026-12-08", [], {}, [], (t0, t0 + hr)) is not None,
+           _pl16._span("2026-12-08", [], {}, [], (t0,)),
+           _pl16._span("2026-12-08", [], {}, [], ())), (True, None, None))
+    check("face_marks: first, last and how many, minutes",
+          prv._minute("09:30:30"), 570.5)
     check("a named desk unseen lately is said so, not 'not named'",
           "has not shown them" in prv.missing(
               {"staff": "office", "attendance": 50, "desk": None,

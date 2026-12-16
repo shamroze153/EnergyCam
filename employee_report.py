@@ -144,8 +144,11 @@ def _work(e):
     cut short -- what the usual and the signs are made of. 1 Dec: less the
     days it covers only in part too (productivity_view.export_gaps)."""
     cut, gaps = e.get("_cut"), e.get("_gaps") or ()
+    # 16 Dec: never a day made of faces alone (camera only: its first face
+    # is when they were first SEEN, not when they came -- no "later in")
     return [(d, s) for d, s in _days(e)
-            if d != cut and d not in gaps and pd.Timestamp(d).dayofweek < 5]
+            if d != cut and d not in gaps and pd.Timestamp(d).dayofweek < 5
+            and s.get("how") != "faces"]
 
 
 def _out_min(s):
@@ -1157,6 +1160,7 @@ def days_html(e, team_in=None, team_out=None, limit=10):
         and team_out > team_in else ""
     out = ['<div class="rc-days">']
     cut = e.get("_cut")
+    any_cam = False
     for day, s in days:
         try:
             label = datetime.strptime(day, "%Y-%m-%d").strftime("%a %d %b")
@@ -1176,11 +1180,18 @@ def days_html(e, team_in=None, team_out=None, limit=10):
         last = pd.Timestamp(last) if last is not None else None
         if last is not None and last > start:
             segs.append((start, last))
+        # 16 Dec: a day after the machines' export is the camera's -- first
+        # and last seen, not in and out (the label says "camera")
+        cam = s.get("source") == "camera"
+        words = ("first seen %s, last seen %s by camera" if cam
+                 else "in %s, out %s")
         bars = "".join(
-            '<i style="left:%.2f%%;width:%.2f%%" title="%s: in %s, out %s">'
+            '<i style="left:%.2f%%;width:%.2f%%%s" title="%s: %s">'
             '</i>' % (x(_hour(a)), max(0.8, x(_hour(b)) - x(_hour(a)) - 0.3),
-                      esc(label), clock(_hour(a)), clock(_hour(b)))
+                      ";opacity:.55" if cam else "", esc(label),
+                      words % (clock(_hour(a)), clock(_hour(b))))
             for a, b in segs)
+        any_cam = any_cam or cam
         if last is None or last <= start:
             bars += ('<b style="left:%.2f%%" title="%s: in %s, no OUT punch">'
                      '</b>' % (x(_hour(start)), esc(label),
@@ -1196,6 +1207,11 @@ def days_html(e, team_in=None, team_out=None, limit=10):
                '<span></span></div></div>' % "".join(
                    '<em style="left:%.2f%%">%02d:00</em>' % (x(t), t)
                    for t in ticks))
+    if any_cam:
+        out.append('<p class="pr-note">Lighter bars: camera only -- days '
+                   'after the attendance machines\' export, from first seen '
+                   'to last seen by a camera (not when they came or left).'
+                   '</p>')
     return "".join(out)
 
 
@@ -1737,8 +1753,10 @@ def journey_html(e, day):
     # a camera that saw them in before the machines' first IN (a punch the
     # report has not got -- 26 Nov's morning -- or a door held open): the
     # earlier of the two is when they came
-    by_cam = came is None or first["from"] < came
-    if by_cam:
+    # 16 Dec: a day after the export is the camera's own -- said so too
+    by_cam = came is None or first["from"] < came \
+        or s.get("source") == "camera"
+    if by_cam and (came is None or first["from"] < came):
         came = first["from"]
     after = ("%s after coming in" % span((first["from"] - came) * 60.0)
              if not by_cam and first["from"] >= came else "")

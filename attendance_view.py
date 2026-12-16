@@ -53,8 +53,9 @@ def score(r, office_h=10.0):
     hours = r.get("inside_h")
     inside = min(1.0, hours / office_h) if hours is not None else None
     usual = r.get("usual_in")
+    # 16 Dec: a day made of faces alone has a first SEEN, not an arrival
     firsts = [s["first_in"] for s in (r.get("days") or {}).values()
-              if s.get("first_in") is not None]
+              if s.get("first_in") is not None and s.get("how") != "faces"]
     if usual is not None and firsts:
         steady = sum(1 for t in firsts
                      if abs(t.hour + t.minute / 60.0 - usual) <= 0.5) \

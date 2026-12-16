@@ -1224,7 +1224,11 @@ def nodesk_places(people, day, campus="140-H", count=5, roster=None,
         # only on days the machines have them in: there the unplaced time
         # is inside (the outings are "out" already); past HR's export it
         # stays not known
-        mach = set((r.get("days") or {}).keys())
+        # 16 Dec: after the export, a day the faces alone started
+        # (places_day.after_export) is theirs in the building too, between
+        # its first and last face
+        mach = set((r.get("days") or {}).keys()) | {
+            d for d in per_day if places_day.after_export(d)}
         for d, t in per_day.items():
             if d in mach:
                 t["inside"] = round(float(t.get("inside") or 0.0)
@@ -2039,7 +2043,23 @@ def attendance_payload(cfg, campus="140-H", start=10.0):
                         department=p.get("department", ""),
                         project=p.get("project", ""),
                         photo=photo_icon(p.get("employee_id", ""), size=64)))
-    return {"rows": out, "days": attendance.days(campus),
+    days = attendance.days(campus)
+    # 16 Dec: the days after the machines' export, as the faces saw them --
+    # first / last face (minutes) and how many, per employee: the hosted
+    # page's camera-only day (productivity_view.camera_attendance)
+    faces = {}
+    try:
+        import pandas as pd
+        import productivity_view
+        after = [d.strftime("%Y-%m-%d") for d in pd.date_range(
+            pd.Timestamp(days[-1]) + pd.Timedelta(days=1),
+            pd.Timestamp.now().normalize())][-14:] if days else []
+        keep = {productivity_view._key(r["eid"]) for r in out}
+        faces = {k: v for k, v in productivity_view.face_marks(after).items()
+                 if k in keep}
+    except Exception:                                       # noqa: BLE001
+        faces = {}
+    return {"rows": out, "days": days, "faces": faces,
             "left_out": len(rows) - len(out),
             "visitors": attendance.visitors(campus)}
 
