@@ -131,6 +131,15 @@ def main():
           [s["room"] for s in g["spaces"]], ["Entry H"])
     check("the floor adds its people up", g["people"], 12)
     html = fv.page("light", floors, {"campus": "140-H", "k": "t"}, 5)
+    fresh = fv.page("light", floors, {"campus": "140-H", "k": "t"}, 5,
+                    seen={"at": "10:48", "old": False})
+    check("every card says when it was read", fresh.count("&middot; 10:48")
+          >= len(floors[0]["rooms"]), True)
+    check("a fresh pass does not fade the cards", "fv-room old" in fresh, False)
+    stale = fv.page("light", floors, {"campus": "140-H", "k": "t"}, 5,
+                    seen={"at": "10:48", "old": True})
+    check("a quiet loop: 'last seen' and faded",
+          "last seen 10:48" in stale and "fv-room old" in stale, True)
     check("the page draws", "The building, floor by floor" in html, True)
     check("links carry the entry ticket", "k=t" in html, True)
     check("eleven people: seven figures and +4",

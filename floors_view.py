@@ -262,6 +262,8 @@ text-overflow:ellipsis;min-height:14px}
 .fv-room .st{font-size:12.5px;font-weight:650}
 .fv-room .st.empty{color:var(--t3);font-weight:600}
 .fv-room .st.crit{color:var(--crit)}
+.fv-room .st .sn{font-size:10.5px;font-weight:500;color:var(--t3)}
+.fv-room.old{opacity:.55}.fv-room.old .st .sn{color:var(--crit);font-weight:650}
 .fv-room .us{font-size:11px;color:var(--t3);margin-top:1px;white-space:nowrap;
 overflow:hidden;text-overflow:ellipsis}
 .fv-spaces{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
@@ -350,19 +352,31 @@ def usual_text(usual):
     return ""
 
 
-def status_line(item):
+def seen_note(seen):
+    """When the cameras last read the rooms: the loop's last pass, as
+    "· 10:48", or "· last seen 10:48" once that pass is old (Shamroze,
+    16 Dec: a card said "1 person in" for a room the cameras had already
+    seen empty -- the card is only as new as the last pass)."""
+    if not seen or not seen.get("at"):
+        return ""
+    return ' <span class="sn">&middot; %s%s</span>' % (
+        "last seen " if seen.get("old") else "", esc(seen["at"]))
+
+
+def status_line(item, seen=None):
+    sn = seen_note(seen)
     if item["waste"]:
         return ('<div class="st crit">Nobody in &middot; AC running '
-                '&middot; switch off</div>')
+                '&middot; switch off%s</div>' % sn)
     if item["status"] == "occupied":
-        return '<div class="st">%d %s in</div>' % (
-            item["people"], "person" if item["people"] == 1 else "people")
+        return '<div class="st">%d %s in%s</div>' % (
+            item["people"], "person" if item["people"] == 1 else "people", sn)
     if item["status"] == "empty":
         if item["empty_for"] is not None:
-            return '<div class="st empty">Empty %s</div>' % ov.ago(
-                item["empty_for"])
-        return '<div class="st empty">Empty</div>'
-    return '<div class="st empty">Not seen right now</div>'
+            return '<div class="st empty">Empty %s%s</div>' % (ov.ago(
+                item["empty_for"]), sn)
+        return '<div class="st empty">Empty%s</div>' % sn
+    return '<div class="st empty">Not seen right now%s</div>' % sn
 
 
 def ac_line(item):
@@ -377,7 +391,7 @@ def ac_line(item):
     return units
 
 
-def page(theme, floors, base, days_used):
+def page(theme, floors, base, days_used, seen=None):
     c = colours(theme)
     h = [ev.css(theme), CSS % {}, '<div class="ec">',
          '<div class="ec-h" style="margin-top:22px"><span class="t">The '
@@ -404,12 +418,14 @@ def page(theme, floors, base, days_used):
                     '<a class="fv-room%s" target="_self" href="%s#roomdetail">'
                     '<div class="nm">%s</div><div class="dp">%s</div>%s%s'
                     '<div class="us">%s</div><div class="us">%s</div></a>'
-                    % (" waste" if item["waste"] else "",
+                    % ((" waste" if item["waste"] else "")
+                       + (" old" if seen and seen.get("old") else ""),
                        esc(ov.link(base, room=item["room"])),
                        esc(on_floor(item["room"])),
                        esc(item["dept"] if item["dept"] != item["room"]
                            else ""),
-                       drawing(item, c), status_line(item), esc(ac_line(item)),
+                       drawing(item, c), status_line(item, seen),
+                       esc(ac_line(item)),
                        esc(us)))
             h.append("</div>")
         if f["spaces"]:
@@ -423,7 +439,9 @@ def page(theme, floors, base, days_used):
              'running</span><span><i style="border:1.2px solid %s"></i>AC '
              'off</span><span><i style="border:1.2px dashed %s"></i>AC not '
              'visible to a camera</span><span>Figures are people the cameras '
-             'count now. "Usually" is the last %d working days: when somebody '
+             'counted at the time beside them (each pass reads every room '
+             'in about 6-10 minutes; a room is called empty after two passes '
+             'see nobody). "Usually" is the last %d working days: when somebody '
              'first stayed after 5am (early rounds by the office boys and '
              'cleaners do not count) and when the last person left, each from '
              'the days the cameras watched that part of; it appears once two '

@@ -10342,8 +10342,14 @@ if view == "Overview":
     usual, days_used = load_usual(tuple(sorted(df["room"])),
                                   local.normalize().strftime("%Y-%m-%d"))
     st.markdown(anchor("ov-floors"), unsafe_allow_html=True)
+    # Each card says when the cameras last read it (the loop's last pass),
+    # faded once the loop has gone quiet (Shamroze, 16 Dec).
+    seen = None
+    if last_beat is not None and not pd.isna(last_beat):
+        seen = {"at": last_beat.tz_convert(PKT).strftime("%H:%M"),
+                "old": not healthy}
     st.markdown(floors_view.page(mode, floors_view.tiles(df, usual, now),
-                                 LINK_BASE, days_used),
+                                 LINK_BASE, days_used, seen=seen),
                 unsafe_allow_html=True)
     st.markdown(anchor("ov-people"), unsafe_allow_html=True)
     st.markdown(overview.campus_body(figures, mode, LINK_BASE, tariff=win),
