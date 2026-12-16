@@ -620,6 +620,20 @@ class Room:
         self.recorder = self.cameras[0][0]
         self.channels = [ch for _, ch in self.cameras]
         self.ac = cfg["ac"]
+        # 17 Dec: another room's camera that looks through the glass at this
+        # room's air conditioner (141 Room 20's unit stands in no frame but
+        # the lobby's). Only the unit is read from it. Its people are the
+        # other room's and are never counted here, and it has no say in
+        # whether this room was looked at in full.
+        #   ac_from: [1]
+        # On one of this room's own recorders, so its login is there already.
+        self.ac_from = [k for k in map(self.camera_key,
+                                       cfg.get("ac_from") or [])
+                        if k not in self.cameras]
+        for rec, ch in self.ac_from:
+            if rec not in {c[0] for c in self.cameras}:
+                raise ValueError("%s: ac_from %s:%d is not on one of the"
+                                 " room's recorders" % (cfg["name"], rec, ch))
         self.alerts = cfg.get("alert") != "never"
         # How many of the room's units some camera shows, read or not (the
         # 19 Nov audit). While it is more than the calibration reads, the
@@ -836,6 +850,13 @@ def widen(frame):
 def load_rooms(path, only_recorders=None, only_rooms=None):
     cfg = yaml.safe_load(open(path))
     rooms = [Room(r) for r in cfg["rooms"]]
+    # A private room's camera is never opened in its hours, and another room
+    # reading its unit from that camera would open it: refused outright.
+    closed = {k for r in rooms if r.private for k in r.cameras}
+    for r in rooms:
+        if closed & set(r.ac_from):
+            raise ValueError("%s: ac_from names a private room's camera"
+                             % r.name)
     skipped = [r.name for r in rooms if not r.watch]
     rooms = [r for r in rooms if r.watch]
     if skipped:
@@ -850,6 +871,7 @@ def load_rooms(path, only_recorders=None, only_rooms=None):
             mine = [c for c in r.cameras if c[0] in only_recorders]
             if mine:
                 r.cameras = mine
+                r.ac_from = [c for c in r.ac_from if c[0] in only_recorders]
                 r.channels = [ch for _, ch in mine]
                 r.recorder = mine[0][0]
                 kept.append(r)
@@ -894,7 +916,9 @@ def check_ac_units(units, rooms):
             problems.append("%s: no channel given" % name)
             continue
         for (recorder, channel), _ in camera_blocks(cfg, room.recorder):
-            if (recorder, channel) not in room.cameras:
+            if (recorder, channel) not in room.cameras \
+                    and (recorder, channel) not in getattr(room, "ac_from",
+                                                           ()):
                 problems.append("%s: calibrated on %s channel %s, but the"
                                 " room's cameras are %s"
                                 % (name, recorder, channel,
@@ -1611,7 +1635,8 @@ def wants_main(room, rec):
 
 
 def fetch(room, recorders, timeout):
-    """Every one of a room's cameras, as {(recorder, channel): frame or None}.
+    """Every one of a room's cameras, as {(recorder, channel): frame or None},
+    and the camera its air conditioner alone is read from (`ac_from`).
 
     Only the waiting happens here. No detector is run, because this is called
     from several threads at once and one model cannot be asked two things at
@@ -1623,7 +1648,7 @@ def fetch(room, recorders, timeout):
     # comes through here -- the loop, check_room, verify_live, collect_pack.
     if is_private(getattr(room, "private", None)):
         return frames
-    for key in room.cameras:
+    for key in list(room.cameras) + list(getattr(room, "ac_from", ())):
         name, channel = key
         rec = recorders[name]
         if recorder_down(name, rec):        # off the network: no 8 s open

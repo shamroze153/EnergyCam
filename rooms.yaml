@@ -1952,7 +1952,14 @@ rooms:
     zone: Offices
     recorder: cd_nvr1
     channels: [29]
-    ac: hidden
+    # 17 Dec: two splits. One is on ch 29, under the date; the other only the
+    # Meeting Room Lobby's ch 1 sees, through the glass: the unit is read
+    # there, the lobby's people are not this room's. Main stream: the boxes
+    # are a few pixels across.
+    ac_from: [1]
+    stream: main
+    ac: visible
+    in_view: 2
     empty_after_minutes: 45
 
   # ---- XVR 1 (192.168.67.77): 141, second floor ---------------------------

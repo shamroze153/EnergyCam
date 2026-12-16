@@ -915,7 +915,71 @@ def check_units_count(check, room):
     room_loop.UNITS_COLUMN["present"] = None
 
 
+def check_ac_from(check, room):
+    """A camera that only reads a room's unit, through the glass (17 Dec)."""
+    import os
+    import tempfile
+    from types import SimpleNamespace as NS
+    import numpy as np
+    r = room(name="Glass", recorder="n1", channels=[29], ac_from=[1])
+    check("ac_from is not one of the room's cameras",
+          (r.cameras, r.ac_from), ([("n1", 29)], [("n1", 1)]))
+    check("a room without it has none", room().ac_from, [])
+    try:
+        room(ac_from=["other:1"])
+        said = False
+    except ValueError:
+        said = True
+    check("a recorder that is not the room's is refused", said, True)
+
+    real = room_loop.grab
+    opened = []
+    room_loop.grab = lambda url, max_seconds=0: (
+        opened.append(url), (np.zeros((8, 8, 3), np.uint8), None))[1]
+    try:
+        frames = room_loop.fetch(r, {"n1": {"host": "h", "user": "u",
+                                            "password": "p"}}, 1.0)
+    finally:
+        room_loop.grab = real
+    check("both are fetched", sorted(frames), [("n1", 1), ("n1", 29)])
+
+    looked = []
+    was = room_loop.detect
+    room_loop.detect = lambda wide, model, rm, key, **k: (
+        looked.append(key), [(0, 0, 4, 8, .9)] if key == ("n1", 1) else [])[1]
+    try:
+        people, answered, _, _, _ = room_loop.examine(r, frames, None, 640, .5)
+    finally:
+        room_loop.detect = was
+    check("nobody is looked for through the glass", looked, [("n1", 29)])
+    check("its people are not this room's", (people, answered), (0, 1))
+    r.observe(people, answered, T0)
+    check("and the room is read in full without it", r.status, "empty")
+
+    units = {"Glass": {"recorder": "n1", "channel": 1, "units": [{}]}}
+    check("a unit may be calibrated on it",
+          room_loop.check_ac_units(units, [r]), 1)
+    check("and its frames are kept", room_loop.ac_cameras(r, units),
+          [("n1", 1)])
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "rooms.yaml")
+        with open(path, "w") as fh:
+            fh.write("recorders: {n1: {host: h}}\nrooms:\n"
+                     "  - {name: Gym, recorder: n1, channels: [3], ac: hidden,"
+                     " private_hours: ['15:00', '20:00']}\n"
+                     "  - {name: Next, recorder: n1, channels: [4], ac: hidden,"
+                     " ac_from: [3]}\n")
+        try:
+            room_loop.load_rooms(path)
+            said = False
+        except ValueError:
+            said = True
+    check("a private room's camera is never read for another room", said, True)
+
+
 def main():
+    check_ac_from(check, room)
     # Seeing a person settles it. One camera is enough to prove occupancy.
     r = room()
     r.observe(people=1, answered=1, now=T0)

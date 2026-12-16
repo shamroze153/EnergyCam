@@ -124,8 +124,8 @@ def count_now(room, recorders, model, timeout):
     most, answered, drawn, best = 0, 0, [], 0.0
     still = loop_still().get(room.name) or {}
     for key, frame in frames.items():
-        if frame is None:
-            continue
+        if frame is None or key in getattr(room, "ac_from", ()):
+            continue        # ac_from: only the unit is read there
         answered += 1
         # The bar the loop is using at this hour, or the two would argue
         # about Creative Room every evening and agree about nothing.
