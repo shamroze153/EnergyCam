@@ -919,6 +919,47 @@ rooms:
               off_std: 1.8           # the middle of the shut ones
               taken: 2026-12-16T13:49+0500
 
+  Room 17:
+    recorder: xvr3
+    channel: 3
+    # 16 Dec: the survey lists four; two hang beside the cameras, end on --
+    # one at ch 3's right edge, one at ch 5's left edge. They run at
+    # different hours, so they are two units. The other two are in no
+    # camera: "on" is known here and "off" is not.
+    unseen_units: 2
+    expect: colour
+    frame_size: [1920, 1080]
+    units:
+      - label: Split at ch3's right edge, the tip of its flap below the case
+        # By eye over three days of kept frames: ran 14 Dec 11:51-18:33 and
+        # 16 Dec 12:12-20:17, shut all of 15 Dec.
+        led_roi: [1796, 376, 1812, 386]
+        led_std_threshold: 12.0    # flap out 26 at least, in 4 at most
+        anchor_roi: [1850, 240, 1910, 340]   # the case's face; 0.70+, a nudge 0.49
+        anchor: hISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyMhISEhISEhISEhISEhISEhISEhISEfHx8fHx8fHx8fHx8hISMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMhHx8c3Nzc3Nzc3Nzc3NzhISMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMhHx8c3Nzc3Nzc3Nzc3NzhISMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMhHx8c3Nzc3Nzc3Nzc3NzhIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMhHx8fHNzc3Nzc3Nzc3NzjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhHNzc2tra3Nzc3NzjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhHx8fHNzc3Nzc3NzjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhIR8fHxzc3Nzc3NzjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEfHx8fHx8jIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhISEfHx8jIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhISEfHx8jIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhISEfHx8jIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhHx8hISEjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhHx8hISEjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhISEjIR8jIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhIyMjIR8lJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMlJSUjIyMjISEhISEhISMhHxzlJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMlJSUjIyMjISEhISEhIR8fHxzlJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMlJSUjIyMjISEhISEhHxzc2tjlJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMlJSUjIyMjISEhISEhHNra2NblJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEjISEc3xza2NblJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEjISEc3Nza1tTlJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEjISEc3NrY1tKlJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhIR8hISEc2tjW1tTjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMhISEjIyMjIyMjIyMjIx8fIyMfGtjY2trjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMhISEjIyMjIyMjIyMjIyMhIyEhHNjY1tjjIyMjIyMjIyMjIyEhISEhISEhISEhISEhISEjIyMjIyMjIyMjISEfGNTW2t8hHNjjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEjIyMjIyMjJSUnK2cSgAAAAAAEWOEjIyMjIyEhISEfHyEhISEhISEhISEhISEhISEjIyMjIyMjJycpJRzCQAAAAAAAAAAjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEjIyMjIyMjJycpKRjAAAAAAAAAAAAlJSUlJSUlIyMjIyEhISEhISEhISEhISEhISEjIyMjIyMjJycpJxTAAAAAAAAAAAAjIyUlJSMjIyMjIyMjIyEhISEhISEhISEhISEhISEjIyMjJSUlHwyAAAAAAAAAAAAjIyUlJSMjIyMjIyMjIyEhISEhISEhISEhISEhISEjIyMjIyMjIxjQgEAAAAAAAAAjIyUlJSMjIyMjIyMjIyEhISEhISEhISEhISEhISEjIyMjIyMjIScxcVrAAAAAAAAjIyUlJSMjIyMjIyMjIyEhISEhISEhISEhISEhISEjIyMjIyMhHNra4SUnHw6AAAAhISEhIyMjIyUjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhHx8c3NzfIyMfFMRfISEhISUhIyUlISMjIyEhISEhISEhISEhISEhISEhISEhISEhIR8fHx8hIyMjIx8fISEhISUhIyUlISMjIyEhISEhISEhISEhISEhISEhISEhISEhIyEfHyEjIyEfIyUfISEhISUhIyUlISMjIyEhISEhISEhISEhISEhISEhISEhISEhIyEhISEjJSEfISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEjISEfISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEjISEc2trc3N8
+        measured:
+          on_std: 34.9
+          off_std: 1.6
+          taken: 2026-12-16T13:06+0500
+    also:
+      - recorder: xvr3
+        channel: 5
+        expect: colour
+        frame_size: [1920, 1080]
+        units:
+          - label: Split at ch5's left edge, the tip of its flap below the case
+            # Ran 14 Dec 13:43-17:06 and 15 Dec 10:46-14:51, shut all of
+            # 16 Dec. In November the flap swung: the box takes it at every
+            # height it was seen at. Black or infrared frames are unread.
+            led_roi: [300, 192, 332, 224]
+            led_std_threshold: 14.0    # flap out 36 at least, in 5.4 at most
+            anchor_roi: [240, 130, 380, 190]   # the case's lower edge; 0.76+, a nudge 0.46
+            anchor: lJSUlJSUlJWVlZaWmJmam5udnZ2dnp6enp6en5+foKCgoqCio6KgoqidaWpxamxplJSUlJSUlJWVlZaWmJmam5udnZ2dnp6enp6en5+foKCgoKCjpKOioqebZWVrZmlllJSUlJSUlJWVlZaWmJmam5udnZ2dnp6enp6en5+foKCgoKCkpKOio6ebX11kYmZilJSUlJSUlJWVlZaWmJmam5udnZ2dnp6enp6en5+foKCgn6Cjo6Kio6ebWVlgW2RhlJSUlJSUlZWVlZaWmJmampudnZ2enp6enp6en5+foKCgn6Cjo6Kio6WbVVZbVGBhlJSUlJSVlZWVlZaWlpmamp2dnZ6enp6enp6fnp+goKCgoqOjo6KgoqWZT1BVUFtflJSUlJSVlZWVlZaWmJmamp2dnZ6enp6enp6fnp+goKCgoqKjoqKgoqWYSkpST1dblJSUlJSVlZWVlZaWmJmamp2dnZ6enp6enp6fnp+goKCgoKKioqCfoqiaR0NNSlFWlJSUlJSVlZWVlZaYmJmamp2dnZ6enp6enp6fnp+goKCgoKCioJ6eoqmaQj1GQkpQlJSUlJSVlZWVlZaYmZmamp2dnZ6enp6enp6fnp+goKCgn6CioJ2doqqZPzhCQEVLlJSUlJSVlZWVlZaYmZmamp2dnZ6enp6enp6fnp+goKCgn6CgoJ2doquaPzhCQENIlJSUlJSVlZWWlpiYmZqamp2dnp6enp6enp+fn5+fn5+fn5+gn56doKqfRTdBPz9ClJSUk5SVlZWWlpiYmZqam52dnp6enp6enp+fn5+fn5+fn56fn56en6mgQTdAPDw8lJSUk5SVlZWWlpiYmZqam52dnp6enp6enp+fn5+fn5+fn56fn56enqmfOzJAOzEolJSUk5SVlZWWlpiYmZqam52dnp6enp6enp+fn5+fn5+fn56fn56enaidMyczLSg3lJSUk5SVlZWWlpiYmZqam52dnp6enp6enp+fn5+fn5+fn56fn56dm6idLhwmP2eflJSUk5SVlZWWlpiYmZqam52dnp6enp6enp+fn5+fn5+fn56fn56bm6eOPVyQucSalJSUlJSVlZWWlpiYmZqam52dnp6enp6enp+fn5+fn5+fn56fnp+dnqejjreviFIilJSUlJSVlZaWlpiZmpqbm52dnp6enp6enp+fn5+fn5+fnp6en56dn6mjim47Gw8SlJSUlJSVlZaWlpiZmpqbm52dnp6enp6enp+fn5+fn5+fnp6doJ+anaN1MhgJDhcdlJSUlJSVlZaWlpiZmpqbm52dnp6enp6enp+fn5+fn5+fnp6enZ2bna91HSElJSMjlJSUlJSVlZaWlpiZmpqbm52dnp6enp6enp+fn5+fn5+fnp6em6Kip7NiHiMlIycnlJSUlJSVlZaWlpiZmpqbm52dnp6enp6enp+fn5+fn5+fnp6doqmoq4g4IiYiIycmlJSUlJSVlZaWlpiZmpqbm52dnp6enp6enp+fn5+fn5+fnp6fqpmEXCgbHSkmJiYnlZWVlpaVlZaWmJiampqbm52dnZ2dnp6enp6en6Cgn56fnp6lmEsXEhggJSglJSUllZWVlpaVlZaWmJmampqbm52dnZ2dnp6enp6en5+fnp6fn6iaWyYZHCElJiclJSUllZWVlpaVlpaYmJmampqbm52dnZ2dnp6enp6en5+dnp6epaNmKSMlJScnJyUlJSUllZWVlpaWlpiYmZqampqbm52dnZ2dnp6enp6en56dmp+npW8pICkoKSgmJSUlJSUllZWVlpaWmJiZmZqampqbm52dnZ2dnp6enp6enp+fn6qjbCwiKCcrKCYjJSYlJSUllZWVlpaWmJmZmZqampqbm52dnZ2dnp6enp6enp+iqKV0MyYrKykpJSYmJiYlJSUllJSVlZaWmJmZmpqZmZqbnZ2dnZ2dnZ6enp6dnqCoqX88KC0sKygnJSYmJiUlJSUjlJSUlZaWmJmampqampqbnZ2dnZ2dnZ6enp6dnqWtikMpLi4tKygmJiUmJSMlJSUjlJSUlZaWmJmampqampqbnZ2dnZ2dnZ6enp+fo6eOSCUsMS4tKygmJiUlIyMjIyMjlJSUlZaWmJqampqampqbnZ2dnZ2dnZ6enp6io45WLSsyMjAsKygmJiUjIyIiIiIjlJSUlZaWmZqampqbm5ubnZ2dnZ2dnZ2dnqCkk18yLS0zMi4sKygmJiUjIiEiIiIjlJSUlZaYmZqampqbm5ubnZ2dnZ2dnZ2dnqOVZzgtMTYwMC0sKygmJiUiISEiIiIjlJSVlZaYmZuampqbm5ubnZ2dnZ2dnZ2dmpZsMiwyMjAyMC0rKSgmJiUhISEjIyMjlZaWlpaYmZuampubm5udnZ2dnZ2bm5ublpZhKTIzMTExLiwpKCclIyEhIiIiIyUllZaWlpaYmZqampubm5udnZ2dnZubm5qZlJh3MTEyMDAwLSspKCYlIyEhIiIiIyUllZaWlpaYmZqZmpqbm5ubm5ubm5ubnZmVk5WFNS4uLi4uLCsoJyYlIyIiIiMiIyUllZaWlpaYmJmZmZqbm5ubm5ubm5ubmpiVlZiRPy0tLi0sKykoJyYjIyIiIyMjJSUllZaWlpaYmJiYmZmbm5ubm5ubm5qZmJWTlJSZTC0sLSwrKSgoJyUjIyMjIyUjJSYllZaWlpaYmJiYmZmbm5uampqampqYlJGQk5OdVy0sLSspKCgoJiUiIiMjIyUlJSYllZaWlpaYmJiYmZubmpqZmZqam5iTkI+QkZSeYiwtLSwpKCgnJiUlJSUjIyMlJSUmlZaWlpaYmJiYmZubmpqampuamJOPj4+QkZSeczAuLSwpKCgnJiUmJiUjIyMlJSUllZaWlpaYmJiYmZqampqampqZlpCOjo+QkZOehTUuLCwpKCgoJiYmJiUjIyMlJSUllZaWlpaYmJiYmZmZmpqampaVlpGLi4+QkZObkzwuLCwpKCgoJyYmJiUjIyMlJSUllZaWlpaYmJiYmJiYmZqbmJGTlpOLio+QkZGZm0YtLCwpKCgoJycmJiUjIyMlJSUj
+            measured:
+              on_std: 46.6
+              off_std: 1.9
+              taken: 2026-12-15T12:59+0500
+
   Mosque:
     recorder: nvr4
     channel: 6

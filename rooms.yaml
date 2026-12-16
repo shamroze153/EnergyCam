@@ -1123,6 +1123,7 @@ rooms:
     # 7 Nov: no unit seen in the upper part of ch3, ch5 or ch8, but only
     # that part was read. Left as visible pending one look on site.
     ac: visible
+    in_view: 2              # units in camera: ch 3's right edge, ch 5's left (16 Dec)
     ac_tons: [1.5, 1.5, 1, 1]   # survey 12 Nov: Room 17, Kenwood 1.5 + 1.5 + 1 + 1
     ac_channel: 5
     # 12 Nov 02:15 night check, nobody in: chairs at 0.32 (ch3) and 0.26
