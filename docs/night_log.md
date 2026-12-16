@@ -1899,3 +1899,4 @@ his 3 photos: a little cleaner, still broken -- kept off the 3D until the full p
 * 16 Dec night, AC calibration (standing agent): 141-D MR01 (cd_nvr2 ch15) by the tip of its flap: 35 running, 148 shut, none wrong.
 * 16 Dec night, AC calibration (standing agent): 141-D MR02 (cd_nvr2 ch16) by the tip of its flap: 68 running, 116 shut, none wrong.
 * 16 Dec night, AC calibration (standing agent): 141 MR 02, 1st floor (cd_nvr1 ch22) by the dark tip of its flap: 24 running, 193 shut, none wrong.
+* 16 Dec night, AC calibration (standing agent): 141 Room 6 (cd_xvr3 ch2, asset 16) by the tip of its flap: 133 running, 13 shut, none wrong; the room's other three units are in no camera, so "off" stays unknown.

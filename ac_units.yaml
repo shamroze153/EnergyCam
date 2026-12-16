@@ -368,6 +368,30 @@ rooms:
           off_std: 2.21
           taken: 2026-12-14T14:08+0500
 
+  141 Room 6 (ground floor):
+    recorder: cd_xvr3
+    channel: 2
+    # 16 Dec: one of the room's four (asset no. 16) is in a camera; the other
+    # three are in none, so "on" is known here and "off" is not.
+    unseen_units: 3
+    expect: colour
+    frame_size: [1920, 1080]
+    units:
+      - label: Split at the top left (asset 16), the tip of its flap past the case
+        # By eye over three days of kept frames: ran 14 Dec 10:45-21:54,
+        # 15 Dec 10:46-23:15, 16 Dec from 09:13. 133 running and 13 shut
+        # frames, all right. With the flap at its highest (16 Dec 10:15-10:43)
+        # the tip is above this box and it reads "off": not seen running.
+        # The infrared night is not read.
+        led_roi: [184, 151, 187, 197]
+        led_std_threshold: 3.3     # flap out 5.3 at least, in 1.4 at most
+        anchor_roi: [60, 70, 100, 106]    # the case's own face; 0.99, a nudge 0.07
+        anchor: pKSkpKSiopuLdFhDNzc3Nzk5NztKX3iNnaSqrKyom4Z0XUhBNzU3Oz8/PT8/Pz89pKSkpKSgopuIb1Q9NTc3Nzk5MzVBWHGGm6KorKysoI16YUpDNzU3Oz89OT0/Pz09pKSkpKSkopeCaVA9Nzk5OTk5NTU9UGl+l6KqrKyspJOAaU5DNTU3Oz07Nz0/PT07pKSkpKaqoI96Y05BPT09PTs7PTs/Sl1xj6CsrqqmppmIcVZDMTM3Ozs5Nz8/PTs5pKSkpKSil4ZxWko9Oz89PTs7Ozc5QVBjhpmmrKqoqp2Rel9KNTM3Ozs7Ozs7Ozs7pKSkpKKbkYBrVEM5OT09Ozk5OTUzOUVUgJGgqKiorKKVgGVSOzc3Ozs7PTk5PUFFpKSkpKKZj35pUkE3OT09Ozk5OTMxMz1KeIubpqiqrKSZhm1aPzk3OTk7PTk7QUpSpKSkpKKbj35pUkE3OT07Ozk5OTUuMTdBb4SXpKisrKadjXZhQzk3Nzc5Pzs/SlZjpKSkpKSil4ZxXUg7OTs5OTc3OzczMzc/ZXqPoKiqqqaglYJrTD83NTM3PTtDUGV6pKSkpKSmnY98Z1JBOzk5Nzc3Ozk1NTc/XW+Gm6aoqKSimYt0VEM5NTM1PTtBUmeApKSkpKSopJeGcVpIPTs5OTc3Ozk3NTk/UmeAlaSopqSkoJN8Wko9NzM1PTtBUmmEpKSkpKaqpp2PemVQQT07OTc3Ozk3NTk/Sl94kaKopqaoppuEY1BDOTU3PztDVGuIpKSkpKSmpqKVgmtWQz09PTk3OTk1Mzc9P1RxjaCopqisrKKNa1hKPzk7QT9IWG+NpqampqampqKZi3ZfRTs5OTk5Ozk3NTc5PUxjfJOkrKqqqKSXfmdQQTk7Qzs/UmuIpqampqampqSgk4BpTD05OTs7Ozk5Nzk5O0VYcYugrqyoqKiijXFWQzk5QTc9TmWCpqampqamqKqmnY12VEM9PT09Ozk5OTs9OUFSZ4KbrKyqrK6qlXpfSDk3Ozc9Sl14pqampqamqKyuqp2IY05DPz07NzUzMzMzNTlDVm2LpKqqrrKypIttUD03OTs7P05lpqampqakpKiqqqSRbVhMSEhFQ0E7NzEsNTU7SmGAnaqsrq6wqpN2WkU7Ozs5O0VdpqampqakoqSoqqaXemVdWl1aWlZMQTcuNzM3QVZ2l6aurqywrJl+Y0w/Ozs5OUFWpqampqaooqCkpqadhnZ0dnh6enRnVkM3OTUzO05rkaSusK6yrqCGbVRBOTs5Nz1SpqampqispqKkpqimm5OTk5ebnZeGb1ZDOzczN0VdgJussrS0sqaTel9INzs5Nz1MpqampqaqqKakpqiopKKbmZ2gpJ2NdlpIPTc1Nz9SdpOosrS0sKiZhGtQOzs5NzlFpqampqaopqampqqqqqqkoKKkqKKRemFMPTk1NTtMbY2ksLSyrqqgj3ZaQT05Nzc9pqampqakpKampqiqrrCopKSmqqSTfmdSPTk3NTlFZ4agrrKurKqml4JlSj87NzU3pqampqaoqKampqaoqqqoqKqmoqKbjXhjPTk1NTk/VG+GmaaqrKqoopN+ZU4/Nzc7pqampqaoqKampqaoqqqoqKimoqKgk4BrQT03Nzc9Tmd+k6Sqrq6sppuIb1A/OTc9pqampqaoqKampqaoqqqoqKimpKSkm4t4SkE7Nzc5SF90i6CorrCwrKSRelRDOzk9pqampqaoqKampqaoqqqopqimpKioopWGVEg9NzU3QVRngJmksLS0sqqZhlpIPTk9pqampqaoqKampqaoqqqoqKqmpKiqpqCVY1RFOTUzOUVUbY2ZrLK0sq6ikWtWRTs7pqampqaoqKampqaoqqqqqqqopKaopqKXb11KPTU1OUNOZYKTqrK0sq6kl3xlUj85pqampqaoqKampqaoqqqqqqyqpKaopqKZfGdSQTk3OT9IXXqNqLK0tLCooIt2X0g7pqampqaoqKampqaoqqqqrK6spqaopqKbiHFYRT07Oz9DVHGIqLK3t7KuppmGbVQ/pqampqaoqKampqaoqqqqrK6uqqiqqqagnYJnUEM/PT0/Sl96naqwsrSyrqSVgGlUpqampqaoqKampqaoqqqqrK6urKqsrKikqItrVEhBPTs7QVJvl6SsrrCwrqSXhnRhqKimpqioqKioqKioqqqqrK6urKysrKqoqpF4X05FPTk5PUxjiJmmrLCwsKiglYRvqqqoqKiqqqqqqqqqqqqsrKysrKysrKysppmIcV1KPTk5PUhWdIugrLCysLCwqpuCqqqoqKiqqqqqqqqqqqqsrKysrKysrKysqqKRfGVQPzs7PUVSbYabqrK0sK6wrqaRqqqoqKiqqqqqqqqqqqqqrKysrKysrKysrKaZhm9WQz09PUFMZX6XqLK0sK6wsKqdqqqoqKiqqqqqqqqqqqqqrKysrKysrKysrqqij3hfSD89PUFIXXaRprK0sK6wsq6mqqqoqKiqqqqqqqqqqqqsrKysrKysrKyssK6omYJnTEE9PT9DUmuIoK6ysLCysrKuqqqoqKiqqqqqqqqqqqqsrKysrKysrKysrrCsoo92Vkg/PT09SF14kaSurrKwsLCwqqqoqKiqqqqqqqqqqqqqrKysrKysrKysrrCuppeAYU5BPT07QVJrhJmorrCwrq6uqqqoqKiqqqqqqqqqqqqqrKysrKysrKyssLCwqp2LbVZFPT07PUpfeJGkrrCwrqyuqqqoqKiqqqqqqqqqqqqsrKysrKysrKyssrKwrKSVeF9KQT87OUNUa4adrrKwrqywqqqoqKiqqqqqqqqqqqqsrKysrKysrKystLKwsKyihGdOQT87NztMYXyXrLCwsK6wqKioqKqqqqqqqqqqqqqqrKysrKysrKystLSysKqijW9WRT05NzlBUGmIqq6ysrKwqKioqqqqqqqqqqqqqqqqrKysrKysrKyssrSysKymk3phTD05Nzk9SF2ApqywtLSwqKiqqqqqqqqqqqqqqqqqqqqqqqqqqqqqsLKysK6qm4JrVEE9OTk9SFp6naqwsrSw
+        measured:
+          on_std: 7.9
+          off_std: 1.1
+          taken: 2026-12-16T12:13+0500
+
   141-C Cafe:
     recorder: cd_nvr1
     channel: 14
