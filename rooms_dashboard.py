@@ -6260,6 +6260,354 @@ def cached_dept_hours(bucket, what="hours"):
         return {}
 
 
+# The chat's helpers sit above the front door so its chat can use them
+# too (16 Dec, Shamroze: the bot on the page with both campuses).
+def bill_day(my_bills, a):
+    """The day the bill under way started (14 Dec): the latest bill typed
+    with its own dates, or worked out from the readings, says it
+    (bill_entry.bill_day_from); else rooms.yaml's `bill_day`, else the 7th."""
+    import bill_entry as be
+    import energy_view as ev
+    got = None
+    if my_bills is not None and len(my_bills):
+        try:
+            got = be.bill_day_from(my_bills.to_dict("records"))
+        except Exception:                                   # noqa: BLE001
+            got = None
+    return int(got or a.get("bill_day", ev.BILL_DAY) or ev.BILL_DAY)
+
+
+def bill_check(ds, bills, mine):
+    """Our reckoning against the latest bill (14 Dec, Shamroze: "apna
+    estimate jo tumne lagaya tha, actual bill wo bhi likh dena ... today so
+    far me"): for each meter's latest bill, the units its own readings add
+    up to over the bill's dates (an unread day at the readings' mean, as
+    guess_period does) beside the bill's units, and the rupees at the
+    bill's own rate. None where the readings cover under 80% of the days."""
+    if bills is None or not len(bills) or ds is None or not len(ds):
+        return None
+    out = []
+    for code in mine["code"]:
+        b = bills[bills["meter"] == code]
+        if not len(b) or code not in ds:
+            continue
+        b = b.sort_values("period_end").iloc[-1]
+        s, e = pd.Timestamp(b["period_start"]), pd.Timestamp(b["period_end"])
+        win = ds[(ds["day"] >= s) & (ds["day"] <= e)][code].dropna()
+        n = (e - s).days + 1
+        if len(win) < 0.8 * n:
+            continue
+        est = float(win.sum()) + (n - len(win)) * float(win.mean())
+        units, rs = float(b["units"]), float(b["amount_rs"] or 0)
+        out.append({"meter": code, "start": s, "end": e, "bill_units": units,
+                    "bill_rs": rs, "est_units": est,
+                    "est_rs": est * rs / units if units else None})
+    return out or None
+
+
+def today_power(df, now, where=None):
+    """today_view.power's figures for this campus's meters (where: the
+    campus df is of, when not this page's -- the chat on 141-C/D asks for
+    140-H's meters): the last whole
+    day of readings (units, solar), the AC ledger that day per meter, this
+    bill so far / expected, and the bills of the same month a year and two
+    years before, beside the last bill. None where the campus has no meter
+    (141-C/D) or no readings."""
+    import energy_view as ev
+    import today_view
+    meters, readings, bills = load_meters()
+    codes = set(df["meter"].dropna()) if "meter" in df.columns else set()
+    mine = meters[meters["code"].isin(codes)] if len(meters) else meters
+    if not len(mine):
+        return None
+    order = [(c, METER_NAMES.get(c, (lab,))[0])
+             for c, lab in zip(mine["code"], mine["label"])]
+    a = load_assumptions()
+    solar = load_solar()
+    ds = ev.day_series(readings[readings["meter"].isin(codes)], mine, solar)
+    last = ev.last_full_day(ds, list(mine["code"])) if len(ds) else None
+    day = None
+    sun = None
+    ac = None
+    if last is not None:
+        d0 = pd.Timestamp(last["day"])
+        day = (d0.strftime("%a %d %b"),
+               {c: float(last[c]) for c, _ in order
+                if pd.notna(last.get(c))})
+        if last.get("solar") is not None and pd.notna(last.get("solar")):
+            sun = float(last["solar"])
+        # the AC ledger over the same stretch as the meters' units -- the
+        # reading before to the day's reading (evening to evening), not the
+        # calendar day -- per meter (the rooms' meter in rooms.yaml)
+        try:
+            r = readings[readings["meter"].isin(codes)].dropna(
+                subset=["reading"]).sort_values("taken")
+            when = r["taken"].dt.tz_convert(PKT)
+            ends = when[when.dt.date == d0.date()]
+            t1 = ends.max()
+            t0 = when[when < ends.min() - pd.Timedelta(hours=6)].max()
+            if pd.isna(t0) or pd.isna(t1):
+                raise ValueError("no stretch")
+            rows = cached_ledger_past(_to_5min(t0).tz_convert("UTC").isoformat(),
+                                      _to_5min(t1).tz_convert("UTC").isoformat(),
+                                      where or campus)
+            meter_of = dict(zip(df["room"], df["meter"]))
+            ac = {}
+            # only what a camera measured: the assumed units' rated-kW guess
+            # came out above the whole meter on the first floor (1 Dec, 176
+            # kWh against 150 units) -- never shown beside a meter's count
+            for r in rows or []:
+                m = meter_of.get(r["room"])
+                if m in codes and r.get("measured_kwh", 0) > 0:
+                    k, u, n = ac.get(m, (0.0, 0, 0))
+                    ac[m] = (k + r["measured_kwh"],
+                             u + int(r.get("read") or 0), n + 1)
+        except Exception:                                   # noqa: BLE001
+            ac = None
+    my_bills = bills[bills["meter"].isin(codes)] if len(bills) else None
+    cyc = ev.cycle_estimate(ds, mine, my_bills, now, bill_day(my_bills, a)) \
+        if len(ds) else None
+    months = []
+    if my_bills is not None and len(my_bills):
+        mb = ev.month_bills(my_bills, mine)
+        mb = mb[~mb["impossible"]]
+        # the month a bill is for: its middle (14 Dec: a 14 Nov-13 Dec bill,
+        # its dates worked out from the readings, is November's, not Dec's)
+        s0, e0 = pd.to_datetime(mb["period_start"]), pd.to_datetime(mb["period_end"])
+        mb = mb.assign(m=(s0 + (e0 - s0) / 2).dt.to_period("M"))
+        per = {p: dict(zip(g["meter"], g["units"].astype(float)))
+               for p, g in mb.groupby("m")}
+        # the bill under way is mostly the month it starts in (the 7th to the
+        # 7th): November's usage is the November of other years
+        here = (cyc["start"] + pd.Timedelta(days=15)) if cyc else \
+            now.tz_convert(PKT).tz_localize(None)
+        month = pd.Timestamp(here).to_period("M")
+        latest = max(per) if per else None
+        if latest is not None and latest != month:
+            months.append(("Last bill, %s" % latest.strftime("%b %Y"),
+                           per[latest]))
+        for back in (12, 24):
+            p = month - back
+            if p in per:
+                months.append((p.strftime("%b %Y"), per[p]))
+    out = today_view.power(order, day, cyc, months, ac, sun)
+    if out:
+        try:
+            out["bill_check"] = bill_check(ds, my_bills, mine)
+        except Exception:                                   # noqa: BLE001
+            out["bill_check"] = None
+    return out
+
+
+def chat_context(df, now):
+    """What the corner chat (chatbot.py, 7 Dec) answers from: the page's
+    own figures -- today_power and the bills for the bills, live_ac + the
+    AC ledger for the ACs, gensets.yaml and the bills for the unit prices,
+    cached_dept_hours for the teams -- and the readings form's own save
+    (write_reading) and checks. Each answer is read when asked.
+
+    The meters are every campus's (Shamroze, 7 Dec: "kahin se b open kro
+    reading mange"): on 141-C/D's page the chat still takes 140-H's
+    readings and shows its bills."""
+    import chatbot
+    import energy_view as ev
+    local = pd.Timestamp.now(tz=PKT).floor("min").to_pydatetime()
+    try:
+        meters, readings, bills_df = load_meters()
+    except psycopg2.Error:
+        meters, readings, bills_df = (pd.DataFrame(), pd.DataFrame(),
+                                      pd.DataFrame())
+    where = {}                         # meter -> the campus it feeds
+    if "meter" in everything.columns:
+        for m, cp in zip(everything["meter"], everything["campus"]):
+            if m == m and m is not None:
+                where.setdefault(m, cp)
+    mine = meters[meters["code"].isin(set(where))] if len(meters) else meters
+    # the meters by their label only -- never the serial METER_NAMES holds
+    order = []
+    for c, lab in zip(mine.get("code", []), mine.get("label", [])):
+        name = METER_NAMES.get(c, (lab,))[0]
+        if where.get(c) != campus:
+            name = "%s (%s)" % (name, where.get(c))
+        order.append((c, name))
+    homes = sorted(set(where.get(c) for c, _ in order))
+    home = campus if campus in homes else (homes[0] if homes else campus)
+    home_df = everything[everything["campus"] == home]
+
+    def months():
+        if not len(bills_df) or not len(mine):
+            return []
+        b = ev.month_bills(bills_df[bills_df["meter"].isin(set(where))],
+                           mine)
+        rows = []
+        for _, r in b.iterrows():
+            end = pd.Timestamp(r["period_end"])
+            rows.append({"month": end.strftime("%Y-%m"), "meter": r["meter"],
+                         "units": float(r["units"] or 0),
+                         "rs": float(r.get("amount_rs") or 0),
+                         "end": end.date(), "bad": bool(r["impossible"])})
+        return chatbot.bill_months(rows)
+
+    def bills():
+        p = today_power(home_df, now, where=home)
+        head = ["Electricity at %s." % home] if home != campus else []
+        return head + chatbot.bill_history(months(), len(order),
+                                           (p or {}).get("pace"))
+
+    def bill_meters():
+        return chatbot.bills_lines(today_power(home_df, now, where=home))
+
+    def prices():
+        import yaml as _yaml
+        ms = [m for m in months() if not m["bad"]
+              and len(m["meters"]) >= len(order)][-3:]
+        units = sum(m["units"] for m in ms)
+        rate = sum(m["rs"] for m in ms) / units if units else None
+        span = ("the last %d bills (%s to %s)" % (len(ms), ms[0]["label"],
+                                                   ms[-1]["label"])
+                if ms else "")
+        try:
+            with open("gensets.yaml", encoding="utf-8") as fh:
+                cfg = _yaml.safe_load(fh) or {}
+        except OSError:
+            cfg = {}
+        sun = None
+        try:
+            sol = load_solar()
+            if len(sol) and ms and ms[-1].get("end"):
+                keep = ~sol["note"].map(ev.month_row) \
+                    if "note" in sol.columns else True
+                t = pd.to_datetime(sol["taken"], utc=True).dt.tz_convert(PKT)
+                after = t.dt.date > ms[-1]["end"]
+                sun = float(sol.loc[keep & after, "kwh"].astype(float).sum())
+        except Exception:                                   # noqa: BLE001
+            sun = None
+        since = ("Since the last bill closed (%s)" % ms[-1]["end"].strftime(
+            "%d %b").lstrip("0")) if ms and ms[-1].get("end") else ""
+        return chatbot.price_lines(rate, span, cfg, sun, since)
+
+    def ac():
+        import campus_view
+        import energy_rooms as er
+        import live_ac
+        t0 = pd.Timestamp(local).normalize()
+        today = er.totals(cached_ledger(
+            t0.tz_convert("UTC").isoformat(),
+            _to_5min(pd.Timestamp(local)).tz_convert("UTC").isoformat(),
+            campus))
+        return ["AC at %s." % (campus or "both campuses")] + chatbot.ac_lines(
+            live_ac.rows(df, campus_view.calibrated_counts()), today)
+
+    def hours():
+        dh = cached_dept_hours(pd.Timestamp(local).strftime("%Y-%m-%d %H"))
+        if campus is not None:
+            return chatbot.hours_lines(dh.get(campus), campus)
+        # the front door (16 Dec): each campus in turn
+        out = []
+        for c in campuses:
+            out += chatbot.hours_lines(dh.get(c), c)
+        return out
+
+    def usual(code):
+        try:
+            est = ev.month_estimate(readings, mine, (67.0, 81.0))
+            return (est["meters"] if est else {}).get(code)
+        except Exception:                                   # noqa: BLE001
+            return None
+
+    def save(code, value, at):
+        try:
+            write_reading(code, at, value, None, None, None)
+        except psycopg2.Error as e:
+            if getattr(e, "pgcode", None) == "42501":
+                raise PermissionError("read-only") from None
+            raise
+        load_meters.clear()
+
+    def tank():
+        # the water tank (9 Dec): tank/latest.json, this laptop only
+        import water_tank
+        return water_tank.chat_lines(water_tank.card(
+            local.replace(tzinfo=None)))
+
+    return {"meters": order, "now": local, "hours_ok": not ENERGY_ONLY,
+            "bills": bills, "bill_meters": bill_meters, "ac": ac,
+            "hours": hours, "prices": prices,
+            "tank": tank,
+            "last": lambda c: ev.last_reading(readings, c),
+            "check": lambda c, v, at: chatbot.check_reading(
+                readings, c, v, at, usual(c)),
+            "save": save}
+
+
+def chat_nudge():
+    """The greeting's reminder when today's readings are not all in."""
+    import energy_view as ev
+    try:
+        meters, readings, _ = load_meters()
+    except psycopg2.Error:
+        return None
+    codes = set(everything["meter"].dropna()) \
+        if "meter" in everything.columns else set()
+    mine = [c for c in meters["code"] if c in codes] if len(meters) else []
+    if not mine:
+        return None
+    today = pd.Timestamp.now(tz=PKT).date()
+    done = sum(1 for c in mine if (lambda v: v is not None and v[1].tz_convert(
+        PKT).date() == today)(ev.last_reading(readings, c)))
+    if done >= len(mine):
+        return None
+    return ("\U0001F4DD Today's meter readings are not in yet (%d of %d). "
+            "Tap “Enter a meter reading”." % (done, len(mine)))
+
+
+def chat_snapshot(frame):
+    """NEXA's tiles (16 Dec): this campus's rooms as the last pass left
+    them -- the same rooms the floor view draws (no street or plant)."""
+    import floors_view
+    rows = frame[~frame["zone"].fillna("").isin(floors_view.OUTSIDE)] \
+        if "zone" in frame.columns else frame
+    status = rows["status"].fillna("")
+    occupied = status == "occupied"
+    people = pd.to_numeric(rows.loc[occupied, "people"], errors="coerce")
+    unit = rows["has_unit"].fillna(False).astype(bool) \
+        if "has_unit" in rows.columns else False
+    waste = rows[(status == "empty") & (rows["ac_state"] == "on") & unit]
+    at = None
+    if last_beat is not None and not pd.isna(last_beat):
+        at = last_beat.tz_convert(PKT).strftime("%H:%M")
+    snap = {"people": int(people.fillna(0).sum()),
+            "occupied": int(occupied.sum()), "rooms": len(rows),
+            "read": int((status != "unknown").sum()),
+            "waste": sorted(waste["room"]), "at": at, "old": not healthy}
+    # People and rooms in use as the welcome card and the campus page say
+    # them (front_figures), so NEXA never gives a second figure (16 Dec: the
+    # tiles said 117 where the front door said 147).
+    try:
+        names = [campus] if campus is not None else list(campuses)
+        figs = [front_figures(n) for n in names]
+        snap.update(people=sum(int(f["inside_now"]) for f in figs),
+                    occupied=sum(int(f["rooms_busy"]) for f in figs),
+                    rooms=sum(int(f["rooms_total"]) for f in figs))
+    except Exception:                                       # noqa: BLE001
+        pass
+    return snap
+
+
+def _front_chat():
+    import chatbot
+    try:
+        nudge = chat_nudge()
+    except Exception:                                       # noqa: BLE001
+        nudge = None
+    try:
+        snap = chat_snapshot(everything)
+    except Exception:                                       # noqa: BLE001
+        snap = None
+    chatbot.render(lambda: chat_context(everything, now),
+                   hours_ok=not ENERGY_ONLY, nudge=nudge, snap=snap)
+
+
 if campus is None:
     if st.query_params.get("only") == "actimes":
         # ---- one click from the front door: every room's AC timings -------
@@ -6289,6 +6637,9 @@ if campus is None:
     st.markdown(seating_button(mode), unsafe_allow_html=True)
     # And the savings (18 Nov).
     st.markdown(savings_button(mode, campuses), unsafe_allow_html=True)
+    # NEXA on the front door too, over both campuses (16 Dec, Shamroze:
+    # "home page jahan dono campus show hore wahan b kaam krna chayye").
+    guarded("The chat", _front_chat)
     _BOOT.empty()
     st.stop()
 
@@ -8240,141 +8591,10 @@ def show_monitor(df, now):
                 unsafe_allow_html=True)
 
 
-def bill_day(my_bills, a):
-    """The day the bill under way started (14 Dec): the latest bill typed
-    with its own dates, or worked out from the readings, says it
-    (bill_entry.bill_day_from); else rooms.yaml's `bill_day`, else the 7th."""
-    import bill_entry as be
-    import energy_view as ev
-    got = None
-    if my_bills is not None and len(my_bills):
-        try:
-            got = be.bill_day_from(my_bills.to_dict("records"))
-        except Exception:                                   # noqa: BLE001
-            got = None
-    return int(got or a.get("bill_day", ev.BILL_DAY) or ev.BILL_DAY)
 
 
-def bill_check(ds, bills, mine):
-    """Our reckoning against the latest bill (14 Dec, Shamroze: "apna
-    estimate jo tumne lagaya tha, actual bill wo bhi likh dena ... today so
-    far me"): for each meter's latest bill, the units its own readings add
-    up to over the bill's dates (an unread day at the readings' mean, as
-    guess_period does) beside the bill's units, and the rupees at the
-    bill's own rate. None where the readings cover under 80% of the days."""
-    if bills is None or not len(bills) or ds is None or not len(ds):
-        return None
-    out = []
-    for code in mine["code"]:
-        b = bills[bills["meter"] == code]
-        if not len(b) or code not in ds:
-            continue
-        b = b.sort_values("period_end").iloc[-1]
-        s, e = pd.Timestamp(b["period_start"]), pd.Timestamp(b["period_end"])
-        win = ds[(ds["day"] >= s) & (ds["day"] <= e)][code].dropna()
-        n = (e - s).days + 1
-        if len(win) < 0.8 * n:
-            continue
-        est = float(win.sum()) + (n - len(win)) * float(win.mean())
-        units, rs = float(b["units"]), float(b["amount_rs"] or 0)
-        out.append({"meter": code, "start": s, "end": e, "bill_units": units,
-                    "bill_rs": rs, "est_units": est,
-                    "est_rs": est * rs / units if units else None})
-    return out or None
 
 
-def today_power(df, now, where=None):
-    """today_view.power's figures for this campus's meters (where: the
-    campus df is of, when not this page's -- the chat on 141-C/D asks for
-    140-H's meters): the last whole
-    day of readings (units, solar), the AC ledger that day per meter, this
-    bill so far / expected, and the bills of the same month a year and two
-    years before, beside the last bill. None where the campus has no meter
-    (141-C/D) or no readings."""
-    import energy_view as ev
-    import today_view
-    meters, readings, bills = load_meters()
-    codes = set(df["meter"].dropna()) if "meter" in df.columns else set()
-    mine = meters[meters["code"].isin(codes)] if len(meters) else meters
-    if not len(mine):
-        return None
-    order = [(c, METER_NAMES.get(c, (lab,))[0])
-             for c, lab in zip(mine["code"], mine["label"])]
-    a = load_assumptions()
-    solar = load_solar()
-    ds = ev.day_series(readings[readings["meter"].isin(codes)], mine, solar)
-    last = ev.last_full_day(ds, list(mine["code"])) if len(ds) else None
-    day = None
-    sun = None
-    ac = None
-    if last is not None:
-        d0 = pd.Timestamp(last["day"])
-        day = (d0.strftime("%a %d %b"),
-               {c: float(last[c]) for c, _ in order
-                if pd.notna(last.get(c))})
-        if last.get("solar") is not None and pd.notna(last.get("solar")):
-            sun = float(last["solar"])
-        # the AC ledger over the same stretch as the meters' units -- the
-        # reading before to the day's reading (evening to evening), not the
-        # calendar day -- per meter (the rooms' meter in rooms.yaml)
-        try:
-            r = readings[readings["meter"].isin(codes)].dropna(
-                subset=["reading"]).sort_values("taken")
-            when = r["taken"].dt.tz_convert(PKT)
-            ends = when[when.dt.date == d0.date()]
-            t1 = ends.max()
-            t0 = when[when < ends.min() - pd.Timedelta(hours=6)].max()
-            if pd.isna(t0) or pd.isna(t1):
-                raise ValueError("no stretch")
-            rows = cached_ledger_past(_to_5min(t0).tz_convert("UTC").isoformat(),
-                                      _to_5min(t1).tz_convert("UTC").isoformat(),
-                                      where or campus)
-            meter_of = dict(zip(df["room"], df["meter"]))
-            ac = {}
-            # only what a camera measured: the assumed units' rated-kW guess
-            # came out above the whole meter on the first floor (1 Dec, 176
-            # kWh against 150 units) -- never shown beside a meter's count
-            for r in rows or []:
-                m = meter_of.get(r["room"])
-                if m in codes and r.get("measured_kwh", 0) > 0:
-                    k, u, n = ac.get(m, (0.0, 0, 0))
-                    ac[m] = (k + r["measured_kwh"],
-                             u + int(r.get("read") or 0), n + 1)
-        except Exception:                                   # noqa: BLE001
-            ac = None
-    my_bills = bills[bills["meter"].isin(codes)] if len(bills) else None
-    cyc = ev.cycle_estimate(ds, mine, my_bills, now, bill_day(my_bills, a)) \
-        if len(ds) else None
-    months = []
-    if my_bills is not None and len(my_bills):
-        mb = ev.month_bills(my_bills, mine)
-        mb = mb[~mb["impossible"]]
-        # the month a bill is for: its middle (14 Dec: a 14 Nov-13 Dec bill,
-        # its dates worked out from the readings, is November's, not Dec's)
-        s0, e0 = pd.to_datetime(mb["period_start"]), pd.to_datetime(mb["period_end"])
-        mb = mb.assign(m=(s0 + (e0 - s0) / 2).dt.to_period("M"))
-        per = {p: dict(zip(g["meter"], g["units"].astype(float)))
-               for p, g in mb.groupby("m")}
-        # the bill under way is mostly the month it starts in (the 7th to the
-        # 7th): November's usage is the November of other years
-        here = (cyc["start"] + pd.Timedelta(days=15)) if cyc else \
-            now.tz_convert(PKT).tz_localize(None)
-        month = pd.Timestamp(here).to_period("M")
-        latest = max(per) if per else None
-        if latest is not None and latest != month:
-            months.append(("Last bill, %s" % latest.strftime("%b %Y"),
-                           per[latest]))
-        for back in (12, 24):
-            p = month - back
-            if p in per:
-                months.append((p.strftime("%b %Y"), per[p]))
-    out = today_view.power(order, day, cyc, months, ac, sun)
-    if out:
-        try:
-            out["bill_check"] = bill_check(ds, my_bills, mine)
-        except Exception:                                   # noqa: BLE001
-            out["bill_check"] = None
-    return out
 
 
 def show_today(df, now):
@@ -10085,160 +10305,8 @@ with st.sidebar:
                "building.")
 
 
-def chat_context(df, now):
-    """What the corner chat (chatbot.py, 7 Dec) answers from: the page's
-    own figures -- today_power and the bills for the bills, live_ac + the
-    AC ledger for the ACs, gensets.yaml and the bills for the unit prices,
-    cached_dept_hours for the teams -- and the readings form's own save
-    (write_reading) and checks. Each answer is read when asked.
-
-    The meters are every campus's (Shamroze, 7 Dec: "kahin se b open kro
-    reading mange"): on 141-C/D's page the chat still takes 140-H's
-    readings and shows its bills."""
-    import chatbot
-    import energy_view as ev
-    local = pd.Timestamp.now(tz=PKT).floor("min").to_pydatetime()
-    try:
-        meters, readings, bills_df = load_meters()
-    except psycopg2.Error:
-        meters, readings, bills_df = (pd.DataFrame(), pd.DataFrame(),
-                                      pd.DataFrame())
-    where = {}                         # meter -> the campus it feeds
-    if "meter" in everything.columns:
-        for m, cp in zip(everything["meter"], everything["campus"]):
-            if m == m and m is not None:
-                where.setdefault(m, cp)
-    mine = meters[meters["code"].isin(set(where))] if len(meters) else meters
-    # the meters by their label only -- never the serial METER_NAMES holds
-    order = []
-    for c, lab in zip(mine.get("code", []), mine.get("label", [])):
-        name = METER_NAMES.get(c, (lab,))[0]
-        if where.get(c) != campus:
-            name = "%s (%s)" % (name, where.get(c))
-        order.append((c, name))
-    homes = sorted(set(where.get(c) for c, _ in order))
-    home = campus if campus in homes else (homes[0] if homes else campus)
-    home_df = everything[everything["campus"] == home]
-
-    def months():
-        if not len(bills_df) or not len(mine):
-            return []
-        b = ev.month_bills(bills_df[bills_df["meter"].isin(set(where))],
-                           mine)
-        rows = []
-        for _, r in b.iterrows():
-            end = pd.Timestamp(r["period_end"])
-            rows.append({"month": end.strftime("%Y-%m"), "meter": r["meter"],
-                         "units": float(r["units"] or 0),
-                         "rs": float(r.get("amount_rs") or 0),
-                         "end": end.date(), "bad": bool(r["impossible"])})
-        return chatbot.bill_months(rows)
-
-    def bills():
-        p = today_power(home_df, now, where=home)
-        head = ["Electricity at %s." % home] if home != campus else []
-        return head + chatbot.bill_history(months(), len(order),
-                                           (p or {}).get("pace"))
-
-    def bill_meters():
-        return chatbot.bills_lines(today_power(home_df, now, where=home))
-
-    def prices():
-        import yaml as _yaml
-        ms = [m for m in months() if not m["bad"]
-              and len(m["meters"]) >= len(order)][-3:]
-        units = sum(m["units"] for m in ms)
-        rate = sum(m["rs"] for m in ms) / units if units else None
-        span = ("the last %d bills (%s to %s)" % (len(ms), ms[0]["label"],
-                                                   ms[-1]["label"])
-                if ms else "")
-        try:
-            with open("gensets.yaml", encoding="utf-8") as fh:
-                cfg = _yaml.safe_load(fh) or {}
-        except OSError:
-            cfg = {}
-        sun = None
-        try:
-            sol = load_solar()
-            if len(sol) and ms and ms[-1].get("end"):
-                keep = ~sol["note"].map(ev.month_row) \
-                    if "note" in sol.columns else True
-                t = pd.to_datetime(sol["taken"], utc=True).dt.tz_convert(PKT)
-                after = t.dt.date > ms[-1]["end"]
-                sun = float(sol.loc[keep & after, "kwh"].astype(float).sum())
-        except Exception:                                   # noqa: BLE001
-            sun = None
-        since = ("Since the last bill closed (%s)" % ms[-1]["end"].strftime(
-            "%d %b").lstrip("0")) if ms and ms[-1].get("end") else ""
-        return chatbot.price_lines(rate, span, cfg, sun, since)
-
-    def ac():
-        import campus_view
-        import energy_rooms as er
-        import live_ac
-        t0 = pd.Timestamp(local).normalize()
-        today = er.totals(cached_ledger(
-            t0.tz_convert("UTC").isoformat(),
-            _to_5min(pd.Timestamp(local)).tz_convert("UTC").isoformat(),
-            campus))
-        return ["AC at %s." % campus] + chatbot.ac_lines(
-            live_ac.rows(df, campus_view.calibrated_counts()), today)
-
-    def hours():
-        return chatbot.hours_lines(cached_dept_hours(
-            pd.Timestamp(local).strftime("%Y-%m-%d %H")).get(campus), campus)
-
-    def usual(code):
-        try:
-            est = ev.month_estimate(readings, mine, (67.0, 81.0))
-            return (est["meters"] if est else {}).get(code)
-        except Exception:                                   # noqa: BLE001
-            return None
-
-    def save(code, value, at):
-        try:
-            write_reading(code, at, value, None, None, None)
-        except psycopg2.Error as e:
-            if getattr(e, "pgcode", None) == "42501":
-                raise PermissionError("read-only") from None
-            raise
-        load_meters.clear()
-
-    def tank():
-        # the water tank (9 Dec): tank/latest.json, this laptop only
-        import water_tank
-        return water_tank.chat_lines(water_tank.card(
-            local.replace(tzinfo=None)))
-
-    return {"meters": order, "now": local, "hours_ok": not ENERGY_ONLY,
-            "bills": bills, "bill_meters": bill_meters, "ac": ac,
-            "hours": hours, "prices": prices,
-            "tank": tank,
-            "last": lambda c: ev.last_reading(readings, c),
-            "check": lambda c, v, at: chatbot.check_reading(
-                readings, c, v, at, usual(c)),
-            "save": save}
 
 
-def chat_nudge():
-    """The greeting's reminder when today's readings are not all in."""
-    import energy_view as ev
-    try:
-        meters, readings, _ = load_meters()
-    except psycopg2.Error:
-        return None
-    codes = set(everything["meter"].dropna()) \
-        if "meter" in everything.columns else set()
-    mine = [c for c in meters["code"] if c in codes] if len(meters) else []
-    if not mine:
-        return None
-    today = pd.Timestamp.now(tz=PKT).date()
-    done = sum(1 for c in mine if (lambda v: v is not None and v[1].tz_convert(
-        PKT).date() == today)(ev.last_reading(readings, c)))
-    if done >= len(mine):
-        return None
-    return ("\U0001F4DD Today's meter readings are not in yet (%d of %d). "
-            "Tap “Enter a meter reading”." % (done, len(mine)))
 
 
 def _chat():
@@ -10255,25 +10323,6 @@ def _chat():
                    nudge=nudge, snap=snap)
 
 
-def chat_snapshot(frame):
-    """NEXA's tiles (16 Dec): this campus's rooms as the last pass left
-    them -- the same rooms the floor view draws (no street or plant)."""
-    import floors_view
-    rows = frame[~frame["zone"].fillna("").isin(floors_view.OUTSIDE)] \
-        if "zone" in frame.columns else frame
-    status = rows["status"].fillna("")
-    occupied = status == "occupied"
-    people = pd.to_numeric(rows.loc[occupied, "people"], errors="coerce")
-    unit = rows["has_unit"].fillna(False).astype(bool) \
-        if "has_unit" in rows.columns else False
-    waste = rows[(status == "empty") & (rows["ac_state"] == "on") & unit]
-    at = None
-    if last_beat is not None and not pd.isna(last_beat):
-        at = last_beat.tz_convert(PKT).strftime("%H:%M")
-    return {"people": int(people.fillna(0).sum()),
-            "occupied": int(occupied.sum()), "rooms": len(rows),
-            "read": int((status != "unknown").sum()),
-            "waste": sorted(waste["room"]), "at": at, "old": not healthy}
 
 # 7 Dec (Shamroze: K-Electric's corner chat): a button at the corner, on
 # every tab of a campus page; behind the page's own password like the form

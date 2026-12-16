@@ -803,6 +803,7 @@ _PANEL = 'div[data-testid="stPopoverBody"]:has(.chat-head)'
 CHAT_CSS = """<style>
 .st-key-chat_corner{position:fixed;right:14px;bottom:14px;z-index:9990;
 width:auto !important;}
+@media (max-width:900px){.st-key-chat_corner{bottom:84px;right:10px;}}
 div.st-key-chat_corner div[data-testid="stPopover"] button{width:66px;
 height:66px;min-height:66px;padding:0 !important;border-radius:50%% !important;
 border:3px solid #fff !important;background:url("%(bot)s") center/50px
