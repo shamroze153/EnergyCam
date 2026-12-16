@@ -160,12 +160,21 @@ def camera_attendance(rows, people, now=None, gaps=(), faces=None):
         # apart. First SEEN, not when they came: never an arrival, never
         # late (how "faces"); a day with no face is not known, never away
         for d, f in fm.items():
-            if d not in extra and len(f) > 2 and f[2] >= FACES_LEAST \
-                    and f[1] - f[0] >= CAMERA_DAY_MIN:
+            if d in extra or len(f) < 3 or not f[2] or f[0] is None:
+                continue
+            if f[2] >= FACES_LEAST and f[1] - f[0] >= CAMERA_DAY_MIN:
                 extra[d] = {"first_in": at(d, f[0]), "last_out": at(d, f[1]),
                             "inside_min": float(f[1] - f[0]), "closed": True,
                             "outings": [], "source": "camera",
                             "how": "faces"}
+            else:
+                # 16 Dec night (Shamroze: "sabko presence ... aise hi
+                # nikalo"): named, but not over two hours -- they were in
+                # that day; how long is not known (no hours, no arrival)
+                extra[d] = {"first_in": at(d, f[0]), "last_out": None,
+                            "inside_min": 0.0, "closed": False,
+                            "outings": [], "source": "camera",
+                            "how": "seen"}
         if not p and not extra:
             out.append(r)
             continue
@@ -197,6 +206,9 @@ def camera_attendance(rows, people, now=None, gaps=(), faces=None):
 # 16 Dec: a day made of faces alone (camera_attendance)
 FACES_LEAST = 2
 CAMERA_DAY_MIN = 120.0     # minutes from the first face to the last
+# a camera day whose first face is no arrival: faces alone (a span), or
+# seen (named, not two hours apart: in that day, for how long not known)
+UNTIMED = ("faces", "seen")
 FACE_REACH_MIN = 60.0      # a face this near a desk day's ends widens it (places_day.SPAN_REACH)
 
 
@@ -206,7 +218,7 @@ def _carried(r, days, gaps, n_extra, of_days):
     import pandas as pd
     work = [s for d, s in days.items() if pd.Timestamp(d).dayofweek < 5
             and s.get("first_in") is not None and d not in gaps]
-    timed = [s for s in work if s.get("how") != "faces"]
+    timed = [s for s in work if s.get("how") not in UNTIMED]
     ins = sorted(s["first_in"].hour + s["first_in"].minute / 60.0
                  for s in timed)
     outs = sorted(s["last_out"].hour + s["last_out"].minute / 60.0
@@ -221,7 +233,7 @@ def _carried(r, days, gaps, n_extra, of_days):
         inside_h=(sum(s["inside_min"] for s in closed) / 60.0
                   / len(closed)) if closed else r.get("inside_h"),
         camera_days=n_extra,
-        face_days=sum(1 for s in days.values() if s.get("how") == "faces"))
+        face_days=sum(1 for s in days.values() if s.get("how") in UNTIMED))
 
 
 def face_days(days, base="people"):
@@ -236,12 +248,15 @@ def face_days(days, base="people"):
 def face_marks(days, base="people"):
     """{employee id: {day: (first, last, n)}} -- face_days with when: the
     first and last named face of the day in minutes after midnight, and how
-    many (16 Dec: the camera-only day, camera_attendance). Never raises."""
+    many (16 Dec: the camera-only day, camera_attendance). And the gates'
+    unknown faces named again at night by AdaFace (gate_ada.py,
+    people/entrance_ada/). Never raises."""
     import csv
     seen = {}
     for day in days or ():
         for sub, ok in (("sightings", lambda r: True),
-                        ("entrance", lambda r: r.get("status") == "named")):
+                        ("entrance", lambda r: r.get("status") == "named"),
+                        ("entrance_ada", lambda r: True)):
             path = os.path.join(base, sub, "%s.csv" % day)
             try:
                 with open(path, newline="", encoding="utf-8") as fh:

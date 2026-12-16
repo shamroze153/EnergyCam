@@ -155,6 +155,15 @@ ONE review PDF, only rows with the person's own face at that desk
 (people/session_handoff/review_pdf_face.py <out.pdf> "title"); his reply
 "wrong: 3, 5" -> `python desk_face_name.py --answer 3,5` (the rest named,
 the wrong refused for good).
+16 Dec night (Shamroze: "Odoo data nahi aega, sabko presence aise hi
+nikalo"): no attendance export will come -- presence is the cameras'.
+`gate_ada.py` (night job after desks by face, --limit 90, per-day caches
+in people/ada_cache/gate_unknown/) reads the gates' unknown crops again with
+AdaFace at 0.45 / 0.10 (67% named, 99.3% right on 1,269 machine-named gate
+crops; 141's turnstile 68 -> 907 named) into people/entrance_ada/<day>.csv,
+which face_marks reads. A day named but not 2 h apart is "seen" (in that
+day, hours not known: no hours, no arrival, the chart's dot says "seen").
+Counts: 140-H 137 of 150 with a camera day, 141-C/D 145 of 228.
 
 Water tank (9 Dec, Shamroze's own board: NodeMCU ESP8266 + JSN-SR04T probe
 over 140-H's underground tank; `tank_dashboard/`): the board serves its own

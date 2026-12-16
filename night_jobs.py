@@ -18,6 +18,7 @@ runs:
   4. desk_assign --apply            the one-to-one assignment, 1.0+ only
      desk_face_name --apply         desks by face alone (16 Dec), its
                                     measured bar only; the doubtful listed
+     gate_ada --limit 90            the gates' unknown faces, AdaFace
   5. gate_match                     desks by the gate's votes
   6. entrance_backfill <yesterday>  the gate's lunch and evening, from the
      <today>                        recording, for tomorrow's faces
@@ -60,6 +61,10 @@ def steps(day):
         # nothing new; the sitter's face alone, at its measured bar
         ("desks by face alone", [py, "desk_face_name.py", "--apply",
                                  "--review"], 30 * 60),
+        # 16 Dec night: the gates' unknown faces read again with AdaFace
+        # (141 first, newest days first; resumes where a night stopped)
+        ("gate faces read again", [py, "gate_ada.py", "--limit", "90"],
+         2 * 3600),
         # where people went, from the recordings (the session's nightly
         # rounds since 29 Nov; the 141 gym never opened, places_replay's own
         # rule; cd_nvr3 refuses, cd_nvr2 takes one stream); a replay cut by

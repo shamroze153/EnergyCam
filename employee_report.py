@@ -148,7 +148,7 @@ def _work(e):
     # is when they were first SEEN, not when they came -- no "later in")
     return [(d, s) for d, s in _days(e)
             if d != cut and d not in gaps and pd.Timestamp(d).dayofweek < 5
-            and s.get("how") != "faces"]
+            and s.get("how") not in ("faces", "seen")]
 
 
 def _out_min(s):
@@ -1193,15 +1193,18 @@ def days_html(e, team_in=None, team_out=None, limit=10):
             for a, b in segs)
         any_cam = any_cam or cam
         if last is None or last <= start:
-            bars += ('<b style="left:%.2f%%" title="%s: in %s, no OUT punch">'
-                     '</b>' % (x(_hour(start)), esc(label),
-                               clock(_hour(start))))
+            bars += ('<b style="left:%.2f%%%s" title="%s: %s %s%s">'
+                     '</b>' % (x(_hour(start)), ";opacity:.55" if cam else "",
+                               esc(label), "seen by camera at" if cam
+                               else "in", clock(_hour(start)),
+                               "" if cam else ", no OUT punch"))
         hrs = (s["inside_min"] / 60.0) if s.get("closed", True) \
             and s.get("inside_min") else None
         out.append('<div class="row"><span class="lab">%s</span><div class='
                    '"trk">%s%s%s</div><span class="hrs">%s</span></div>'
                    % (esc(label), grid, band, bars,
                       "%.1f h" % hrs if hrs is not None else
+                      "seen" if s.get("how") == "seen" else
                       ("partial" if day == cut else "no OUT")))
     out.append('<div class="row ax"><span></span><div class="trk">%s</div>'
                '<span></span></div></div>' % "".join(
@@ -1210,8 +1213,9 @@ def days_html(e, team_in=None, team_out=None, limit=10):
     if any_cam:
         out.append('<p class="pr-note">Lighter bars: camera only -- days '
                    'after the attendance machines\' export, from first seen '
-                   'to last seen by a camera (not when they came or left).'
-                   '</p>')
+                   'to last seen by a camera (not when they came or left); '
+                   'a dot marked "seen": in that day, for how long not '
+                   'known.</p>')
     return "".join(out)
 
 
@@ -1494,6 +1498,7 @@ def crew_day(e, day):
     return {"on_duty": on, "in": _hour(first) if first is not None else None,
             "out": _hour(last_out) if last_out is not None else None,
             "closed": bool(s.get("closed", True)), "outings": len(outs),
+            "how": s.get("how"),
             "out_min": out_min,
             "seen": sum((b - a) * 60.0 for a, b, _, _ in stops),
             "places": len(set(names)),
@@ -1543,7 +1548,8 @@ def crew_work_html(mode, members, group, day=None):
                     '</td><td>%s%s</td><td>%d</td><td>%s</td><td>%s</td>'
                     '</tr>' % (
                         esc(e["name"]), clock(w["in"]),
-                        clock(w["out"]) if w["closed"] else "no OUT",
+                        clock(w["out"]) if w["closed"] else
+                        "seen" if w.get("how") == "seen" else "no OUT",
                         span(w["on_duty"]) if w["on_duty"] else "&ndash;",
                         ("%d &middot; %s" % (w["outings"], span(w["out_min"])))
                         if w["outings"] else "&ndash;",
@@ -1600,7 +1606,8 @@ def crew_card_work_html(e, day):
     stops = "".join('<li>%s&ndash;%s %s</li>' % (clock(a), clock(b), esc(p))
                     for a, b, _, p in w["stops"][:20])
     figs = [("In&ndash;out", "%s&ndash;%s" % (
-                clock(w["in"]), clock(w["out"]) if w["closed"] else "no OUT")),
+                clock(w["in"]), clock(w["out"]) if w["closed"] else
+                "seen" if w.get("how") == "seen" else "no OUT")),
             ("On duty", span(w["on_duty"]) if w["on_duty"] else "&ndash;"),
             ("Out of the building", "%d &middot; %s" % (
                 w["outings"], span(w["out_min"])) if w["outings"]

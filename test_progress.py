@@ -2621,10 +2621,15 @@ def check_attendance():
     ca = prv.camera_attendance(rows16, [], now=datetime(2026, 12, 11, 9),
                                faces=faces16)[0]
     d8 = ca["days"].get("2026-12-08") or {}
-    check("camera only: faces 5 h apart make a day, said as faces",
+    check("camera only: faces 5 h apart make a day, said as faces; under "
+          "2 h or once, a day seen (in, how long not known), never away",
           (d8.get("how"), d8.get("inside_min"), ca["days_in"], ca["of"],
-           "2026-12-09" in ca["days"], "2026-12-10" in ca["days"]),
-          ("faces", 300.0, 2, 2, False, False))
+           (ca["days"].get("2026-12-09") or {}).get("how"),
+           (ca["days"].get("2026-12-10") or {}).get("how"),
+           (ca["days"].get("2026-12-10") or {}).get("closed")),
+          ("faces", 300.0, 4, 4, "seen", "seen", False))
+    check("camera only: a seen day gives no hours (9 h and 5 h)",
+          ca["inside_h"], 7.0)
     check("camera only: the first face is no arrival (usual in kept)",
           ca["usual_in"], 10.0)
     import attendance_view as _av16
@@ -2634,7 +2639,32 @@ def check_attendance():
     em16 = prv.employees(rows16, ros_, [], now=datetime(2026, 12, 11, 9),
                          faces=faces16)
     check("camera only: the card says so",
-          "1 day camera only" in em16[0]["measured"], True)
+          "3 days camera only" in em16[0]["measured"], True)
+    import employee_report as _er16
+    e16 = dict(em16[0])
+    h16 = _er16.days_html(e16)
+    check("camera only: the days chart says seen, never 'no OUT'",
+          ("seen</span>" in h16, "no OUT" in h16,
+           [d for d, _ in _er16._work(e16)]),
+          (True, False, ["2026-12-02"]))
+    import gate_ada as _ga16
+    import numpy as _np16
+    R16 = _np16.array([[1.0, 0.0], [0.0, 1.0]], _np16.float32)
+    check("gate faces by AdaFace: named only at the bar and clear",
+          (_ga16.name([0.9, 0.1], ["a", "b"], R16)[0],
+           _ga16.name([0.6, 0.55], ["a", "b"], R16),
+           _ga16.name([0.3, 0.0], ["a", "b"], R16) is not None),
+          (0, None, True))
+    _tmp16 = tempfile.mkdtemp()
+    os.makedirs(os.path.join(_tmp16, "entrance_ada"))
+    with open(os.path.join(_tmp16, "entrance_ada", "2026-12-08.csv"), "w",
+              encoding="utf-8") as fh:
+        fh.write("time,recorder,channel,employee_id,score,margin,stem\n"
+                 "09:00:00,cd_nvr2,5,90043,0.5,0.2,x\n"
+                 "18:30:00,cd_nvr2,5,90043,0.6,0.2,y\n")
+    check("face_marks: the gate's AdaFace names count too",
+          prv.face_marks(["2026-12-08"], base=_tmp16),
+          {prv._key("90043"): {"2026-12-08": (540.0, 1110.0, 2)}})
     import places_day as _pl16
     t0 = _pd16.Timestamp("2026-12-08 13:00").value
     hr = _pd16.Timedelta(minutes=90).value
@@ -3448,8 +3478,9 @@ def check_night_jobs():
           [a[2:4] + a[6:7] for _, a, _ in nj.steps("2026-12-01")
            if "places_replay.py" in a],
           [["2026-12-01", "09:30"], ["2026-12-01", "09:30", "141"]])
-    check("night: desks by face alone right after the one-to-one names",
-          names[5], "desks by face alone")
+    check("night: desks by face alone right after the one-to-one names, "
+          "then the gates' faces",
+          names[5:7], ["desks by face alone", "gate faces read again"])
     # 16 Dec: desks by face alone (desk_face_name.decide) -- strong, clear
     # of everybody, 5+ pictures, both pick each other, nobody else wants
     # them; a best who holds a desk already is a second view, never named
@@ -3485,14 +3516,14 @@ def check_night_jobs():
         got = nj.run("2026-12-01", run_step=step, clock=lambda: t[0],
                      path=path, log_path=log_path)
         return [s["result"] for s in got["steps"]]
-    res = night(0.9)                       # 54 min a step: all by 07:36
+    res = night(0.8)                       # 48 min a step: all by 07:30
     check("night: a failed step is logged and the next still runs",
           (res[3].startswith("failed"), res[4], len(res),
-           sum(1 for r in res if r == "ok")), (True, "ok", 10, 9))
+           sum(1 for r in res if r == "ok")), (True, "ok", 11, 10))
     res = night(2)                         # two hours: the morning comes
     check("night: nothing new starts after the morning",
           (res[5], sum(1 for r in res if r.startswith("left"))),
-          ("left for the next night (morning)", 5))
+          ("left for the next night (morning)", 6))
     check("night: the record says done, and a dead run is no block",
           (_json.load(open(path))["state"],
            nj.already_running(path)), ("done", False))
