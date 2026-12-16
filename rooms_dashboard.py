@@ -188,7 +188,7 @@ def skeleton_html(height, words):
 
 try:                       # the anonymous demo mode (anon_demo, DEMO_ANON=1)
     import anon_demo as _anon
-    ANON = _anon.on()
+    ANON = _anon.on(live=True)
 except Exception:                                           # noqa: BLE001
     ANON = False
 st.set_page_config(page_title=_anon.NAME if ANON else "Disrupt Workplace",

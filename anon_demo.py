@@ -25,10 +25,21 @@ SWAPS = [
 ]
 
 
-def on():
+def on(live=False):
     """DEMO_ANON from the environment, else from .env (the page asks before
-    it has loaded .env)."""
-    v = os.environ.get("DEMO_ANON")
+    it has loaded .env). live=True (the page, 16 Dec): the laptop's .env is
+    read first on every run -- load_dotenv had put the start's value into
+    the environment for good, so turning the demo off (Shamroze: "campus
+    name A B araha hy, isko 140H, 141C/D kro") waited for a restart."""
+    v = None
+    if live and os.path.exists(".env"):
+        try:
+            from dotenv import dotenv_values
+            v = dotenv_values(".env").get("DEMO_ANON")
+        except Exception:                                   # noqa: BLE001
+            v = None
+    if v is None:
+        v = os.environ.get("DEMO_ANON")
     if v is None:
         try:
             from dotenv import dotenv_values

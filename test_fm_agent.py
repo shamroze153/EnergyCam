@@ -244,6 +244,18 @@ def test_anonymous_demo_mode():
     os.environ["DEMO_ANON"] = "1"
     try:
         assert a.on()
+        # 16 Dec: the page's live read -- the laptop's .env wins over the
+        # start's value that load_dotenv left in the environment
+        import tempfile
+        here = os.getcwd()
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, ".env"), "w") as f:
+                f.write("DEMO_ANON=0\n")
+            os.chdir(d)
+            try:
+                assert not a.on(live=True) and a.on()
+            finally:
+                os.chdir(here)
     finally:
         if old is None:
             os.environ.pop("DEMO_ANON")

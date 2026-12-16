@@ -59,6 +59,8 @@ def install_stubs():
     # page then imports streamlit.components.v1, which these stubs lack: the
     # check is of the page's own helpers, so the demo overlay stays off here
     os.environ["DEMO_ANON"] = "0"
+    import anon_demo                       # 16 Dec: the page reads .env itself (on(live=True))
+    anon_demo.on = lambda *a, **k: False
     express = types.ModuleType("plotly.express")
     express.bar = lambda *a, **k: None
     plotly = types.ModuleType("plotly")
