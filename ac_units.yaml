@@ -305,6 +305,28 @@ rooms:
           off_std: 3.7
           taken: 2026-12-16T14:00+0500
 
+  141-D MR01 (2nd floor):
+    recorder: cd_nvr2
+    channel: 15
+    expect: colour
+    frame_size: [640, 360]
+    units:
+      - label: The split at the top left, from below, the tip of its flap
+        # 16 Dec, three days of kept frames by eye: ran 14 Dec 14:26-19:32
+        # and 15 Dec 17:19-19:56, not on 16 Dec. 35 running and 148 shut
+        # frames, all right; the box was widened for a November picture with
+        # the flap barely out (19:17), which it reads as running too.
+        # The infrared night is not read: it never ran in one.
+        led_roi: [99, 58, 103, 72]
+        led_std_threshold: 5.0     # flap out 9.0 at least, in 2.3 at most
+        # The case's lower end, clear of the recorder's date over its top.
+        anchor_roi: [10, 54, 50, 90]      # 0.81+, a nudge 0.49
+        anchor: ZGRnZ2dqampqam1tb29ycnJ1dXV4eHp6en2AgICAg4OFhYWFi4Wst3gAAAAdxcK3ZGRkZ2dqampqam1tb29ycnJ1dXh4eHp6en19gICAg4ODhYWIi5OkpoM2AAAAnsK3ZGRnZ2pqam1tbW1tb29ycnJ1dXh4enp9fX19gICDg4ODhYWIiJubmZN4AAAAZ8K0Z2pqam1tbW9vb29ycnJycnV4enp6en2AgIB9gIOFhYODhYiLhaSTk6mkAAAAIMKvZ2pqam1tbW9vb3JycnJ1dXV4enp6en2AgIB9gIOFhYODhYiLk46Lk6a8AAAAAMLIZ2pqbW1tb29ycnJycnJ1dXV4enp6en2AgICAgIOFhYWDhYiLk4WOmaG8KwAAAI7NZ2pqbW1tb3JycnJycnV1dXV4enp6en2AgICAgIOFhYWFhYiLkIOTm5uxagAAAEPKamptbW1vb3JycnJydXV1dXV4enp6en2AgICAgIOIiIWFhYiOiIubnpaekwAAAAC/am1tbW9vb3JycnV1dXV4eHh4enp6en2AgICAg4WIiIWFiIuOg56ZkJCLng8AAACpam1tb29vcnJydXV1dXh4eHh4enp6en2AgICAg4WIiIiIiIuOiJ6OhZOQnkEAAAB1am1tb29vcnV1dXV1dXh4eHh4enp6en2AgICDg4WIiIiIiIuOjpmIhZmZm28AAAAlbW1vb29ycnV1dXV1eHh4eHh4enp6en2AgICDg4WLi4iIiIuQk5CIjqGem5kSAAAAbW1vb29ycnV1dXV1eHh4eHh4enp6en2AgICDg4WLi4iIiIuQk4OTpqaWk7pkAAAAbW9vb3JycnV1dXV1eHh4eHh6enp6fYCAg4ODg4OFhYiIiIuOjoiTm56bmaaLAAAAbW9vb3JydXV1dXV1eHh4eHh6en19fYCAg4ODg4OFhYiIiIuLi46Qlpmbnp6eEgAAbW9ycnJydXV1dXV1eHh4eHh6en19fYCAg4ODg4OFhYiIiIuLi46Qlpmbnp6eNgAAb29ycnJ1dXV1dXV4eHh4eHh6fX19fYCDg4ODg4WFhYiLi4uLi46Qlpmbnp6eeAAAb29ycnV1dXV1dXh4eHh4enp6fX19gICDg4ODhYWFiIiLi4uLi46Qk5aZnp6ekzgAb3JycnV1dXV1dXh4eHh6enp9fX2AgICDg4OFhYWFiIiLi4uLjo6Qk5aZm56hpmoAb3JycnV1eHh4eHh4enp6enp9fYCAgIODhYWFhYWIiIuLi46OjpCQk5aZm6Ghr44AcnJ1dXV4eHh4eHh6enp6enp9gICAgIOFhYWFhYiIiIuOjo6OkJCQkJOWm6GksaxJcnJydXh4eHh4eHp6enp6en2AgICAg4OFhYWFiIiIi4uLjo6OkJCQkJOWm56krK+FcnJ1dXh4eHh4eHp6enp9fX2AgICDg4OFhYWIiIiIi4uLjo6OkJCQkJOWm56kpq+vcnV1dXh4eHh6enp6en19fX2AgICDg4OFhYiIiIiIi4uOjo6QkJCQkJCWm6GkpKzIdXV4eHh6enh4eHp6fX2AgICDg4ODg4WFhYWIiIiLi46OjouLkJCQkJOWmZuenqTFdXV1eHh6enh4enp6fYCAgICDg4ODhYWFhYWFiIiLi46Oi4uLkJCQkJOWmZubnqnKdXV1eHh6enh6enp6fYCAgICDg4OFhYWFhYWIiIiLjo6OjouLkJCQkJOWmZuboazIdXV4eHp6enp6enp9fYCAgICDg4WFhYWFiIiIiIiLjo6Ojo6LkJCQkJOWmZueoam6dXh4eHp6enp6en19gICAgIOFhYWFhYWIiIiIiIuLjo6Ojo6OkJCQkJOWmZueoaakeHh4enp6enp6fX19gICAg4OFhYWFiIiIiIiIi4uLjpCQjo6OkJCQkJOWmZubnqSpeHh6enp9fXp9fX19gICDg4OFhYWIiIiIiIiLi4uOjpCQkI6OkJCQkJOWmZubm56veHh6en19fX19fX2AgIODg4OFhYiIiIiIi4uLi4uOkJCQkJCOkJCQkJOWmZuemZa0eHp6en19fX19fX2Ag4ODg4WIiIiIiIiLi4uLi46OkJCQkJCQkJCQkJOWmZuemZOmeHp6en19gH19fYCAg4ODhYWIiIiIiIuLi4uLi46QkJCQkJCQkJCQkJOWmZubnp6eeHp6en19gH19fYCAg4OFhYWIiIiIiIuLi4uLjo6QkJCQkJCQkJCQk5aWmZueoaSheHp6en19fX2AgICDg4WFhYWFiIiIiIiLi4uOjpCQkJCTk5OTk5OWlpmbm56enqGpeHp6en19fYCAgICDg4WFhYWIiIiIiIiLi4uOkJCQkJCTk5OTk5OWlpmbm56enqSveHp6fX19gICAgICDg4WFhYiIiIiIiIuLi4uOkJCQkJCTk5OTk5OWlpmbm56enqGseHp6fX19gICAgICDhYWFhYiIiIiIiIuLi4uOkJCQkJOTk5OTk5aWlpmbnp6hnp6penp9fX2AgICAgIODhYWIiIiIiIiLi4uLi46QkJCQk5OTk5OWlpaZmZmbnqGhnpuhen19fYCAgIODg4OFhYiIiIiIi4uLi4uOjo6QkJOTk5OWlpaWlpaZmZuenqGhoZ6Zen19gICAg4ODg4OFiIiIiIuLi4uLi46Ojo6Qk5OTk5OWlpaWlpmZmZueoaGhpKGben19gICAg4ODg4OFiIiIiIuLi4uLjo6Ojo6Qk5OTk5aWlpaWlpmZmZueoaGkpKahfX2AgICDg4ODg4WFiIiLi4uLi4uOjo6Ojo6Qk5OTlpaWlpaWmZmbm5ueoaSkpKamfX2AgICDg4ODg4WFiIiLi4uLi4uOjo6OjpCTk5OTlpaWlpaZmZmbm5ueoaSkoaGsgICAgIODg4ODhYWIiIiLi4uLi4uOjpCQkJCTk5OTlpmZmZmZlpmZmZubnp6eoaSmgICAgIODg4WFhYWIiIuLi46Ojo6OjpCQkJCTlpaWlpmZmZmZlpmZmZubnp6eoaSkgICAgIODg4WFhYWIi4uLi46Ojo6OjpCQkJCTlpaWlpmZmZmZmZmZmZubnp6eoaSk
+        measured:
+          on_std: 16.4
+          off_std: 1.2
+          taken: 2026-12-15T17:55+0500
+
   141-C Cafe:
     recorder: cd_nvr1
     channel: 14
