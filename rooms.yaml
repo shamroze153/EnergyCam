@@ -2193,11 +2193,10 @@ rooms:
     zone: Offices
     recorder: cd_xvr3
     channels: [4, 13]
-    # visible: a split unit at the top right of ch 13.
+    # visible: one split at ch 4's left edge, the other at ch 13's top right.
     ac: visible
-    in_view: 1              # units a camera shows, read or not (audit 19 Nov)
-    # Survey 13 Nov (Shamroze): 141-D ground floor, "R8": two units, so
-    # the one on ch 13 is half the room until the other is found.
+    in_view: 2              # both read since 17 Dec
+    # Survey 13 Nov (Shamroze): 141-D ground floor, "R8": two units.
     building: 141-D
     ac_tons: [1, 1]              # Kenwood x2
     empty_after_minutes: 30
