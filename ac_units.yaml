@@ -371,9 +371,10 @@ rooms:
   141 Room 6 (ground floor):
     recorder: cd_xvr3
     channel: 2
-    # 16 Dec: one of the room's four (asset no. 16) is in a camera; the other
-    # three are in none, so "on" is known here and "off" is not.
-    unseen_units: 3
+    # 16 Dec: two of the room's four are in a camera, asset no. 16 here and
+    # one on ch 6 (`also`); the other two are in none, so "on" is known
+    # here and "off" is not.
+    unseen_units: 2
     expect: colour
     frame_size: [1920, 1080]
     units:
@@ -391,6 +392,28 @@ rooms:
           on_std: 7.9
           off_std: 1.1
           taken: 2026-12-16T12:13+0500
+    also:
+      - recorder: cd_xvr3
+        channel: 6
+        expect: colour
+        frame_size: [1280, 720]
+        units:
+          - label: Split at ch6's top right, the tip of its flap below the case
+            # Another unit than asset 16: on 15 Dec it started at 14:26, the
+            # other at 10:46. By eye over 2-16 Dec, from the recorder and the
+            # kept frames: 108 running frames, and none of 76 shut. With
+            # the flap at its highest (the evenings of 14-16 Dec), or pale on
+            # a white wall, it reads "off": not seen running. Not read in
+            # infrared.
+            led_roi: [1201, 78, 1217, 91]
+            led_std_threshold: 3.4     # flap out 4.8 at least, in 2.1 at most
+            anchor_roi: [1214, 46, 1274, 84]   # its asset label; 0.9, a nudge 0.25
+            anchor: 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
+            anchor_also: ["n5qao5KWjZKJb2+Nn5pJAAAAAAB4fHx8Z4F0b4V8gXyFiXx8fHx4eHh0dG90b2trn5+Wlpaan5aWjZKSlp9rAAAAAACShXiFdG90dHiBfIV8gXx8fHx4eHh0dHR0b2trn5+Wlpaan5aWmpqSlp+BIgAAAB6fiXyFfG90eHiBfIV8fHx8fHx4eHh0dHR0b2tno5+alpKWmpaSmpqSlpqSUQAAAEmfjYWJgXx0dHiBhYGBgXx8gXx4eHh4dHR0b2tno5+alpaWlpKSlpaSlpqajW9ab5KWjYWJhXx4eHyBhYWFgYGBgYF8eHh8dHR0b2dro5+fmpaWlo2NkpKSlpqWmol8iZaFhYGJgXx8fIGBhYmFgYGBgXx8fHx8dHR0b2tvo5+fmpaWlo2JkpaSkpaWlomFjZKNgYGFfHyBgYWFiYmFhYWBgXx8fHx4eHR0b29vo5+fmpaWko2JkpaSjY2SiYWNjY2NgYGFfIGBhYWFiYmJhYWBfHx8fHx4eHh4dHRvo5+jmpaSko2FjY2NiYmJgYWSjYmJhYWJgYGFhYWFiYmJhYWBfHx8fHx4eHh4eHRvn5+jn5aSko2FgYF8fIGFhYGBhYmJhYWFfIGFhYWFiYmJhYWBgXx8fHx4eHx4eHh0n5+fn5qWko18Z15ib3x4fHx0eIF8gYGBeIGBgYWFhYWFhYWBgXx4eHx4eHx4eHh4n5+fn5qWko10UURNZ3R4eHRvdHyBgYGBfIGBgYGFhYGFhYWBgXx4eHx0dHh0eHx8o5+fn5qWkolvSTdAUWJ0eHR0dHiFgYF8fIGBgYGFhYGFhYWBgXx4eHx4eHh0eHh8p5+amqOalolvRDw8N0lreHh4dHSBgXh4fHx8gYGBgYGBgYGBgYF8gXx8fHh4fHh8p6OfmqOaloViQDw8QFp0eHRveHyJgXh4eHh4fHh4eHx8fIGBgYGBgXx8fHh4fHh4p6Ojn6OakoFRMzM8QGJ4fHRveHyFgXh0eHh0dG9vb3R4eHx8gYGBgXx8eHh4fHx0p6ejn6OaknwzFRUZHjxieHR0fHyBgXh0eHh0b2tra290dHh8gYGBgXx8eHh4fHx4rKejn6OWknweAAAAAAxEa3RveIGBgXh0eHh0b2tnZ290dHh8gYGBgXx8eHh4fHx4rKyjn6OWjXQeAAAAAAArWmtnb3yFfHh4fHx0dGtnZ29vb3R4fIGBgXx8eHh4fHx0sLCso5+SiWsZAAAAAAAmVl5WWmd4eHh4gYF4dG9ra29vb290dHh8fHh8eHh4fIF4sLCwp5+ShWcZAAAAAAAzVlpJRElWYmdvfHx4eG9va29vb29vb3R0dHh8eHh8fIF0sLSwp5+ShWcZAAAAAAQ3UVFEPDdASVFidHh4eHRvb2tvb29vb290dHh8eHh8gXxvsLCsp5+ShWciAAAAAAg8TVFENy8vM0BRXmtvdHR0b2tvb29ra290dHh8eHh8gXxnsKenp5aWiWczCAAAAAxAUVFJPDczJi8zPElaYm94b2tva2dnZ2dvdHh4eHx8fHxisLCsp5+ajXRNHgAAABFNYlZEMyIiKy8zMzMvM0RWXl5eYmdnZ2dveHx8fHx8fHxntLCso5+WjXhvVkQiCB5Wb2dWRDwzKyYmKy8rKy88SVFeYmJnZ2t0eHx8fHx8eHhrtLCso5+ajYF4b2tRQE1ndHRrYlpRSTw3NzMrKyYmLzdEVmJna290fHx8fHx8eHxvtLCso5+akol4eHhrb3h4eHx8fHh0b2JaSTwzKyIiJiYrSWJna3R4gXx8fHx8fHxrtLCso6OflpKShXxvdHx8fIGFhYWJiYV8Z008LzNETUA3TWJrb3h8fHx8fHx8eHRrsLCso6OjmpKNiY2NiYmBgYWFhYWFgYGBdGdaRElib2deYmdveHx8fIGBfHx4eHRnsLCno6OfmpKWjZKNkpKJhYWFgYWFhYWBeHRva294eHRra290fHx8fIGBgXx8eHRrsLCsp6Ofn5aWkpKNkpKNiYWBgYGFhYGBfHh4fIF8eHx4dHR4fHx8gYGBgXx8eHRvtLCsp6Ojn5aWkpaSjZKSjYmFgYGBfHyFhXx4gYV8fHx8eHx8fHyBgYGBgYGBfHhvuLCsp5+fn5aWlpKSkpKNjY2JgYF8gYGBgYF8hYWBeHh8fHx8fIGFhYWFhYWBfHhntLSwrKOfo6OfmpqWkpKNjY2JiYWBgXx8gYGBhYGBfHx8fHx8gYGBhYWFhYWFfHxrn6Ojo5+fn6Ofn5+alpaSjY2NjYmJgYF8gYGBgXx8fHx8fIF8gYGFhYWFhYWFfHhegY2Nkpqfn5+jn5+alpaWkpKSko2NhYWBgYGBfHx8fHx8fIGBgYGFhYWFhYWFfG9EdIF8gZajn5+jn5+fmpqWlpaWkpKSjYmFhYF8fHx8fIF8fIGBgYGBhYWFhYWFgWcmn7CahY2ao6ejo6Ojn5+ampqWkpKSlo2NiYV8fHx8gYGBfIGBgYGFhYWFhYWFgV4A/f/1vZKSlp+jo6eno6Ojn5+WlpaWlpKSjYmFgYF8fIWBgYWBgYGFhYmJiYmJgWIAvcX9+biflpaan6Onp6eno5+ampaWlpaWko2JhYF8gYWBgYWBgYWFiYmJiYmJhWcAgYH9/+O4n5KSlp+nrKysp6OfmpqampaWlpKNiYWBgYWFgYWFhYWJiYmJiYmJhWcAgYH////bsJaJkpqjrLCsp6ejn5+fmpaWlpKSjYWBhYWFhYWFhYWJiYmJiYmJgWcAgYH/////6L2WjY2Wn6y0tLCno5+ao5+ampaSjY2NjY2NjY2JhYWJiZKSkpKShU0AgYH///////XBmoWJmqe0tLCsp6Ofn5+ampaWkpKSkpKSko2NiYmNjZKSkpKShUkAgYH////////1vZKJmqOssLCsp6ejo5+ampqWlpKSkpKSkpKNiY2NkpKSkpKNiUQAgYH/////////8LSamp+jp6ysrKysp5+fn5qWlpaWlpaWkpKNjY2SkpKSkpKSiUAAgYH///////////DBo5qfo6esrKywrKOjn5+WlpaWlpaSkpKNjY2NkpKSkpKSiUAA"]   # the case dark on a bright wall
+            measured:
+              on_std: 16.5
+              off_std: 1.5
+              taken: 2026-12-08T14:30+0500
 
   141 Room 26 (2nd floor):
     recorder: cd_xvr1

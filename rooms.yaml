@@ -2159,7 +2159,8 @@ rooms:
     # ch 2, one split (asset no. 16) at the top left, close; the other three in no camera. Visible so the loop keeps a frame every ten
     # minutes to calibrate it from; unread (unknown) until then.
     ac: visible
-    in_view: 1              # units a camera shows, read or not (audit 19 Nov)
+    # 16 Dec: ch 6 shows a second one, at its top right.
+    in_view: 2              # units a camera shows, read or not (audit 19 Nov)
     # Survey 13 Nov (Shamroze): 141-D ground floor, "R6".
     building: 141-D
     ac_tons: [1, 1, 1, 1]        # Kenwood x2 + TCL x2
