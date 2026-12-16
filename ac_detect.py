@@ -341,6 +341,101 @@ def read_cameras(frames, room, units=None, recorder=None):
     return state, why, running
 
 
+def _read_unit(frame, unit, width, height):
+    """One unit's box: ("lit", True / False, or None when the light washes it
+    out), ("astray", score) when the view round it is not the calibrated one,
+    ("bad", why) when nothing in this picture can be read, ("none", None) when
+    the unit has no box."""
+    box = unit.get("led_roi")
+    threshold = unit.get("led_std_threshold")
+    if not box or threshold is None:
+        return "none", None
+    x1, y1, x2, y2 = box
+    if x2 > width or y2 > height or x1 < 0 or y1 < 0:
+        return "bad", "a box falls outside the frame"
+    stored = unit.get("anchor")
+    if stored:
+        # The region round the box, unless the unit names its own: 141
+        # Finance Room's default took in the window under the unit, and
+        # the afternoon sun through it read as "the camera has moved".
+        region = unit.get("anchor_roi")
+        region = (tuple(int(v) for v in region) if region
+                  else anchor_box(box, (width, height)))
+        score = anchor_match(frame, region, unpack(stored), hide=box)
+        if score is None:
+            return "bad", "the view round the box cannot be compared"
+        # The same view in another light (`anchor_also`, 11 Dec: AutoOS
+        # under its evening lights matched 0.45-0.50, louvre plainly
+        # open, and read "the camera has moved" every evening). Any one
+        # of them matching is the camera where it was; each is checked
+        # against kept frames from the dark too before it is added.
+        for extra in unit.get("anchor_also") or []:
+            other = anchor_match(frame, region, unpack(extra), hide=box)
+            if other is not None and other > score:
+                score = other
+        if score < ANCHOR_MATCH:
+            return "astray", score
+    # A face the light has washed out (20 Nov: Marketing's M2 from about
+    # 16:30, the unit one flat bright shade, mean ~205, its light unseen
+    # whether it runs or not) is left unread -- None, counted among the
+    # unseen -- never an "off" nobody saw.
+    bright_max = unit.get("bright_max")
+    if bright_max is not None:
+        mean = brightness(frame, box)
+        if mean is not None and mean >= float(bright_max):
+            return "lit", None
+    value = contrast(frame, box)
+    if value is None:
+        return "bad", "a box is empty"
+    # Which side of the threshold means "running" is taken from the
+    # measurements themselves, not assumed.
+    #
+    # Most units glow: the display lights up and contrast inside the
+    # box goes up with it. Marketing does the opposite -- nothing lights
+    # up when those units start, something goes dark instead, twice
+    # over, on two separate attempts. Whether that is the vent flap
+    # opening onto a dark cavity or a display that switches itself off
+    # once the unit is running does not matter here: it is a real and
+    # repeatable difference between the two states, and the direction
+    # of it is already written down in on_std and off_std.
+    measured = unit.get("measured") or {}
+    on_std, off_std = measured.get("on_std"), measured.get("off_std")
+    higher_is_on = (on_std is None or off_std is None
+                    or on_std >= off_std)
+    # A louvre read by its darkness (19 Nov, `dark_max` in
+    # ac_units.yaml): running only when the inside shows dark between
+    # the slats -- a change of light lifts contrast but not darkness --
+    # and the box is not one flat shade (half the contrast threshold at
+    # least: a shadow over the whole box is dark too, but even).
+    # Measured against the unit's own face (`dark_ref`) where the ring
+    # round the box takes in what stands behind the unit.
+    dark_max = unit.get("dark_max")
+    if dark_max is not None and higher_is_on:
+        ref = unit.get("dark_ref")
+        if ref is not None:
+            rx1, ry1, rx2, ry2 = ref
+            if rx2 > width or ry2 > height or rx1 < 0 or ry1 < 0:
+                return "bad", "a box falls outside the frame"
+        dark = darkness(frame, box, ref=ref,
+                        pct=float(unit.get("dark_pct", 10)))
+        # How contrasty the box must be as well: half the threshold,
+        # unless the unit names its own (`min_std`, 26 Nov: 141 Room
+        # 32's shut flap under a new night light read 0.62 dark, a
+        # hair over its line, at contrast 41; open is 52-57).
+        need = unit.get("min_std")
+        need = threshold / 2.0 if need is None else float(need)
+        running = (dark is not None and dark <= float(dark_max)
+                   and value >= need)
+        # And, for a tower's louvre, a ladder of slats, not one dark
+        # patch: somebody's head in front of it (slats() above).
+        slats_min = unit.get("slats_min")
+        if running and slats_min is not None:
+            running = slats(frame, box) >= int(slats_min)
+        return "lit", running
+    return "lit", (value >= threshold if higher_is_on
+                   else value <= threshold)
+
+
 def _read_block(frame, config):
     """One camera's boxes: (lit, astray, None), or (None, None, why) when
     the picture itself cannot be read -- wrong size, wrong lighting, a box
@@ -388,97 +483,25 @@ def _read_block(frame, config):
         # a guessed on, never an off it did not see.
         if unit.get("unread"):
             continue
-        box = unit.get("led_roi")
-        threshold = unit.get("led_std_threshold")
-        if not box or threshold is None:
-            continue
-        x1, y1, x2, y2 = box
-        if x2 > width or y2 > height or x1 < 0 or y1 < 0:
-            return None, None, "a box falls outside the frame"
-        stored = unit.get("anchor")
-        if stored:
-            # The region round the box, unless the unit names its own: 141
-            # Finance Room's default took in the window under the unit, and
-            # the afternoon sun through it read as "the camera has moved".
-            region = unit.get("anchor_roi")
-            region = (tuple(int(v) for v in region) if region
-                      else anchor_box(box, (width, height)))
-            score = anchor_match(frame, region, unpack(stored), hide=box)
-            if score is None:
-                return None, None, "the view round the box cannot be compared"
-            # The same view in another light (`anchor_also`, 11 Dec: AutoOS
-            # under its evening lights matched 0.45-0.50, louvre plainly
-            # open, and read "the camera has moved" every evening). Any one
-            # of them matching is the camera where it was; each is checked
-            # against kept frames from the dark too before it is added.
-            for extra in unit.get("anchor_also") or []:
-                other = anchor_match(frame, region, unpack(extra), hide=box)
-                if other is not None and other > score:
-                    score = other
-            if score < ANCHOR_MATCH:
-                astray.append(score)
-                continue
-        # A face the light has washed out (20 Nov: Marketing's M2 from about
-        # 16:30, the unit one flat bright shade, mean ~205, its light unseen
-        # whether it runs or not) is left unread -- None, counted among the
-        # unseen -- never an "off" nobody saw.
-        bright_max = unit.get("bright_max")
-        if bright_max is not None:
-            mean = brightness(frame, box)
-            if mean is not None and mean >= float(bright_max):
-                lit.append(None)
-                continue
-        value = contrast(frame, box)
-        if value is None:
-            return None, None, "a box is empty"
-        # Which side of the threshold means "running" is taken from the
-        # measurements themselves, not assumed.
-        #
-        # Most units glow: the display lights up and contrast inside the
-        # box goes up with it. Marketing does the opposite -- nothing lights
-        # up when those units start, something goes dark instead, twice
-        # over, on two separate attempts. Whether that is the vent flap
-        # opening onto a dark cavity or a display that switches itself off
-        # once the unit is running does not matter here: it is a real and
-        # repeatable difference between the two states, and the direction
-        # of it is already written down in on_std and off_std.
-        measured = unit.get("measured") or {}
-        on_std, off_std = measured.get("on_std"), measured.get("off_std")
-        higher_is_on = (on_std is None or off_std is None
-                        or on_std >= off_std)
-        # A louvre read by its darkness (19 Nov, `dark_max` in
-        # ac_units.yaml): running only when the inside shows dark between
-        # the slats -- a change of light lifts contrast but not darkness --
-        # and the box is not one flat shade (half the contrast threshold at
-        # least: a shadow over the whole box is dark too, but even).
-        # Measured against the unit's own face (`dark_ref`) where the ring
-        # round the box takes in what stands behind the unit.
-        dark_max = unit.get("dark_max")
-        if dark_max is not None and higher_is_on:
-            ref = unit.get("dark_ref")
-            if ref is not None:
-                rx1, ry1, rx2, ry2 = ref
-                if rx2 > width or ry2 > height or rx1 < 0 or ry1 < 0:
-                    return None, None, "a box falls outside the frame"
-            dark = darkness(frame, box, ref=ref,
-                            pct=float(unit.get("dark_pct", 10)))
-            # How contrasty the box must be as well: half the threshold,
-            # unless the unit names its own (`min_std`, 26 Nov: 141 Room
-            # 32's shut flap under a new night light read 0.62 dark, a
-            # hair over its line, at contrast 41; open is 52-57).
-            need = unit.get("min_std")
-            need = threshold / 2.0 if need is None else float(need)
-            running = (dark is not None and dark <= float(dark_max)
-                       and value >= need)
-            # And, for a tower's louvre, a ladder of slats, not one dark
-            # patch: somebody's head in front of it (slats() above).
-            slats_min = unit.get("slats_min")
-            if running and slats_min is not None:
-                running = slats(frame, box) >= int(slats_min)
-            lit.append(running)
-            continue
-        lit.append(value >= threshold if higher_is_on
-                   else value <= threshold)
+        how, value = _read_unit(frame, unit, width, height)
+        # With the room's lamps off the same view looks like another place:
+        # the unit is read there by its own calibration, `lamps_off:`, where
+        # it has one (17 Dec: Wellows' W1 ran in a dark, empty room from
+        # 23:34, its louvre unseen and its three lights plain -- one light
+        # on standby). Tried only when the lamps-on view does not match, and
+        # its own view check must match, so a camera that moved is refused.
+        # "bad" too: a view gone quite black has nothing to compare.
+        if how in ("astray", "bad") and unit.get("lamps_off"):
+            dark_how, dark_value = _read_unit(frame, unit["lamps_off"],
+                                              width, height)
+            if dark_how != "bad" and (how == "bad" or dark_how != "astray"):
+                how, value = dark_how, dark_value
+        if how == "bad":
+            return None, None, value
+        if how == "astray":
+            astray.append(value)
+        elif how == "lit":
+            lit.append(value)
     return lit, astray, None
 
 

@@ -15,6 +15,7 @@ import os
 import shutil
 import sys
 
+import cv2
 import numpy as np
 import yaml
 
@@ -435,9 +436,51 @@ def check_head_and_shadow(ok):
        ac_detect.read_room(slot, "R", strict)[0] == "off")
 
 
+def check_lamps_off(ok):
+    """17 Dec: Wellows' W1 ran all night in a dark room. With the lamps off
+    its louvre is not seen but its lights are: the unit's `lamps_off:` reads
+    them, only where its own view check matches."""
+    print("-- a unit read by its lights once the room's lamps are off")
+    rng = np.random.default_rng(5)
+    lit = cv2.resize(rng.integers(90, 220, (20, 30), dtype=np.uint8),
+                     (300, 200), interpolation=cv2.INTER_CUBIC)
+    lit = np.dstack([lit] * 3)
+    night = np.full((200, 300, 3), 45, dtype=np.uint8)
+    night[100:104, 100:104] = 150                       # the standby light
+    running = night.copy()
+    running[100:105, 118:124] = 250                     # and the bright one
+    by_day, by_night = [40, 60, 60, 70], [112, 94, 130, 112]
+    rg_day, rg_night = [30, 40, 90, 90], [90, 90, 112, 116]
+    unit = {"label": "W1", "led_roi": by_day, "led_std_threshold": 200.0,
+            "measured": {"on_std": 300.0, "off_std": 1.0},
+            "anchor_roi": rg_day,
+            "anchor": ac_detect.pack(ac_detect.fingerprint(
+                lit, tuple(rg_day), hide=tuple(by_day))),
+            "lamps_off": {
+                "led_roi": by_night, "led_std_threshold": 20.0,
+                "measured": {"on_std": 51.5, "off_std": 3.4},
+                "anchor_roi": rg_night,
+                "anchor": ac_detect.pack(ac_detect.fingerprint(
+                    night, tuple(rg_night), hide=tuple(by_night)))}}
+    units = {"R": {"frame_size": [300, 200], "units": [unit]}}
+    read = lambda frame, u=units: ac_detect.read_units(frame, "R", u)
+    ok("lamps on: read by its louvre", read(lit)[0] == "off")
+    ok("lamps off, one light: standby, off", read(night)[0] == "off")
+    ok("lamps off, the bright light too: running",
+       read(running)[0] == "on" and read(running)[2] == 1)
+    moved = np.roll(running, 9, axis=1)
+    ok("the camera moved in the dark: refused",
+       read(moved)[0] is None and "moved" in read(moved)[1])
+    old = {"R": {"frame_size": [300, 200],
+                 "units": [{k: v for k, v in unit.items()
+                            if k != "lamps_off"}]}}
+    ok("(without it the dark room was not read)", read(running, old)[0] is None)
+
+
 def main():
     check_louvre_darkness(ok)
     check_head_and_shadow(ok)
+    check_lamps_off(ok)
     room = "Admin Room"
     cfg = UNITS[room]
     box = cfg["units"][0]["led_roi"]
@@ -510,7 +553,11 @@ def main():
         ok("%s: has a channel" % name, entry.get("channel") is not None)
         ok("%s: has a frame size" % name, len(entry.get("frame_size", [])) == 2)
         ok("%s: has at least one unit" % name, bool(units))
-        for unit in units:
+        dark = [dict(u["lamps_off"], label="%s, lamps off" % u.get("label"))
+                for u in units if u.get("lamps_off")]
+        ok("%s: every lamps-off reading has its own view check" % name,
+           all(u.get("anchor") and u.get("anchor_roi") for u in dark))
+        for unit in units + dark:
             where = "%s / %s" % (name, unit.get("label", "unnamed"))
             ok("%s: box is four numbers" % where, len(unit.get("led_roi", [])) == 4)
             ok("%s: threshold is set" % where,
