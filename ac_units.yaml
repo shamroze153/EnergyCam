@@ -804,6 +804,32 @@ rooms:
               # direction is read back off these two numbers, not stored
               # separately, so they cannot disagree with each other.
 
+  H First Floor Lobby:
+    recorder: nvr1
+    channel: 22
+    # One Kenwood split. Calibrated 16 Dec from the recorder's recording
+    # (playback, read only) round a switch the FM team made on purpose
+    # (Shamroze): off to 12:38:00, its display lit and louvre open at
+    # 12:38:20, off again by 12:40:40 (frames/ac_rec/nvr1_ch22/, local).
+    # Read by the display's digits in the middle of the unit: on 37.9,
+    # every other colour frame 16 Dec 12:30-12:41 and all kept frames of
+    # 14-16 Dec 4.1 at most; the line well clear of both. Replayed over
+    # those 292 frames: one running (the switch-on), 203 off, 83 infrared
+    # (night: unread), 5 refused by the view check (01:41-02:27, dark).
+    # One switch-on only: if the display dims while it runs (some Kenwoods
+    # do), a running unit reads "off" -- check against the next on period.
+    expect: colour
+    frame_size: [2560, 1440]
+    units:
+      - label: Kenwood, its display
+        led_roi: [1250, 98, 1295, 124]
+        led_std_threshold: 15.0
+        anchor_roi: [1060, 30, 1420, 180]
+        anchor: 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oaGjq6uboaGhoaOjo6Ojo6Ojo6OhqY6Tpqmppqamm6OpnqGjo56bmZaZo6mmqammo6Ojo6Gjo6Oho6ampqamo6Ojo6Oeo5GTpquuq7OzpqZ0gZ6mqaOjpqGhmZOTlp6mq6ujo6mmpqamqammpqapo6Ojo6OjqZGWqa6urrO5wb65romBgZGjq6apq6mpppuOjpmjpqurqampqammpqappqOjo6Oho5OWrrGxsba7vru+wcHGwa6ekY6WoamzrrOxq6OTk5aZqa6rq6mrqaapqaajo6OmppOZsbGxsba5u7u7vr7BvsHBvsG2qZuTk6GxtrGxrqmek46Woauzrqmrrqumo6OpqZabsbGxsba5u7u7vr7Bu76+vr67vru5rqaRg56psbO2s7Gpm5GToauzs7GrpqmuppabsbGzsba2u7u7ubu+u77BvsHBwbu+vsHDxrmmmZujsba2s7mzoZGOm6uztrO7oZ6esbGzsba2ubm7ubm5u76+vr7Bvr6+wcbDycPDwbuuoaGmsbm7u765qZaRnqumnp6hsbGxsbO2ubm5tra5trm7u76+vr6+wbvDy8nGycbDw7uzpqGhrsHDwb6+q5aeqaOjsbGxsbOztra5uba2trm2tru7u76+wbnDw8bGy8vJy8nDwcnGsZuTobaxwb6jqamr
+        measured:
+          on_std: 37.9
+          off_std: 4.1
+          taken: 2026-12-16T12:38+0500
   Marketing:
     recorder: dvr2
     channel: 3
@@ -815,7 +841,7 @@ rooms:
     # "off" here stays unknown; any of the three seen running is a real
     # "on". M2 (ch 3, top centre) added 20 Nov 16:30 by the small white
     # light on its front, after its own midday switch (12:25 -> 12:38).
-    unseen_units: 2
+    unseen_units: 1
     # The lighting the measurement was taken in. The contrast inside a box
     # depends on it, so a reading under the other kind is refused rather
     # than guessed at.
@@ -891,6 +917,26 @@ rooms:
           off_peak: 149
           taken: 2026-11-20T16:30+0500
 
+      - label: Split top right (M3), its louvre
+        led_roi: [1466, 70, 1540, 84]
+        # 16 Dec, from the recorder's recording round a switch the FM team
+        # made on purpose (Shamroze): shut at 12:40:40, open at 12:41:00
+        # (the flap down on a dark gap), closing 12:41:20, shut after
+        # (frames/ac_rec/dvr2_ch03/, local). Open: contrast 38.6, darkness
+        # 0.51; every other colour frame (the recording 12:20-12:47 and all
+        # kept frames 14-16 Dec, 322) contrast 21.0 at most, darkness 0.60
+        # at least (0.60 the closing flap). Both must agree. Replayed: one
+        # running (the switch-on), 280 off, 79 infrared, 42 refused by the
+        # view check (late evening and night, dimmer). One switch only.
+        led_std_threshold: 30.0
+        min_std: 28.0
+        dark_max: 0.56
+        anchor_roi: [1400, 0, 1600, 110]
+        anchor: OT1ESUlHREREQjo3P09KRkI5KSxEXHKCiYiFg4BwYk9EPzo3PEpWWVZWVlNTU1NTNDQ8QkZJR0dJTEdCQk1NSUZDREM6OkdGWW9/hoaDf3JlWVVPRE1dYF9dXFlXV1VVY1ZGPEBEQkJDRENCR1ZNTEpHR0dERlJSTURDVm18eXzFu5hoYmhtaGBgYF9fXVlXk5OSi3tqWUxJRkA9R19VT0xKTE1KR1BVVmZCOT1ETaH////3snJ5dXBtamZjYmBgkpKSkpCPiYByV1VQXWhcUk9PUlJQUF1sdnhJRDo6OVfU/////8F5fXx2c29saWZjlZWVk5KPjIuDaHB4eW9jWVZVVldcWmVjX3ZNTEI/RzAjUo/L1LJ1e3h4eXh1cmxpmJiYlpWSjouIb3Z4f3lpXFdXWV1iXWNqb3ZPT0pCR0ZCMB0XFCBNY2lwdXZ4dnNymJiYmJaVko6IbXuCgHxwYldZYGNlZWNlY19SVU1ESUxNTUxNSklJSU9ZY2lvc3V2npybmZmYlpKIb3+Ig4B2ZlpcZWhmZWNlaFxXVlBJTExPTU1NTEpKSUxTV1pfaG1yoaGfn56cnJmPc4KIg4J9bGBiamxpaWhgXFpZWVVMTE1PT09NTUxKSUdDRElSXWBloqKioqGhnp6TdoOLiIiDdmppcHJtbGloY2BfWlZNTE1PUE9PTUxKSklDQ0NCQExapaWmpqWioaGVeIiSkpCMhX17e3Zzb2xsaGViX1lPT1BPT09PTU9NTExJSUlHRkNCtbKxrKmopqObe3V/iJCQjouFgHt2c3BtbGZjYlxTUlJSUlNQUFBQT01MTExKR0NDvru4tLGuq6iffWpycHJ7f4ODgnx2dXVwamllY19WVVVVVlVVUk9PTE1NTU1PVkpAvr6+u7u7u7algHN4fHl7goN/fXt1cG1samZjY2BWVVZWVlZVVVJPTU1PT09NXVJWv76/v76/v7uognh7fX9/fY6Me29sbW1saGNdX11WU1VVVlZWVlVTUE9PT1A/Pzdcv7/Bv7/Bwr+rhXx/goKCeJaxuMS+pot4aWViXFVSU1VTVVVVVlZWVVVTU1MxJ3gmv8HCwsLCxMGriICAgoOFgI6MdmlqfZWiqJOCbGJXUlBQVVVVVVVWVVZVVVU0xeJfwcLFxcfFxb+oiIKCg4WFf4za4t/Mq4NpXWBqeX12bGNaVVVVVVVVVVVVVVWA1DTvwcLFx8fFxb6liIKDg4OCf4zS1dff5+fe0bGLZk1GTV1iYllVVVVVVVVVVVWmuQP/wcLFx8fHxb6jiIODg4J/e4zR19rX0czJxb65uLKfhWJKR0lTVVdWVlZVVVU9AAf/wcTHx8jHx76iiYOGi4mCe4zU2NrX0s/MxLyvqJ+ZlpOMgHVjWlpaWllXVVVJAJKAwcTHyMjIx76hiYOIc4aFf4vU2NrY1NHMx7yxqJ+Wj4uFf39zXVxcXV9dWlcxHOEDwsXHyMjIx7yeiYWGaoaFgozP1djY0tLOx7yvqZ+YkIuFf3ttXF1fX19fX106o2YExcfIycnJx7ybiYaLcoODg4zL0dXX0s7LxLuxqKGZkoyFfXtzYF9fX19fX1952AEHxcfJy8nJyL+WhYWIj4uDgo/Fy8/SzMnIwbivqJ+WkoyGfXlwYF9fX19fX1+7/8S7xcjJy8vJyL+SgoODkoiCgJW/xcnMyMfCubSupZyYkIuGfXxwX19fX19fX19MMC8xx8jJycvJyL6PgoCCk4mFgpi8vsLFwr+7trSupZyZkouFfX1yXWBgYGBfX2BiXWpzyMnJy8vLyMGWiYWIkoyOiJWutLm8vLa0saiWnJmVjoiCfHlsXWBgYGBgYF9iZWh4yMnLy8vLyMGci4OGjImOiICGjpWboqipqKKPlpWPiIJ8e3hmXV9fX19fYGJgY2V8ycvMy8vLyL+eg3+GiYaMfW9oZmhobHJ2fIOIhYV/e3h2dXVgWlxcXFxdX2BgYmh4yczOzMnLycGfdnCCi4uLfHNzc3Nzc3Nzc3Nzc3Nzc3NzcGxcWVpaWlpcXV9gYGp2yc7Rz8nJyMGfcmZmb21lYnNzc3Nzc3Nzc3Nzc3Nzc3NzbF9XWVpaWlpaXF1fYGl1y8/Rz8nIyMKhcmplYl1gZnNzc3Nzc3Nzc3Nzc3Nzc3NzalpXWVpaWlpaWlxdXWhzy87PzsvJycKfc3Nzb29tbHNzc3Nzc3Nzc3Nzc3Nzc3NzaFZWV1paWlpaWlpaWmhzzs/PzMzLycSidXh5c3Jwb3Nzc3Nzc3Nzc3Nzc3Nzc3NzZlZXWVxcWlpaWlpaWWpyy8nJyMnJycSjeHZ5dXVzcnJycHBwcHBwcHBwcGxoaWlpYldZWl1dWlpaWlpcXG9zzs7MycnLy8WofHh7dnZ1c29vbGxqamlpampqalpVVlZWVlZZXF1dWlpaWlpmbHV93NvUzMnHwsKuf3h5dnh2dnNwbWxsbGppamppallWVlZWVldaXV1dXVxaWlpqb3Z9fXx7eX+IjpWSe3N1cnJycnBvbW1tbWxsbWxqalpXV1dZV1laXV1fXV1cWlpsanZ81Nzv//3fo7mInoB9e3t1cnBvbW9tbW1sbWxpal1aWVlaWlpdX19fXV1dXFppaHl/////////sciJtaKfnJmTjoiFgHt2c3BvbW1samBfX11dXV1fYGBgX11dXVxoZXx9///////+tcuMu7Gsq6ain5yZk4+LiIV/fHl2cmNgYGBgX2BgYmJiYmBgX1xfX319///////9tcmMvri0tK+sqailop6ZlpOPi4mDfWplZWVlY2NlZmZlY2NiYmJlZoWA///////6tciMwri2tbKxsa6sqaWhnpyYlY+Li3lwbWxpaWlpaWlpaGhmZWZwdoyF///////4tseOxbu4trSysayrqaain56ZlpWPjnl1c3JvbW1sbGxqamlpaGlsb4yI///////1tsWOxbu4tbKyr6upqKain56ZlpWPkHh2dnVyb21tbW1samlpaWlqb4+I///////yuMWPybu4tbGxr6mpqKajn56ZlpWPkHZ2dnVyb29tbW1samlpaWpscJKG
+        measured:
+          on_std: 38.6
+          off_std: 21.0
+          taken: 2026-12-16T12:41+0500
     also:
       - recorder: dvr2
         channel: 13

@@ -9,9 +9,26 @@ wahi use karo. 3D mein tabdeeli: pehle tasveer bhejo, push meri OK ke baad. Kabh
 
 Keep this list current: strike an item when it is done, add new ones at the right place.
 
-0. **Restart the loop once** (`restart_loop.bat --evidence --alerts`, his to run) if not done since
-   11 Dec: the AutoOS evening view check (`anchor_also`, ac_units.yaml, commit 51a37c3) is read only
-   at the loop's start.
+0. **Restart the loop once** (`restart_loop.bat --evidence --alerts`, his to run): ac_units.yaml is
+   read only at the loop's start, and 16 Dec added two units (below).
+
+00. **16 Dec: the 8 AC units a camera sees but nobody read -- switched by the FM team, 16 Dec
+   ~12:32-12:50 (Shamroze: "sb kch abhi 12:32 k baad"; all but no. 6, DL).** The numbered list and
+   their boxes: `frames/share/ac_switch_list.jpg` (local). Read the recorders' recordings (playback,
+   read only, one login) with the scratch tool `rec_grab.py` (copy it from this session's scratchpad
+   or rebuild it from `replay_day.playback_url`: room, rec, ch, day, from, to, step s; writes
+   `frames/ac_rec/<rec>_chNN/<day>_<HHMMSS>.jpg`). Recordings appear ~5 min late (404 before).
+   - **Done, pushed:** H First Floor Lobby's Kenwood (nvr1 ch22, display; on 12:38:20) and
+     Marketing M3 (dvr2 ch3, louvre; on 12:41:00). Each from ONE switch-on: watch the next on
+     period, and if it reads "off" while running (a display that dims), recalibrate.
+   - **Not found yet:** M4 (no. 2, ch3 under the clock, a small white light at ~(1720,75) lit in
+     every frame 12:20-12:47 -- no switch seen); W1 (no. 4, dvr2 ch16) ran the whole of
+     12:18-12:47, its louvre swinging (a ~2.5 min cycle at 20 s steps) -- never off; W2 (no. 3)
+     is in no frame of ch16 (try ch15); Basement splits (no. 7-8): ch23 shows neither (the change
+     at 12:33:40 is a person sitting down) -- look at ch21/ch24/ch25, 12:30-13:00. Ask Shamroze
+     the exact minutes for each before pulling more recording.
+   - W1 swings when it runs: a louvre-motion rule (difference between two frames 20-30 s apart)
+     may read it where a single frame cannot.
 
 1. **Phone look in the 3D walk -- APPROVED 13 Dec** ("isko add krdo"). Turning the phone turns
    the walk's camera (DeviceOrientation; iPhone needs a tap to allow motion). Plan and limits in
