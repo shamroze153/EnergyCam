@@ -215,9 +215,9 @@ rooms:
     recorder: cd_nvr1
     channel: 25
     # Three units (Shamroze, 12 Nov). Camera 25 reads the one above the TV
-    # by its flap, which opens when it runs; the other two show no change
-    # on either camera. So "on" is known, "off" is not.
-    unseen_units: 2
+    # and, since 16 Dec, the one by the cupboards, each by its flap; the
+    # third is in no camera. So "on" is known, "off" is not.
+    unseen_units: 1
     # The lighting the measurement was taken in. The contrast inside a box
     # depends on it, so a reading under the other kind is refused rather
     # than guessed at.
@@ -259,6 +259,27 @@ rooms:
           # lighting up, and the reading is taken that way round: the
           # direction is read back off these two numbers, not stored
           # separately, so they cannot disagree with each other.
+
+      - label: Split by the cupboards, asset 67 (top of ch 25), the tip of its flap
+        # 16 Dec: the second of the room's three, end on at the top of the
+        # picture; its flap sticks out past the case when it runs. Three days
+        # of kept frames by eye: ran 14 Dec 17:54-20:56, 15 Dec 14:39-21:47,
+        # 16 Dec 11:01-15:36 and 16:39 on; shut 161 lit frames. Every one
+        # read right (79 running, 82 shut), and so were 40 of November's it
+        # was not measured on (a run of 09:46-10:01 among them).
+        # (ch 26's split is the unit above the TV again, the same wall and
+        # the same hours to the minute -- not another unit, never add it.)
+        led_roi: [608, 19, 616, 27]
+        led_std_threshold: 7.0     # flap out 7.6 at least, in 5.1 at most
+        # The view check: the cupboard doors and handles under it. Lit frames
+        # 0.65+; the unlit morning, when the case's own edge reads as bright
+        # as the flap, 0.44 at most -- unread then.
+        anchor_roi: [552, 48, 632, 84]
+        anchor: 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dnZ2dnZ2dnZ6enp6enp6enp6enp6enp6k1Efj9HOwrifn5+cnJyZk4+Pj5l9AHp2dnZ2dnZ2dnZ6enp6enp6enp6enp6enp6jGQvg77Rwruiop+cnJyZk4+Pj5aDAHp2c3Nzc3N2dnZ6enp6enp6enp6enp6enp6empBgLLRxbuiop+cnJyZk4+Pj5OTAH1zcHBwcHB2dnZ6enp6enp6enp6enp6enp6enBUj8LOxbuin5+cnJyZk4+Pj4+ZAH1zcHBwcHB2dnZ6enp6enp6enp6enp6enp6gHNkmcjOwriin5+cnJyZk4+Pj4yfAIB2c3Nzc3N2dnZ6enp6enp6enp6enp6enp6iXZwnMXLwrWln5+fn5+ck4+Pj4+fAIZ6dnZ2dnZ2dnZ2dnZ2dnZ6enp6enZ2dnZ2hnpznMXLwrWln5+fn5+ck4+Pj5OfAIx2dnZ2dnZ2dnZ2dnZ2dnZ6enp6enZ2dnZ2hnp2n8XLwrKln5+fn5+ck4+PjI+fAJN2c3Nzc3Nzc3Nzc3Z2dnZ6enp6enZ2dnZ2g319osXLwrKln5+fn5+ck4+PjI+fAJZzc3Nzc3Nzc3Nzc3Z2dnZ2enp6enZ2dnZ2g32DpcjLwrWln5+fn5+ck4+Pj5OiAJlzc3Nzc3Nzc3Nzc3Z2dnZ2dnZ2dnZ2dnZ2
+        measured:
+          on_std: 12.09           # the middle of the open frames
+          off_std: 2.80           # the middle of the shut ones
+          taken: 2026-12-16T13:49+0500
 
   141-C Cafe:
     recorder: cd_nvr1
