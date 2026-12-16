@@ -512,6 +512,7 @@ rooms:
       6:
         - [945, 305, 1005, 400]  # small shape among the racks, 0.36-0.41
     ac: visible
+    in_view: 1              # ch 6's left edge, beside the lens: plain white, unread (17 Dec)
     ac_tons: [1, 1]   # survey 12 Nov: Room 13, 1 ton TCL inverter + 1 ton Kenwood
     alert: never
     empty_after_minutes: null
@@ -706,7 +707,7 @@ rooms:
     # of ch 10 (11:34 frame). Visible, so its frames are kept for
     # calibration (docs/ac_camera_audit.md).
     ac: visible
-    in_view: 1              # units a camera shows, read or not (audit 19 Nov)
+    in_view: 2              # both on ch 10 (17 Dec: the second, left wall, by its display)
     ac_tons: [1, 1]   # survey 12 Nov: Room 6, 1 ton Haier + 1 ton TCL
     empty_after_minutes: 45
     note: Two cameras assumed to be one room, as with Marketing.
@@ -1941,7 +1942,7 @@ rooms:
     # ch 24, the split right over the camera, under the recorder's date. Visible so the loop keeps a frame every ten
     # minutes to calibrate it from; unread (unknown) until then.
     ac: visible
-    in_view: 1              # units a camera shows, read or not (audit 19 Nov)
+    in_view: 0              # that unit is counted at Room 32 Meeting Room: the same room (16 Dec)
     empty_after_minutes: 45
 
   - name: 141 Room 20 (1st floor)
@@ -2237,6 +2238,7 @@ rooms:
     # calibrate on.
     channels: [13, 18, 20, 32]
     ac: visible
+    in_view: 1              # ch 18, top left, end on: nothing on it changes (17 Dec)
     # Survey 13 Nov: 141-C ground floor, "IT Store", one Dawlance 1.5 ton.
     building: 141-C
     floor: Ground floor
@@ -2559,7 +2561,7 @@ rooms:
       "cd_nvr2:2":
         - [370, 0, 750, 190]     # the next office, through the glass doors
     ac: visible
-    in_view: 2              # units a camera shows, read or not (audit 19 Nov)
+    in_view: 3              # the floor unit read; "25" and the one top right not (17 Dec)
     # Three units, counted on site by Shamroze, 12 Nov.
     ac_count: 3
     empty_after_minutes: 45
