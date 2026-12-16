@@ -10,7 +10,8 @@ wahi use karo. 3D mein tabdeeli: pehle tasveer bhejo, push meri OK ke baad. Kabh
 Keep this list current: strike an item when it is done, add new ones at the right place.
 
 0. **Restart the loop once** (`restart_loop.bat --evidence --alerts`, his to run): ac_units.yaml is
-   read only at the loop's start, and 16 Dec added seventeen units (below): 39 of the 48 in camera.
+   read only at the loop's start, and 16-17 Dec added twenty-seven units: **49 of the 59 in camera are
+   read** (140-H 23 of 28, 141-C/D 26 of 31). Room 20's two need the new code as well (`ac_from`).
 
 00. **16 Dec: the 8 AC units a camera sees but nobody read -- switched by the FM team, 16 Dec
    ~12:32-12:50 (Shamroze: "sb kch abhi 12:32 k baad"; all but no. 6, DL).** The numbered list and
@@ -33,12 +34,17 @@ Keep this list current: strike an item when it is done, add new ones at the righ
    - **Done, night, from the kept frames:** eleven at 141 (Room 6, Reception Meeting Room, MR 01, MR 02,
      Room 32's asset 67, Room 32 Meeting Room, 141-D MR01 and MR02, Room 29, Room 26's two) and the
      Prompt Cafe's Kenwood on ch20. Each one's numbers are in its block of ac_units.yaml.
-   - **Left, each needs one switch on purpose:** DL, 141 Room 7 (asset 21), Room 8, Learning Center's
-     "25", Finance's floor unit (asset 48), Room 32 Meeting Room's left split. Numbered picture:
-     `frames/share/ac_left_list.jpg` (local).
-   - **For Shamroze:** (a) Room 26 and Room 32 Meeting Room: the cameras show two ACs in each, the
-     list says one -- right? (b) cd_nvr1 ch24 ("Room 21") and ch16 ("Room 32
-     Meeting Room") are one room: which is it, and which room is ch23?
+   - **Done, 17 Dec, from the recorders:** Room 17's two, Room 18's, 141 Room 6's second, Room 20's two,
+     Room 32 Meeting Room's left one, Room 8's two, AutoOS's second (only with its lamps off).
+   - **Left: cameras to turn, not switches.** Nine units cannot be read from where their camera is, and five
+     are out of the frame; the numbered pictures are `frames/share/ac_relocate_140H.jpg` and
+     `ac_relocate_141.jpg` (local), the list docs/camera_work_list.md. After a camera is turned: its old
+     calibration fails its view check (unknown, never wrong), so calibrate it again from ac_keep.
+   - **For Shamroze:** (a) Which DR room is behind the glass at nvr1 ch23's left edge? Its box is measured
+     (docs/ac_camera_audit.md) and waits only for that. (b) Rooms 20, 26 and 32 Meeting Room: the cameras
+     show two ACs in each, the list says one -- right? (c) cd_nvr1 ch24 ("Room 21") and ch16 ("Room 32
+     Meeting Room") are one room: which is it, and which room is ch23? (d) Room 20's two take turns and
+     one or the other ran every hour, day and night, 2-16 Dec: is that needed?
 
 1. **Phone look in the 3D walk -- APPROVED 13 Dec** ("isko add krdo"). Turning the phone turns
    the walk's camera (DeviceOrientation; iPhone needs a tap to allow motion). Plan and limits in
@@ -54,8 +60,7 @@ Keep this list current: strike an item when it is done, add new ones at the righ
    deck's ~9,240-unit forecast becomes a real figure.
 3. **141 Room 27, ch7:** the camera now shows desks, no AC (moved or replaced). Ask IT; then
    recalibrate its two units.
-4. **AC calibrations on site**: the meeting rooms were done from the kept frames on 16 Dec; what is
-   left is in item 00 ("Left, each needs one switch on purpose").
+4. **AC calibrations**: what is left waits for cameras to be turned (item 00).
 5. **The 3D on a real phone:** look once at the walk, stairs and genset gate (not yet seen).
    Also ask whether the bright violet box in the ground-floor courtyard is meant to be there.
    - 14 Dec, from his 170 phone photos of the first floor (`twin_scans/photos_1F_2026-12-14/`,

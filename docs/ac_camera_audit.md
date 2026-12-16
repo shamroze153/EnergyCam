@@ -1,29 +1,53 @@
 # AC units and cameras -- both campuses
 
-## Where it stands (16 Dec 2026) -- the follow-up table
+## Where it stands (17 Dec 2026) -- the follow-up table
 
-Units from rooms.yaml (Shamroze's surveys, with `unwatched_units`). **In
-camera** = some camera shows the unit well enough to try a calibration
-(rooms.yaml's `in_view`, per room); **calibrated** = read on or off by the
-loop now. Each campus page's "Units a camera reads" tile shows the same
-live: "12 of 58 -- 10 more in camera, waiting to be calibrated". (The
-table's 23 in camera for 140-H counts one more: a DR room's split seen
-partly at the edge of nvr1 ch23, the DR Rooms Lobby. The DR rooms are
-`unwatched_units`, no camera room, so no `in_view` counts it and the tile
-says 22.)
+Every camera of both campuses (187) looked at on 16 Dec, and up to five
+weeks of recordings. **In camera** = some part of the unit is in some
+camera's picture now; **calibrated** = read by the loop now.
 
 | Campus | Part | Units | In camera | Calibrated |
 |---|---|---|---|---|
-| 140-H | Basement | 6 | 5 | 2 |
-| 140-H | Ground floor | 23 | 11 | 11 |
-| 140-H | First floor | 22 | 2 so far | 1 |
+| 140-H | Basement | 6 | 3 | 2 |
+| 140-H | Ground floor | 23 | 14 | 12 |
+| 140-H | First floor | 22 | 6 | 4 |
 | 140-H | Cafe and mosque | 7 | 5 | 5 |
-| **140-H** | | **58** | **23** | **19** |
-| 141-C/D | Ground floors | 45 | 12 | 9 |
-| 141-C/D | First floors | 14 | 4 | 3 |
-| 141-C/D | Second floors | 14 | 9 | 8 |
-| **141-C/D** | | **73** | **25** | **20** |
-| **Both** | | **131** | **48** | **39** |
+| **140-H** | | **58** | **28** | **23** |
+| 141-C/D | Ground floors | 45 | 16 | 12 |
+| 141-C/D | First floors | 14 | 6 | 5 |
+| 141-C/D | Second floors | 14 | 9 | 9 |
+| **141-C/D** | | **73** | **31** | **26** |
+| **Both** | | **131** | **59** | **49** |
+
+"Units" is the surveys' list; the cameras show one more than it says in each
+of Room 20, Room 26 and Room 32 Meeting Room. The campus pages' tile differs
+a little: it counts Room 27's two as read (they are out of the frame until
+ch7 is turned back) and the Basement's two that ch23 lost, and not the DR
+room's, the HR Room's and 140-H Lobby Area's.
+
+**In camera and not read (10), each looked at hour by hour, 16-17 Dec:**
+
+| Unit | Camera | Why not |
+|---|---|---|
+| A DR room's split, behind its glass | nvr1 ch23, left edge | **readable**: its flap, box (9,326,19,334) of the 2560x1440 main stream; running 7.2+ on 33 frames, shut 2.9 at most on 80 (ran 7, 10, 11, 16 Dec). Waits for which of the seven DR rooms it is -- then a room of its own in rooms.yaml, `stream: main` |
+| DL Department's | dvr2 ch1, right edge | side on; 160 frames, 30 Nov - 14 Dec: only the light changes |
+| HR Room's | dvr2 ch2 | the camera sits over it: the top grille only |
+| Data Centre Operations' | dvr2 ch6, left edge | beside the lens, plain white |
+| 140-H Lobby Area's | xvr3 ch4, right edge | end on, half of it, a noisy picture. Not in the survey's list under that name (Reception's third?) |
+| 141 Room 7's (asset 21) | cd_xvr3 ch1 | beside the lens, its end only: no change, 28 Nov - 17 Dec |
+| Learning Center's "25" and the one top right | cd_nvr2 ch2 | both from the side: no change, 28 Nov - 14 Dec |
+| 141 Finance's floor unit (asset 48) | cd_nvr1 ch30 | from behind: no change, 2-14 Dec |
+| 141 IT Sub Store's | cd_nvr1 ch18, top left | its end only: no change, 2-14 Dec |
+
+17 Dec, from the recorders, nobody switching: ten more units since the
+evening's list -- Room 17's two, Room 18's, Room 6's second, both of Room 20's
+(one through the lobby's glass, `ac_from`), Room 32 Meeting Room's left one,
+both of Room 8's (ch4 and ch13) and AutoOS's second (its display, only with
+the room's lamps off). Lesson: "nothing on it changes" over three days meant
+only that it had not run: Room 32 Meeting Room's left one ran on one day of
+the fortnight before (3 Dec), AutoOS's second on one (8 Dec).
+The cameras to turn, with numbers: `frames/share/ac_relocate_140H.jpg` and
+`ac_relocate_141.jpg` (local) and docs/camera_work_list.md.
 
 16 Dec, night: 141-C/D from the kept frames of 14-16 Dec, every frame looked
 at by eye, nobody switching. Most of its splits hang beside the camera, end
@@ -46,12 +70,7 @@ read wrong on any frame checked. How the figures above moved:
   one room, two names. Its unit is counted once, at ch16. ch23, the other
   "Room 21" camera, is a different room. Which is which is for Shamroze.
 
-In camera and still not read, 14-16 Dec: Room 7 (asset 21), Room 8, the
-Learning Center's "25" split, the Finance floor unit and 140-H's DL -- close
-and from the side, nothing on them changes in three days of frames; Room 32
-Meeting Room's left split, the same. Each needs one
-switch on purpose, to see whether anything moves at all; if nothing does, the
-camera must turn a little towards the unit's front. The Lobby's Kenwood is
+The Lobby's Kenwood is
 unread in the evening: the lamps (from 17:14 on 16 Dec) make its display's
 place plain white.
 
@@ -225,7 +244,7 @@ meeting room in none.
 | Marketing | 5 (1 t) | dvr2 ch3, ch13 | ch3: M1 and M2 with displays, M3 whole -- readable; a fourth far right, under the clock. ch13: the Kenwood (display) near the camera -- readable; along the far wall a row of four seen end-on, the nearest with its display -- readable. The row is ch3's units from the other end, so **all 5 in camera**. |
 | Wellows | 2 (1 t) | dvr2 ch15, ch16 | ch16: W1 whole -- readable; W2 far left, above the green door -- partly. ch15: a unit at its left edge (likely W2, close) -- partly. **2 of 2** |
 | Admin Room | 1 (1 t) | dvr2 ch9 | calibrated |
-| AutoOS | 2 (1 t) | dvr2 ch10, ch14 | ch10: one split -- readable; ch14 none. 1 of 2 |
+| AutoOS | 2 (1 t) | dvr2 ch10, ch14 | ch10: both -- the back wall's by its louvre, the left wall's by its display while the lamps are off (17 Dec); ch14 none |
 | 140-H Reception | 3 (2 t) | nvr1 ch11, ch16 | **New**: ch11, a wall split above the bookshelves, whole -- readable; ch16, the floor tower beside the disrupt.com wall, whole, not only its top -- readable. 2 of 3. The dark box over the glass door in both is an air curtain. **Both calibrated 19 Nov from the kept frames** (the split by its louvre, the tower by its front outlet). |
 | HR Room | 1 (2 t) | dvr2 ch2 | a grey box at the right edge, past the glass -- not sure it is a unit |
 | Creative Room | 2 (1 t) | dvr2 ch4 | no |
@@ -297,16 +316,16 @@ showing when it opens -- tonight's switch-off decides each one.
 |---|---|---|---|
 | 141-C Cafe | 6 | cd_nvr1 ch14, ch2 | all six, calibrated |
 | 141 Learning Center | 3 | cd_nvr2 ch2 | the floor tower, calibrated; the "25" split at the top left, from below (its louvre did not change between morning and midday on 19 Nov); the third in no camera |
-| 141 Room 6 (ground) | 4 | cd_xvr3 ch2 | one split (asset no. 16) at the top left, close, calibrated by its flap (16 Dec); three in none |
+| 141 Room 6 (ground) | 4 | cd_xvr3 ch2, ch6 | two, each by its flap: asset no. 16 on ch2, another on ch6 (16 Dec); two in none |
 | 141 Room 7 (ground) | 2 | cd_xvr3 ch1 | one split (asset no. 21) at the top right, close: no change on any frame of 14-16 Dec -- unread; one in none |
-| 141 Room 8 (ground) | 2 | cd_xvr3 ch4 | one split at the top left, end-on. Its kept frames, 18-19 Nov: no change day or night (contrast 17-20) -- not readable from this angle so far |
+| 141 Room 8 (ground) | 2 | cd_xvr3 ch4, ch13 | both read (17 Dec): ch4's left edge by the tip of its flap (hazy lens, thin margin), ch13's top right by its louvre beside the date |
 | 141 Reception Meeting Room | 1 | cd_nvr2 ch9, ch10 | the split at the top left, from below, calibrated by its flap on ch9 (16 Dec) |
 | 141 Finance Room | 2 | cd_nvr1 ch30 | the split above the window, calibrated; the floor unit beside the camera (asset no. 48): its top grille never changes, on or off -- unread |
 | 141 MR 01 (1st floor) | 1 | cd_nvr1 ch9 | the split at the right edge, end-on, calibrated by its flap, day and night (16 Dec); its "off" stays unknown |
 | 141 MR 02 (1st floor) | 1 | cd_nvr1 ch22 | the split at the right edge, end-on, calibrated by its flap (16 Dec) |
 | 141 Room 21 (1st floor) | 1 | cd_nvr1 ch24 | the split over the camera: the same unit, and the same room, as Room 32 Meeting Room's ch16 (16 Dec) -- not calibrated twice |
 | 141 Room 32 (2nd floor) | 3 | cd_nvr1 ch25, ch26 | the unit above the TV and, by the cupboards, asset no. 67, both calibrated on ch25 (the second 16 Dec); ch26's split is the TV one again; the third in none |
-| 141 Room 32 Meeting Room | 1 (2 seen) | cd_nvr1 ch16 | the right-hand split, calibrated by its flap (16 Dec); the left one never ran 14-16 Dec -- unread |
+| 141 Room 32 Meeting Room | 1 (2 seen) | cd_nvr1 ch16 | the right-hand split, and the left one, each by its flap (17 Dec; the left one ran on 3 Dec only, in two weeks) |
 | 141 Room 26 (2nd floor) | 1 (2 seen) | cd_xvr1 ch15, ch10 | two splits face on in ch15, calibrated by their displays, day and night (16 Dec); ch10 shows the left one from the side, and a roller blind's head box once taken for a unit |
 | 141 Room 27 (2nd floor) | 2 | cd_xvr1 ch7 | both calibrated by their displays (19 Nov), but the camera now looks at desks and shows neither (16 Dec): IT to turn it back |
 | 141 Room 29 (2nd floor) | 1 | cd_xvr1 ch13 | a split at the left edge, end-on, calibrated by its flap (16 Dec) |
@@ -314,8 +333,8 @@ showing when it opens -- tonight's switch-off decides each one.
 | 141-D MR02 (2nd floor) | 1 | cd_nvr2 ch16 | the Kenwood at the top right, end-on, calibrated by its flap (16 Dec) |
 
 Not in any camera: Room 11 (5), Room 3 (3), Room 5 (2), Admin Room,
-Assembly Meeting Room, IT Sub Store (the black box on ch18 is not a unit),
-Room 20, First Aid (ch28's white object at the left edge: unsure), the
+Assembly Meeting Room, IT Sub Store (the black box on ch18 is not a unit; a split's end is at its top left, seen 16 Dec),
+First Aid (ch28's white object at the left edge: unsure), the
 Data Centre, 141-C Room 3, the five Squat Wolf rooms, Rooms 22, 24, 25,
 28, and the 14 places listed under `unwatched_units`.
 
