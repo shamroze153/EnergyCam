@@ -474,6 +474,26 @@ rooms:
           off_std: 0.7
           taken: 2026-12-14T20:58+0500
 
+  141 Room 29 (2nd floor):
+    recorder: cd_xvr1
+    channel: 13
+    expect: colour
+    frame_size: [1920, 1080]
+    units:
+      - label: The split at the left edge, end on, the tip of its flap
+        # 16 Dec, three days of kept frames by eye: ran 14 Dec 09:46-22:55,
+        # 15 Dec 09:28-13:43, 16 Dec 09:59-14:58. 90 running and 78 shut
+        # frames, all right, with chairs and people passing behind it. The
+        # infrared night is not read: it never ran in one.
+        led_roi: [276, 620, 282, 623]
+        led_std_threshold: 14.0    # flap out 24.8 at least, in 7.2 at most
+        anchor_roi: [270, 175, 350, 265]  # the case's top corner; 0.99, a nudge 0.38
+        anchor: GBgYGBgtODg4OE10dHR0dJqampqam5ubm5ubm5ubm5uhoaGhoZuampqampqampqaGBgYGBgtODg4OE10dHR0dJqampqam5ubm5ubm5ubm5uhoaGhoZuampqampqampqaGBgYGBgtODg4OE10dHR0dJqampqam5ubm5ubm5ubm5uhoaGhoZuampqampqampqaGBgYGBgtODg4OE10dHR0dJqampqam5ubm5ubm5ubm5uhoaGhoZuampqampqampqaGBgYGBgtODg4OE10dHR0dJqampqam5ubm5ubm5ubm5uhoaGhoZuampqampqampqaGBgYGBgtODg4OEt0dHR0dJubm5ubm5ubm5ubm5ubm5uhoaGhoZ2bm5ubmpqampqaGBgYGBgtODg4OE10dHR0dJubm5ubm5ubm5ubm5ubm5uhoaGhoZ2bm5ubm5qampqaGBgYGBgtODg4OE10dHR0dJubm5ubm5ubm5ubm5ubm5uhoaGhoZ2bm5ubm5qampqaGBgYGBgtODg4OE10dHR0dJubm5ubm5ubm5ubm5ubm5uhoaGhoZ2bm5ubm5qampqaGBgYGBgtODg4OE10dHR0dJubm5ubm5ubm5ubm5ubm5uhoaGhoZ2bm5ubm5qampqaGBgYGBgtODg4OEt0dHR0dJubm5ubm5ubm5ubm5ubm5uhoaGhoZ2bm5ubm5qampqaGBgYGBgtODg4OE10dHR0dJubm5ubm5ubm5ubnZ2dnZ2hoaGhoZ2bm5ubm5ubm5ubGBgYGBgtODg4OE10dHR0dJubm5ubm5ubm5ubnZ2dnZ2hoaGhoZ2bm5ubm5ubm5ubGBgYGBgtODg4OE10dHR0dJubm5ubm5ubm5ubnZ2dnZ2hoaGhoZ2bm5ubm5ubm5ubGBgYGBgtODg4OE10dHR0dJubm5ubm5ubm5ubnZ2dnZ2hoaGhoZ2bm5ubm5ubm5ubGBgYGBgtODg4OE10dHR0dJubm5ubm5ubm5ubnZ2dnZ2hoaGhoZ2bm5ubm5ubm5ubGBgYGBgvOjo6Ok10dHR0dJubm5ubnZ2dnZ2dnZ2dnZ2hoaGhoZ2bm5ubm5ubm5ubGBgYGBgvOjo6Ok10dHR0dJubm5ubnZ2dnZ2dnZ2dnZ2hoaGhoZ2bm5ubm5ubm5ubGBgYGBgvOjo6Ok10dHR0dJubm5ubnZ2dnZ2dnZ2dnZ2hoaGhoZ2bm5ubm5ubm5ubGBgYGBgvOjo6Ok10dHR0dJubm5ubnZ2dnZ2dnZ2dnZ2hoaGhoZ2bm5ubm5ubm5ubGBgYGBgvOjo6Ok10dHR0dJubm5ubnZ2dnZ2dnZ2dnZ2hoaGhoZ2bm5ubm5ubm5ubGhoaGhovOjo6Ok12dnZ2dp2dnZ2dnZ2dnZ2dnZ2dnZ2jo6Ojo52bm5ubm5ubm5ubGhoaGhovOjo6Ok92dnZ2dp2dnZ2dnZ2dnZ2dnZ2dnZ2jo6Ojo52bm5ubm5ubm5ubGhoaGhovOjo6Ok92dnZ2dp2dnZ2dnZ2dnZ2dnZ2dnZ2jo6Ojo52bm5ubm5ubm5ubGhoaGhovOjo6Ok92dnZ2dp2dnZ2dnZ2dnZ2dnZ2dnZ2jo6Ojo52bm5ubm5ubm5ubGhoaGhovOjo6Ok92dnZ2dp2dnZ2dnZ2dnZ2dnZ2dnZ2jo6Ojo52bm5ubm5ubm5ubGhoaGhovOjo6Ok92dnZ2dp2dnZ2dnZ2dnZ2dnZ2dnZ2jo6Ojo5+bm5ubm5ubm5ubGhoaGhovOjo6Ok92dnZ2dp2dnZ2dnZ2dnZ2dn5+fn5+jo6Ojo5+dnZ2dnZ2dnZ2dGhoaGhovOjo6Ok92dnZ2dp2dnZ2dnZ2dnZ2dn5+fn5+jo6Ojo5+dnZ2dnZ2dnZ2dGhoaGhovOjo6Ok92dnZ2dp2dnZ2dnZ2dnZ2dn5+fn5+jo6Ojo5+dnZ2dnZ2dnZ2dGhoaGhovOjo6Ok92dnZ2dp2dnZ2dnZ2dnZ2dn5+fn5+jo6Ojo5+dnZ2dnZ2dnZ2dGhoaGhovOjo6Ok92dnZ2dp2dnZ2dnZ2dnZ2dn5+fn5+jo6Ojo5+dnZ2dnZ2dnZ2dGhoaGhovOjo6Ok92dnZ2dp2dnZ2dn5+fn5+fn5+fn5+jo6Ojo5+dnZ2dnZ2dnZ2dGhoaGhovOjo6Ok92dnZ2dp2dnZ2dn5+fn5+fn5+fn5+jo6Ojo5+dnZ2dnZ2dnZ2dGhoaGhovOjo6Ok92dnZ2dp2dnZ2dn5+fn5+fn5+fn5+jo6Ojo5+dnZ2dnZ2dnZ2dGhoaGhovOjo6Ok92dnZ2dp2dnZ2dn5+fn5+fn5+fn5+jo6Ojo5+dnZ2dnZ2dnZ2dGhoaGhovOjo6Ok92dnZ2dp2dnZ2dn5+fn5+fn5+fn5+jo6Ojo5+dnZ2dnZ2dnZ2dGhoaGhoxPDw8PE92dnZ2dp2dnZ2dn5+fn5+fn5+fn5+jo6Ojo5+dnZ2dnZ2dnZ2dGhoaGhoxPDw8PE92dnZ2dp2dnZ2dn5+fn5+fn5+fn5+lpaWlpZ+dnZ2dnZ2dnZ2dGhoaGhoxPDw8PE92dnZ2dp2dnZ2dn5+fn5+fn5+fn5+lpaWlpZ+dnZ2dnZ2dnZ2dGhoaGhoxPDw8PE92dnZ2dp2dnZ2dn5+fn5+fn5+fn5+lpaWlpZ+dnZ2dnZ2dnZ2dGhoaGhoxPDw8PE92dnZ2dp2dnZ2dn5+fn5+fn5+fn5+lpaWlpZ+dnZ2dnZ2dnZ2dGhoaGhoxPDw8PE92dnZ2dp2dnZ2dn5+fn5+fn5+fn5+lpaWlpZ+dnZ2dnZ+fn5+fHBwcHBwxPDw8PFF4eHh4eJ+fn5+fn5+fn5+fn5+fn5+lpaWlpaGfn5+fn6GhoaGhHBwcHBwxPDw8PFF4eHh4eJ+fn5+fn5+fn5+fn5+fn5+lpaWlpaGfn5+fn6GhoaGhHBwcHBwxPDw8PFF4eHh4eJ+fn5+fn5+fn5+fn5+fn5+lpaWlpaGfn5+fn6GhoaGhHBwcHBwxPDw8PFF4eHh4eJ+fn5+fn5+fn5+fn5+fn5+lpaWlpaGfn5+fn6GhoaGhHBwcHBwxPDw8PFF4eHh4eJ+fn5+fn5+fn5+fn5+fn5+lpaWlpaGfn5+fn6GhoaGh
+        measured:
+          on_std: 32.3
+          off_std: 3.7
+          taken: 2026-12-16T12:34+0500
+
   141-C Cafe:
     recorder: cd_nvr1
     channel: 14

@@ -1903,3 +1903,4 @@ his 3 photos: a little cleaner, still broken -- kept off the 3D until the full p
 * 16 Dec night, AC calibration (standing agent): 141 Room 6 (cd_xvr3 ch2, asset 16) by the tip of its flap: 133 running, 13 shut, none wrong; the room's other three units are in no camera, so "off" stays unknown.
 * 16 Dec night, AC calibration (standing agent): 141 Room 26's two splits (cd_xvr1 ch15, turned up since November; the audit knew only ch10's unit) by their displays, in colour and infrared: 148 running, 146 off, none wrong. On 15 Dec both ran on 23:04-00:29 with the lights off. ch10's unit shows no change, so "off" stays unknown; the room's count of 1 is for Shamroze.
 * 16 Dec night, AC calibration (standing agent): 141 Reception Meeting Room (cd_nvr2 ch9) by the tip of its flap: 18 running, 163 shut, none wrong.
+* 16 Dec night, AC calibration (standing agent): 141 Room 29 (cd_xvr1 ch13) by the tip of its flap: 90 running, 78 shut, none wrong.
