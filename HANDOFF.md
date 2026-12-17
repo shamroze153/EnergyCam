@@ -85,6 +85,23 @@ Keep this list current: strike an item when it is done, add new ones at the righ
      meter by meter, MDI over sanction in red) and the chat's "All campuses" chip; chat made
      short like KE's Kineto. New bills: refetch into bills/, `python campus_bills.py import`.
      Still open: Shamroze to ask KE (118) about meter 8's E-Bill state (and 6, 7, 9).
+2b. **Energy ideas (17 Dec, Claude's own, from the KE bills; waiting for his pick):**
+   1. MDI down = fixed charge down (fixed = MDI x Rs 1,250 a month, on the bill). Nov-26: 140-H ground
+      34 kW (sanctioned 19), 141-C cafe 31 (19), 140-H first 31, 141-D 2nd floor 23 (18). To 25/20/25/18:
+      ~Rs 39k a month before tax, ~Rs 4.6 lakh a year. Cameras know when each AC switches on: find the
+      half hour where most start together (mornings) and say which to stagger -- an "MDI watch" card.
+   2. Bill against the heat: Karachi's daily temperature (Open-Meteo, free, no key; only the city's
+      coordinates go out) -> units per hot degree-day, so a lower bill says "cooler month" or "real saving".
+   3. Solar for 141-C/D from 140-H's own: meter 1 (behind 63.85 kW solar) Nov-26 7,237 units vs Nov-25
+      13,633; 140-H both meters Nov 16,273 vs 17,225 although meter 2 rose. A 141 estimate from those.
+   4. Bill forecast per campus before KE's bill, and a mail when a bill jumps 20%+ (meter 11 went from
+      0 to 1,489 units in Nov-26: something new is on it).
+   5. Meters billed for nothing: no. 8 (faulty) Rs 2,152 a month for 0 units, no. 16 Rs 472 -- the FM
+      team can ask KE to disconnect (~Rs 31k a year). His/FM's call, never Claude's.
+   6. 26 C in summer: 141-D's summer is 2.2x its winter (~11,800 units a month of cooling); 2 C higher is
+      roughly 10% of that, ~Rs 1 lakh a summer month (an estimate, said so).
+   Also: 140-H's "+25% units" on the page is mostly meter 2's old meter under-reading before July's
+   catch-up -- say so on the card or compare like for like.
 3. **141 Room 27, ch7:** the camera now shows desks, no AC (moved or replaced). Ask IT; then
    recalibrate its two units.
 4. **AC calibrations**: what is left waits for cameras to be turned (item 00) -- **the camera team turns
