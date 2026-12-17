@@ -77,8 +77,10 @@ def latest_state(rooms):
         cursor.execute(
             "SELECT DISTINCT ON (room) room, status, people, timestamp"
             "  FROM room_events ORDER BY room, timestamp DESC")
-        return {row[0]: {"status": row[1], "people": row[2],
-                         "at": row[3]} for row in cursor.fetchall()}
+        import ledger_data
+        return ledger_data.carry_over_latest(
+            {row[0]: {"status": row[1], "people": row[2], "at": row[3]}
+             for row in cursor.fetchall()})
     finally:
         conn.close()
 

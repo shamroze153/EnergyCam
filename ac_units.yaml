@@ -353,7 +353,8 @@ rooms:
           off_std: 2.80           # the middle of the shut ones
           taken: 2026-12-16T13:49+0500
 
-  141 Room 32 Meeting Room (2nd floor):
+  141 Room 32 (green carpet):
+    # was "141 Room 32 Meeting Room (2nd floor)" until 17 Dec (rooms.yaml was:)
     recorder: cd_nvr1
     channel: 16
     # Two splits on the far walls, both read (the left one since 17 Dec).

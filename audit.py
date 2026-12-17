@@ -63,7 +63,8 @@ def load(conn, days):
     for frame in (events, beats):
         if not frame.empty:
             frame["timestamp"] = pd.to_datetime(frame["timestamp"], utc=True)
-    return events, beats
+    import ledger_data
+    return ledger_data.carry_over(events), beats
 
 
 def spells(rows, until):

@@ -298,6 +298,34 @@ def main():
     check("unit sizes: a list is the count", ld.unit_count(
         {"ac_tons": [2, 2], "ac_count": 9}), 2)
 
+    # ---- a renamed room keeps its old rows (rooms.yaml was:, 17 Dec) ----
+    names = ld.renamed()
+    check("the ch16 room's old name is carried", names.get(
+        "141 Room 32 Meeting Room (2nd floor)"), "141 Room 32 (green carpet)")
+    check("every old name points at a room that exists",
+          set(names.values()) <= set(rooms["room"]), True)
+    check("no old name is a room's name now",
+          set(names) & set(rooms["room"]), set())
+    ts = lambda h: pd.Timestamp("2026-12-17 %02d:00" % h, tz="UTC")
+    ev = pd.DataFrame({"room": ["A", "Old", "Old", "B", "New"],
+                       "timestamp": [ts(1), ts(2), ts(5), ts(3), ts(4)],
+                       "status": ["empty", "occupied", "empty", "empty",
+                                  "occupied"]})
+    got = ld.carry_over(ev, {"Old": "New"})
+    check("old rows renamed, the new room's in time order",
+          list(zip(got["room"], got["timestamp"].dt.hour)),
+          [("A", 1), ("New", 2), ("New", 4), ("New", 5), ("B", 3)])
+    check("latest: one row a room, the newest", list(ld.carry_over(
+        ev, {"Old": "New"}, latest=True)[["room", "status"]].itertuples(
+        index=False, name=None)), [("A", "empty"), ("New", "empty"),
+                                   ("B", "empty")])
+    check("nothing renamed: the same frame back",
+          ld.carry_over(ev, {"Gone": "X"}) is ev, True)
+    check("latest dict: the newer of the two names wins",
+          ld.carry_over_latest({"Old": {"at": ts(5), "s": 1},
+                                "New": {"at": ts(4), "s": 2}},
+                               {"Old": "New"}), {"New": {"at": ts(5), "s": 1}})
+
     print()
     if FAILURES:
         print("%d failed" % len(FAILURES))

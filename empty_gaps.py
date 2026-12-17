@@ -147,6 +147,8 @@ def main():
         sys.exit("No events in the last %d days. The loop has to have been"
                  " running for this to answer anything." % args.days)
     events["timestamp"] = pd.to_datetime(events["timestamp"], utc=True)
+    import ledger_data
+    events = ledger_data.carry_over(events)
 
     span = (events["timestamp"].max() - events["timestamp"].min())
     print(">> %d events over %.1f days, %d rooms"

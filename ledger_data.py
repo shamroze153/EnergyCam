@@ -160,6 +160,65 @@ def rates_of(a):
             float(a.get("peak_rs_per_kwh", 81) or 81))
 
 
+_RENAMED = {}
+
+
+def renamed(path="rooms.yaml"):
+    """{old name: name now}, from the `was:` list of a renamed room.
+
+    The database keys every row by the room's name, and the camera
+    machine's role cannot UPDATE room_events (nor is it to be widened), so
+    a renamed room's past rows keep its old name. 17 Dec: 141's ch16 room
+    stopped being a "meeting room" (Shamroze).
+    """
+    import os
+    try:
+        key = (path, os.path.getmtime(path))
+    except OSError:
+        return {}
+    if key not in _RENAMED:
+        cfg = yaml.safe_load(open(path, encoding="utf-8")) or {}
+        _RENAMED.clear()
+        _RENAMED[key] = {str(old): room["name"]
+                         for room in cfg.get("rooms") or []
+                         for old in room.get("was") or []}
+    return _RENAMED[key]
+
+
+def carry_over(df, names=None, latest=False):
+    """A renamed room's rows under its name now, in time order.
+
+    Rooms keep the order they came in (the database's collation); `latest`
+    keeps one row a room, the newest -- a DISTINCT ON (room) read brings
+    one row for each name.
+    """
+    names = renamed() if names is None else names
+    if (df is None or not len(df) or not names or "room" not in df.columns
+            or not df["room"].isin(list(names)).any()):
+        return df
+    df = df.assign(room=df["room"].replace(names))
+    rank = {}
+    for name in df["room"]:
+        rank.setdefault(name, len(rank))
+    df = (df.assign(_r=df["room"].map(rank))
+          .sort_values(["_r", "timestamp"], kind="stable").drop(columns="_r"))
+    if latest:
+        df = df.drop_duplicates("room", keep="last")
+    return df.reset_index(drop=True)
+
+
+def carry_over_latest(rows, names=None):
+    """The same for {room: {..., "at": time}} of each room's newest row."""
+    names = renamed() if names is None else names
+    out = {}
+    for room, row in rows.items():
+        now = names.get(room, room)
+        if now not in out or (row.get("at") is not None and (
+                out[now].get("at") is None or row["at"] > out[now]["at"])):
+            out[now] = row
+    return out
+
+
 def units_column(conn):
     """The column holding how many units run, or NULL where there is none.
 
@@ -198,7 +257,7 @@ def events_between(conn, start, end):
         params=(start.to_pydatetime(), end.to_pydatetime(),
                 start.to_pydatetime()))
     events["timestamp"] = pd.to_datetime(events["timestamp"], utc=True)
-    return events
+    return carry_over(events)
 
 
 def beats_between(conn, start, end):

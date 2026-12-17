@@ -1033,6 +1033,9 @@ def load_state():
         latest[column] = pd.to_datetime(latest[column], utc=True)
     recent["timestamp"] = pd.to_datetime(recent["timestamp"], utc=True)
     beats["timestamp"] = pd.to_datetime(beats["timestamp"], utc=True)
+    # a renamed room's old rows under its name now (rooms.yaml `was:`)
+    latest = ledger_data.carry_over(latest, latest=True)
+    recent = ledger_data.carry_over(recent)
     return (latest, recent, pd.to_datetime(beat["last_beat"].iloc[0], utc=True),
             beats["timestamp"].tolist())
 
@@ -1112,7 +1115,7 @@ def _history_between(start, end):
     finally:
         conn.close()
     df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
-    return df
+    return ledger_data.carry_over(df)
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)

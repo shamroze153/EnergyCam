@@ -249,8 +249,12 @@ def live_rooms(now=None):
     try:
         cur = con.cursor()
         cur.execute("SELECT DISTINCT ON (room) room, status, empty_since, "
-                    "ac_state FROM room_events ORDER BY room, timestamp DESC")
-        latest = {r[0]: r[1:] for r in cur.fetchall()}
+                    "ac_state, timestamp FROM room_events"
+                    " ORDER BY room, timestamp DESC")
+        import ledger_data
+        latest = {k: v["row"] for k, v in ledger_data.carry_over_latest(
+            {r[0]: {"row": r[1:4], "at": r[4]} for r in cur.fetchall()}
+        ).items()}
         cur.execute("SELECT max(timestamp) FROM heartbeat")
         beat = cur.fetchone()[0]
     finally:

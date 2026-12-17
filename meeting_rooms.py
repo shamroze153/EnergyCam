@@ -39,8 +39,8 @@ SEATS = {
     # Tree of Success, 141-C's MR1 and MR2): four chairs each
     "141-D MR01 (2nd floor)": 4,
     "141-D MR02 (2nd floor)": 4,
-    # NOT "141 Room 32 Meeting Room (2nd floor)": its camera (cd_nvr1 ch16,
-    # 3 Dec 10:58) shows a work room -- desks with monitors round a long
+    # NOT "141 Room 32 (green carpet)" (until 17 Dec "... Meeting Room"):
+    # its camera (cd_nvr1 ch16, 3 Dec 10:58) shows a work room -- desks with monitors round a long
     # table, about fifteen chairs -- none of Life's four-chair rooms
 }
 

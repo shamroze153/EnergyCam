@@ -14,16 +14,34 @@ camera's picture now; **calibrated** = read by the loop now.
 | 140-H | Cafe and mosque | 7 | 5 | 5 |
 | **140-H** | | **58** | **27** | **23** |
 | 141-C/D | Ground floors | 45 | 16 | 12 |
-| 141-C/D | First floors | 15 | 6 | 5 |
+| 141-C/D | First floors | 15 | 7 | 5 |
 | 141-C/D | Second floors | 16 | 9 | 9 |
-| **141-C/D** | | **76** | **31** | **26** |
-| **Both** | | **134** | **58** | **49** |
+| **141-C/D** | | **76** | **32** | **26** |
+| **Both** | | **134** | **59** | **49** |
 
-"Units" is the surveys' list, with two each in Room 20, Room 26 and the room
-of cd_nvr1 ch16 (Shamroze, 17 Dec; it said one). The campus pages' tile differs
+"Units" is the surveys' list, with two each in Room 20, Room 26 and Room 32
+(green carpet) (Shamroze, 17 Dec; it said one). The campus pages' tile differs
 a little: it counts Room 27's two as read (they are out of the frame until
 ch7 is turned back) and the Basement's two that ch23 lost, and not the HR
 Room's and 140-H Lobby Area's.
+
+**Names chosen by us, not by Shamroze (17 Dec; he: "apne hisaab se badal lo").**
+141-D has three rooms that the cameras and the seating sheet share between two
+numbers, told apart by eye:
+
+| Room on the page | Cameras | Looks | Why this name |
+|---|---|---|---|
+| 141 Room 32 (2nd floor) | cd_nvr1 ch25, ch26 | white tiles, a TV, 3 ACs | the name given on site with Shamroze, 12 Nov |
+| 141 Room 32 (green carpet) | cd_nvr1 ch16, ch24 | green striped carpet, a long table, 2 ACs | he called it "Room 32, not a meeting room" (17 Dec); until then "141 Room 32 Meeting Room (2nd floor)" |
+| 141 Room 21 (1st floor) | cd_nvr1 ch23 | grass carpet, a brick wall | the recorder's own name for ch23; ch24 was filed here too until 17 Dec |
+
+The database keeps each row under the name it was written with, and the
+camera's role cannot change it, so a renamed room lists its old names in
+rooms.yaml `was:` and every page reads those rows as its own
+(`ledger_data.carry_over`). To correct a name: its `name:` line, the old name
+added to `was:`, and the same key in ac_units.yaml (and twin_colors.yaml).
+Room 21's counts before 17 Dec include ch24's people: the two rooms' past rows
+cannot be pulled apart.
 
 **The seven DR rooms (140-H, first floor) are not watched, on purpose.** Each
 has an AC; Shamroze, 17 Dec: their on and off is not to be looked at. They stay
@@ -31,10 +49,11 @@ on the bill (rooms.yaml, `unwatched_units`) and in "Units" above, and in no
 other count: the one split that shows at nvr1 ch23's left edge, behind a glass,
 is not "in camera" here, not to be calibrated and not to be asked about again.
 
-**In camera and not read (9), each looked at hour by hour, 16-17 Dec:**
+**In camera and not read (10), each looked at hour by hour, 16-17 Dec:**
 
 | Unit | Camera | Why not |
 |---|---|---|
+| Room 21's (141-D) | cd_nvr1 ch23, top right | found 17 Dec: the corner of its underside, cut by the frame's edge -- being looked at |
 | DL Department's | dvr2 ch1, right edge | side on; 160 frames, 30 Nov - 14 Dec: only the light changes |
 | HR Room's | dvr2 ch2 | the camera sits over it: the top grille only |
 | Data Centre Operations' | dvr2 ch6, left edge | beside the lens, plain white |
@@ -90,13 +109,12 @@ read wrong on any frame checked. How the figures above moved:
   box -- its chains hang below it -- and the case beside ch10 is the left
   split again. ch16's room has two. The surveys said one each; two it is
   (Shamroze, 17 Dec).
-* cd_nvr1 ch24, filed under Room 21, shows the same people at the same table
-  as ch16, and its unit the same hours to the minute: one room (green
-  striped carpet), two names. Its unit is counted once, at ch16. ch23, the
-  other "Room 21" camera, is a different room (grass carpet, a stone wall),
-  and so is Room 32's ch25 and ch26 (white tiles, a TV). Three rooms, two
-  numbers: which is which is for Shamroze. ch16's is not to be called a
-  meeting room (17 Dec).
+* cd_nvr1 ch24, filed under Room 21 until 17 Dec, shows the same people at
+  the same table as ch16, and its unit the same hours to the minute: one
+  room (green striped carpet), now Room 32 (green carpet) with both cameras.
+  ch23 (grass carpet, a brick wall) stays Room 21 and has a split of its own
+  at the top right; Room 32's ch25 and ch26 (white tiles, a TV) are a third
+  room. The names are ours: see "Names chosen by us" above.
 
 The Lobby's Kenwood is
 unread in the evening: the lamps (from 17:14 on 16 Dec) make its display's
@@ -351,9 +369,9 @@ showing when it opens -- tonight's switch-off decides each one.
 | 141 Finance Room | 2 | cd_nvr1 ch30 | the split above the window, calibrated; the floor unit beside the camera (asset no. 48): its top grille never changes, on or off -- unread |
 | 141 MR 01 (1st floor) | 1 | cd_nvr1 ch9 | the split at the right edge, end-on, calibrated by its flap, day and night (16 Dec); its "off" stays unknown |
 | 141 MR 02 (1st floor) | 1 | cd_nvr1 ch22 | the split at the right edge, end-on, calibrated by its flap (16 Dec) |
-| 141 Room 21 (1st floor) | 1 | cd_nvr1 ch24 | the split over the camera: the same unit, and the same room, as ch16's (16 Dec) -- not calibrated twice |
+| 141 Room 21 (1st floor) | 1 | cd_nvr1 ch23 | a split at the top right, cut by the frame's edge (17 Dec); ch24, filed here until then, is Room 32 (green carpet)'s |
 | 141 Room 32 (2nd floor) | 3 | cd_nvr1 ch25, ch26 | the unit above the TV and, by the cupboards, asset no. 67, both calibrated on ch25 (the second 16 Dec); ch26's split is the TV one again; the third in none |
-| ch16's room (the number to be confirmed) | 2 | cd_nvr1 ch16 | the right-hand split, and the left one, each by its flap (17 Dec; the left one ran on 3 Dec only, in two weeks) |
+| 141 Room 32 (green carpet) | 2 | cd_nvr1 ch16, ch24 | the right-hand split, and the left one, each by its flap (17 Dec; the left one ran on 3 Dec only, in two weeks) |
 | 141 Room 26 (2nd floor) | 2 | cd_xvr1 ch15, ch10 | two splits face on in ch15, calibrated by their displays, day and night (16 Dec); ch10 shows the left one from the side, and a roller blind's head box once taken for a unit |
 | 141 Room 27 (2nd floor) | 2 | cd_xvr1 ch7 | both calibrated by their displays (19 Nov), but the camera now looks at desks and shows neither (16 Dec): IT to turn it back |
 | 141 Room 29 (2nd floor) | 1 | cd_xvr1 ch13 | a split at the left edge, end-on, calibrated by its flap (16 Dec) |

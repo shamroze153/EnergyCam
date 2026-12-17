@@ -25,7 +25,7 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 | 141 Data Centre | cd_nvr1:11 cd_nvr1:19 | 1 (?) | 0 | bring a unit into frame |  |
 | 141 Finance Room | cd_nvr1:7 cd_nvr1:27 cd_nvr1:30 | 2 (?) | 1 | put ch30 where it sees the floor unit's front, the split still in frame | the floor unit (asset no. 48) is seen from behind (no. 12) |
 | 141 Room 20 (1st floor) | cd_nvr1:29 | 2 (?) | 2 | done | the far one is under ch29's date, the near one is read through the glass on ch1 (no. 15: ch29 a little up would be better) |
-| 141 Room 21 (1st floor) | cd_nvr1:23 cd_nvr1:24 | 1 (?) | 0 | none: see the note | ch24 shows the same room and unit as cd_nvr1:16 (16 Dec) |
+| 141 Room 21 (1st floor) | cd_nvr1:23 | 1 (?) | 0 | being looked at | a split cut by the top right edge (17 Dec); ch24 is Room 32 (green carpet)'s |
 | 141-D Squat Wolf Room 0 | cd_nvr3:4 | 1 (?) | 0 | bring a unit into frame |  |
 | 141-D Squat Wolf Room 1 | cd_nvr3:5 | 1 (?) | 0 | bring a unit into frame |  |
 | 141-D Squat Wolf Room 2 | cd_nvr3:6 | 1 (?) | 0 | bring a unit into frame |  |
@@ -56,7 +56,7 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 | 141 Room 28 (2nd floor) | cd_xvr1:2 | 1 (?) | 0 | bring a unit into frame |  |
 | 141 Room 29 (2nd floor) | cd_xvr1:13 | 1 (?) | 1 | done |  |
 | 141 Room 32 (2nd floor) | cd_nvr1:25 cd_nvr1:26 | 3 (?) | 2 | 2 of 3 read | the third in no camera |
-| The room of cd_nvr1:16 (its number to be confirmed) | cd_nvr1:16 | 2 (?) | 2 | done | not the room of cd_nvr1:25 and 26 |
+| 141 Room 32 (green carpet) | cd_nvr1:16 cd_nvr1:24 | 2 (?) | 2 | done | not the room of cd_nvr1:25 and 26; the name is ours (17 Dec) |
 | 141-D MR01 (2nd floor) | cd_nvr2:15 | 1 (?) | 1 | done |  |
 | 141-D MR02 (2nd floor) | cd_nvr2:16 | 1 (?) | 1 | done |  |
 
