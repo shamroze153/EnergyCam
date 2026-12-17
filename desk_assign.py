@@ -98,10 +98,18 @@ def pair_score(z, face, lam=LAM):
 
 
 def worth_naming(o, taken_desks, taken_people):
-    """Whether a proposed pair is named: score GOOD_ASSIGN+, the machines'
-    check not doubtful, a camera desk code, neither side already named."""
+    """Whether a proposed pair is named: score GOOD_ASSIGN+, the punch
+    timing for it (z over 0), the machines' check not doubtful, a camera
+    desk code, neither side already named.
+
+    17 Dec: the machines' export ended 2 Dec and the seat notes of its days
+    are let go after two weeks, so every z is now 0 and the score was the
+    face alone, passing GOOD_ASSIGN at a face of 0.30 -- on 84 held-out
+    named desks that named 24 of 38 right (scratchpad assign_measure17.py).
+    The face alone is desk_face_name's, at its own measured bar."""
     import progress_data as pdx
-    return (o["score"] >= pdx.GOOD_ASSIGN and o["check"] != "doubt"
+    return (o["score"] >= pdx.GOOD_ASSIGN and (o.get("z") or 0.0) > 0.0
+            and o["check"] not in ("doubt", "no punches")
             and "." in o["code"] and o["code"] not in taken_desks
             and o["eid"] not in taken_people)
 
@@ -179,17 +187,23 @@ def _append(path, row, header):
 
 def apply(proposed):
     """Name the pairs worth_naming; returns [(code, strength, score)]."""
+    import desk_match as dm
     import desks_data
     import progress_data as pdx
     roster = {attendance.code(r["employee_id"]): r
               for r in desks_data.load_roster()}
     names = desks_data.load_desk_names()
     taken = {attendance.code(e) for e, _ in names.values()}
+    # 17 Dec: a pair the nightly check took back, or a review's "no", is
+    # never named again (dvr2.4-1 was taken back twice and named again the
+    # same nights, minutes later)
+    no = dm.refused()
     at = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     done = []
     for o in proposed:
         r = roster.get(o["eid"])
-        if r is None or not worth_naming(o, names, taken):
+        if r is None or not worth_naming(o, names, taken) \
+                or (o["code"], o["eid"]) in no:
             continue
         strength = "strong" if o["score"] >= pdx.STRONG_ASSIGN else "good"
         desks_data.save_desk_name(o["code"], r["employee_id"],

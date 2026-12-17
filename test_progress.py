@@ -3588,7 +3588,8 @@ def check_night_jobs():
     check("assignment: the measured score (timing z, AdaFace face)",
           (desk_assign.pair_score(8.0, 0.40), desk_assign.pair_score(0, None),
            desk_assign.pair_score(-9, 0.0)), (4.0, 0.0, -1.5))
-    base = {"code": "nvr1.5-2", "eid": "1", "score": 1.2, "check": None}
+    base = {"code": "nvr1.5-2", "eid": "1", "score": 1.2, "z": 2.0,
+            "check": None}
     check("assignment: named only at 1.0+, never doubtful, never taken",
           (desk_assign.worth_naming(base, {}, set()),
            desk_assign.worth_naming(dict(base, score=0.9), {}, set()),
@@ -3596,6 +3597,13 @@ def check_night_jobs():
            desk_assign.worth_naming(base, {"nvr1.5-2": 1}, set()),
            desk_assign.worth_naming(base, {}, {"1"})),
           (True, False, False, False, False))
+    # 17 Dec: with no punch timing the score is the face alone -- that is
+    # desk_face_name's, at its own bar
+    check("assignment: never on the face alone (no timing, no punches)",
+          (desk_assign.worth_naming(dict(base, z=0.0, score=2.0), {}, set()),
+           desk_assign.worth_naming(dict(base, check="no punches"), {},
+                                    set())),
+          (False, False))
 
 
 def check_ceo_brief():
