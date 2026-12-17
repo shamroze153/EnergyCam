@@ -370,15 +370,15 @@ def main():
           hrefs)
     check("and so does Light/Dark",
           "?campus=140-H&theme=dark&view=Savings+%26+peak" in hrefs, hrefs)
-    # Light is the default (17 Nov): "Dark" must say dark, and "Light" may
-    # drop the theme. It sent theme=None and the page stayed light.
+    # The toggle always names its theme (17 Dec night: dark is the default
+    # again; a "Light" that dropped the theme stayed dark).
     dark = ov.campus_head({"name": "140-H"}, ["140-H"], "dark", "M", "Live",
                           True, "now", {"campus": "140-H", "theme": "dark"})
     check("the Dark button opens the dark page",
           'href="?campus=140-H&theme=dark">Dark<' in head.replace(
               "&view=Savings+%26+peak", ""), hrefs)
     check("and the Light button the light one",
-          'href="?campus=140-H">Light<' in dark)
+          'href="?campus=140-H&theme=light">Light<' in dark)
     check("All campuses goes to the front page, not a tab",
           "?theme=light&view=Savings+%26+peak" not in hrefs
           and any(h.startswith("?theme=light") for h in hrefs), hrefs)
@@ -688,6 +688,43 @@ def main():
           "Support staff" in ib,
           "leaving through the turnstile" in ib, "Sales" in ib),
          (True,) * 7 + (False,))
+
+    # 17 Dec night: who comes when -- the workforce by group (3+), office
+    # staff by department, a round-the-clock group set apart
+    import today_view as tv
+
+    def att(eid, dept, role, days):
+        return {"eid": eid, "department": dept, "designation": role,
+                "days": {d: {"first_in": "ts:%sT%s" % (d, t),
+                             "last_out": "ts:%sT19:00" % d, "closed": True}
+                         for d, t in days.items()}}
+    week = ["2026-11-%02d" % d for d in (23, 24, 25, 26, 27)]
+    rows = ([att("j%d" % i, "Admin", "Janitor", {d: "07:4%d" % i
+                                                 for d in week})
+             for i in range(3)]
+            + [att("g%d" % i, "Admin", "Guard", {d: "00:0%d" % i
+                                                 for d in week})
+               for i in range(3)]
+            + [att("t%d" % i, "Technology", "Engineer",
+                   {d: "10:%02d" % (10 * i) for d in week}) for i in range(5)]
+            + [att("o1", "Admin", "Office boy", {d: "08:00" for d in week})])
+    ar = tv.arrivals(rows, None, prv.crew_group)
+    same("arrivals: office by department, workforce by group of 3+",
+         (ar["office"]["campus"]["people"],
+          [d["name"] for d in ar["office"]["depts"]],
+          sorted(d["name"] for d in ar["crew"]), ar["office"]["last"]),
+         (5, ["Technology"], ["Gate and security", "Janitorial"],
+          "2026-11-27"))
+    for theme in ("dark", "light"):
+        ab = ov.arrivals_block(ar, theme)
+        same("%s: who comes when -- first in is the janitors, not the night "
+             "guard; half in; cool from; shifts set apart; every department"
+             % theme,
+             ("Who comes when" in ab, ">07:40<" in ab, "Janitorial" in ab,
+              ">10:20<" in ab, "~09:45" in ab, "in shifts" in ab,
+              "Every department (1)" in ab, "02 Dec" in ab),
+             (True,) * 7 + (False,))
+    same("no data: no card", ov.arrivals_block(None), "")
 
     print()
     if FAILURES:

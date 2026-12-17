@@ -141,7 +141,9 @@ def page(theme, heads, counted_at, now, healthy, back, presence=None):
     faces, as a second opinion (optional)."""
     import overview as ov
     t = ov.TOKENS[theme]
-    red = "#dc2626"
+    # 17 Dec night (Shamroze: "bahut zyada red ... halka red"): red is the
+    # accent -- a tint, a stripe, the title -- never the whole page
+    red = "#f87171" if theme == "dark" else "#dc2626"
     late = "" if healthy else (
         '<div style="margin:8px 0;padding:8px 12px;border-radius:10px;'
         'background:%s22;color:%s;font-weight:600">The cameras have not '
@@ -166,7 +168,8 @@ def page(theme, heads, counted_at, now, healthy, back, presence=None):
                 'block;height:100%%;width:%.0f%%;background:%s"></span></span>'
                 '<b style="width:36px;text-align:right;font-size:20px;color:'
                 '%s">%d</b></div><div>%s</div></div>'
-                % (esc(label), 100.0 * n / top, red if n else "transparent",
+                % (esc(label), 100.0 * n / top,
+                   "var(--accent)" if n else "transparent",   # people: blue
                    "var(--t1)" if n else "var(--t3)", n, chips))
         check = ""
         if h["unread"] or h["private"]:
@@ -189,30 +192,35 @@ def page(theme, heads, counted_at, now, healthy, back, presence=None):
                        p.get("quiet") or 0))
         cards.append(
             '<div style="flex:1 1 320px;max-width:520px;padding:14px 16px;'
-            'border-radius:18px;border:2px solid %s55;background:var(--s1)">'
+            'border-radius:18px;border:1px solid var(--line);border-top:3px '
+            'solid %s;background:var(--s1);box-shadow:var(--shadow)">'
             '<div style="display:flex;justify-content:space-between;'
             'align-items:baseline"><span style="font-size:20px;font-weight:'
             '800;color:var(--t1)">%s</span><span style="font-size:13px;'
             'color:var(--t3)">%d outside &middot; parking, perimeter</span>'
             '</div><div style="display:flex;align-items:baseline;gap:10px;'
-            'margin:4px 0 6px"><span style="font-size:56px;font-weight:900;'
-            'line-height:1;color:%s;font-variant-numeric:tabular-nums">%d'
+            'margin:4px 0 6px"><span style="font-size:60px;font-weight:600;'
+            'letter-spacing:-.04em;line-height:1;color:var(--t1);%s'
+            'font-variant-numeric:tabular-nums">%d'
             '</span><span style="font-size:15px;color:var(--t2)">people '
             'inside, counted by the cameras</span></div>%s%s%s</div>'
-            % (red, esc(campus), h["outside"], red, h["inside"], face,
+            % (red, esc(campus), h["outside"], "", h["inside"], face,
                "".join(fl), check))
     total = sum(h["inside"] for h in heads.values())
     return (
         '<div class="ec" style="padding:4px 0 24px">'
         '<div style="display:flex;justify-content:space-between;'
         'align-items:center;gap:10px;padding:14px 18px;border-radius:18px;'
-        'background:%s;color:#fff;margin-bottom:12px"><div><div style="'
-        'font-size:13px;letter-spacing:.14em;font-weight:700;opacity:.9">'
-        '&#128680; EMERGENCY HEADCOUNT</div><div style="font-size:30px;'
-        'font-weight:900;line-height:1.1">%d people inside</div><div style="'
-        'font-size:13px;opacity:.9">both campuses &middot; counted %s'
-        '</div></div><a target="_self" href="%s" style="color:#fff;'
-        'text-decoration:none;font-weight:700;border:1px solid #ffffff88;'
+        'background:rgba(239,68,68,.09);border:1px solid rgba(239,68,68,.28);'
+        'color:var(--t1);margin-bottom:12px"><div><div style="'
+        'font-size:12px;letter-spacing:.14em;font-weight:700;color:%s">'
+        '&#9679; EMERGENCY HEADCOUNT</div><div style="font-size:32px;'
+        'font-weight:650;letter-spacing:-.03em;line-height:1.1">%d people '
+        'inside</div><div style="'
+        'font-size:13px;color:var(--t2)">both campuses &middot; counted %s'
+        '</div></div><a target="_self" href="%s" style="color:var(--t1);'
+        'text-decoration:none;font-weight:600;border:1px solid var(--line2);'
+        'background:var(--s1);'
         'padding:8px 14px;border-radius:999px;white-space:nowrap">&larr; Back'
         '</a></div>%s<div style="display:flex;gap:14px;flex-wrap:wrap">%s'
         '</div><div style="font-size:12.5px;color:var(--t3);margin-top:12px;'

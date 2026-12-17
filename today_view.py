@@ -455,8 +455,35 @@ def dept_hours(rows, roster=None, crew=None, days=DH_DAYS,
     depts = [sums(n, p) for n, p in pools.items() if len(p["who"]) >= least]
     depts = sorted((d for d in depts if d), key=lambda d: (d["typical"],
                                                             d["name"]))
-    return {"campus": whole, "depts": depts, "days": len(work)} \
-        if whole else None
+    return {"campus": whole, "depts": depts, "days": len(work),
+            "last": work[-1] if work else None} if whole else None
+
+
+def arrivals(rows, roster=None, crew=None, days=DH_DAYS):
+    """Who comes when, for the front door (17 Dec night, Shamroze: "kaunsa
+    staff kitne baje aata hai ... AC kab kholne ... safai wale, office boy
+    ... phir har department"): dept_hours' office staff, plus the workforce
+    by its group (crew(designation) -> "Janitorial", "Office boys", ...),
+    a group only with 3+ people. Clock times and counts only.
+
+    {"office": dept_hours(...) or None, "crew": [group dicts, earliest
+    first]}; None without any data."""
+    office = dept_hours(rows, roster, crew, days)
+    groups = []
+    if crew is not None:
+        roster = roster or {}
+        mine = {}
+        for r in rows or []:
+            who = roster.get(r.get("eid")) or r
+            g = crew(who.get("designation"))
+            if g:
+                mine[r.get("eid")] = {"department": g}
+        got = dept_hours([r for r in rows or [] if r.get("eid") in mine],
+                         mine, None, days, least=3)
+        groups = (got or {}).get("depts") or []
+    if not office and not groups:
+        return None
+    return {"office": office, "crew": groups}
 
 
 def headcount(rows, floor_of, order=None):

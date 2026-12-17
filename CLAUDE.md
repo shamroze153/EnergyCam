@@ -156,6 +156,36 @@ Nov-26 bills -- update RATE_OFF / RATE_PEAK when KE changes them), Pages &
 links, 3D, Privacy -- each a few lines, links only to the page's own tabs
 (`chatbot._md` draws `[text](?...)` only; never an outside link).
 
+Look (17 Dec night, Shamroze: "Tesla aur Microsoft ke level ka ... dark
+hi achha lag raha tha ... emergency halka red ... khud designer samjho"):
+* Dark is the default again (`rooms_dashboard.DEFAULT_THEME`); the
+  Light/Dark toggle always names its theme in the link.
+* One type family, `overview.FONT` (Inter / Segoe UI Variable / SF; none
+  downloaded), in css(), app_chrome and the chat.
+* Cooler neutrals in TOKENS and THEMES; light numerals (weight 300) on the
+  hero figures; cards radius 20 with a soft layered shadow.
+* Red is an accent only: the emergency pill is a tint with a dot, and the
+  emergency page a tinted header with a red stripe, its numbers and bars
+  in the page's ink and blue.
+* The night mail picture stays the dark one he liked (a white-card
+  version was tried and refused): don't restyle it without asking.
+
+Who comes when (17 Dec night, Shamroze: "kaunsa staff kitne baje aata
+hai ... AC kab kholne ... safai wale, office boy ... click karoon to list
+aa jaye, har department"): `today_view.arrivals` (dept_hours' office
+staff + the workforce by `crew_group`, groups of 3+) ->
+`overview.arrivals_block`, a card under each campus on the front door
+(`cached_dept_hours(.., "arrivals")`, shown in the energy edition too:
+teams' clock times only).
+* Three figures: first in (a group whose first tenth is in before 05:00
+  works shifts -- the gate -- and is left out), half the office in, and
+  "cool rooms from" (15 min before the office's first tenth).
+* Bars from first tenth to 80% in, a dot at half in.
+* "Every department" opens the rest in place (a `<details>` outside the
+  card's link).
+* By the attendance machines: their export ends 2 Dec, so these are the
+  usual times of the 10 working days before it, and the card says so.
+
 Emergency headcount and the chat's "Safety & night" (17 Dec night,
 Shamroze: "1 to krdo ye acha hy, baqi Sb tm bot me dalna"): `emergency.py`
 (pure).

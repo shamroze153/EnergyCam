@@ -46,12 +46,21 @@ BUCKETS = ("1", "2–3", "4–6", "7+")
 # dataviz validator as ordinal ramps against these exact card colours, and
 # pass. Red is reserved for one thing -- an empty room with a unit to check
 # -- and always comes with a mark and words, never as colour alone.
+# One type family everywhere (17 Dec night): Inter where installed, Windows'
+# Segoe UI Variable, Apple's SF -- each a product face, none downloaded
+FONT = ('"Inter","Segoe UI Variable Text","Segoe UI",-apple-system,'
+        'BlinkMacSystemFont,"SF Pro Text",system-ui,Roboto,"Helvetica Neue",'
+        'sans-serif')
+
 TOKENS = {
+    # 17 Dec night (Shamroze: "Tesla aur Microsoft ke level ka ... nazron
+    # ko achha lage"): cooler, cleaner neutrals (slate), white cards, one
+    # blue; the warm greys before it read as paper, not product
     "dark": {
-        "page": "#0d0d0d", "s1": "#171716", "s2": "#1f1f1d",
-        "line": "rgba(255,255,255,.08)", "line2": "rgba(255,255,255,.15)",
-        "t1": "#f0efec", "t2": "#c3c2b7", "t3": "#898781",
-        "accent": "#3987e5", "wash": "rgba(57,135,229,.16)",
+        "page": "#0b0c0e", "s1": "#15171b", "s2": "#1c1f24",
+        "line": "rgba(255,255,255,.07)", "line2": "rgba(255,255,255,.13)",
+        "t1": "#f2f4f7", "t2": "#b6beca", "t3": "#7d8696",
+        "accent": "#4f8cff", "wash": "rgba(79,140,255,.16)",
         "out": "#6b6a64", "grid": "rgba(255,255,255,.06)",
         "axis": "rgba(255,255,255,.2)", "now": "rgba(255,255,255,.45)",
         "hover": "rgba(255,255,255,.06)",
@@ -60,16 +69,17 @@ TOKENS = {
         "crit_line": "rgba(208,59,59,.38)",
         "good": "#0ca30c", "good_ring": "rgba(12,163,12,.18)",
         "warn": "#fab219",
-        "ramp": ["#262624", "#1c5cab", "#2a78d6", "#6da7ec", "#b7d3f6"],
-        "unwatched": "#121211", "future": "#1d1d1b", "pill_bg":
-        "rgba(57,135,229,.16)", "pill_fg": "#b7d3f6", "invert": "#0b0b0b",
-        "shadow": "0 1px 0 rgba(255,255,255,.03) inset",
+        "ramp": ["#24272d", "#1c5cab", "#2a78d6", "#6da7ec", "#b7d3f6"],
+        "unwatched": "#101114", "future": "#1a1c21", "pill_bg":
+        "rgba(79,140,255,.14)", "pill_fg": "#bcd3ff", "invert": "#0b0c0e",
+        "shadow": "0 1px 0 rgba(255,255,255,.04) inset, "
+                  "0 14px 34px -18px rgba(0,0,0,.7)",
     },
     "light": {
-        "page": "#f4f4f1", "s1": "#fcfcfb", "s2": "#f0efec",
-        "line": "rgba(11,11,11,.08)", "line2": "rgba(11,11,11,.15)",
-        "t1": "#0b0b0b", "t2": "#52514e", "t3": "#898781",
-        "accent": "#2a78d6", "wash": "rgba(42,120,214,.12)",
+        "page": "#f5f6f8", "s1": "#ffffff", "s2": "#f1f3f6",
+        "line": "rgba(15,23,42,.08)", "line2": "rgba(15,23,42,.14)",
+        "t1": "#0f172a", "t2": "#475569", "t3": "#8a94a6",
+        "accent": "#2563eb", "wash": "rgba(37,99,235,.10)",
         "out": "#b3b1a8", "grid": "rgba(11,11,11,.06)",
         "axis": "rgba(11,11,11,.22)", "now": "rgba(11,11,11,.45)",
         "hover": "rgba(11,11,11,.05)",
@@ -78,11 +88,12 @@ TOKENS = {
         "crit_line": "rgba(208,59,59,.35)",
         "good": "#0ca30c", "good_ring": "rgba(12,163,12,.15)",
         "warn": "#fab219",
-        "ramp": ["#e9e8e3", "#86b6ef", "#3987e5", "#256abf", "#184f95"],
-        "unwatched": "#f7f6f3", "future": "#efeee9",
-        "pill_bg": "rgba(42,120,214,.12)", "pill_fg": "#184f95",
+        "ramp": ["#e7ebf1", "#86b6ef", "#3987e5", "#256abf", "#184f95"],
+        "unwatched": "#f8f9fb", "future": "#eef1f5",
+        "pill_bg": "rgba(37,99,235,.08)", "pill_fg": "#1d4ed8",
         "invert": "#ffffff",
-        "shadow": "0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(40,30,10,.05)",
+        "shadow": "0 1px 2px rgba(15,23,42,.04), "
+                  "0 12px 32px -14px rgba(15,23,42,.14)",
     },
 }
 
@@ -589,9 +600,11 @@ def css(theme):
 --crit-bg:%(crit_bg)s;--crit-line:%(crit_line)s;--good:%(good)s;
 --good-ring:%(good_ring)s;--hover:%(hover)s;--pill-bg:%(pill_bg)s;
 --pill-fg:%(pill_fg)s;--meter:%(m0)s;--shadow:%(shadow)s;--invert:%(invert)s;
-color:var(--t1);font-family:system-ui,-apple-system,"Segoe UI",Roboto,
-"Helvetica Neue",sans-serif;font-size:14px;line-height:1.45}
+color:var(--t1);font-family:%(font)s;font-size:14px;line-height:1.45;
+-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+text-rendering:optimizeLegibility;font-feature-settings:"cv11","ss01"}
 .ec *{box-sizing:border-box}
+.ec .n,.ec .v,.ec .pp,.ec b{font-variant-numeric:tabular-nums}
 .ec a{color:inherit;text-decoration:none}
 .ec .t2{color:var(--t2)}.ec .t3{color:var(--t3)}.ec .sp{flex:1}
 .ec-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 0 10px}
@@ -612,26 +625,29 @@ padding:4px 10px;border-radius:999px}
 .ec-theme:hover{color:var(--t1);border-color:var(--t3)}
 .ec-greet{margin:22px 0 4px;color:var(--t3);font-size:14px}
 .ec-hero{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-.ec-hero .n{font-size:clamp(56px,9vw,84px);font-weight:700;letter-spacing:-.035em;
-line-height:1}
-.ec-hero .l{font-size:clamp(17px,2.2vw,22px);color:var(--t2);font-weight:500}
-.ec-sub{color:var(--t3);margin-top:8px;font-size:14px}
+.ec-hero .n{font-size:clamp(60px,9.5vw,92px);font-weight:300;letter-spacing:-.05em;
+line-height:.95}
+.ec-hero .l{font-size:clamp(17px,2.2vw,22px);color:var(--t2);font-weight:450;
+letter-spacing:-.01em}
+.ec-sub{color:var(--t3);margin-top:10px;font-size:14px}
 .ec-sub b{color:var(--t1);font-weight:600}
-.ec-card{background:var(--s1);border:1px solid var(--line);border-radius:18px;
-padding:20px 22px;box-shadow:var(--shadow)}
+.ec-card{background:var(--s1);border:1px solid var(--line);border-radius:20px;
+padding:22px 24px;box-shadow:var(--shadow)}
 .ec-camps{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));
-gap:20px;margin-top:28px}
-.ec-camp{display:block;transition:transform .15s ease,border-color .15s ease}
-.ec-camp:hover{transform:translateY(-2px);border-color:var(--line2)}
+gap:22px;margin-top:30px}
+.ec-camp{display:block;transition:transform .2s cubic-bezier(.2,.8,.2,1),
+box-shadow .2s ease,border-color .2s ease}
+.ec-camp:hover{transform:translateY(-3px);border-color:var(--line2);
+box-shadow:0 2px 4px rgba(15,23,42,.05),0 22px 44px -18px rgba(15,23,42,.24)}
 .ec-camp .head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.ec-camp .name{font-size:30px;font-weight:750;letter-spacing:-.02em}
+.ec-camp .name{font-size:30px;font-weight:700;letter-spacing:-.03em}
 .ec-enter{margin-left:auto;font-size:13px;font-weight:600;color:var(--t1);
 background:var(--s2);border:1px solid var(--line2);padding:7px 14px;
 border-radius:999px;white-space:nowrap}
 .ec-camp:hover .ec-enter{background:var(--accent);border-color:var(--accent);
 color:#fff}
 .ec-big{display:flex;align-items:baseline;gap:10px;margin-top:16px;flex-wrap:wrap}
-.ec-big .n{font-size:48px;font-weight:700;letter-spacing:-.02em;line-height:1}
+.ec-big .n{font-size:56px;font-weight:300;letter-spacing:-.045em;line-height:1}
 .ec-big .l{font-size:16px;color:var(--t2)}
 .ec-big .o{margin-left:auto;font-size:13px;color:var(--t3)}
 .ec-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;
@@ -684,19 +700,26 @@ margin-right:6px;border-radius:2px}
 .ec-walklink{align-self:flex-start;font-size:13.5px;font-weight:650;
 color:var(--crit)!important;padding:7px 14px;border-radius:99px;
 border:1.5px solid var(--crit-line);background:var(--crit-bg)}
-.ec-h .t::before{content:"";display:inline-block;width:4px;height:16px;
-border-radius:2px;background:linear-gradient(180deg,#3987e5,#2a9d63);
-margin-right:9px;vertical-align:-2px}
-.en-tiles>.ec-kpi,.ec-kpis>.ec-kpi{border-top:3px solid #3987e5}
-.en-tiles>.ec-kpi:nth-child(4n+2),.ec-kpis>.ec-kpi:nth-child(4n+2){border-top-color:#2a9d63}
-.en-tiles>.ec-kpi:nth-child(4n+3),.ec-kpis>.ec-kpi:nth-child(4n+3){border-top-color:#e8a21a}
-.en-tiles>.ec-kpi:nth-child(4n+4),.ec-kpis>.ec-kpi:nth-child(4n+4){border-top-color:#8b5cf6}
-a.ec-card,a.ec-walkcard,a.ec-walk{transition:transform .15s ease,box-shadow .15s ease}
+.ec-h .t::before{content:"";display:inline-block;width:3px;height:15px;
+border-radius:2px;background:var(--accent);margin-right:10px;vertical-align:-2px}
+.ec-h .t{letter-spacing:-.015em}
+.en-tiles>.ec-kpi,.ec-kpis>.ec-kpi{position:relative;overflow:hidden}
+.en-tiles>.ec-kpi::before,.ec-kpis>.ec-kpi::before{content:"";position:absolute;
+left:0;top:0;right:0;height:2px;background:linear-gradient(90deg,#2563eb,#60a5fa)}
+.en-tiles>.ec-kpi:nth-child(4n+2)::before,.ec-kpis>.ec-kpi:nth-child(4n+2)::before{
+background:linear-gradient(90deg,#059669,#34d399)}
+.en-tiles>.ec-kpi:nth-child(4n+3)::before,.ec-kpis>.ec-kpi:nth-child(4n+3)::before{
+background:linear-gradient(90deg,#d97706,#fbbf24)}
+.en-tiles>.ec-kpi:nth-child(4n+4)::before,.ec-kpis>.ec-kpi:nth-child(4n+4)::before{
+background:linear-gradient(90deg,#7c3aed,#a78bfa)}
+.ec-kpi .v{font-weight:600;letter-spacing:-.02em}
+a.ec-card,a.ec-walkcard,a.ec-walk{transition:transform .2s cubic-bezier(.2,.8,.2,1),
+box-shadow .2s ease}
 a.ec-card:hover,a.ec-walkcard:hover,a.ec-walk:hover{transform:translateY(-2px);
-box-shadow:0 6px 18px rgba(0,0,0,.10)}
+box-shadow:0 2px 4px rgba(15,23,42,.05),0 18px 36px -16px rgba(15,23,42,.22)}
 .ec-herocard .k{font-size:13px;color:var(--t2)}
-.ec-herocard .n{font-size:clamp(60px,8vw,88px);font-weight:700;
-letter-spacing:-.035em;line-height:1;margin-top:10px}
+.ec-herocard .n{font-size:clamp(60px,8vw,88px);font-weight:300;
+letter-spacing:-.05em;line-height:1;margin-top:10px}
 .ec-herocard .s{color:var(--t3);margin-top:10px}
 .ec-walks{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
 .ec-walk{display:block;background:var(--crit-bg);border:1px solid var(--crit-line);
@@ -767,23 +790,25 @@ margin-right:4px;vertical-align:middle}
  .ec-h .ec-legend{margin-left:0}
  .ec-chart .xt.minor{display:none}
 }
-</style>""" % dict(t, invert=t["invert"], m0=t["ramp"][0])).replace("\n", "")
+</style>""" % dict(t, invert=t["invert"], m0=t["ramp"][0],
+                        font=FONT)).replace("\n", "")
 
 
 # ===================================================================== pages
 
 def topbar(mark, live_text, healthy, when, base, theme, extra=""):
     other = "light" if theme == "dark" else "dark"
-    # Light is the default since 17 Nov, so it is light that drops out of
-    # the address: "Dark" sent theme=None, the default, and the page stayed
-    # light (found 19 Nov).
+    # The toggle always names its theme: the default moved (light from 17
+    # Nov, dark again from 17 Dec night), and a link that dropped the
+    # default's name kept the reader on the theme they were leaving (found
+    # 19 Nov, and again 17 Dec).
     return ('<div class="ec-top"><div class="ec-brand"><span class="mark">%s'
             '</span><span class="prod">WORKPLACE</span></div>%s'
             '<span class="sp"></span><span class="ec-live%s"><span class="d">'
             '</span>%s</span><span class="ec-when">%s</span>'
             '<a target="_self" class="ec-theme" href="%s">%s</a></div>'
             % (mark, extra, "" if healthy else " off", esc(live_text),
-               esc(when), link(base, theme=None if other == "light" else other),
+               esc(when), link(base, theme=other),
                "Light" if other == "light" else "Dark"))
 
 
@@ -855,8 +880,9 @@ def io_block(p, most=6):
                 'border-radius:14px;background:%s1a;border:1px solid %s55">'
                 '<div style="font-size:10.5px;font-weight:700;letter-spacing:'
                 '.08em;color:%s;white-space:nowrap">%s</div><div style="'
-                'font-size:32px;font-weight:800;line-height:1.05;color:'
-                'var(--t1);font-variant-numeric:tabular-nums">%d</div><div '
+                'font-size:34px;font-weight:600;line-height:1.05;letter-spacing:'
+                '-.03em;color:var(--t1);font-variant-numeric:tabular-nums">%d'
+                '</div><div '
                 'style="font-size:10.5px;color:var(--t3);white-space:nowrap;'
                 'overflow:hidden;text-overflow:ellipsis">%s</div></div>'
                 % (col, col, col, label, n, sub))
@@ -933,6 +959,167 @@ def io_block(p, most=6):
            "".join(trs), hours, hours))
 
 
+def _hm(h, step=5, up=False):
+    """Hours past midnight as HH:MM, to `step` minutes."""
+    if h is None:
+        return "—"
+    m = h * 60.0 / step
+    m = int(-(-m // 1) if up else m // 1) * step
+    return "%02d:%02d" % divmod(m % 1440, 60)
+
+
+def arrivals_block(a, theme="light"):
+    """Who comes when (17 Dec night, Shamroze: "kaunsa staff kitne baje
+    aata hai ... AC kab kholne ... safai wale, office boy ... click karoon
+    to list aa jaye poori, har department"): three figures -- the first in,
+    half the office in, the rooms to cool from -- then a bar a group from
+    the first tenth in to 80% in, a dot at half in: the workforce groups
+    (orange) and all office staff (blue); every department behind a click.
+    From today_view.arrivals: usual clock times, counts, never a person."""
+    if not a:
+        return ""
+    off = (a.get("office") or {})
+    whole = off.get("campus")
+    crew = sorted(a.get("crew") or [], key=lambda d: d["typical"])
+    depts = off.get("depts") or []
+    if not whole and not crew:
+        return ""
+    # the dataviz palette's first two categorical slots, validated as a pair
+    blue, orange = (("#338ced", "#e76624") if theme == "dark"
+                    else ("#257de0", "#f47230"))
+    lo, hi = 6.0, 14.0
+
+    def x(h):
+        return 100.0 * (min(max(h, lo), hi) - lo) / (hi - lo)
+
+    def shifts(d):
+        # a group whose first tenth is in before 05:00 works round the clock
+        # (the gate's night shift): no morning arrival to show
+        return d["first"] < 5
+
+    def row(d, label, col, strong=False):
+        if shifts(d):
+            return (
+                '<div style="display:grid;grid-template-columns:minmax(0,36%%) '
+                '1fr 74px;align-items:center;gap:10px;padding:5px 0;'
+                'border-top:1px solid var(--line)"><div style="min-width:0;'
+                'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
+                'font-size:12.5px;color:var(--t1);font-weight:500">%s <span '
+                'style="color:var(--t3);font-weight:400">%d</span></div><div '
+                'style="height:8px;border-radius:4px;background:%s;opacity:.28">'
+                '</div><div style="text-align:right;font-size:12px;color:'
+                'var(--t3);white-space:nowrap">in shifts</div></div>'
+                % (esc(label), d["people"], col))
+        tip = ("%s, %d people: the first tenth in by %s, half by %s, 80%% by "
+               "%s" % (label, d["people"], _hm(d["first"]), _hm(d["typical"]),
+                       _hm(d["most_in"])))
+        a_, b_ = x(d["first"]), x(d["most_in"])
+        return (
+            '<div title="%s" style="display:grid;grid-template-columns:'
+            'minmax(0,36%%) 1fr 74px;align-items:center;gap:10px;padding:5px '
+            '0;border-top:1px solid var(--line)"><div style="min-width:0;'
+            'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
+            'font-size:12.5px;color:var(--t1);font-weight:%d">%s <span style="'
+            'color:var(--t3);font-weight:400">%d</span></div><div style="'
+            'position:relative;height:12px"><i style="position:absolute;'
+            'left:0;right:0;top:5px;height:2px;border-radius:1px;background:'
+            'var(--line)"></i><i style="position:absolute;left:%.1f%%;'
+            'width:%.1f%%;top:2px;height:8px;border-radius:4px;background:%s;'
+            'opacity:.85"></i><i style="position:absolute;left:%.1f%%;top:0;'
+            'width:12px;height:12px;margin-left:-6px;border-radius:50%%;'
+            'background:%s;box-shadow:0 0 0 2px var(--s1)"></i></div><div '
+            'style="text-align:right;font-size:12px;color:var(--t2);'
+            'font-variant-numeric:tabular-nums;white-space:nowrap">half '
+            '<b style="color:var(--t1);font-weight:600">%s</b></div></div>'
+            % (esc(tip), 650 if strong else 500, esc(label), d["people"], a_,
+               max(1.5, b_ - a_), col, x(d["typical"]), col,
+               _hm(d["typical"])))
+
+    def fig(k, v, s):
+        return ('<div style="flex:1 1 92px;min-width:0;padding:8px 10px;'
+                'border-radius:12px;background:var(--s2);border:1px solid '
+                'var(--line)"><div style="font-size:10px;font-weight:700;'
+                'letter-spacing:.08em;text-transform:uppercase;color:var(--t3);'
+                'white-space:nowrap">%s</div><div style="font-size:22px;'
+                'font-weight:600;letter-spacing:-.02em;color:var(--t1);'
+                'font-variant-numeric:tabular-nums;line-height:1.2">%s</div>'
+                '<div style="font-size:10.5px;color:var(--t3);white-space:'
+                'nowrap;overflow:hidden;text-overflow:ellipsis">%s</div></div>'
+                % (k, v, s))
+    early = min([d for d in crew if not shifts(d)] + ([whole] if whole else [])
+                or crew, key=lambda d: d["first"])
+    figs = [fig("First in", _hm(early["first"]),
+                esc(early["name"] or "office staff"))]
+    if whole:
+        figs.append(fig("Half in by", _hm(whole["typical"]),
+                        "office staff &middot; 80%% by %s"
+                        % _hm(whole["most_in"])))
+        # what he asked it for: "AC kab kholne"
+        figs.append(fig("AC from", "~" + _hm(whole["first"] - .25, 15),
+                        "15 min before the first in"))
+    rows = [row(d, d["name"], orange) for d in crew if not shifts(d)]
+    rows += [row(d, d["name"], orange) for d in crew if shifts(d)]
+    if whole:
+        rows.append(row(whole, "All office staff", blue, True))
+    ticks = "".join('<span style="position:absolute;left:%.1f%%;transform:'
+                    'translateX(-50%%)">%02d</span>' % (x(h), h)
+                    for h in range(6, 15, 2))
+    axis = ('<div style="display:grid;grid-template-columns:minmax(0,36%%) '
+            '1fr 74px;gap:10px;font-size:10px;color:var(--t3);'
+            'font-variant-numeric:tabular-nums"><span></span><div style="'
+            'position:relative;height:13px">%s</div><span></span></div>'
+            % ticks)
+    more = ""
+    if depts:
+        more = ('<details style="margin-top:8px"><summary style="cursor:'
+                'pointer;list-style:none;display:inline-flex;align-items:center;'
+                'gap:6px;font-size:12px;font-weight:600;color:var(--accent);'
+                'padding:5px 11px;border-radius:999px;background:var(--pill-bg)">'
+                'Every department (%d) &#9662;</summary><div style="margin-top:'
+                '6px">%s</div></details>'
+                % (len(depts), "".join(row(d, d["name"], blue)
+                                       for d in sorted(
+                                           depts, key=lambda d: d["first"]))))
+    last = off.get("last")
+    span = ("%d working days to %s" % (off.get("days") or 0,
+                                       _day(last)) if last else "")
+    sw = ('<span style="display:inline-flex;align-items:center;gap:5px;'
+          'margin-right:12px"><i style="width:9px;height:9px;border-radius:'
+          '2px;background:%s;display:inline-block"></i>%s</span>')
+    return (
+        '<div class="ec-card" style="margin-top:12px;padding:14px 16px 12px">'
+        '<div style="display:flex;justify-content:space-between;align-items:'
+        'baseline;gap:8px;margin-bottom:9px"><span style="font-size:11px;'
+        'font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:'
+        'var(--t2);white-space:nowrap">&#9200; Who comes when</span><span '
+        'style="font-size:10.5px;color:var(--t3);white-space:nowrap;overflow:'
+        'hidden;text-overflow:ellipsis">usual &middot; %s</span></div>'
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">'
+        '%s</div>'
+        '<div style="font-size:11px;color:var(--t3);margin-bottom:4px">%s%s'
+        '<span>bar: first tenth in &rarr; 80%% in &middot; dot: half in'
+        '</span></div>%s%s%s'
+        '<div style="font-size:10.5px;color:var(--t3);margin-top:7px;'
+        'line-height:1.35">By the attendance machines\' first IN of each day. '
+        'Departments of 5+, workforce groups of 3+; clock times only, never '
+        'a person. Hover a bar for its times.</div></div>'
+        % (span or "attendance machines", "".join(figs),
+           sw % (orange, "Workforce") if crew else "",
+           sw % (blue, "Office staff") if whole else "",
+           axis, "".join(rows), more))
+
+
+def _day(d):
+    """A day key (date or 'YYYY-MM-DD') as '02 Dec'."""
+    try:
+        import datetime as _dt
+        d = d if hasattr(d, "strftime") else _dt.date.fromisoformat(
+            str(d)[:10])
+        return d.strftime("%d %b")
+    except (TypeError, ValueError):
+        return str(d)
+
+
 def presence_line(p, most=6):
     """A campus's staff in now by the attendance machines, in one line:
     workforce apart, then each department's count (counts only, never a
@@ -958,11 +1145,14 @@ def presence_line(p, most=6):
 
 
 def welcome(summaries, theme, mark, live_text, healthy, when, base,
-            presence=None):
+            presence=None, arrivals=None):
     """Both campuses, side by side, each a door into its own page.
     presence: {campus name: productivity_view.present_now(...)} -- the
-    staff in by the attendance machines, by department (28 Nov)."""
+    staff in by the attendance machines, by department (28 Nov).
+    arrivals: {campus name: today_view.arrivals(...)} -- who comes when,
+    a card under each campus (17 Dec night)."""
     presence = presence or {}
+    arrivals = arrivals or {}
     t = TOKENS[theme]
     everyone = sum(s["inside_now"] for s in summaries)
     busy = sum(s["rooms_busy"] for s in summaries)
@@ -974,8 +1164,9 @@ def welcome(summaries, theme, mark, live_text, healthy, when, base,
              'class="n">%s%d</span><span class="l">people in the office across'
              ' both campuses%s</span></div>'
              % (greeting(summaries[0]["now"]) if summaries else "",
-                "" if not quiet else '<span style="font-size:.4em;'
-                'font-weight:500;color:var(--t3)">at least </span>',
+                "" if not quiet else '<span style="font-size:.3em;'
+                'font-weight:500;letter-spacing:.01em;margin-right:.3em;'
+                'vertical-align:.9em;color:var(--t3)">at least</span>',
                 everyone, " right now" if healthy else ", when last seen"))
     bits = ["<b>%d</b> rooms in use" % busy]
     bits.append(("<b>%d</b> air-conditioned room%s empty a while" %
@@ -1032,6 +1223,8 @@ def welcome(summaries, theme, mark, live_text, healthy, when, base,
                      'room%s worth a look &rarr;</a>'
                      % (link(base, campus=s["name"], only="walk"), WARN,
                         len(s["walk"]), "" if len(s["walk"]) == 1 else "s"))
+        # outside the card's link: its "every department" opens in place
+        h.append(arrivals_block(arrivals.get(s["name"]), theme))
         h.append('</div>')
     h.append('</div><div class="ec-note">%s. Counts are what the cameras can'
              ' see — a floor, not a register: somebody no camera covers is'

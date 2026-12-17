@@ -935,7 +935,8 @@ div.st-key-chat_corner div[data-testid="stPopover"] button *{display:none;}
 @keyframes chatbob{0%%,100%%{transform:translateY(0)}50%%{transform:
 translateY(-4px)}}
 %(p)s{background:radial-gradient(120%% 70%% at 85%% 0%%,#1b3a6b 0%%,#0e1830 55%%,
-#0a1122 100%%) !important;color:#e8eefc !important;
+#0a1122 100%%) !important;color:#e8eefc !important;font-family:%(font)s;
+-webkit-font-smoothing:antialiased;
 border-radius:20px !important;border:1px solid rgba(120,170,255,.28) !important;
 box-shadow:0 16px 44px rgba(5,12,30,.55),0 0 0 1px rgba(80,140,255,.08) inset
 !important;}
@@ -969,8 +970,8 @@ border:1.5px solid rgba(120,200,255,.8);box-shadow:0 0 8px rgba(60,170,255,.45);
 .chat-face.big{width:50px;height:50px;flex:0 0 50px;
 background:url("%(bot)s") center/38px no-repeat,#eef5ff;border:2px solid
 #5fb0ff;box-shadow:0 0 14px rgba(60,170,255,.6);}
-.chat-top .chat-head{font-weight:800;font-size:19px;color:#fff !important;
-letter-spacing:1.5px;display:flex;align-items:center;gap:8px;}
+.chat-top .chat-head{font-weight:700;font-size:18px;color:#fff !important;
+letter-spacing:2px;display:flex;align-items:center;gap:8px;}
 .chat-live{width:9px;height:9px;border-radius:50%%;background:#3ddc84;
 box-shadow:0 0 8px #3ddc84;}
 .chat-top .chat-note{font-size:12.5px;color:#a9c4ec !important;}
@@ -984,7 +985,7 @@ margin:-2px 2px 0;}
 .chat-b{background:rgba(255,255,255,.07);border:1px solid rgba(120,170,255,.3);
 color:#e8eefc;border-radius:16px 16px 16px 4px;padding:9px 12px;font-size:14px;
 line-height:1.45;box-shadow:0 4px 14px rgba(0,0,0,.25);}
-.chat-u{background:linear-gradient(120deg,#2f80ff,#22c3ee);color:#fff
+.chat-u{background:linear-gradient(135deg,#2563eb,#38bdf8);color:#fff
 !important;border-radius:16px 16px 4px 16px;padding:8px 13px;
 margin:2px 0 0 auto;font-size:14px;box-shadow:0 4px 12px rgba(47,128,255,.35);
 width:fit-content;max-width:80%%;text-align:left;}
@@ -996,7 +997,8 @@ align-items:center;justify-content:center;font-size:16px;
 background:rgba(47,128,255,.22);}
 .nx-t.warn .nx-i{background:rgba(255,176,32,.2);}
 .nx-t.bad .nx-i{background:rgba(255,90,90,.2);}
-.nx-n{font-size:19px;font-weight:800;line-height:1.05;color:#fff !important;}
+.nx-n{font-size:20px;font-weight:600;letter-spacing:-.02em;line-height:1.05;
+color:#fff !important;font-variant-numeric:tabular-nums;}
 .nx-l{font-size:10.5px;color:#a9c4ec !important;line-height:1.2;}
 .nx-at{font-size:10px;color:#6f84a8 !important;margin:2px 2px 5px;}
 .nx-snap{padding-bottom:10px;}
@@ -1032,7 +1034,11 @@ url("%(talk)s");}
 div.st-key-chat_corner div[data-testid="stPopover"] button{animation:none;}
 .chat-dots i,.chat-new .chat-txt,.chat-new .chat-dots{animation:none;}
 .chat-new .chat-dots{display:none;}}
-</style>""" % {"bot": "%(bot)s", "talk": "%(talk)s", "p": _PANEL}
+</style>""" % {"bot": "%(bot)s", "talk": "%(talk)s", "p": _PANEL,
+                  # 17 Dec night: the app's one type family (overview.FONT)
+                  "font": ('"Inter","Segoe UI Variable Text","Segoe UI",'
+                           '-apple-system,BlinkMacSystemFont,"SF Pro Text",'
+                           'system-ui,Roboto,sans-serif')}
 
 
 def chat_css():

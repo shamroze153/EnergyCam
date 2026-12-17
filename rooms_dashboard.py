@@ -196,6 +196,9 @@ st.set_page_config(page_title=_anon.NAME if ANON else "Disrupt Workplace",
 if ANON:
     import streamlit.components.v1 as _anon_c
     _anon_c.html(_anon.script(), height=0)
+# The look a visit opens in, the toggle at the top still switching it
+# (17 Dec night, Shamroze: "dashboard bhi dark hi achha lag raha tha").
+DEFAULT_THEME = "dark"
 # Only a visit's first run: the half-minute refresh and a click on a tab
 # rerun with the old page still on screen, and need no curtain.
 _BOOT = st.empty()
@@ -203,7 +206,7 @@ if not st.session_state.get("_booted"):
     st.session_state["_booted"] = True
     # Straight after the password door there is no flicker to avoid: the
     # door's form is what would show, so the curtain comes at once.
-    _BOOT.markdown(boot_screen(st.query_params.get("theme", "light"),
+    _BOOT.markdown(boot_screen(st.query_params.get("theme", DEFAULT_THEME),
                                st.query_params.get("campus"),
                                0 if st.session_state.pop("_from_door", False)
                                else .3),
@@ -211,7 +214,7 @@ if not st.session_state.get("_booted"):
 elif st.session_state.get("view") and (st.session_state.get("view")
                                        != st.session_state.get("_drawn_view")):
     # a tab clicked: say at once that it is opening (above)
-    _BOOT.markdown(opening_note(st.query_params.get("theme", "light"),
+    _BOOT.markdown(opening_note(st.query_params.get("theme", DEFAULT_THEME),
                                 st.session_state["view"]),
                    unsafe_allow_html=True)
 st.session_state["_drawn_view"] = st.session_state.get("view")
@@ -329,10 +332,11 @@ THEMES = {
     # view opened from the overview does not change colour under the reader.
     # Blue is people; green is fine; red and amber are the two grades of
     # "go and check", always with words beside them.
+    # 17 Dec night: overview.TOKENS' cooler neutrals, here too
     "dark": {
-        "page": "#0d0d0d", "surface": "#171716", "sunken": "#1f1f1d",
-        "line": "#2b2b29", "text": "#f0efec", "muted": "#9a998f",
-        "faint": "#6b6a64",
+        "page": "#0b0c0e", "surface": "#15171b", "sunken": "#1c1f24",
+        "line": "#262a31", "text": "#f2f4f7", "muted": "#9aa3b2",
+        "faint": "#6b7382",
         "band": "#121211", "band_line": "#232321", "band_text": "#f0efec",
         "room_fill": "#1b1b1a", "ac_on": "#0ca30c", "ac_off": "#6b6a64",
         "slot_occupied": "#3987e5", "slot_empty": "#2a2a28",
@@ -353,9 +357,9 @@ THEMES = {
         },
     },
     "light": {
-        "page": "#f4f4f1", "surface": "#fcfcfb", "sunken": "#f0efec",
-        "line": "#e1e0d9", "text": "#0b0b0b", "muted": "#6b6a64",
-        "faint": "#9a998f",
+        "page": "#f5f6f8", "surface": "#ffffff", "sunken": "#f1f3f6",
+        "line": "#e3e7ee", "text": "#0f172a", "muted": "#64748b",
+        "faint": "#94a3b8",
         "band": "#0b0b0b", "band_line": "#0b0b0b", "band_text": "#f0efec",
         "room_fill": "#ffffff", "ac_on": "#0ca30c", "ac_off": "#9a998f",
         "slot_occupied": "#2a78d6", "slot_empty": "#e1e0d9",
@@ -853,8 +857,8 @@ def guard():
     _BOOT.empty()                     # the curtain must not hide the door
     # Both campuses' door (19 Nov: "whatever I open says 140-H" -- this
     # was the first thing every phone saw, whichever campus it opened).
-    mode = st.query_params.get("theme", "light")
-    if password_door(mode if mode in THEMES else "light", "front_door",
+    mode = st.query_params.get("theme", DEFAULT_THEME)
+    if password_door(mode if mode in THEMES else DEFAULT_THEME, "front_door",
                      # non-breaking hyphens: "141-" and "C/D" on two
                      # lines on a phone (25 Nov)
                      "Disrupt · 140‑H and 141‑C/D",
@@ -3513,7 +3517,7 @@ def app_chrome(mode):
     return (
         "<style>"
         ".stApp { background: %(page)s; color: %(text)s;"
-        " font-family: system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; }"
+        " font-family: %(font)s; -webkit-font-smoothing: antialiased; }"
         "header[data-testid='stHeader'], div[data-testid='stToolbar'],"
         " div[data-testid='stDecoration'] { background: transparent !important; }"
         # The sidebar is back (17 Nov, Envoy's look): every section down the
@@ -3693,7 +3697,7 @@ def app_chrome(mode):
         " { flex: 0 0 auto; }"
         " div[data-testid='stMainBlockContainer'], .block-container"
         " { padding-top: .6rem; } }"
-        "" % t) + nav_sections.css(t) + "</style>"
+        "" % dict(t, font=overview.FONT)) + nav_sections.css(t) + "</style>"
 
 
 def _beats_query(start, end):
@@ -4128,16 +4132,21 @@ def ac_timings_button(mode):
 
 def emergency_button(mode):
     """On the front page, first: the way to the emergency headcount (17 Dec
-    night, Shamroze: "1 to krdo ye acha hy") -- red, one tap."""
+    night, Shamroze: "1 to krdo ye acha hy") -- one tap. Since the same
+    night ("bahut zyada red ... halka red"): a red tint and a red dot, not
+    a solid red pill."""
     href = overview.link(dict(LINK_BASE, campus=None), only="emergency")
+    ink = "#f87171" if mode == "dark" else "#dc2626"
     return (overview.css(mode) +
             '<div class="ec" style="display:flex;justify-content:flex-end;'
             'margin:0 0 6px"><a target="_self" href="%s" style="display:'
-            'inline-flex;align-items:center;gap:8px;padding:7px 14px;'
-            'border-radius:999px;background:#dc2626;color:#fff;font-weight:'
-            '700;font-size:13.5px;text-decoration:none;box-shadow:0 2px 8px '
-            '#dc262655">&#128680; Emergency headcount</a></div>'
-            % overview.esc(href))
+            'inline-flex;align-items:center;gap:8px;padding:6px 13px;'
+            'border-radius:999px;background:rgba(239,68,68,.10);border:1px '
+            'solid rgba(239,68,68,.32);color:%s;font-weight:600;font-size:'
+            '13px;letter-spacing:.01em;text-decoration:none"><i style="'
+            'width:7px;height:7px;border-radius:50%%;background:%s;'
+            'box-shadow:0 0 0 3px rgba(239,68,68,.18)"></i>Emergency '
+            'headcount</a></div>' % (overview.esc(href), ink, ink))
 
 
 def emergency_rows():
@@ -6148,8 +6157,8 @@ def show_numbers(df, cooled, recent, now):
 # line come first, and the line goes once the rooms are in.
 # Light by default since 17 Nov (Shamroze: Envoy's look, "pyara sa
 # khoobsurat sa"); ?theme=dark keeps the dark page.
-mode = st.query_params.get("theme", "light")
-mode = mode if mode in THEMES else "light"
+mode = st.query_params.get("theme", DEFAULT_THEME)
+mode = mode if mode in THEMES else DEFAULT_THEME
 # The page's own choice, kept for the links: the Management Preview
 # (27 Nov night, the mock-ups' dark navy screen) is always drawn dark, and
 # leaving it by a link goes back to the theme the reader had.
@@ -6440,15 +6449,18 @@ def cached_dept_hours(bucket, what="hours"):
     office staff come and go, for planning maintenance (1 Dec, Shamroze).
     what="weekdays": today_view.dept_weekdays instead -- each department's
     share in on each weekday (3 Dec, Envoy's attendance analytics).
+    what="arrivals": today_view.arrivals -- the front door's "who comes
+    when", workforce groups too (17 Dec night; teams' clock times only, so
+    in the energy edition as well, as the front door's In / Out is).
     The laptop reads its export; the hosted page the rows the laptop sent.
     {} without them; never raises. Clock times, counts and shares only."""
     import json as _json
     import productivity_view as prv
     import progress_data
     import today_view
-    fn = today_view.dept_weekdays if what == "weekdays" else \
-        today_view.dept_hours
-    if ENERGY_ONLY:
+    fn = {"weekdays": today_view.dept_weekdays,
+          "arrivals": today_view.arrivals}.get(what, today_view.dept_hours)
+    if ENERGY_ONLY and what != "arrivals":
         return {}                     # the energy edition: no people as such
     try:
         if os.path.exists(progress_data.CONFIG):
@@ -6941,7 +6953,10 @@ if campus is None:
                                  presence=cached_presence(
                                      _pk.strftime("%Y-%m-%d %H:")
                                      + "%02d" % (_pk.minute // 5 * 5),
-                                     _pk.strftime("%Y-%m-%d"))),
+                                     _pk.strftime("%Y-%m-%d")),
+                                 arrivals=cached_dept_hours(
+                                     _pk.strftime("%Y-%m-%d %H"),
+                                     "arrivals")),
                 unsafe_allow_html=True)
     # Under the people and the campuses (Shamroze, 13 Nov).
     st.markdown(ac_timings_button(mode), unsafe_allow_html=True)
