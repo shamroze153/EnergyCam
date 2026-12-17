@@ -1648,6 +1648,15 @@ def check_publish():
     old_history = pdx.HISTORY
     scratch = tempfile.mkdtemp()
     pdx.HISTORY = os.path.join(scratch, "history.csv")   # not the real one
+    # 17 Dec: a day's board, built once -- the real board takes 70-90 s, and
+    # publish ran it three times over (the whole test near ten minutes)
+    real_build, boards = pdx.build, {}
+
+    def build_once(cfg_, day_, hours_, now=None, **kw):
+        if day_ not in boards:
+            boards[day_] = real_build(cfg_, day_, hours_, now=now, **kw)
+        return boards[day_]
+    pdx.build = build_once
     try:
         pt._published.update(at=0.0, missing=False, told=False)
         sent = pt.publish(lambda: Conn(cur), clock=lambda: 1e9)
@@ -1681,6 +1690,7 @@ def check_publish():
         check("no table yet: nothing sent, said once, tried again hourly",
               (sent, pt._published["missing"]), (False, True))
     finally:
+        pdx.build = real_build
         pt._published.clear()
         pt._published.update(old)
         pdx.HISTORY = old_history
@@ -3207,8 +3217,14 @@ def check_report_card():
     import types
     import progress_data as pdx2
     src = open("rooms_dashboard.py", encoding="utf-8").read()
-    fns = {n.name: ast.get_source_segment(src, n)
-           for n in ast.parse(src).body if isinstance(n, ast.FunctionDef)}
+    # 17 Dec: only the two functions used, cut from lines split once --
+    # ast.get_source_segment splits the whole file again on each call, and
+    # over every function of rooms_dashboard (10,000+ lines) this test ran
+    # past ten minutes
+    lines_ = src.splitlines(keepends=True)
+    fns = {n.name: "".join(lines_[n.lineno - 1:n.end_lineno])
+           for n in ast.parse(src).body if isinstance(n, ast.FunctionDef)
+           and n.name in ("_fresh_modules", "guarded")}
     tmp = tempfile.mkdtemp()
     try:
         ns = {"os": os, "sys": sys,
@@ -3497,6 +3513,10 @@ def check_night_jobs():
     check("night: desks by face alone right after the one-to-one names, "
           "then the gates' faces",
           names[5:7], ["desks by face alone", "gate faces read again"])
+    check("night: the gate's votes (90 s) before the replays, which run to "
+          "the morning",
+          names.index("desks by the gate's votes")
+          < names.index("places from the recordings, 140-H"), True)
     # 16 Dec: desks by face alone (desk_face_name.decide) -- strong, clear
     # of everybody, 5+ pictures, both pick each other, nobody else wants
     # them; a best who holds a desk already is a second view, never named

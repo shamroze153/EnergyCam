@@ -19,7 +19,9 @@ runs:
      desk_face_name --apply         desks by face alone (16 Dec), its
                                     measured bar only; the doubtful listed
      gate_ada --limit 90            the gates' unknown faces, AdaFace
-  5. gate_match                     desks by the gate's votes
+  5. gate_match                     desks by the gate's votes (before the
+                                    replays since 17 Dec: they run to the
+                                    morning and it was left out)
   6. entrance_backfill <yesterday>  the gate's lunch and evening, from the
      <today>                        recording, for tomorrow's faces
 
@@ -65,6 +67,12 @@ def steps(day):
         # (141 first, newest days first; resumes where a night stopped)
         ("gate faces read again", [py, "gate_ada.py", "--limit", "90"],
          2 * 3600),
+        # 3 Dec: the votes before the backfill -- cheap, from votes already
+        # gathered; behind the backfill's five hours it was skipped nightly.
+        # 17 Dec: before the replays too -- on 16 Dec's night the gates'
+        # faces took 1.8 h, the replays ran to 08:30 and this 90-second step
+        # was left for the next night
+        ("desks by the gate's votes", [py, "gate_match.py"], 30 * 60),
         # where people went, from the recordings (the session's nightly
         # rounds since 29 Nov; the 141 gym never opened, places_replay's own
         # rule; cd_nvr3 refuses, cd_nvr2 takes one stream); a replay cut by
@@ -74,9 +82,6 @@ def steps(day):
         ("places from the recordings, 141-C/D",
          [py, "places_replay.py", day, "09:30", "21:00", "--campus", "141",
           "--skip", "cd_nvr3", "--one", "cd_nvr2"], 3 * 3600),
-        # 3 Dec: the votes before the backfill -- cheap, from votes already
-        # gathered; behind the backfill's five hours it was skipped nightly
-        ("desks by the gate's votes", [py, "gate_match.py"], 30 * 60),
         # yesterday too: a stretch the morning cut short resumes (the
         # backfill skips every stretch already read)
         ("the gate's lunch and evening",
