@@ -501,6 +501,9 @@ def check_flap_angles(ok):
        read(second)[0] == "on" and read(second)[2] == 1)
     ok("(with one place only that read off)",
        read(second, or_at=None)[0] == "off")
+    ok("a unit read by its darkness has its other places too",
+       read(second, dark_max=0.5)[0] == "on"
+       and read(shut, dark_max=0.5)[0] == "off")
     ok("at neither: off", read(shut)[0] == "off")
     ok("something bright elsewhere: off", read(beside)[0] == "off")
     ok("a place outside the frame is refused",

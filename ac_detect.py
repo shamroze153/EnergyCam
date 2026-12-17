@@ -506,7 +506,7 @@ def _read_block(frame, config):
         # three, and "off" through whole evenings it ran). `or_at:` lists the
         # other places, each measured like the box itself: a tip in any of
         # them is the unit running. The unit's own view check stands for all.
-        if how == "lit" and value is False:
+        if how == "lit" and value is not None and not value:
             for spot in unit.get("or_at") or []:
                 spot_how, spot_value = _read_unit(frame, spot, width, height)
                 if spot_how == "bad":

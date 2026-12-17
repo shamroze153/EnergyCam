@@ -387,6 +387,29 @@ rooms:
           on_std: 69.1
           off_std: 10.9
           taken: 2026-12-03T14:30+0500
+    # The room goes infrared with its lamps off. 17 Dec, from 183 infrared
+    # frames of 2-17 Dec: the left-hand split ran in the dark once, 3 Dec
+    # 21:10-23:50, the dark line under its flap 0.71 at most; shut 0.89 at
+    # least (a glint on the case is bright, never dark). The right-hand one
+    # was never seen running in infrared: unread there, so a night "off"
+    # stays unknown and "running" is real.
+    infrared:
+      units:
+        - label: Right-hand split on the far wall
+          led_roi: [454, 14, 464, 17]
+          led_std_threshold: 38.0
+          unread: true
+        - label: Left-hand split, by the clock, the dark line under its flap
+          led_roi: [210, 15, 224, 20]
+          led_std_threshold: 15.0
+          min_std: 10.0
+          dark_max: 0.8
+          anchor_roi: [190, 0, 250, 40]
+          anchor: KBIAAAAAAAAAAAAAAAAAAAAAAAANEhsSGygoNjtEUk1IVk1ITVJNO0hSX1tbZGhoCAAAAAAAAAAAAAAAAAAAABISFiQyP0RIVlJNTVtbW2Rte3uy/+2WSE1WW19fZGhoBAAAAAAAAAAAAAAEEhskLTY2O01SVlZbZF9fX2RfX2h/n5LN//KbTU1WX19kZGRoCAAAAAAAAAgNEhsoLTZETU1NVl9bX19kaGRobWhkZGSSv5/S+9KNUlJWX2RkZGRoCAQAEhYfJCQfJDtERE1bZF9fZGRWX19kaGhyjXtfZFu20qTf8siIUlZbZGRkZGhoDQQAEjI7Nj9ETVZSTU1WX19kZF9WX2RobW1/v7JWZGTbv6jy+9uNVlZfaGRkZGhoDQQIG0hSVl9fZFtNNjY/SFZfZGRbZGRoaG12v9ZfW7bt7cT/+9J7VlZbZGRkaGhoDQgIFk1fX2RoaG2fltK/f3uIcmhfX2hoaG17yNaEhNK/rZ+tqJJ2W1tfX2RkaGhkDQgNFlZoaGhtbYTt///bkrabf2hkaGhtcnJ7tr+Ija2Wf4iEe3JtW19fZGhkaG1tEg0SG19ycnJycn+7v7KfhKiNe21obW12e3Z7kpZ7iIh7aHJtZGRkW2RoaGhobW1yFhIWJGRydnt7cmg/KDtWaGRobW1obXJ2f3t2cnJye3tyaF9fVmRfVmRtaGhtbW1yFhYWKGh2dnt7dnZ2dnZycnJycm1ocnJtbW1oZG1oaG1obWRoaGhfZGhoaGhydnJtEhIkMnZ/f3t2e3ZydntybWhoaG1kbXJobWhtcmhydnZ2cmRkZGRoaG1oaG1ycnZyFhYWG3+Ef3ZydnJtcnZ2cm1tbXJoX2htcmhoaG1ycnJoaG1oaG1oaHJybWh2dnZyGxsbFnt/f3Jycm1tcnJ2dnZ2dnZyX2RtbW1oaG1tbWhkZGhoX2hoaHZ2cm12cnZ2HyQkG3Z2e3J2cm1ycnJ2e3t7e3Z2ZGRtbWhobWhoaGRoZGRkUmRobXt2dnJ2cnt2JB8oJHZydnZ2cnJ2dnJydnZ2dnJtaGRoaGhobWhkaF9kZGRfSF9ydoR2dnZ2dnt2KBsbKHZtcoR7dnZ2cnZtbWhtaGRkX19oaGhtcmRbZFtWUmRkX22EhIh7dnt7dnt2JBskNnZ7dnZ2dnJycmhkX4iIiIiIiIiIiIiIaFZbaHuWpKSWlo2IhH97dnZ7e392JBstO392bW1taGhbP01WW4iIiIiIiIiIiIiIf5ufn5+oqK2kiI2IhIR7dnt2cnZ7KB8tO3toW1tfW1tWRFJSVoiIiIiIiIiIiIiIpLKysq2oqKiWiIiIhIR/e397dnZ7LSQyRHJbVlZbW1ZWUltbW4iIiIiIiIiIiIiIra2trbKon5+SjYiEhISEe397e3t7LSQ7TWRSW1tfZGRfX2h2doiIiIiIiIiIiIiIpKikqK2om5aSjYh/hH+Ef397f39/KCQ/Uk1NX2RfX3JyiJ+krYiIiIiIiIiIiIiIpKifn5+SlpKSkoh/hIiIhIh/f39/KB8yMjtSe3+Elqitsra2u62ora2ysq2kqKiopKikm6Skm5KIkoiIf3+If4SEhH9/LTJSaJKSqKS/trKoqK2traSkqK2oraiora2oqKSfm5aSlo2IiIiEf3uEhIh/hH97X3uWn7Kysq2/trKopK2oqKSkqK2tqKSfpKSfqJ+bm5aWko2IiISEhH+EhIR/hH9/kqi2u7ayra22srKkpKioqKikpK2yqKSbn5+bn6Sblpafko2IiISIhIiEf4SEhH+En6ittratqKitsq2kpKSkraikpKitqKSfpKSfn6iflpublo2IiISIhISEf3+EiIh/kpuksrKypKSfqJ+klpufraSbpKitqKSkqKiopKSflp+Nko2EiIiIiIiIhH9/f4R/lpafra2tra2oqKSkn5+opKSfpKitqKSfpKSfm5ubm5aNko2IiISEiIiEiISEhISNm5ufqKioraikqKSSn6SoraikqKioqKSkn5+fm5aWm5aWjY2IhIiIiIiEhISEf4SEm5+fpKSoqKSkqKifn6SoraSkqKioqKSfm5+fkpaWlpaWko2NjYiEhIiIhISEf4iEm5+kpKSopKikqKiopKSoqKSoqKioqKSfm5+fkpaWlpKSlpKNjYSEhIiIhISEhIR/m5+kqKSoqKioqKSopKiopKioqKiopJ+kn5+km5aWlpKSlpaSiI2IhI2IhIiEiHt/m5+kpKifpKStqKioraSkqK2tqKitqJufpJ+km5aSkpaWkpKSlpuNiI2EjYiNhIR/m5+kpKSfqKSoraioqKikqK2opKiopJ+bpJ+flpaSlpubkpKWkoiNjYiNiIiEf4h/m5+kqKSfraioqK2oqKikpKiopKSkn6SfpKSflpublpaWkpKWjY2NiISNjYSIhIR/m5+kqKSoraSopKioqKiopKSkpKSopKSkpJ+flpuWlpaWkpKShI2IiI2IiISNiIiIm5+oraitqKSkqKioqKioqKSkqKSopJ+fpJ+flpublpaWkpKShI2IjY2IiIiNiIiIn6Stra2opKSkqK2tqKSkqKitraikn6SbpJ+fkpufm5uWkpKNjZKNko2IjY2NiIh/pKStpK2kpKSoqK2opJafqJ+tra2on6SWqKSblpabn5aSlpKSkpaSko2NjY2IiIiEqKikn6ikn6SoqKikn6SbpJufn6ikpKSkn5aWlpuWm5aWkpKSlpKNkoiIjY2NjYiIpKifm6iopKSoqKSfn6SfpJ+fn5+kpKSfm5+WlpaWlpaWjY2NlpKNko2NjZKNjYR/qKiopKikqKStraSkpKSfpKSkn6SopKSfm5uWlpaWlpaWkpKSjY2Sko2NjZKNiIR/pKSoqKikpKitraikpJ+kpKikm6iopKSfm5uWlpaWlpKWlpKSjZKSko2NkpKNiISEpJ+fpKikn6itra2kqJ+kqK2fm6iopKSopJ+bm5KWkpKSm5aSkpaSjYiNkpKNiISEpKSora2opKitqK2oraioqK2kqKiopKSkpKSbm5uSkpuNkpKWn5aWko2Nko2NiIiN
+          measured:
+            on_std: 17.2
+            off_std: 3.0          # the middle of the shut frames
+            taken: 2026-12-03T23:40+0500
 
   141-D MR01 (2nd floor):
     recorder: cd_nvr2
@@ -453,6 +476,11 @@ rooms:
         # The infrared night is not read: it never ran in one.
         led_roi: [670, 138, 674, 146]
         led_std_threshold: 15.0    # flap out 25 at least, in 4.6 at most
+        # 17 Dec: and higher, on the evening of 8 Dec. 260 frames of 2-17 Dec.
+        or_at:
+          - led_roi: [669, 130, 672, 134]   # up (8 Dec 19:40-21:40)
+            led_std_threshold: 14.0
+            measured: {on_std: 26.3, off_std: 4.0, taken: 2026-12-08T20:40+0500}
         anchor_roi: [660, 190, 700, 226]  # the case's edge below it; 0.74+, a nudge 0.36
         anchor: gYKEhISFhYeHh4eHiIiJiYuLi4yNjY2NjY2Pj4+Pj5CQkJCQkJCRkZOUlYifrqCBgYKChISFhYeHh4eHiIiIiYuLi4yMjY2NjY2Pj4+Pj5CQkJCQkJCQkZOUlZiampiMgYKChISFhYWHh4eHiIiIiYuLi4yMjY2Nj42Nj4+QkJCQkJCQkJCRk5SUl6CYk5WRgoKCgoSFhYWHh4eIiIiJiYuMjI2MjIyMkI+NjY+Rk5GQkJCQkZOUlJWXmJ6em5eTgoKCgoSFhYWHh4eIiIiJiYuMjI2MjIyMkI+NjY2NjY2Nj5CQkZOUlJWXmJ6em5eTgoKCgoSFhYWHh4eIiIiIiYuMjI2MjIyMj4+NjYyMjI2PkJCQkZOTlJWXmJ6empeTgoKCgoSFhYWHh4eIiIiIiYuMjI2MjIyMjI2NjYyLjI+RkZCQkZOTlJWXmJ6cmpWTgoKCgoSFhYWHh4eIiIiJiYuMjI2MjIyMi4yNjY2MjZGVlJCQkZOUlJWXmJycmpWRgoKCgoSFhYWHh4eIiIiJiYuMjI2MjIyMjIyNjYyMjZCRkZCQkZOUlJWXmJycmpWRgoKCgoSFhYWHh4eIiIiIiYuMjI2MjIyMjY2MjI2Nj4+Nj5CQkZOTlJWXmJycmJSRgoKCgoSFhYWHh4eIiIiIiYuMjI2MjIyMj42MjI+Rk5CNj5CQkZOTlJWXmJycmJSRgoKCgoSFhYWHh4eIiIiJiYuMjI2MjIyMkI2MjZGXmpWRj5CQkZOUlJWXmJubmJSQgoKCgoSFhYWHh4eIiIiJiYuMjI2MjIyMjYuLj5eipqKclZCQkZOUlJWXmJubmJSQgYKChISFhYWHh4eIiIiJi4yMjI2NjY2NkJSLjJuri5OenJGTk5SVl5eYmpybl5OPgYKChISFhYWHh4eIiIiLjIyMjI2NjY2Nj5CHjJ+fRWqUoJOUlJWXmJiam5yal5OPgYKEhISFhYWHh4eIiIiLjIyMjI2NjY2Ni4KBkaJ9ACqCpJOUlJWXmJqam5yalZGNgYKEhISFhYWHh4eIiIiLjIyMjI2NjY2NkZOUoKBaAC2Mp5OUlZeYmJqbm5uYlJCNgIKChISFhYWHh4eIiIiLjIyMjI2NjY2NjZiVmpNBAEWTopSUlZeXmJqbm5qXlJCMgIGCgoSFhYWHh4eIiIiLjIyMjI2NjY2NjJuTlYsoAE+XoJSUlZeXmJqbm5qXk5CLgIGCgoKFhYWHh4eIiIiLjIyMjI2NjY2Nj5iNkYgOAEyXo5SVlZeYmpubnJqVk4+LgIGCgoKFhYWHh4eIiIiLjIyMjI2NjY2NlZqQjG4AAFOaopSVl5iampucnJiUkY2LgIGBgYKFhYWHh4eIiIiLjIyMjI2NjY2Nj5ORfkUAAFeVnpWVl5iYmpucnJeUkIyJfoCBgYKFhYWHh4eIiIiLjIyMjI2NjY2Nj4+XeiwAAFeXn5WVl5iYmpucnJeUkIyJfoCBgYKFhYWHh4eIiIiLjIyMjI2NjY2NlI2ffh4AAFOcppWVl5iampucnJeTkIyJfYCBgYGEhYWHh4iJi4yMjI2PkJCQkJCQj5OncQAAAEyYp5iXl5qeoqOgnpWQj5CLfX6AgIGEhIWHh4iJi4yMjI2Nj5CQkJCQlJOjYgAAAEyXppiXl5qeoKKfnJWQj4+JfX5+gIGEhIWHh4iJi4uMjI2Nj5CQkJCPmJObTwAAAEuVpJiXl5ueoKCfm5WQjY2JfX6AgIGEhIWHh4iJi4uMjIyNj5CQkJCPmpOROQAAAEqTopiXmJufoKCem5SQjYuIfH1+foCChIWHh4iJi4uLi4yNj4+Pj4+PlJd+HQAAAD+NopiXmJufoJ+cmJOQjImIen1+foCCgoSFh4eIiYuLi4yNjY+Pj4+PkJ5yDgAAADeMpJiXmJufoJ+bl5CPjIiJenx9fn6CgoSEhYeIiYmLi4yNjY+Pj4+PjaNmAgAAADCLp5iXmJyfoJ+blI+Pi4eJenx9fX6CgoSFhYeIiYmLi4uMjY+Pj4+NjahaAAAAACqLq5iYmpyfoJ6ak4+PjIeJeXp8fH6BgoSFhYeIiYmJiYuMjY2Pj42NkKdEAAAAACSHqpiYmpyfoJ6YkY+QjIWLeXp6fH6BgoSEhYeIiImJiYuMjY2NjY2NkaI5AAAAAB+Cp5iYmpyfn5yXkI2QjIWJeHl6fH2AgYKEhYeIiImJiYuLjIyNjY2NmJUoAAAAABuAp5iYm56fnpuVkI+PjIeHdXZ4enx9foGEhYeIiIiJiYuJi4yNj4+MpIESAAAAABeAqJeanJ+enJiUkJONjIyAdXZ4enx8foGChYeIiIiJiYmJiYyNjY+No4ATAAAAABWBq5eanJ+enJiUkI2Ih4d+dHV2eXp8fYCChIeHh4eIiIiIiYuMjI2PnngPAAAAABOCrZeanp+enJiUkI+JiIiBcnR2eHp8fX6BgoWHh4eHh4eHiYuLjI2Ql2sIAAAAABKCrpianp+enJiTj4+JiImEcnR1eHl8fH6AgYKFhYeHh4WHiYuLjI+Tj1wAAAAAABKEr5ibnp+em5eTj4+LiIiEcXJ0dnh6fHx9gIGChYWHhYSFi4uJjJCXfT8AAAAAABOEr5ibnp+em5eTj4uFgoJ+b3FydXh6enp8fYCBhIWHhYSHi4uJjJGadTAAAAAAABKEsZqbnp+em5eRjYiFhIJ+bm9ydHZ6enp6fH6BgoWHh4SHjIyLjJOcbyYAAAAAABGCsZqbnp+em5eRjYiFhIJ+bm9xdHZ5eXl6fH2AgoWIh4SHjY2LjJSgayIAAAAAAA+CsZqcn5+em5eRjYmHh4V9bm9xdHZ5eXl6en2AgoSHiIWIj4+MjZWiayIAAAAAAAyCspqcn5+empWRjYeEhIB1bW5vcXR2eHl6fHx+gYKEgoGJjYWPkYmNSwgAAAAAAA+BsZucn5+empSQjIWHhH6CbW1ucXJ1dnl6fHx+gYKEgYCJjIGPkIF9NQAAAAAAABKCsZucn5+empSPi4WIhH2Ia21ucXJ1dnl6enx9gIKEgoGHiIKMjIB0LQAAAAAAABKFspucn5+cmJSPi4eJhX2F
         measured:
@@ -1090,6 +1118,19 @@ rooms:
         # 16 Dec 12:12-20:17, shut all of 15 Dec.
         led_roi: [1796, 376, 1812, 386]
         led_std_threshold: 12.0    # flap out 26 at least, in 4 at most
+        # 17 Dec: the flap stops at four angles, its tip in another place at each.
+        # 281 frames of 1-17 Dec, each looked at; on 1 Dec somebody's rack stood in
+        # front of it (17:40 read running, nobody can say).
+        or_at:
+          - led_roi: [1796, 352, 1804, 360]   # half way (4, 7-11 and 16 Dec)
+            led_std_threshold: 5.2
+            measured: {on_std: 7.2, off_std: 3.3, taken: 2026-12-08T16:25+0500}
+          - led_roi: [1808, 384, 1824, 394]   # down (7 Dec 11:25-15:10, 11 Dec 17:40)
+            led_std_threshold: 15.0
+            measured: {on_std: 30.8, off_std: 3.9, taken: 2026-12-08T16:25+0500}
+          - led_roi: [1792, 348, 1798, 354]   # up (9 Dec 12:40-13:55)
+            led_std_threshold: 9.0
+            measured: {on_std: 14.8, off_std: 4.1, taken: 2026-12-08T16:25+0500}
         anchor_roi: [1850, 240, 1910, 340]   # the case's face; 0.70+, a nudge 0.49
         anchor: hISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISMjIyMjIyMjIyMhISEhISEhISEhISEhISEhISEhISEfHx8fHx8fHx8fHx8hISMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMhHx8c3Nzc3Nzc3Nzc3NzhISMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMhHx8c3Nzc3Nzc3Nzc3NzhISMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMhHx8c3Nzc3Nzc3Nzc3NzhIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMhHx8fHNzc3Nzc3Nzc3NzjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhHNzc2tra3Nzc3NzjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhHx8fHNzc3Nzc3NzjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhIR8fHxzc3Nzc3NzjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEfHx8fHx8jIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhISEfHx8jIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhISEfHx8jIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhISEfHx8jIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhHx8hISEjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhHx8hISEjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhISEjIR8jIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEhISEhIyMjIR8lJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMlJSUjIyMjISEhISEhISMhHxzlJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMlJSUjIyMjISEhISEhIR8fHxzlJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMlJSUjIyMjISEhISEhHxzc2tjlJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMlJSUjIyMjISEhISEhHNra2NblJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEjISEc3xza2NblJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEjISEc3Nza1tTlJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhISEjISEc3NrY1tKlJSUlJSUlIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjISEhIR8hISEc2tjW1tTjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMhISEjIyMjIyMjIyMjIx8fIyMfGtjY2trjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMhISEjIyMjIyMjIyMjIyMhIyEhHNjY1tjjIyMjIyMjIyMjIyEhISEhISEhISEhISEhISEjIyMjIyMjIyMjISEfGNTW2t8hHNjjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEjIyMjIyMjJSUnK2cSgAAAAAAEWOEjIyMjIyEhISEfHyEhISEhISEhISEhISEhISEjIyMjIyMjJycpJRzCQAAAAAAAAAAjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEjIyMjIyMjJycpKRjAAAAAAAAAAAAlJSUlJSUlIyMjIyEhISEhISEhISEhISEhISEjIyMjIyMjJycpJxTAAAAAAAAAAAAjIyUlJSMjIyMjIyMjIyEhISEhISEhISEhISEhISEjIyMjJSUlHwyAAAAAAAAAAAAjIyUlJSMjIyMjIyMjIyEhISEhISEhISEhISEhISEjIyMjIyMjIxjQgEAAAAAAAAAjIyUlJSMjIyMjIyMjIyEhISEhISEhISEhISEhISEjIyMjIyMjIScxcVrAAAAAAAAjIyUlJSMjIyMjIyMjIyEhISEhISEhISEhISEhISEjIyMjIyMhHNra4SUnHw6AAAAhISEhIyMjIyUjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhHx8c3NzfIyMfFMRfISEhISUhIyUlISMjIyEhISEhISEhISEhISEhISEhISEhISEhIR8fHx8hIyMjIx8fISEhISUhIyUlISMjIyEhISEhISEhISEhISEhISEhISEhISEhIyEfHyEjIyEfIyUfISEhISUhIyUlISMjIyEhISEhISEhISEhISEhISEhISEhISEhIyEhISEjJSEfISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEjISEfISEhISEhISEhISMjIyMjIyMjIyEhISEhISEhISEhISEhISEhISEhISEhISEjISEc2trc3N8
         measured:
@@ -1557,6 +1598,10 @@ rooms:
             # 24-26 Nov -- 4.1-4.5 under the same bright lights (25 Nov
             # 21:34-22:13). The line between.
             led_std_threshold: 9.0
+            # 17 Dec: on the evening of 9 Dec the lamps washed the face out and its lit
+            # display read 6.5 (mean 193): left unread there, not called off. The
+            # brightest frame it still shows in is 174.
+            bright_max: 183
             # Measured on the switch-on of 19 Nov 10:42 -> 10:54 (lit
             # 14:56). By eye: off to 10:42, ran 10:54-21:55 showing 26 then
             # 21, off from 22:08 with the room's lights (its display dark, its
