@@ -78,7 +78,22 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_facility_manager.py`, `test_assets.py`, `test_wa_ops.py`,
 `test_simulator.py`, `test_reports.py`, `test_chatbot.py`, `test_twin_watch.py`,
 `test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`,
-`test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`.
+`test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
+`test_disk_guard.py`.
+
+C: kept clear (17 Dec, Shamroze: "khali krdia kro c ki jaga bekar
+chezen khudi hatadia kro"; C: had filled to 0 MB unnoticed): the loop's
+`disk_guard.step()` runs every pass.
+* Under 15 GB free, at most hourly, it removes leftovers that nothing reads:
+  - Temp files a week old (never Temp\claude);
+  - pip's cache;
+  - crash dumps;
+  - field_audit_*.zip whose folder lies beside it.
+* Still under 5 GB, it mails (with --alerts), once in 12 h.
+* It never touches frames/, people/, progress/, models, twin_scans or his
+  own folders.
+* Supabase (148 MB of 500 on 17 Dec, ~4.7 MB a day) is not cleaned by
+  anything: export old months first, then an admin deletes.
 
 Ways to save (17 Dec evening, `save_ideas.py`, pure; chat "Ways to save"
 under Before vs after, or "ideas" / "aur bachat"; also under Campus bills'

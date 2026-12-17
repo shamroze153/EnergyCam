@@ -2759,6 +2759,20 @@ def main():
                 else:
                     print(">> would have sent: %s" % subject)
 
+            # C: kept from filling (disk_guard, 17 Dec: it had filled to 0 MB
+            # unnoticed): leftovers removed when low, a mail when still low.
+            try:
+                import disk_guard
+                disk_told = disk_guard.step()
+                if disk_told:
+                    if args.alerts:
+                        deliver(*disk_told)
+                        print(">> sent: %s" % disk_told[0])
+                    else:
+                        print(">> would have sent: %s" % disk_told[0])
+            except Exception as e:                          # noqa: BLE001
+                print(">> disk guard: %s" % safe_error(e))
+
             if not args.no_db:
                 try:
                     weekly_mail(now)
