@@ -58,9 +58,9 @@ is not "in camera" here, not to be calibrated and not to be asked about again.
 | Data Centre Operations' | dvr2 ch6, left edge | beside the lens, plain white |
 | 140-H Lobby Area's | xvr3 ch4, right edge | end on, half of it, a noisy picture. Not in the survey's list under that name (Reception's third?) |
 | 141 Room 7's (asset 21) | cd_xvr3 ch1 | beside the lens, its end only: no change, 28 Nov - 17 Dec |
-| Learning Center's "25" and the one top right | cd_nvr2 ch2 | both from the side: no change, 28 Nov - 14 Dec |
+| Learning Center's "25" and the one top right | cd_nvr2 ch2 | both from the side: no change, 28 Nov - 17 Dec |
 | 141 Finance's floor unit (asset 48) | cd_nvr1 ch30 | from behind: no change, 2-14 Dec |
-| 141 IT Sub Store's | cd_nvr1 ch18, top left | its end only: no change, 2-14 Dec |
+| 141 IT Sub Store's | cd_nvr1 ch18, top left | its end only: no change, 2-17 Dec |
 
 17 Dec, from the recorders, nobody switching: ten more units since the
 evening's list -- Room 17's two, Room 18's, Room 6's second, both of Room 20's
