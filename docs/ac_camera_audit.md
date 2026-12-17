@@ -14,13 +14,13 @@ camera's picture now; **calibrated** = read by the loop now.
 | 140-H | Cafe and mosque | 7 | 5 | 5 |
 | **140-H** | | **58** | **27** | **23** |
 | 141-C/D | Ground floors | 45 | 16 | 12 |
-| 141-C/D | First floors | 14 | 6 | 5 |
-| 141-C/D | Second floors | 14 | 9 | 9 |
-| **141-C/D** | | **73** | **31** | **26** |
-| **Both** | | **131** | **58** | **49** |
+| 141-C/D | First floors | 15 | 6 | 5 |
+| 141-C/D | Second floors | 16 | 9 | 9 |
+| **141-C/D** | | **76** | **31** | **26** |
+| **Both** | | **134** | **58** | **49** |
 
-"Units" is the surveys' list; the cameras show one more than it says in each
-of Room 20, Room 26 and Room 32 Meeting Room. The campus pages' tile differs
+"Units" is the surveys' list, with two each in Room 20, Room 26 and the room
+of cd_nvr1 ch16 (Shamroze, 17 Dec; it said one). The campus pages' tile differs
 a little: it counts Room 27's two as read (they are out of the frame until
 ch7 is turned back) and the Basement's two that ch23 lost, and not the HR
 Room's and 140-H Lobby Area's.
@@ -88,12 +88,15 @@ read wrong on any frame checked. How the figures above moved:
 * Room 26 has two splits, both on ch15 (the camera was turned up since
   November). The 19 Nov "unit" on ch10's right wall is a roller blind's head
   box -- its chains hang below it -- and the case beside ch10 is the left
-  split again. Room 32 Meeting Room has two in ch16. The surveys say one
-  each, so "Units" is short by two -- for Shamroze to confirm.
+  split again. ch16's room has two. The surveys said one each; two it is
+  (Shamroze, 17 Dec).
 * cd_nvr1 ch24, filed under Room 21, shows the same people at the same table
-  as ch16 (Room 32 Meeting Room), and its unit the same hours to the minute:
-  one room, two names. Its unit is counted once, at ch16. ch23, the other
-  "Room 21" camera, is a different room. Which is which is for Shamroze.
+  as ch16, and its unit the same hours to the minute: one room (green
+  striped carpet), two names. Its unit is counted once, at ch16. ch23, the
+  other "Room 21" camera, is a different room (grass carpet, a stone wall),
+  and so is Room 32's ch25 and ch26 (white tiles, a TV). Three rooms, two
+  numbers: which is which is for Shamroze. ch16's is not to be called a
+  meeting room (17 Dec).
 
 The Lobby's Kenwood is
 unread in the evening: the lamps (from 17:14 on 16 Dec) make its display's
@@ -348,10 +351,10 @@ showing when it opens -- tonight's switch-off decides each one.
 | 141 Finance Room | 2 | cd_nvr1 ch30 | the split above the window, calibrated; the floor unit beside the camera (asset no. 48): its top grille never changes, on or off -- unread |
 | 141 MR 01 (1st floor) | 1 | cd_nvr1 ch9 | the split at the right edge, end-on, calibrated by its flap, day and night (16 Dec); its "off" stays unknown |
 | 141 MR 02 (1st floor) | 1 | cd_nvr1 ch22 | the split at the right edge, end-on, calibrated by its flap (16 Dec) |
-| 141 Room 21 (1st floor) | 1 | cd_nvr1 ch24 | the split over the camera: the same unit, and the same room, as Room 32 Meeting Room's ch16 (16 Dec) -- not calibrated twice |
+| 141 Room 21 (1st floor) | 1 | cd_nvr1 ch24 | the split over the camera: the same unit, and the same room, as ch16's (16 Dec) -- not calibrated twice |
 | 141 Room 32 (2nd floor) | 3 | cd_nvr1 ch25, ch26 | the unit above the TV and, by the cupboards, asset no. 67, both calibrated on ch25 (the second 16 Dec); ch26's split is the TV one again; the third in none |
-| 141 Room 32 Meeting Room | 1 (2 seen) | cd_nvr1 ch16 | the right-hand split, and the left one, each by its flap (17 Dec; the left one ran on 3 Dec only, in two weeks) |
-| 141 Room 26 (2nd floor) | 1 (2 seen) | cd_xvr1 ch15, ch10 | two splits face on in ch15, calibrated by their displays, day and night (16 Dec); ch10 shows the left one from the side, and a roller blind's head box once taken for a unit |
+| ch16's room (the number to be confirmed) | 2 | cd_nvr1 ch16 | the right-hand split, and the left one, each by its flap (17 Dec; the left one ran on 3 Dec only, in two weeks) |
+| 141 Room 26 (2nd floor) | 2 | cd_xvr1 ch15, ch10 | two splits face on in ch15, calibrated by their displays, day and night (16 Dec); ch10 shows the left one from the side, and a roller blind's head box once taken for a unit |
 | 141 Room 27 (2nd floor) | 2 | cd_xvr1 ch7 | both calibrated by their displays (19 Nov), but the camera now looks at desks and shows neither (16 Dec): IT to turn it back |
 | 141 Room 29 (2nd floor) | 1 | cd_xvr1 ch13 | a split at the left edge, end-on, calibrated by its flap (16 Dec) |
 | 141-D MR01 (2nd floor) | 1 | cd_nvr2 ch15 | the split at the top left, from below, calibrated by its flap (16 Dec) |

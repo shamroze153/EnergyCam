@@ -34,21 +34,23 @@ Keep this list current: strike an item when it is done, add new ones at the righ
      M3 is confirmed too (25 Nov: seven hours running, the flap as at 12:41). The list is finished but
      for DL (no. 6, never switched; seen from the side, nothing on it changes 14-16 Dec).
    - **Done, night, from the kept frames:** eleven at 141 (Room 6, Reception Meeting Room, MR 01, MR 02,
-     Room 32's asset 67, Room 32 Meeting Room, 141-D MR01 and MR02, Room 29, Room 26's two) and the
+     Room 32's asset 67, cd_nvr1 ch16's, 141-D MR01 and MR02, Room 29, Room 26's two) and the
      Prompt Cafe's Kenwood on ch20. Each one's numbers are in its block of ac_units.yaml.
    - **Done, 17 Dec, from the recorders:** Room 17's two, Room 18's, 141 Room 6's second, Room 20's two,
-     Room 32 Meeting Room's left one, Room 8's two, AutoOS's second (only with its lamps off).
+     cd_nvr1 ch16's left one, Room 8's two, AutoOS's second (only with its lamps off).
    - **Left: cameras to turn, not switches.** Nine units cannot be read from where their camera is, and five
      are out of the frame; the numbered pictures are `frames/share/ac_relocate_140H.jpg` and
      `ac_relocate_141.jpg` (local), the list docs/camera_work_list.md. After a camera is turned: its old
      calibration fails its view check (unknown, never wrong), so calibrate it again from ac_keep.
    - **The seven DR rooms: not watched, on purpose** (Shamroze, 17 Dec). An AC in each, never calibrated
      or asked about.
-   - **For Shamroze** (each a picture, `frames/share/sawal_2.jpg` to `sawal_4.jpg`):
-     (a) Rooms 20, 26 and 32 Meeting Room: the cameras
-     show two ACs in each, the list says one -- right? (b) cd_nvr1 ch24 ("Room 21") and ch16 ("Room 32
-     Meeting Room") are one room: which is it, and which room is ch23? (c) Room 20's two take turns and
-     one or the other ran whenever looked at, day and night, 3-16 Dec: is that needed?
+   - **Rooms 20, 26 and ch16's: two ACs each** (Shamroze, 17 Dec; `ac_count` in rooms.yaml).
+   - **For Shamroze** (`frames/share/sawal_kamra_A.jpg`, `_B`, `_C`; `sawal_4.jpg`): (a) the numbers of three
+     rooms: A = cd_nvr1 ch16 and ch24, B = ch25 and ch26, C = ch23. The page has them as "Room 32 Meeting
+     Room" / "Room 21", "Room 32" and "Room 21". He wants ch16's never called a meeting room, just "Room
+     32" -- but B has that name. With the numbers: one display name each, the history kept (room_events are
+     by name: do not rename in rooms.yaml alone). (b) Room 20's two take turns and one or the other ran
+     whenever looked at, day and night, 3-16 Dec: is that needed? No desk there is given to anybody.
 
 1. **Phone look in the 3D walk -- APPROVED 13 Dec** ("isko add krdo"). Turning the phone turns
    the walk's camera (DeviceOrientation; iPhone needs a tap to allow motion). Plan and limits in
