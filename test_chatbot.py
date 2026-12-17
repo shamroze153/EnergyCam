@@ -100,7 +100,7 @@ def talk(*said, c=None):
 
 state, out = talk("")
 check("greets with its choices", [b[0] for b in out[0][1]],
-      ["reading", "bills", "saving", "ac", "prices", "hours"])
+      ["reading", "bills", "saving", "ac", "help", "hours"])
 ok("greeting", cb.GREETING in out[0][0])
 
 state, out = talk("go:reading", "m:gf_basement", "100,520", "d:today",
@@ -160,7 +160,7 @@ ok("one meter: straight to the number", state["stage"] == "value")
 # the energy-only edition: no teams' hours
 state, out = talk("", c=ctx(hours_ok=False))
 check("no hours button", [b[0] for b in out[0][1]],
-      ["reading", "bills", "saving", "ac", "prices"])
+      ["reading", "bills", "saving", "ac", "help"])
 state, out = talk("kab aate", c=ctx(hours_ok=False))
 ok("hours refused", "not part" in out[0][0][0])
 state, out = talk("bill", "ac", "kab aate", "solar vs genset", "unit price")
@@ -172,6 +172,38 @@ check("bills then the meters button", out[0][1][0], ("go:bill_meters",
 check("meter by meter", out[1][0], ["meters"])
 for text in ("genset ka fuel average", "diesel rate", "KE unit price"):
     check("intent %r" % text, cb.intent(text), "prices")
+check("Solar vs genset under Bills", out[0][1][2],
+      ("go:prices", "Solar vs genset"))
+
+# 17 Dec evening: the help, A to Z (chat_help.py)
+import chat_help                                            # noqa: E402
+for text, key in (("help", "help"), ("project kya hai", "about"),
+                  ("ye kaise kaam karta hai", "how"),
+                  ("peak hours kab hain", "peak"), ("off-peak", "peak"),
+                  ("3d kahan dekhun", "3d"), ("links do", "pages"),
+                  ("pictures safe hain?", "privacy"), ("mdi", "mdi"),
+                  ("naya bill", "bills"), ("ac on hai?", "ac")):
+    check("intent %r" % text, cb.intent(text), key)
+HI = {"peak": (18.5, 22.5), "links": {"3D": "?campus=140-H&view=3D",
+                                      "Today": "?campus=140-H&view=Today"}}
+state, out = talk("go:help", "go:peak", "go:3d", "go:pages",
+                  c=ctx(help_info=HI))
+ok("help: short, with topics", len(out[0][0]) == 1 and
+   [b[0] for b in out[0][1]][:6] == ["go:" + k for k, _ in chat_help.TOPICS])
+ok("peak: 6:30 pm - 10:30 pm, off-peak 20 hours",
+   "6:30 pm – 10:30 pm" in out[1][0][0] and "20 hours" in out[1][0][1])
+ok("peak: our MDI one tap away", ("go:mdi", "Peak (MDI)") in out[1][1])
+ok("3d: a link to the tab", "(?campus=140-H&view=3D)" in out[2][0][-1])
+ok("every answer short", all(len(o[0]) <= 6 for o in out))
+ok("pages: a tab with no link stays plain text",
+   "• Rooms —" in "\n".join(out[3][0]))
+ok("link drawn as the page's own link",
+   '<a href="?campus=140-H&amp;view=3D" target="_self"'
+   in cb.bubble("bot", ["[3D](?campus=140-H&view=3D)"]))
+ok("an outside link is never drawn",
+   "<a " not in cb.bubble("bot", ["[x](https://evil.example)"]))
+ok("no help_info: still answers", chat_help.answer("peak")[0].startswith(
+    "**Peak:** 6:30 pm"))
 
 # ------------------------------------------------------------ the answers
 P = {"cols": ["Used Sun 06 Dec", "This bill so far", "This bill, expected",
@@ -305,10 +337,10 @@ ok("you: label and time", "You" in mine and "11:04 am" in mine)
 sn = cb.snapshot_html({"people": 84, "occupied": 19, "rooms": 40, "read": 40,
                        "waste": ["A", "B", "C", "D"], "at": "10:48",
                        "old": False})
-ok("snapshot: tiles and the attention card",
-   ">84<" in sn and "Attention" in sn and "and 1 more" in sn and "100%" in sn)
-ok("snapshot: nothing wasted, no card",
-   "Attention" not in cb.snapshot_html({"people": 1, "rooms": 2, "read": 2,
+ok("snapshot: one line of chips and the AC line",
+   "84<" in sn and "nobody in: A, B +2" in sn and "100%" in sn)
+ok("snapshot: nothing wasted, no AC line",
+   "nobody in" not in cb.snapshot_html({"people": 1, "rooms": 2, "read": 2,
                                          "waste": [], "at": "10:48"}))
 ok("snapshot: quiet cameras said", "quiet since" in cb.snapshot_html(
     {"people": 1, "rooms": 2, "read": 2, "waste": [], "at": "9:00",

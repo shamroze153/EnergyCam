@@ -100,6 +100,13 @@ Keep this list current: strike an item when it is done, add new ones at the righ
       then "keep it short ... chatbot me daldo": build it as a chat answer ("mdi" / "peak"), not a
       page.** Data: load_history rows (ac_units_on / ac_state, people) of read rooms; 140-H rooms to
       meter 1 (Ground floor, Basement) / 2 (First floor, Cafe) by rooms.yaml `floor:`.
+      **DONE 17 Dec evening** (`mdi_watch.py`, chat "Peak (MDI)" under "Before vs after", or typed
+      "mdi"): 10 working days -- 140-H ground 11:30-12:00 ~6 read units, first 15:30-16:00 ~2,
+      141-C 16:00-16:30 ~3, 141-D 11:00-11:30 ~2; most switch on together at 11:00 (Basement,
+      Marketing): "start them 15 min apart". None in empty rooms at the peaks yet. Better once more
+      ACs are read (weekend camera turns). Same push: NEXA made compact (one line of chips, short
+      greeting) and "Help" = A to Z (`chat_help.py`: about, how, peak hours + KE rates, pages &
+      links, 3D, privacy).
    2. Bill against the heat: Karachi's daily temperature (Open-Meteo, free, no key; only the city's
       coordinates go out) -> units per hot degree-day, so a lower bill says "cooler month" or "real saving".
    3. Solar for 141-C/D from 140-H's own: meter 1 (behind 63.85 kW solar) Nov-26 7,237 units vs Nov-25

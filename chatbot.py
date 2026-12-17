@@ -26,14 +26,17 @@ from datetime import date, datetime, time, timedelta
 
 # 17 Dec, Shamroze on K-Electric's Kineto: "short and simple tm b esa
 # bnaya kro" -- short chips, a one-line greeting, short answers.
+# 17 Dec evening: "Solar vs genset" moved under Bills; "Help" holds the
+# A to Z (chat_help.py) -- five chips, short words
 CHOICES = [("reading", "Meter reading"),
            ("bills", "Bills"),
            ("saving", "Before vs after"),
            ("ac", "AC now"),
-           ("prices", "Solar vs genset"),
+           ("help", "Help"),
            ("hours", "Teams in")]
 
-GREETING = "Hi 👋, I am NEXA. How can I help? Pick one below or type it."
+GREETING = "Hi 👋 I'm NEXA. How can I help?"
+HELP_KEYS = ("about", "how", "peak", "pages", "3d", "privacy")
 
 # Keywords per choice, English and Roman Urdu. Matched as whole words
 # (after lower-casing); a phrase counts double. Order breaks ties.
@@ -64,6 +67,24 @@ KEYWORDS = {
     "saving": ["saving", "savings", "bachat", "bacha", "pehle", "baad",
                "before", "after", "energycam", "farq", "fark", "fayda",
                "faida", "before vs after", "pehle baad", "kitna bacha"],
+    # 17 Dec: the half hour when the read ACs run together (mdi_watch)
+    "mdi": ["mdi", "demand", "load", "kw", "fixed", "sanctioned",
+            "ek saath", "peak load", "fixed charge", "max demand"],
+    # 17 Dec evening: the help, A to Z (chat_help.py)
+    "help": ["help", "madad", "info", "information", "guide", "faq",
+             "naya", "new", "a to z", "sab kuch", "help chahiye"],
+    "peak": ["peak", "offpeak", "tou", "peak kab", "peak time",
+             "peak hour", "peak hours", "off peak", "peak timing"],
+    "about": ["about", "project", "intro", "introduce", "explain",
+              "project kya", "ye kya", "energycam kya", "nexa kya"],
+    "how": ["how", "kaise", "kese", "kaisay", "works", "working",
+            "how it works", "kaam kaise", "kaise kaam", "kaise chalta"],
+    "pages": ["page", "pages", "tab", "tabs", "link", "links", "kahan",
+              "where", "open", "dashboard"],
+    "3d": ["3d", "twin", "walk", "model", "3d dekhni", "3d model",
+           "3d kahan"],
+    "privacy": ["privacy", "private", "picture", "pictures", "photo",
+                "photos", "safe", "gym", "data safe"],
     # 9 Dec: the water tank -- typed only, no chip (five fit a phone)
     "tank": ["tank", "tanki", "tankee", "pani", "paani", "water", "bhara",
              "bhari", "khali", "level", "pani kitna", "tank kitna"],
@@ -101,7 +122,9 @@ def intent(text):
     if best == 0:
         return "menu" if set(words) & MENU_WORDS else None
     # typed-only choices (no chip of their own) after the chips'
-    for key in [k for k, _ in CHOICES] + ["campus_bills", "tank"]:
+    for key in [k for k, _ in CHOICES] + ["campus_bills", "peak", "mdi",
+                                          "about", "how", "3d", "pages",
+                                          "privacy", "prices", "tank"]:
         if scores[key] == best:
             return key
     return None
@@ -575,7 +598,13 @@ def step(state, said, ctx):
             # short: the bills and their chart; the meters on one more tap
             return state, ctx["bills"](), [
                 ("go:bill_meters", "Meter by meter"),
-                ("go:campus_bills", "All campuses")] + menu
+                ("go:campus_bills", "All campuses"),
+                ("go:prices", "Solar vs genset")] + menu
+        if choice == "help" or choice in HELP_KEYS:
+            import chat_help
+            key = None if choice == "help" else choice
+            return state, chat_help.answer(key, ctx.get("help_info")), \
+                chat_help.buttons(key)
         if choice == "bill_meters" and ctx.get("bill_meters"):
             return state, ctx["bill_meters"](), menu
         if choice == "campus_bills":
@@ -584,11 +613,17 @@ def step(state, said, ctx):
             import campus_bills as cbl
             return state, cbl.chat_lines(cbl.summary(cbl.load())), menu
         if choice == "saving":
+            more = [("go:mdi", "Peak (MDI)")] if ctx.get("mdi") else []
             if ctx.get("saving"):
-                return state, ctx["saving"](), menu
+                return state, ctx["saving"](), more + menu
             import campus_bills as cbl
             return state, cbl.before_after_chat(cbl.before_after(
-                cbl.load())), menu
+                cbl.load())), more + menu
+        if choice == "mdi":
+            if not ctx.get("mdi"):
+                return state, ["The peak needs the cameras' history; it is "
+                               "not on this page."], menu
+            return state, ctx["mdi"](), menu
         if choice == "ac":
             return state, ctx["ac"](), menu
         if choice == "prices":
@@ -947,9 +982,14 @@ TYPING = ('<div class="chat-row chat-typing"><i class="chat-face"></i>'
 
 
 def _md(text):
-    """Escape for HTML, then **bold** -> <b>."""
+    """Escape for HTML, then **bold** -> <b>, and [text](?query) -> a link
+    to the page itself (17 Dec: the help's links; only "?..." links, so
+    nothing in a message can point anywhere else)."""
     t = html.escape(str(text))
-    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    return re.sub(r"\[([^\]]+)\]\((\?[^)\s\"'<>]*)\)",
+                  r'<a href="\2" target="_self" style="color:#7fb6ff;'
+                  r'text-decoration:underline">\1</a>', t)
 
 
 BOT_NAME = "NEXA"
@@ -991,33 +1031,34 @@ def snapshot_html(snap):
     waste = list(snap.get("waste") or [])
     old = bool(snap.get("old"))
 
-    def tile(icon, number, label, cls=""):
-        return ('<div class="nx-t %s"><div class="nx-i">%s</div><div>'
-                '<div class="nx-n">%s</div><div class="nx-l">%s</div></div>'
-                '</div>' % (cls, icon, number, label))
-    tiles = [
-        tile("\U0001F465", int(snap.get("people") or 0), "People present"),
-        tile("\U0001F6AA", "%d<span class=\"nx-l\"> / %d</span>"
-             % (int(snap.get("occupied") or 0), rooms), "Occupied rooms"),
-        tile("❄️", len(waste), "Empty rooms, AC on",
-             "warn" if waste else ""),
-        tile("\U0001F4F7", "%d%%" % read, "Rooms read, last pass",
-             "bad" if old or read < 90 else ""),
+    # 17 Dec, Shamroze: "kinetto shuru me bht choti choti cheez dikhata h
+    # ... keep it compact and keep it clean" -- one line of small chips,
+    # and one short line only when an empty room's AC runs
+    pill = ('<span style="display:inline-flex;align-items:center;gap:4px;'
+            'padding:3px 9px;border-radius:999px;font-size:12px;'
+            'background:rgba(255,255,255,.08);border:1px solid '
+            'rgba(255,255,255,.14);color:%s" title="%s">%s</span>')
+    pills = [
+        pill % ("#e8eef8", "people the cameras count now",
+                "\U0001F465 %d" % int(snap.get("people") or 0)),
+        pill % ("#e8eef8", "rooms with people",
+                "\U0001F6AA %d/%d" % (int(snap.get("occupied") or 0), rooms)),
+        pill % ("#ffb547" if waste else "#e8eef8",
+                "empty rooms with the AC seen running",
+                "❄️ %d" % len(waste)),
+        pill % ("#ff7a6b" if old or read < 90 else "#e8eef8",
+                "rooms the last pass could read", "\U0001F4F7 %d%%" % read),
     ]
-    h = []
-    if snap.get("at"):
-        h.append('<div class="nx-at">%s %s &middot; camera counts, not '
-                 'attendance</div>' % ("Last pass" if not old else
-                                       "⚠️ Cameras quiet since",
-                                       html.escape(snap["at"])))
-    h.append('<div class="nx-grid">%s</div>' % "".join(tiles))
+    h = ['<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px">'
+         '%s</div>' % "".join(pills)]
+    if old and snap.get("at"):
+        h.append('<div style="font-size:12px;color:#ff7a6b">⚠️ Cameras quiet '
+                 'since %s</div>' % html.escape(snap["at"]))
     if waste:
-        names = ", ".join(html.escape(w) for w in waste[:3])
-        more = " and %d more" % (len(waste) - 3) if len(waste) > 3 else ""
-        h.append('<div class="nx-warn"><div class="h">⚠️ Attention '
-                 'required</div><div class="s">%d empty room%s with the AC '
-                 'seen running: %s%s.</div></div>'
-                 % (len(waste), "" if len(waste) == 1 else "s", names, more))
+        names = ", ".join(html.escape(w) for w in waste[:2])
+        more = " +%d" % (len(waste) - 2) if len(waste) > 2 else ""
+        h.append('<div style="font-size:12px;color:#ffb547">⚠️ AC on, nobody '
+                 'in: %s%s</div>' % (names, more))
     return '<div class="nx-snap">%s</div>' % "".join(h)
 
 

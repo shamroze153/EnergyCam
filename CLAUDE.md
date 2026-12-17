@@ -77,7 +77,26 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_meeting_rooms.py`, `test_floor_intel.py`, `test_proof.py`,
 `test_facility_manager.py`, `test_assets.py`, `test_wa_ops.py`,
 `test_simulator.py`, `test_reports.py`, `test_chatbot.py`, `test_twin_watch.py`,
-`test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`.
+`test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`,
+`test_mdi_watch.py`.
+
+MDI watch (17 Dec, a chat answer only -- "Peak (MDI)" under "Before vs
+after", or typed "mdi" / "peak"): `mdi_watch.py` over the ten working days
+(`rooms_dashboard.cached_mdi`): per meter (rooms.yaml `meter:`, else 140-H
+by floor) or 141 block, the half hour when the most read units run, how
+many in empty rooms, and when the most switch on together. room_events
+holds changes only: a reading stands till the next row while the loop was
+alive (beats). Units a camera reads only; the kW line is an estimate.
+
+NEXA, compact (17 Dec evening, Shamroze: "kineto jaisa choti choti cheez
+... keep it compact and clean ... A to Z sab bataye"): the chat opens with
+one line of small chips (people, rooms, empty+AC, read %) and a one-line
+greeting; chips Meter reading / Bills (Solar vs genset under it) / Before
+vs after / AC now / Help / Teams in. "Help" = `chat_help.py` (pure): About,
+How it works, Peak hours (rooms.yaml peak_start/end; A2-B rates from the
+Nov-26 bills -- update RATE_OFF / RATE_PEAK when KE changes them), Pages &
+links, 3D, Privacy -- each a few lines, links only to the page's own tabs
+(`chatbot._md` draws `[text](?...)` only; never an outside link).
 
 Campus bills (17 Dec, Shamroze: "c ka ktna kharcha h d ka ktna h ka
 ktna ... sardio me ktna garmio me ktna"): every KE bill of the 14 meters

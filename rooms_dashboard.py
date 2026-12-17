@@ -4037,6 +4037,47 @@ def cached_ac_timings(day_iso):
     return items
 
 
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
+def cached_mdi(day_iso):
+    """mdi_watch over the ten working days before day_iso: per meter (140-H)
+    or block (141), the half hour when the most read units run at once, and
+    when the most switch on together. Finished days only: six hours."""
+    import campus_view
+    import empty_view as evw
+    import mdi_watch
+
+    today = pd.Timestamp(day_iso).date()
+    month = load_history(days=21)
+    if month.empty:
+        return {}
+    starts = past_workdays(today, month)
+    if not starts:
+        return {}
+    read = campus_view.calibrated_counts()
+    a = load_assumptions()
+    rooms = {}
+    for _, r in load_rooms_config().iterrows():
+        if not read.get(r["room"]):
+            continue
+        g = mdi_watch.group_of(r.get("campus"), r.get("meter"), r.get("floor"),
+                               r.get("building"), r["room"])
+        if g:
+            rooms[r["room"]] = (g, float(r.get("unit_kw") or
+                                         a.get("unit_kw", 1.2) or 1.2))
+    sub = month[month["room"].isin(list(rooms))]
+    has_n = "ac_units_on" in sub.columns
+    rows = [(r.room, r.timestamp.timestamp(),
+             mdi_watch.units_of(getattr(r, "ac_units_on") if has_n else None,
+                                r.ac_state), r.people)
+            for r in sub.itertuples(index=False)]
+    first, end = starts[0], starts[-1] + pd.Timedelta(days=1)
+    spans = evw.watched(load_beats(first - pd.Timedelta(minutes=15),
+                                   end + pd.Timedelta(minutes=15)), first, end)
+    alive = [(s.timestamp(), e.timestamp()) for s, e in spans]
+    return mdi_watch.watch(rows, rooms, [s.timestamp() for s in starts],
+                           alive)
+
+
 AC_TIMES_CSS = """<style>
 .ec-acbtn{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
 padding:15px 18px;border-radius:14px;border:1.5px solid #3987e5;
@@ -6607,16 +6648,38 @@ def chat_context(df, now):
         return cbl.before_after_chat(cbl.before_after(cbl.load()),
                                      proof_line(None))
 
+    def mdi():
+        # 17 Dec: the half hour when the read ACs run together, per meter
+        import campus_bills as cbl
+        import mdi_watch
+        s = cbl.summary(cbl.load())
+        return mdi_watch.chat_lines(cached_mdi(local.date().isoformat()),
+                                    (s or {}).get("meters"))
+
     def tank():
         # the water tank (9 Dec): tank/latest.json, this laptop only
         import water_tank
         return water_tank.chat_lines(water_tank.card(
             local.replace(tzinfo=None)))
 
+    # 17 Dec evening: the help, A to Z (chat_help.py) -- KE's peak window
+    # from rooms.yaml, and links to this page's own tabs (140-H's from the
+    # front door, which has no campus)
+    import analysis_view as av
+    shown = globals().get("VIEWS")
+    base = dict(LINK_BASE, campus=LINK_BASE.get("campus") or "140-H")
+    help_info = {
+        "peak": av.peak_window(load_assumptions()),
+        "links": {v: overview.link(base, view=v)
+                  for v in ("Today", "Energy", "Rooms", "Savings & peak",
+                            "3D", "AI Facility Manager")
+                  if shown is None or v in shown}}
+
     return {"meters": order, "now": local, "hours_ok": not ENERGY_ONLY,
+            "help_info": help_info,
             "bills": bills, "bill_meters": bill_meters, "ac": ac,
             "hours": hours, "prices": prices,
-            "tank": tank, "saving": saving,
+            "tank": tank, "saving": saving, "mdi": mdi,
             "last": lambda c: ev.last_reading(readings, c),
             "check": lambda c, v, at: chatbot.check_reading(
                 readings, c, v, at, usual(c)),
@@ -6640,8 +6703,7 @@ def chat_nudge():
         PKT).date() == today)(ev.last_reading(readings, c)))
     if done >= len(mine):
         return None
-    return ("\U0001F4DD Today's meter readings are not in yet (%d of %d). "
-            "Tap “Meter reading”." % (done, len(mine)))
+    return "\U0001F4DD Readings due today (%d/%d)." % (done, len(mine))
 
 
 def chat_snapshot(frame):
