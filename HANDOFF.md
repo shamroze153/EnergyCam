@@ -138,6 +138,17 @@ Keep this list current: strike an item when it is done, add new ones at the righ
 4a. **Presence, 17 Dec:** the 16 Dec desks-by-face PDF came back "sab sahi" (all named). Next: the 24
    doubtful desks' PDF (140-H 7, 141 17) for his "wrong: N" reply. 141-C/D: 146 of 228 with a camera day,
    only 37 with a named desk; 82 never at a camera that reads faces (46 of them PureSquare's).
+4b. **141 cameras, 17 Dec evening:**
+   - **Done:**
+     - R19 = Finance Room (5 units); R15+16 = Data Centre (3), from his 13 Nov notes.
+     - NVR 4 ch17 = 141-C Lobby and ch31 = 141-C Cafe Pantry, both new rooms (no AC).
+     - `disk_guard` in the loop.
+   - **The loop needs a restart** to read all of the above (his, at the laptop).
+   - **Waiting on his reply:** which R (R12, R13, R14, R17/R18 HR, MR) each of Squat Wolf 0–4 and the
+     First Aid Room is. Sheet: `frames/share/r_numbers_141D_1F.jpg`. Then add `ac_tons` to those rooms
+     (docs/ac_survey_141.md).
+   - **XVR 2, XVR 4 and the big DVR are on no network.** He has the picture
+     `frames/share/ip_plan_141.png` for security: cable into XVR 1's switch, then IPs .91/.92/.93.
 5. **The 3D on a real phone:** look once at the walk, stairs and genset gate (not yet seen).
    Also ask whether the bright violet box in the ground-floor courtyard is meant to be there.
    - 14 Dec, from his 170 phone photos of the first floor (`twin_scans/photos_1F_2026-12-14/`,

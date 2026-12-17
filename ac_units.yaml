@@ -111,7 +111,8 @@ rooms:
     # share 0.16-0.27, steps only where the room's light changed), and did
     # not move when the split went off at 21:45 on 18 Nov. So an "off" here
     # is unknown; the split seen running is still a real "on".
-    unseen_units: 1
+    # 17 Dec: five units in all (FM survey, R19), so four are not read.
+    unseen_units: 4
     # The lighting the measurement was taken in. The contrast inside a box
     # depends on it, so a reading under the other kind is refused rather
     # than guessed at.

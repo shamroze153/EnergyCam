@@ -62,12 +62,12 @@ camera sees is in ac_units.yaml as `unseen_units`. Such a room's "off" is
 | R12 | 3 Haier 1 t | ? |
 | R13 | 2 Haier 1 t | ? |
 | R14 | 2 Haier 1 t | ? |
-| R15 | Kenwood 1 t | ? |
-| R16 | Midea 2 t, Kenwood 2 t | ? |
+| R15 | Kenwood 1 t | 141 Data Centre (Shamroze 13 Nov: Rooms 15 and 16) |
+| R16 | Midea 2 t, Kenwood 2 t | 141 Data Centre |
 | R17 | 2 TCL 1.5 t, Haier 1.5 t | ? |
 | R18 | 2 TCL 1.5 t | ? |
 | MR | Kenwood 1 t | ? |
-| R19 | 4 Haier 1 t, Midea 1.5 t | ? |
+| R19 | 4 Haier 1 t, Midea 1.5 t | 141 Finance Room (Shamroze 13 Nov: Room 19) |
 | R20 | 2 Haier 1 t | 141 Room 20 (1st floor) |
 | MR1 | Haier 1 t | 141 MR 01 (1st floor) |
 | MR2 | Haier 1 t | 141 MR 02 (1st floor) |
@@ -79,18 +79,23 @@ is the 74th, but it is off and not counted.
 The survey does not cover:
 
 * the second floor (Rooms 22–32, MR01/MR02 on the 2nd floor, Learning Center);
-* the Finance Room;
-* the Data Centre;
-* the First Aid Room;
+* the First Aid Room, unless it is one of the R rooms still open;
 * the five Squat Wolf rooms.
 
 Those rooms keep what rooms.yaml says.
 
 ## Open
 
-R12 to R19 and MR on 141-D's first floor are not matched yet. The candidates
-are the camera rooms on that floor that have no survey line: 141 Finance Room
-(2 units seen), the five Squat Wolf rooms (cd_nvr3 ch 4–8), the First Aid Room
-and the Data Centre. Shamroze is to say which R each one is. Until then these
-units are not in `unwatched_units`, because a room listed there and in
-`rooms` would be counted twice.
+On 17 Dec, two matches were found in rooms.yaml's own notes of Shamroze's
+words from 13 Nov:
+
+* R19 = 141 Finance Room. It now has 5 units, 2 in camera and 1 read.
+* R15 + R16 = 141 Data Centre. It now has 3 units.
+
+R12, R13, R14, R17, R18 (HR, by the same note) and MR are still not matched.
+The candidates are the five Squat Wolf rooms (cd_nvr3 ch 4–8) and the First
+Aid Room. Shamroze has the numbered sheet, `frames/share/r_numbers_141D_1F.jpg`
+(local), to answer on.
+
+Until he answers, these units are not in `unwatched_units`. A room listed
+there and in `rooms` would be counted twice.
