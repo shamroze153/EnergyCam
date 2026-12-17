@@ -145,7 +145,8 @@ def summary(rows):
             mon[r["month"]] = mon.get(r["month"], 0.0) + r["rs"]
         chart += [(k, c, v) for k, v in sorted(mon.items())]
     return {"last": last, "first": min(r["month"] for r in rows),
-            "campus": camp, "meters": meters, "chart": chart}
+            "campus": camp, "meters": meters, "chart": chart,
+            "next": forecast(rows), "jumps": jumps(rows)}
 
 
 # ------------------------------------------------- before and after (17 Dec)
@@ -274,6 +275,119 @@ def before_after_chat(ba, camera=None):
 
 # ------------------------------------------------------------------ words
 
+# ------------------------------------- next bill and bills that jump (17 Dec)
+# Shamroze: "kro na ye sb bhi" (Claude's idea 4: each campus's next bill
+# before KE's comes, and a word when a bill jumps). From the bills alone:
+# the same month a year before, times how the last three months ran
+# against the same three a year before; rupees at the last three months'
+# rupees a unit. Back-tested on every month that had a year before: the
+# typical miss is said beside it (17 Dec 2026: 141-C/D 4%, 140-H 14% --
+# the solar and the first floor's new meter moved 140-H's year).
+JUMP = 1.2           # a bill 20% over the bigger of last month and a year ago
+JUMP_UNITS = 300     # ... and by this many units (small meters move a lot)
+
+
+def _months(rows, campus):
+    mon = {}
+    for r in rows:
+        if campus == r["campus"] or (campus == "141-C/D"
+                                     and r["campus"] != "140-H"):
+            m = mon.setdefault(r["month"], [0.0, 0.0, False])
+            m[0] += r["units"]
+            m[1] += r["rs"]
+            m[2] |= bool(r.get("catch_up"))
+    return mon
+
+
+def _guess(mon, target, k=3):
+    """(units, rs a unit) for `target` from the months before it, or None."""
+    ago = _shift(target, -12)
+    if ago not in mon or mon[ago][2]:
+        return None
+    pairs = [(mon[m], mon[_shift(m, -12)]) for m in
+             (_shift(target, -i) for i in range(1, k + 1))
+             if m in mon and _shift(m, -12) in mon and not mon[m][2]
+             and not mon[_shift(m, -12)][2]]
+    if len(pairs) < 2 or not sum(b[0] for _, b in pairs):
+        return None
+    ratio = sum(a[0] for a, _ in pairs) / sum(b[0] for _, b in pairs)
+    units_now = sum(a[0] for a, _ in pairs)
+    rate = sum(a[1] for a, _ in pairs) / units_now if units_now else None
+    return mon[ago][0] * ratio, rate
+
+
+def forecast(rows):
+    """{campus: {"month", "units", "rs", "miss" (typical %, back-tested),
+    "tested"}} for the bill after the latest one."""
+    rows = mark_catch_ups([dict(r) for r in rows])
+    if not rows:
+        return {}
+    nxt = _shift(max(r["month"] for r in rows), 1)
+    out = {}
+    for c in CAMPUSES + ["141-C/D"]:
+        mon = _months(rows, c)
+        g = _guess(mon, nxt)
+        if not g or g[1] is None:
+            continue
+        misses = sorted(abs(t[0] / mon[k][0] - 1) * 100 for k, t in (
+            (k, _guess(mon, k)) for k in mon) if t and mon[k][0]
+            and not mon[k][2])
+        out[c] = {"month": nxt, "units": g[0], "rs": g[0] * g[1],
+                  "miss": misses[len(misses) // 2] if misses else None,
+                  "tested": len(misses)}
+    return out
+
+
+def jumps(rows, month=None):
+    """The latest bill's meters 20%+ (and 300+ units) over the bigger of the
+    month before and the same month a year before: [{"meter", "covers",
+    "month", "units", "base", "pct"}], biggest first."""
+    if not rows:
+        return []
+    month = month or max(r["month"] for r in rows)
+    by = {}
+    for r in rows:
+        by.setdefault(r["meter"], {})[r["month"]] = r
+    out = []
+    for m, mon in by.items():
+        r = mon.get(month)
+        if not r:
+            continue
+        base = max((mon[k]["units"] for k in (_shift(month, -1),
+                                               _shift(month, -12)) if k in mon),
+                   default=0.0)
+        if r["units"] > JUMP * base and r["units"] - base >= JUMP_UNITS:
+            out.append({"meter": m, "covers": r["covers"], "month": month,
+                        "units": r["units"], "base": base,
+                        "pct": (r["units"] / base - 1) * 100 if base else None})
+    return sorted(out, key=lambda j: -(j["units"] - j["base"]))
+
+
+def jump_text(j):
+    return "%s (%s): %s units, %s" % (
+        j["meter"], j["covers"], n(j["units"]),
+        "was %s" % n(j["base"]) if j["pct"] is None
+        else "+%.0f%% on %s" % (j["pct"], n(j["base"])))
+
+
+def mail_lines(rows):
+    """The Monday mail's KE lines: each campus's next bill and the latest
+    bill's jumps (weekly_report)."""
+    fc, js = forecast(rows), jumps(rows)
+    out = []
+    for c in CAMPUSES:
+        f = fc.get(c)
+        if f:
+            out.append("%s, %s bill: about %s units, Rs %s lakh (estimate%s)"
+                       % (c, label(f["month"]), n(f["units"]), lakh(f["rs"]),
+                          ", usually within %.0f%%" % f["miss"]
+                          if f["miss"] is not None else ""))
+    for j in js:
+        out.append("Jumped in the %s bill: %s" % (label(j["month"]),
+                                                  jump_text(j)))
+    return out
+
+
 def lakh(v):
     return "%.1f" % (v / 1e5) if v is not None else "?"
 
@@ -297,6 +411,15 @@ def chat_lines(s):
         if d and d["winter"] and d["summer"]:
             out.append("• %s: winter Rs %s lakh, summer Rs %s lakh a month"
                        % (c, lakh(d["winter"]["rs"]), lakh(d["summer"]["rs"])))
+    fc = s.get("next") or {}
+    if fc:
+        f0 = next(iter(fc.values()))
+        out.append("**Next bill (%s), estimate:** %s" % (
+            label(f0["month"]), " · ".join(
+                "%s Rs %s lakh" % (c, lakh(fc[c]["rs"]))
+                for c in CAMPUSES if c in fc)))
+    for j in (s.get("jumps") or [])[:3]:
+        out.append("⚠️ Jumped: %s" % jump_text(j))
     out.append({"chart": [(c, round(s["campus"][c]["month"]["rs"]))
                           for c in CAMPUSES if c in s["campus"]],
                 "title": "Average month, Rs", "unit": "Rs"})
@@ -332,20 +455,35 @@ def page_html(s, mode="dark", part="all"):
     # 17 Dec, Shamroze: "bht zada content na dekhe energy p" -- a card says
     # the year, the month, winter and summer; the rest is "detail"
     out.append('<div class="g">')
+    fc = s.get("next") or {}
     for c in CAMPUSES + ["141-C/D"]:
         d = s["campus"].get(c)
         if not d:
             continue
+        f = fc.get(c)
+        nxt = ('<div class="m" title="an estimate from the bills: the same '
+               'month a year before, as the last three months ran%s">Next '
+               '(%s) ≈ <b>Rs %s lakh</b>%s</div>'
+               % (", back-tested on %d months" % f["tested"]
+                  if f["tested"] else "", label(f["month"]), lakh(f["rs"]),
+                  " ±%.0f%%" % f["miss"] if f["miss"] is not None else "")
+               if f else "")
         out.append(
             '<div class="k"><h4>%s</h4><div class="big">Rs %s lakh</div>'
             '<div class="m">a year (last 12 bills)</div>'
             '<div><b>Rs %s lakh</b> a month</div>'
             '<div class="m"><span class="w">Winter</span> %s · '
-            '<span class="s">Summer</span> %s lakh</div></div>'
+            '<span class="s">Summer</span> %s lakh</div>%s</div>'
             % (e(c), lakh(d["rs"]), lakh(d["month"]["rs"]),
                lakh((d["winter"] or {}).get("rs")),
-               lakh((d["summer"] or {}).get("rs"))))
+               lakh((d["summer"] or {}).get("rs")), nxt))
     out.append("</div>")
+    js = s.get("jumps") or []
+    if js:
+        out.append('<div class="m" style="margin:-6px 0 12px">⚠️ <b>Jumped in '
+                   'the %s bill</b> (20%%+ over last month and a year ago): %s'
+                   '</div>' % (label(js[0]["month"]),
+                               "; ".join(e(jump_text(j)) for j in js[:4])))
     if part == "cards":
         return "".join(out) + "</div>"
     if part == "detail":
@@ -458,6 +596,13 @@ if __name__ == "__main__":
     import sys
     if sys.argv[1:2] == ["import"]:
         print(build(), "bills written to", CSV)
+        try:                   # Karachi's temperatures to the bills' end
+            import karachi_heat
+            print(karachi_heat.fetch(), "days of Karachi's heat")
+        except Exception as e:                              # noqa: BLE001
+            print("Karachi's heat not refreshed:", e)
+        for line in mail_lines(load()):
+            print(" ", line.encode("ascii", "replace").decode())
     else:
         s = summary(load())
         for c, d in (s or {}).get("campus", {}).items():

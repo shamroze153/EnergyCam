@@ -637,6 +637,33 @@ def main():
     same("today: nothing to do is said plainly; a better head count wins",
           ("Nothing needs you" in tv.page("light", calm, "x", "y"),
            calm["people"]), (True, 4))
+    # 17 Dec: who came in today by face, on the front door's campus card
+    import productivity_view as prv
+    staff = ([{"eid": "T%d" % i, "department": "Technology",
+               "designation": "Engineer"} for i in range(4)]
+             + [{"eid": "S1", "department": "Sales", "designation": "Lead"},
+                {"eid": "J1", "department": "Workplace",
+                 "designation": "Janitor"},
+                {"eid": "J2", "department": "Workplace",
+                 "designation": "Office Boy"}])
+    faces = {"T0": {"2026-12-17": [600.0, 700.0, 3]},
+             "T1": {"2026-12-17": (610.0, 960.5, 5)},
+             "T2": {"2026-12-17": (620.0, 640.0, 2)},
+             "S1": {"2026-12-17": (630.0, 650.0, 1)},
+             "J1": {"2026-12-17": (500.0, 900.0, 4)},
+             "T3": {"2026-12-16": (600.0, 700.0, 3)}}
+    st_ = prv.seen_today(staff, faces, "2026-12-17")
+    same("seen today: staff, employees, support staff, of each",
+         (st_["in"], st_["office"], st_["workforce"], st_["of"],
+          st_["crew_of"], st_["as_of"]), (5, 4, 1, 7, 2, "16:00"))
+    same("seen today: a team under three is not named",
+         st_["depts"], [("Technology", 3)])
+    same("seen today: nobody named, nothing", prv.seen_today(
+        staff, faces, "2026-12-18"), None)
+    fb = ov.presence_line(st_)
+    same("card: came in today, the figures and the team",
+         ("Came in today" in fb, "5<small" in fb, "/ 7" in fb,
+          "Technology <b>3</b>" in fb, "Sales" in fb), (True,) * 4 + (False,))
 
     print()
     if FAILURES:

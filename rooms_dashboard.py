@@ -4796,6 +4796,15 @@ def show_campus_bills():
         st.plotly_chart(fig, use_container_width=True, theme=None,
                         config={"displayModeBar": False})
     st.markdown(cb.page_html(s, mode, "cards"), unsafe_allow_html=True)
+    # 17 Dec: the latest bill against a year before, the weather taken out
+    # (karachi_heat.py, Karachi's temperatures in karachi_heat.csv)
+    try:
+        import karachi_heat
+        heat = karachi_heat.lines(rows)
+    except Exception:                                       # noqa: BLE001
+        heat = []
+    if heat:
+        st.markdown("  \n".join(heat))
     if s:
         with st.expander("More: winter vs summer, every meter"):
             st.markdown(cb.page_html(s, mode, "detail"),
@@ -6289,8 +6298,14 @@ def cached_presence(bucket, day):
     import json as _json
     import productivity_view as prv
     import progress_data
-    if ENERGY_ONLY:
-        return {}                     # the energy edition: no people as such
+
+    # 17 Dec (Shamroze: on the front door, who came in today, by team): the
+    # machines' export ended 2 Dec, so the faces the cameras named today
+    # stand in (productivity_view.seen_today) -- counts only, teams under
+    # three folded, so shown in the energy edition too, where the machines'
+    # line stays out
+    def machines(rows, roster=None):
+        return None if ENERGY_ONLY else prv.present_now(rows, day, roster)
     try:
         if os.path.exists(progress_data.CONFIG):
             import attendance
@@ -6298,10 +6313,13 @@ def cached_presence(bucket, day):
             roster = {attendance.code(r["employee_id"]): r
                       for r in desks_data.load_roster()}
             stamp = attendance_stamp()
-            return {name: prv.present_now(cached_summary(stamp, prefix), day,
-                                          roster)
-                    for name, prefix in (("140-H", "140-H"),
-                                         ("141-C/D", "141"))}
+            marks = prv.face_marks([day])
+            out = {}
+            for name, prefix in (("140-H", "140-H"), ("141-C/D", "141")):
+                rows = cached_summary(stamp, prefix)
+                out[name] = (machines(rows, roster)
+                             or prv.seen_today(rows, marks, day, roster))
+            return out
         conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
                                 connect_timeout=10)
         try:
@@ -6320,7 +6338,9 @@ def cached_presence(bucket, day):
             p = got.get(code)
             if isinstance(p, str):
                 p = _json.loads(p)
-            out[name] = prv.present_now((p or {}).get("rows"), day)
+            rows = (p or {}).get("rows")
+            out[name] = (machines(rows)
+                         or prv.seen_today(rows, (p or {}).get("faces"), day))
         return out
     except Exception:                                       # noqa: BLE001
         return {}

@@ -155,10 +155,17 @@ def collect(now, url=None):
             rooms, events, beats, a, d0.tz_convert("UTC"),
             (d0 + pd.Timedelta(days=1)).tz_convert("UTC")), False))
     est = ev.month_estimate(readings, meters, rates, av.peak_window(a))
+    # 17 Dec: each campus's next KE bill and any bill that jumped
+    # (campus_bills.mail_lines, from campus_bills.csv)
+    try:
+        import campus_bills
+        ke = campus_bills.mail_lines(campus_bills.load())
+    except Exception:                                       # noqa: BLE001
+        ke = []
     return {"days": days, "sb": savings.scoreboard(days, est, bills,
                                                    av.peak_window(a)),
             "rates": rates, "window": av.peak_window(a), "est": est,
-            "meters": meters, "now": local,
+            "meters": meters, "now": local, "ke": ke,
             "meeting": meeting_week(rooms, events, beats, end)}
 
 
@@ -480,6 +487,14 @@ def compose(data):
                INK3, n(est["off_units"]), rs(rates[0]), n(est["peak_units"]),
                rs(rates[1])))
 
+    ke = data.get("ke") or []
+    ke_html = section(
+        "K-Electric bills", "the next bill of each campus, an estimate from "
+        "its bills, and any bill that jumped 20%",
+        "".join('<div style="font-size:13.5px;color:%s;line-height:1.55;'
+                'padding:4px 0">&#8226; %s</div>' % (INK, escape(t))
+                for t in ke)) if ke else ""
+
     todo = tips(data)
     todo_html = section(
         "Worth doing this week", "from what the cameras saw",
@@ -517,7 +532,7 @@ def compose(data):
         section("Meeting rooms", "how much of the office day each was really"
                 " in use, from the cameras -- not from bookings",
                 meeting_html) if meeting_html else "",
-        meters_html, todo_html,
+        meters_html, ke_html, todo_html,
         '<tr><td style="padding:20px 6px 6px;font-size:11.5px;color:%s;'
         'line-height:1.6">Rooms: counted by the cameras already on the '
         'buildings. What could have been saved counts only the ACs a camera '
@@ -561,6 +576,8 @@ def compose(data):
     if meeting:
         lines += ["", "Meeting rooms, from the cameras (7 days):"]
         lines += ["  %-34s %s" % (nm, strip(txt)) for nm, txt in meeting]
+    if ke:
+        lines += ["", "K-Electric bills:"] + ["  " + t for t in ke]
     if todo:
         lines += ["", "Worth doing this week:"]
         lines += ["  - " + strip(t) for t in todo]

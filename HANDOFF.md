@@ -109,9 +109,15 @@ Keep this list current: strike an item when it is done, add new ones at the righ
       links, 3D, privacy).
    2. Bill against the heat: Karachi's daily temperature (Open-Meteo, free, no key; only the city's
       coordinates go out) -> units per hot degree-day, so a lower bill says "cooler month" or "real saving".
+      **DONE 17 Dec evening** (`karachi_heat.py`): Nov-26 vs Nov-25 for the same weather 140-H -7%
+      (solar; meter 2 changed Jul 26), 141-C -12%, 141-D -8% (heat was +5%). Jan 27 vs Jan 26 will
+      be the honest before/after.
    3. Solar for 141-C/D from 140-H's own: meter 1 (behind 63.85 kW solar) Nov-26 7,237 units vs Nov-25
       13,633; 140-H both meters Nov 16,273 vs 17,225 although meter 2 rose. A 141 estimate from those.
-   4. Bill forecast per campus before KE's bill, and a mail when a bill jumps 20%+ (meter 11 went from
+   4. **DONE 17 Dec evening** (`campus_bills.forecast` / `jumps`, cards + chat + Monday mail): Dec-26
+      140-H ~Rs 11.5 lakh (±14%), 141-C ~8.7 (±7%), 141-D ~9.4 (±10%); Nov-26 jump: 140-H meter 2
+      +21%. Same evening: the front door's "Came in today" by face (staff / employees / support,
+      teams). Was: Bill forecast per campus before KE's bill, and a mail when a bill jumps 20%+ (meter 11 went from
       0 to 1,489 units in Nov-26: something new is on it).
    5. Meters billed for nothing: no. 8 (faulty) Rs 2,152 a month for 0 units, no. 16 Rs 472 -- the FM
       team can ask KE to disconnect (~Rs 31k a year). His/FM's call, never Claude's.

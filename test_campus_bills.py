@@ -86,6 +86,46 @@ ok("step", out == ["ok"])
 with tempfile.TemporaryDirectory() as d:
     ok("missing file", cb.load(os.path.join(d, "none.csv")) == [])
 
+# 17 Dec: the next bill, and bills that jump
+fr = []
+for y, grow in ((2025, 1.0), (2026, 1.1)):
+    for m in range(1, 13):
+        k = "%d-%02d" % (y, m)
+        u = 1000 * grow * (2 if m in cb.SUMMER else 1)
+        fr.append(row("141-D", 5, k, u, 80 * u))
+fr = [r for r in fr if r["month"] <= "2026-11"]
+fc = cb.forecast(fr)
+ok("next bill: the month after the last", fc["141-D"]["month"] == "2026-12")
+ok("next bill: a year before x the recent rise", abs(fc["141-D"]["units"]
+                                                     - 1100) < 1)
+ok("next bill: rupees at the recent rate", abs(fc["141-D"]["rs"] - 88000) < 1)
+ok("next bill: back-tested, no miss on a steady meter",
+   fc["141-D"]["tested"] >= 6 and fc["141-D"]["miss"] < 1)
+ok("141-C/D too", "141-C/D" in fc and "140-H" not in fc)
+jr = fr + [row("141-D", 9, "2026-10", 1000, 70000),
+           row("141-D", 9, "2026-11", 1500, 105000),
+           row("141-D", 8, "2026-10", 100, 9000),
+           row("141-D", 8, "2026-11", 300, 25000),
+           row("141-D", 7, "2026-11", 900, 60000)]
+js = cb.jumps(jr)
+ok("jump: 20%+ and 300+ units; a small meter and a steady one left out",
+   [j["meter"] for j in js] == ["141-D no. 7", "141-D no. 9"])
+ok("jump: a new meter says what it was", "was 0" in cb.jump_text(js[0]))
+ok("jump: the rise said", "+50% on 1,000" in cb.jump_text(js[1]))
+ml = cb.mail_lines(jr)
+ok("mail: the next bill and the jumps", any("Dec 26 bill: about" in x
+                                             for x in ml)
+   and sum("Jumped" in x for x in ml) == 2)
+sj = cb.summary(jr)
+ok("card: next bill and the jump line",
+   "Next (Dec 26)" in cb.page_html(sj, part="cards")
+   and "Jumped in the Nov 26 bill" in cb.page_html(sj, part="cards"))
+ok("chat: next bill and the jumps", any("Next bill (Dec 26)" in str(x)
+                                        for x in cb.chat_lines(sj))
+   and any("Jumped" in str(x) for x in cb.chat_lines(sj)))
+ok("no bills: no forecast, no jumps", cb.forecast([]) == {}
+   and cb.jumps([]) == [])
+
 if FAILURES:
     print("FAILED:\n  " + "\n  ".join(FAILURES))
     raise SystemExit(1)

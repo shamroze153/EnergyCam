@@ -78,7 +78,22 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_facility_manager.py`, `test_assets.py`, `test_wa_ops.py`,
 `test_simulator.py`, `test_reports.py`, `test_chatbot.py`, `test_twin_watch.py`,
 `test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`,
-`test_mdi_watch.py`.
+`test_mdi_watch.py`, `test_karachi_heat.py`.
+
+Next bill, jumps, heat (17 Dec evening, Shamroze: "kro na ye sb bhi"):
+`campus_bills.forecast` -- each campus's next KE bill from its bills (a
+year before x the last 3 months against the same 3 a year before; rupees
+at the last 3 months' rate; the typical miss back-tested and shown: 141-C/D
+4%, 140-H 14%), `campus_bills.jumps` (latest bill 20%+ and 300+ units over
+the bigger of last month and a year before) -- on the Campus bills cards,
+in the chat's "All campuses" and in the Monday mail (`mail_lines` ->
+weekly_report's "K-Electric bills"). `karachi_heat.py`: Karachi's daily
+mean temperature (Open-Meteo archive, free, only the city's coordinates
+go out) in `karachi_heat.csv` (public, in the repo), cooling degree-days
+over 22 C per bill period, units = base + k x CDD per campus (R2 0.69 /
+0.82 / 0.89), the latest bill vs a year before "for the same weather"
+(Campus bills, chat "Bill vs weather" under Before vs after, or "mausam").
+`python campus_bills.py import` refreshes the heat too.
 
 MDI watch (17 Dec, a chat answer only -- "Peak (MDI)" under "Before vs
 after", or typed "mdi" / "peak"): `mdi_watch.py` over the ten working days
@@ -97,6 +112,15 @@ How it works, Peak hours (rooms.yaml peak_start/end; A2-B rates from the
 Nov-26 bills -- update RATE_OFF / RATE_PEAK when KE changes them), Pages &
 links, 3D, Privacy -- each a few lines, links only to the page's own tabs
 (`chatbot._md` draws `[text](?...)` only; never an outside link).
+
+Front door "Came in today" (17 Dec, Shamroze: on the campus card "kitne
+aaye hue hain ... supporting staff ... employees ... technology"):
+`productivity_view.seen_today` -- the campus's staff named by a camera
+today (face_marks: gate + CCTV; hosted: `_attendance["faces"]`), staff /
+employees / support staff of each, teams as chips (under 3 folded);
+`overview.faces_block`. A face = came today, not still in. Counts only, so
+shown in the energy edition too (the laptop's .env is `DISRUPT_EDITION=
+energy`); the machines' old line stays out there.
 
 Campus bills (17 Dec, Shamroze: "c ka ktna kharcha h d ka ktna h ka
 ktna ... sardio me ktna garmio me ktna"): every KE bill of the 14 meters

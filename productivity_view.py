@@ -1028,6 +1028,42 @@ def present_now(rows, day, roster=None):
             "depts": small_teams_folded(depts), "as_of": last}
 
 
+def seen_today(rows, faces, day, roster=None):
+    """present_now's shape from the cameras' faces (17 Dec, Shamroze: on the
+    front door's campus card, "kitne aaye hue hain ... supporting staff
+    itna ... employees itne ... technology kitne"): the campus's staff named
+    by a camera today (gate or CCTV, face_marks), workforce apart and by
+    department -- counted, never named. A face says the person came today,
+    not that they are still in. rows: the campus's staff (attendance.summary
+    rows, or the hosted copy that carries designation and department);
+    faces: face_marks' {key: {day: (first, last, n)}} (lists on the hosted
+    page). None when nobody of the campus is named that day."""
+    roster = roster or {}
+    depts, n, crew, crew_of, last = defaultdict(int), 0, 0, 0, None
+    faces = {_key(k): v for k, v in (faces or {}).items()}
+    for r in rows or []:
+        who = roster.get(r.get("eid")) or r
+        group = crew_group(who.get("designation"))
+        crew_of += bool(group)
+        mark = (faces.get(_key(r.get("eid"))) or {}).get(day)
+        if not mark:
+            continue
+        n += 1
+        if mark[1] is not None and (last is None or mark[1] > last):
+            last = mark[1]
+        if group:
+            crew += 1
+        else:
+            depts[who.get("department") or "Other"] += 1
+    if not n:
+        return None
+    return {"in": n, "workforce": crew, "office": n - crew,
+            "depts": small_teams_folded(depts), "of": len(rows or []),
+            "crew_of": crew_of, "how": "faces",
+            "as_of": None if last is None else "%02d:%02d" % divmod(
+                int(last), 60)}
+
+
 # A team with fewer people in than this is not named on the front door
 # (3 Dec): "Tech 1" says who is in. Elsewhere small groups are hidden too
 # (today_view.DH_MIN_PEOPLE; ceo_brief never names a team under 5).

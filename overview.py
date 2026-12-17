@@ -794,12 +794,50 @@ def greeting(now):
             else "Good evening" if 17 <= h < 21 else "Good night")
 
 
+def faces_block(p, most=6):
+    """Who came today, by the cameras' faces (17 Dec, Shamroze: on the
+    campus card, "kitne aaye hue hain ... supporting staff itna ...
+    employees itne ... technology kitne", small and good-looking): three
+    small figures and the teams as chips. Counts only -- a team under three
+    is folded (productivity_view.small_teams_folded)."""
+    def fig(n, of, label):
+        tail = '<small style="color:var(--t3);font-weight:500"> / %d</small>' \
+            % of if of else ""
+        return ('<div style="flex:1 1 0;min-width:0;padding:7px 9px;'
+                'border-radius:10px;background:var(--s2);border:1px solid '
+                'var(--line)"><div style="font-size:17px;font-weight:700;'
+                'color:var(--t1);line-height:1.1">%d%s</div><div style="'
+                'font-size:11px;color:var(--t3);white-space:nowrap;overflow:'
+                'hidden;text-overflow:ellipsis">%s</div></div>'
+                % (n, tail, label))
+    chip = ('<span style="display:inline-block;padding:2px 9px;margin:0 5px '
+            '5px 0;border-radius:999px;font-size:12px;background:var(--pill-bg)'
+            ';color:var(--pill-fg)">%s <b>%d</b></span>')
+    depts = p.get("depts") or []
+    chips = [chip % (esc(d), k) for d, k in depts[:most]]
+    if len(depts) > most:
+        chips.append(chip % ("more", sum(k for _, k in depts[most:])))
+    office_of = max(0, (p.get("of") or 0) - (p.get("crew_of") or 0))
+    when = (" &middot; till %s" % esc(p["as_of"])) if p.get("as_of") else ""
+    return ('<div style="margin:8px 0 4px"><div style="font-size:10.5px;'
+            'letter-spacing:.08em;text-transform:uppercase;color:var(--t3);'
+            'margin-bottom:5px">Came in today &middot; by face%s</div>'
+            '<div style="display:flex;gap:6px;margin-bottom:6px">%s%s%s</div>'
+            '<div>%s</div></div>'
+            % (when, fig(p.get("in", 0), p.get("of"), "staff seen"),
+               fig(p.get("office", 0), office_of, "employees"),
+               fig(p.get("workforce", 0), p.get("crew_of"), "support staff"),
+               "".join(chips)))
+
+
 def presence_line(p, most=6):
     """A campus's staff in now by the attendance machines, in one line:
     workforce apart, then each department's count (counts only, never a
     name), and how fresh the machines' figures are. "" without them."""
     if not p:
         return ""
+    if p.get("how") == "faces":
+        return faces_block(p, most)
     depts = p.get("depts") or []
     shown = ["%s <b>%d</b>" % (esc(d), k) for d, k in depts[:most]]
     if len(depts) > most:

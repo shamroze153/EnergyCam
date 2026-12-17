@@ -70,6 +70,10 @@ KEYWORDS = {
     # 17 Dec: the half hour when the read ACs run together (mdi_watch)
     "mdi": ["mdi", "demand", "load", "kw", "fixed", "sanctioned",
             "ek saath", "peak load", "fixed charge", "max demand"],
+    # 17 Dec evening: the bill against Karachi's heat (karachi_heat.py)
+    "heat": ["weather", "mausam", "temperature", "temp", "heat", "thand",
+             "thanda", "garmi ki wajah", "mausam ki wajah", "bill vs weather",
+             "degree days", "cooler month"],
     # 17 Dec evening: the help, A to Z (chat_help.py)
     "help": ["help", "madad", "info", "information", "guide", "faq",
              "naya", "new", "a to z", "sab kuch", "help chahiye"],
@@ -122,7 +126,8 @@ def intent(text):
     if best == 0:
         return "menu" if set(words) & MENU_WORDS else None
     # typed-only choices (no chip of their own) after the chips'
-    for key in [k for k, _ in CHOICES] + ["campus_bills", "peak", "mdi",
+    for key in [k for k, _ in CHOICES] + ["campus_bills", "heat", "peak",
+                                          "mdi",
                                           "about", "how", "3d", "pages",
                                           "privacy", "prices", "tank"]:
         if scores[key] == best:
@@ -612,8 +617,17 @@ def step(state, said, ctx):
                 return state, ctx["campus_bills"](), menu
             import campus_bills as cbl
             return state, cbl.chat_lines(cbl.summary(cbl.load())), menu
+        if choice == "heat":
+            # 17 Dec: the latest bill against a year before, the weather
+            # taken out (karachi_heat.py; its file is in the repository)
+            import campus_bills as cbl
+            import karachi_heat
+            got = karachi_heat.lines(cbl.load())
+            return state, got or ["Karachi's temperatures are not on this "
+                                  "page yet."], menu
         if choice == "saving":
-            more = [("go:mdi", "Peak (MDI)")] if ctx.get("mdi") else []
+            more = ([("go:mdi", "Peak (MDI)")] if ctx.get("mdi") else []) + [
+                ("go:heat", "Bill vs weather")]
             if ctx.get("saving"):
                 return state, ctx["saving"](), more + menu
             import campus_bills as cbl
