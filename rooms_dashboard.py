@@ -4126,6 +4126,48 @@ def ac_timings_button(mode):
             '</span></a></div>' % overview.esc(href))
 
 
+def emergency_button(mode):
+    """On the front page, first: the way to the emergency headcount (17 Dec
+    night, Shamroze: "1 to krdo ye acha hy") -- red, one tap."""
+    href = overview.link(dict(LINK_BASE, campus=None), only="emergency")
+    return (overview.css(mode) +
+            '<div class="ec" style="display:flex;justify-content:flex-end;'
+            'margin:0 0 6px"><a target="_self" href="%s" style="display:'
+            'inline-flex;align-items:center;gap:8px;padding:7px 14px;'
+            'border-radius:999px;background:#dc2626;color:#fff;font-weight:'
+            '700;font-size:13.5px;text-decoration:none;box-shadow:0 2px 8px '
+            '#dc262655">&#128680; Emergency headcount</a></div>'
+            % overview.esc(href))
+
+
+def emergency_rows():
+    """The page's rooms as emergency.headcount wants them."""
+    cols = [c for c in ("room", "campus", "zone", "floor", "building",
+                        "people", "status", "private_now")
+            if c in everything.columns]
+    return everything[cols].to_dict("records")
+
+
+def show_emergency(mode):
+    """Every floor's people now, both campuses, for a fire or a drill."""
+    import emergency
+    back = overview.link(dict(LINK_BASE, campus=None))
+    _pk = now.tz_convert(PKT)
+    try:
+        presence = cached_presence(_pk.strftime("%Y-%m-%d %H:")
+                                   + "%02d" % (_pk.minute // 5 * 5),
+                                   _pk.strftime("%Y-%m-%d"))
+    except Exception:                                       # noqa: BLE001
+        presence = {}
+    at = None if last_beat is None or pd.isna(last_beat) else last_beat
+    st.markdown(overview.css(mode) + emergency.page(
+        mode, emergency.headcount(emergency_rows()), at, now, healthy, back,
+        presence), unsafe_allow_html=True)
+    if st.button("Refresh the count", type="primary"):
+        load_state.clear()
+        st.rerun()
+
+
 def show_ac_timings(mode, today):
     """Every room's recommended AC timings, both campuses (Shamroze, 13 Nov:
     on the front page, one click -- the rooms whose AC a camera reads, with
@@ -6734,6 +6776,44 @@ def chat_context(df, now):
             made = None
         return save_ideas.lines(cbl.load(), karachi_heat.load(), made)
 
+    # 17 Dec night, the ideas Shamroze put in the chat (emergency.py): the
+    # headcount, the closing checklist, before the peak, last night's AC --
+    # both campuses from any page
+    def _live_all():
+        import campus_view
+        import live_ac
+        return live_ac.rows(everything, campus_view.calibrated_counts())
+
+    def headcount():
+        import emergency
+        at = None if last_beat is None or pd.isna(last_beat) else last_beat
+        return emergency.chat_lines(emergency.headcount(emergency_rows()),
+                                    at, now, healthy) + [
+            "[Open the emergency headcount](%s)" % overview.link(
+                dict(LINK_BASE, campus=None), only="emergency")]
+
+    def closing():
+        import emergency
+        return emergency.closing_lines(emergency.headcount(emergency_rows()),
+                                       _live_all(), local)
+
+    def before_peak():
+        import emergency
+        return emergency.before_peak_lines(_live_all(), emergency.setup(),
+                                           local)
+
+    def last_night():
+        import emergency
+        a = load_assumptions()
+        start, end = emergency.last_night_window(local, a)
+        t0 = pd.Timestamp(start).tz_localize(PKT) if pd.Timestamp(
+            start).tzinfo is None else pd.Timestamp(start)
+        t1 = pd.Timestamp(end).tz_localize(PKT) if pd.Timestamp(
+            end).tzinfo is None else pd.Timestamp(end)
+        rows = cached_ledger(t0.tz_convert("UTC").isoformat(),
+                             _to_5min(t1).tz_convert("UTC").isoformat(), None)
+        return emergency.night_lines(rows, start, end)
+
     def tank():
         # the water tank (9 Dec): tank/latest.json, this laptop only
         import water_tank
@@ -6758,6 +6838,8 @@ def chat_context(df, now):
             "bills": bills, "bill_meters": bill_meters, "ac": ac,
             "hours": hours, "prices": prices,
             "tank": tank, "saving": saving, "mdi": mdi, "ideas": ideas,
+            "headcount": headcount, "closing": closing,
+            "before_peak": before_peak, "last_night": last_night,
             "last": lambda c: ev.last_reading(readings, c),
             "check": lambda c, v, at: chatbot.check_reading(
                 readings, c, v, at, usual(c)),
@@ -6842,7 +6924,14 @@ if campus is None:
         show_seating(mode, now.tz_convert(PKT).date())
         _BOOT.empty()
         st.stop()
+    if st.query_params.get("only") == "emergency":
+        # ---- 17 Dec night: the emergency headcount, floor by floor -------
+        _BOOT.empty()
+        guarded("The emergency headcount", lambda: show_emergency(mode))
+        st.stop()
     # ---- the front door: both campuses, each a way in --------------------
+    # 17 Dec night: the emergency headcount first, one red tap
+    st.markdown(emergency_button(mode), unsafe_allow_html=True)
     # st.markdown, not st.html: st.html sanitises every SVG away, which
     # took the charts, the strips and the company mark with it.
     _pk = now.tz_convert(PKT)

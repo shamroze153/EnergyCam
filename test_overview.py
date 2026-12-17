@@ -684,7 +684,8 @@ def main():
     ib = ov.presence_line(io)
     same("card: IN, OUT, NOT SEEN big, the teams', what each means",
          ("In / Out today" in ib, ">1</div>" in ib, ">2</div>" in ib,
-          "NOT SEEN 3H+" in ib, "Technology" in ib, "Support staff" in ib,
+          "NOT SEEN" in ib and "3 h+" in ib, "Technology" in ib,
+          "Support staff" in ib,
           "leaving through the turnstile" in ib, "Sales" in ib),
          (True,) * 7 + (False,))
 

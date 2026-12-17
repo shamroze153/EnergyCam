@@ -923,9 +923,9 @@ def io_block(p, most=6):
         'cameras miss. Somebody no camera named today is not counted.</div>'
         '</div>'
         % (when, big(inside, "IN", "inside now", IO_IN),
-           big(left, "OUT", "left by the gate", IO_OUT),
-           big(quiet, "NOT SEEN %s+" % hours.upper().replace(" ", ""),
-               "may have left", IO_QUIET),
+           big(left, "OUT", "by the gate", IO_OUT),
+           big(quiet, "NOT SEEN", "%s+ &middot; may have left" % hours,
+               IO_QUIET),
            100.0 * inside / came, IO_IN, 100.0 * left / came, IO_OUT,
            100.0 * quiet / came, IO_QUIET,
            inside + left + quiet, int(p.get("of") or 0),

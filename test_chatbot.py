@@ -101,7 +101,7 @@ def talk(*said, c=None):
 
 state, out = talk("")
 check("greets with its choices", [b[0] for b in out[0][1]],
-      ["reading", "bills", "saving", "ac", "help", "hours"])
+      ["reading", "bills", "saving", "ac", "help", "hours", "safety"])
 ok("greeting", cb.GREETING in out[0][0])
 
 state, out = talk("go:reading", "m:gf_basement", "100,520", "d:today",
@@ -161,7 +161,7 @@ ok("one meter: straight to the number", state["stage"] == "value")
 # the energy-only edition: no teams' hours
 state, out = talk("", c=ctx(hours_ok=False))
 check("no hours button", [b[0] for b in out[0][1]],
-      ["reading", "bills", "saving", "ac", "help"])
+      ["reading", "bills", "saving", "ac", "help", "safety"])
 state, out = talk("kab aate", c=ctx(hours_ok=False))
 ok("hours refused", "not part" in out[0][0][0])
 state, out = talk("bill", "ac", "kab aate", "solar vs genset", "unit price")
@@ -358,6 +358,97 @@ ok("robot uri has no raw #", "#" not in cb.bot_uri())
 src = open(cb.__file__, encoding="utf-8").read()
 for bad in ("requests", "urllib", "openai", "anthropic", "ollama", "http"):
     ok("no %s in chatbot" % bad, "import %s" % bad not in src)
+
+# 17 Dec night: the emergency headcount and the night / safety answers
+# (emergency.py), behind the "Safety & night" chip and typed words
+for said, want in (("aag lagi hai kitne log andar hain", "headcount"),
+                   ("emergency", "headcount"),
+                   ("closing checklist", "closing"),
+                   ("peak se pehle kya band karun", "before_peak"),
+                   ("raat ka hisaab", "last_night"),
+                   ("safety", "safety")):
+    check("intent: %r" % said, cb.intent(said), want)
+state, out = talk("go:safety")
+check("safety chip: its four answers and the way back",
+      [b[0] for b in out[0][1]], [b[0] for b in cb.SAFETY] + ["go:menu"])
+state, out = talk("go:headcount", c=ctx(headcount=lambda: ["count"]))
+check("headcount answers from the page, the other three offered",
+      (out[0][0], "go:headcount" in [b[0] for b in out[0][1]]),
+      (["count"], False))
+state, out = talk("go:closing")
+check("not on this page: said, not a crash", out[0][0],
+      ["That is not on this page."])
+
+import emergency as em                                       # noqa: E402
+ROWS = [
+    {"room": "Marketing", "campus": "140-H", "zone": "Offices",
+     "floor": "Ground floor", "people": 3, "status": "occupied"},
+    {"room": "HR Room", "campus": "140-H", "zone": "Offices",
+     "floor": "Ground floor", "people": 0, "status": "empty"},
+    {"room": "Room 17", "campus": "140-H", "zone": "Offices",
+     "floor": "First floor", "people": 2.0, "status": "occupied"},
+    {"room": "Room 18", "campus": "140-H", "zone": "Offices",
+     "floor": "First floor", "people": None, "status": "unknown"},
+    {"room": "Parking", "campus": "140-H", "zone": "H perimeter",
+     "people": 4, "status": "occupied"},
+    {"room": "Lobby", "campus": "140-H", "zone": "H common", "people": 1,
+     "status": "occupied", "floor": float("nan")},
+    {"room": "141 Gym", "campus": "141-C/D", "zone": "Offices",
+     "people": 5, "status": "occupied", "private_now": True},
+    {"room": "141 Room 22 (2nd floor)", "campus": "141-C/D",
+     "zone": "Offices", "people": 6, "status": "occupied",
+     "building": "141-D", "private_now": float("nan")}]
+h = em.headcount(ROWS)
+check("headcount: inside, outside, floors in order, rooms with people",
+      (h["140-H"]["inside"], h["140-H"]["outside"],
+       [(f, n) for f, n, _ in h["140-H"]["floors"]],
+       h["140-H"]["floors"][0][2]),
+      (6, 4, [("Ground floor", 3), ("First floor", 2),
+              ("Lobbies & common", 1)], [("Marketing", 3)]))
+check("headcount: unread to check by hand; private hours never counted",
+      (h["140-H"]["unread"], h["141-C/D"]["private"],
+       h["141-C/D"]["inside"], h["141-C/D"]["floors"][0][:2]),
+      (["Room 18"], ["141 Gym"], 6, ("141-D · Second floor", 6)))
+T = pd.Timestamp("2026-12-17 21:00", tz="UTC")
+html = em.page("light", h, T - pd.Timedelta(minutes=4), T, True, "?")
+ok("page: the total, the floors, what to check by hand, the caveat",
+   all(x in html for x in ("12 people inside", "4 min ago", "Ground floor",
+                           "Check by hand", "Room 18", "141 Gym",
+                           "not a register")))
+lines = em.chat_lines(h, T - pd.Timedelta(minutes=4), T)
+ok("chat: each campus, a floor, the unread",
+   "**140-H: 6 inside** · 4 outside" in lines
+   and any("First floor: **2**" in x for x in lines)
+   and any("Room 18" in x for x in lines))
+live = [{"room": "Marketing", "waste": False},
+        {"room": "HR Room", "waste": True, "running": 2, "count": 3}]
+cl = em.closing_lines(h, live, datetime(2026, 12, 17, 21, 0))
+ok("closing: the AC on with nobody in, people still in, unread",
+   "HR Room" in cl[1] and any("Marketing 3" in x for x in cl)
+   and "Room 18" in cl[-1])
+setup = {"assumptions": {"peak_rs_per_kwh": 81, "tariff_rs_per_kwh": 67,
+                         "ac_duty": 0.5, "unit_kw": 1.2},
+         "rooms": {"HR Room": {"ac_tons": [2, 2, 2]}}}
+bp = em.before_peak_lines(live, setup, datetime(2026, 12, 17, 18, 0))
+ok("before the peak: 2 units x 2 t x 50%% x Rs 81 = Rs 162 an hour (%s)"
+   % bp[1], "HR Room: about Rs 162 an hour" in bp[1]
+   and "Rs 162 an hour" in bp[-1])
+ok("before the peak: nothing running, nothing to switch off",
+   "Nothing to switch off" in em.before_peak_lines([], setup,
+                                                   datetime.now())[0])
+for at, want in ((datetime(2026, 12, 18, 2, 0),
+                  (datetime(2026, 12, 17, 18, 30), datetime(2026, 12, 18, 2))),
+                 (datetime(2026, 12, 18, 15, 0),
+                  (datetime(2026, 12, 17, 18, 30),
+                   datetime(2026, 12, 18, 10)))):
+    check("last night at %s" % at.strftime("%H:%M"),
+          em.last_night_window(at, setup["assumptions"]), want)
+nl = em.night_lines([{"room": "HR Room", "seen_waste_rs": 800.4,
+                      "seen_waste_kwh": 10.2},
+                     {"room": "Room 17", "seen_waste_rs": 0.2}],
+                    *want)
+ok("last night: the rupees and the rooms, a tiny one left out",
+   "Rs 800" in nl[0] and len(nl) == 3 and "HR Room: Rs 800" in nl[1])
 
 if FAILURES:
     print("FAILED:")

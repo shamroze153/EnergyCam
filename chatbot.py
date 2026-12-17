@@ -33,7 +33,14 @@ CHOICES = [("reading", "Meter reading"),
            ("saving", "Before vs after"),
            ("ac", "AC now"),
            ("help", "Help"),
-           ("hours", "Teams in")]
+           ("hours", "Teams in"),
+           # 17 Dec night (Shamroze: the ideas "bot me dalna ... wahan Puch
+           # skte easily"): emergency.py's answers behind one chip
+           ("safety", "Safety & night")]
+SAFETY = [("go:headcount", "Headcount now"),
+          ("go:closing", "Closing checklist"),
+          ("go:before_peak", "Before the peak"),
+          ("go:last_night", "Last night's AC")]
 
 GREETING = "Hi 👋 I'm NEXA. How can I help?"
 HELP_KEYS = ("about", "how", "peak", "pages", "3d", "privacy")
@@ -94,6 +101,22 @@ KEYWORDS = {
            "3d kahan"],
     "privacy": ["privacy", "private", "picture", "pictures", "photo",
                 "photos", "safe", "gym", "data safe"],
+    # 17 Dec night: night and safety (emergency.py)
+    "safety": ["safety", "security", "guard", "guards", "suraksha",
+               "night and safety", "safety and night"],
+    "headcount": ["emergency", "headcount", "fire", "aag", "drill",
+                  "evacuation", "evacuate", "andar", "inside", "head count",
+                  "kitne andar", "andar kitne", "koi andar", "andar kaun",
+                  "log andar", "abhi andar"],
+    "closing": ["closing", "close", "checklist", "lock", "lockup", "chutti",
+                "closing checklist", "office band", "band karne se pehle",
+                "jane se pehle", "ghar jane"],
+    "before_peak": ["prepeak", "before peak", "peak se pehle",
+                    "peak say pehle", "peak se pehly", "before the peak",
+                    "kya band karna", "kya band karun", "switch off"],
+    "last_night": ["raat", "night", "overnight", "last night", "kal raat",
+                   "raat ka", "raat bhar", "raat ka hisaab", "night ac",
+                   "raat ko"],
     # 9 Dec: the water tank -- typed only, no chip (five fit a phone)
     "tank": ["tank", "tanki", "tankee", "pani", "paani", "water", "bhara",
              "bhari", "khali", "level", "pani kitna", "tank kitna"],
@@ -131,7 +154,9 @@ def intent(text):
     if best == 0:
         return "menu" if set(words) & MENU_WORDS else None
     # typed-only choices (no chip of their own) after the chips'
-    for key in [k for k, _ in CHOICES] + ["campus_bills", "heat", "ideas",
+    for key in [k for k, _ in CHOICES] + ["headcount", "before_peak",
+                                          "closing", "last_night",
+                                          "campus_bills", "heat", "ideas",
                                           "peak", "mdi",
                                           "about", "how", "3d", "pages",
                                           "privacy", "prices", "tank"]:
@@ -654,6 +679,15 @@ def step(state, said, ctx):
                 return state, ["The peak needs the cameras' history; it is "
                                "not on this page."], menu
             return state, ctx["mdi"](), menu
+        if choice == "safety":
+            return state, ["Night & safety. What do you need?"], SAFETY + [
+                ("go:menu", "Main menu")]
+        if choice in ("headcount", "closing", "before_peak", "last_night"):
+            back = [b for b in SAFETY if b[0] != "go:" + choice] + [
+                ("go:menu", "Main menu")]
+            if not ctx.get(choice):
+                return state, ["That is not on this page."], back
+            return state, ctx[choice](), back
         if choice == "ac":
             return state, ctx["ac"](), menu
         if choice == "prices":

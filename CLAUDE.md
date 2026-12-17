@@ -156,6 +156,27 @@ Nov-26 bills -- update RATE_OFF / RATE_PEAK when KE changes them), Pages &
 links, 3D, Privacy -- each a few lines, links only to the page's own tabs
 (`chatbot._md` draws `[text](?...)` only; never an outside link).
 
+Emergency headcount and the chat's "Safety & night" (17 Dec night,
+Shamroze: "1 to krdo ye acha hy, baqi Sb tm bot me dalna"): `emergency.py`
+(pure).
+* The red "Emergency headcount" pill, first on the front door, opens
+  `?only=emergency` (`rooms_dashboard.show_emergency`). It shows each
+  campus's people inside by the cameras, by floor (floors_view.floor_of),
+  with the rooms that have people. Outside zones are counted apart. Rooms
+  not read now are listed "check by hand". A room in its private hours is
+  never opened, so never counted. The In / Out faces are a second opinion.
+  Refresh clears load_state.
+* The chat's chip "Safety & night" has four answers, also typed ("aag",
+  "closing checklist", "peak se pehle", "raat ka hisaab"):
+  - Headcount now;
+  - Closing checklist: AC on with nobody in, people still in, unread;
+  - Before the peak: each empty room's running AC in Rs an hour at the
+    peak rate, by night_mail's rating;
+  - Last night's AC: the ledger's seen waste from 18:30 to 10:00.
+* Unknown gate faces were not built: the gate keeps several crops per
+  passer (3,565 unknown on 17 Dec), so a count of strangers would be
+  wrong.
+
 Front door "In / Out today" (17 Dec night, the security head through
 Shamroze: "kitne log in hain, kitne log out hain, department ...
 prominent ... khubsurat card"): `productivity_view.gate_marks`, then
