@@ -67,6 +67,21 @@ Keep this list current: strike an item when it is done, add new ones at the righ
      page, walk mode, the phone button), Android first, then an iPhone (untested).
 2. **Enter today's meter readings and the November 2026 bill** (Energy tab, "Add a bill"). Then the
    deck's ~9,240-unit forecast becomes a real figure.
+   - **17 Dec: every K-Electric bill fetched** (14 meters, both campuses; Shamroze's sheet, rows 3-4
+     hidden). Laptop only, git-ignored `bills/`: `meters.local.csv` (account numbers: the sheet drops
+     KE's leading 0 -- KE wants 13 digits, `04...`), `ke_pdf/` (per meter the 24-month "Bill Summary
+     Generation" PDF, Dec-24..Nov-26, and the Nov-26 duplicate bill), `ke_months.csv`, `ke_nov26.csv`,
+     `KE_bills_summary.xlsx`, `KE_bills_summary.png`. How: KE's own chat bot
+     (kelectric-chatbot.convexinteractive.com, no CAPTCHA), a fresh page per meter, buttons "Bill
+     Summary Generation" / "Get Your KE Bill" then "Nov-26"; PDFs at `/pdf/bill_summary/` and
+     `/pdf/duplicate_bill/`. Never press "E-Bill Subscription": on 17 Dec a scaled click hit it and
+     meters 6, 7, 8, 9 (141-D) got their account number typed there; 6, 7, 9 said "contact 118", 8
+     said its delivery would change to eBill (no email given) -- Shamroze to check with KE.
+   - Found: 140-H first floor's July-26 bill was 41,145 units / Rs 27.3 lakh (meter replaced);
+     MDI over sanctioned load on 140-H ground (34/19 kW), 141-C cafe (31/19), 141-D 2nd floor (23/18);
+     fixed charge = MDI x Rs 1,250; 7 meter numbers differ from the sheet (141-C's two look swapped).
+   - Next (his OK): the 141 meters into the system (label, covers, sanctioned kW only) and their
+     bills through `bill_entry` rules.
 3. **141 Room 27, ch7:** the camera now shows desks, no AC (moved or replaced). Ask IT; then
    recalibrate its two units.
 4. **AC calibrations**: what is left waits for cameras to be turned (item 00) -- **the camera team turns

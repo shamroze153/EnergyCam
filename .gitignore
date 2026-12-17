@@ -153,4 +153,7 @@ whatsapp/
 *.sqlite
 # fundraising, competitions, investor drafts (laptop only, never public)
 funding/
+# K-Electric bills as downloaded and the meter list with account and
+# consumer numbers (17 Dec): laptop only -- the page shows label, covers, kW
+bills/
 !static/tex/**
