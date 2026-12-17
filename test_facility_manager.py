@@ -255,6 +255,51 @@ def test_data_quality():
           (["attendance_stale"], [], []))
 
 
+def test_ac_cameras():
+    """17 Dec: a calibrated AC camera refused most of the day (141 Room 27's,
+    swapped) is said, with why; a dark room is not a fault; an old check is
+    not news."""
+    import ac_trust
+    blocks = [
+        {"room": "141 Room 27 (2nd floor)", "recorder": "cd_xvr1",
+         "channel": 7, "office": 43, "read": 0, "refused": 43, "dark": 0,
+         "unread": 0, "why": "frame is 1280x720, the boxes were drawn on "
+         "1920x1080", "first": "0902", "last": "1958"},
+        {"room": "R21", "recorder": "x", "channel": 23, "office": 44,
+         "read": 31, "refused": 13, "dark": 0, "unread": 0,
+         "why": "the camera has moved", "first": "1000", "last": "1100"},
+        {"room": "Dark", "recorder": "x", "channel": 9, "office": 40,
+         "read": 4, "refused": 6, "dark": 30, "unread": 0,
+         "why": "the camera has moved", "first": "1000", "last": "1100"},
+        {"room": "Few", "recorder": "x", "channel": 1, "office": 8,
+         "read": 0, "refused": 8, "dark": 0, "unread": 0, "why": "x",
+         "first": "0900", "last": "1000"}]
+    trust = {"day": "2026-12-03", "blocks": blocks}
+    out = fm.ac_cameras(trust, NOW)
+    check("refused on half the light office hours or more, 12+ pictures: "
+          "only Room 27 (13 of 44, a dark room, 8 pictures are not)",
+          keys(out), ["ac_camera|141 Room 27 (2nd floor)|cd_xvr1|7"])
+    i = out[0]
+    check("... medium, data, Facilities; the size change in plain words; "
+          "recalibrate", (i["severity"], i["category"], i["owner"],
+                          "changed size" in i["why"],
+                          i["action"].startswith("Calibrate")),
+          ("medium", "data", "Facilities", True, True))
+    check("... evidence from the camera and the system",
+          [e["source"] for e in i["evidence"]], ["CAMERA", "SYSTEM", "CAMERA"])
+    check("a check over two days old is not news; none is nothing",
+          (fm.ac_cameras(dict(trust, day="2026-11-25"), NOW),
+           fm.ac_cameras(None, NOW)), ([], []))
+    check("reason words: size / view / dark",
+          [ac_trust.reason(w)[0] for w in (
+              "frame is 1x1, the boxes were drawn on 2x2",
+              "the camera has moved", "camera is in infrared; calibrated "
+              "in colour")], ["size", "view", "dark"])
+    check("gather passes it on",
+          "ac_camera" in [x["kind"] for x in fm.gather(
+              [], 1.0, NOW, ac_trust=trust)], True)
+
+
 def test_health():
     rooms = [room("A", "empty"), room("B", "occupied"),
              room("C", "unknown", "Fault"), room("G", "unknown", "Fault",
@@ -532,6 +577,7 @@ def main():
     test_meters()
     test_workplace()
     test_data_quality()
+    test_ac_cameras()
     test_health()
     test_build_and_page()
     test_alert_minutes()

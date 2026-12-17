@@ -51,6 +51,11 @@ def steps(day):
     """[(name, argv, timeout seconds)] -- the night in order."""
     py = sys.executable
     return [
+        # 17 Dec: first, it takes a minute -- every AC camera's day through
+        # the loop's own reading; a camera refused most of the day (141 Room
+        # 27's, swapped, had been for days unnoticed) goes to the Facility
+        # Manager (ac_trust.json)
+        ("AC cameras still reading", [py, "ac_trust.py", day], 10 * 60),
         ("faces to numbers", [py, "desk_ada.py", "embed"], 2 * 3600),
         ("desk pictures' faces", [py, "desk_ada.py", "pics"], 2 * 3600),
         ("face references", [py, "desk_ada.py", "refs"], 20 * 60),

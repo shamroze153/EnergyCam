@@ -527,7 +527,49 @@ def check_flap_angles(ok):
        read(shut, or_at=[dict(spot, led_roi=[290, 80, 310, 90])])[0] is None)
 
 
+def check_trust(ok):
+    """17 Dec: the nightly AC cameras' check (ac_trust.scan) reads the kept
+    frames through the loop's own reading: office hours only, a picture of
+    another size refused with why, a dark (infrared) one apart."""
+    print("-- ac_trust: is every AC camera still reading?")
+    import shutil
+    import tempfile
+    import ac_trust
+    box = [100, 100, 112, 115]
+    units = {"Cafe": {"recorder": "r", "channel": 1, "expect": "colour",
+                      "frame_size": [300, 300],
+                      "units": [{"label": "u", "led_roi": box,
+                                 "led_std_threshold": 20.0}]}}
+    keep = tempfile.mkdtemp()
+    colour = np.zeros((300, 300, 3), np.uint8)
+    colour[:, :, 2] = 200                      # plainly colour, not infrared
+    small = np.zeros((200, 200, 3), np.uint8)
+    small[:, :, 2] = 200
+    grey = np.full((300, 300, 3), 90, np.uint8)  # one shade: infrared
+    for hhmm, img in (("0800", small), ("1000", colour), ("1100", small),
+                      ("1110", small), ("1200", grey)):
+        d = os.path.join(keep, "2026-12-03", hhmm)
+        os.makedirs(d)
+        cv2.imwrite(os.path.join(d, "Cafe__r_ch01.jpg"), img)
+    try:
+        got = ac_trust.scan("2026-12-03", keep=keep, units=units)
+    finally:
+        shutil.rmtree(keep, ignore_errors=True)
+    b = got[0] if got else {}
+    ok("office hours only: 4 pictures, 1 read, 2 refused, 1 dark (%s)" % b,
+       (b.get("office"), b.get("read"), b.get("refused"), b.get("dark"))
+       == (4, 1, 2, 1))
+    ok("  refused because the picture changed size, from 11:00",
+       (b.get("why") or "").startswith("frame is 200x200")
+       and b.get("first") == "1100")
+    ok("  too few pictures to say anything (12 needed)",
+       ac_trust.problems(got) == [])
+    ok("  with enough of them, it is a problem",
+       len(ac_trust.problems(got, least=2)) == 1)
+
+
 def main():
+    check_trust(ok)
     check_louvre_darkness(ok)
     check_head_and_shadow(ok)
     check_lamps_off(ok)

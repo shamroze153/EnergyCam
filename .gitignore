@@ -157,3 +157,7 @@ funding/
 # consumer numbers (17 Dec): laptop only -- the page shows label, covers, kW
 bills/
 !static/tex/**
+
+# the nightly AC cameras' check (room names and times only, but laptop state)
+ac_trust.json
+ac_trust.json.tmp

@@ -939,6 +939,24 @@ block's view check against frames from before the camera's last move
 too, and if one passes, give the unit an `anchor_roi` on something with
 shape (its badge, logo or edge), clear of the louvre and the clock.
 
+17 Dec, the cafes checked against the recordings (Shamroze: "videos se
+compare kro ... c k cafe k"):
+* Every verdict of 141-C's six towers and Prompt Cafe's three read units
+  was checked by eye over 15-17 Dec, and against `ac_rec_grab.py`
+  playback where in doubt.
+* Two fixes:
+  - Tower 6's view check had a folded table-tennis table stood in it, so
+    it was moved to the patterned wall.
+  - Tower 2's vanes stood ajar for five hours and read "off". New
+    `doubt_std`: a contrast between shut and open is unread, never an
+    "off". Set it over every shut frame kept.
+* `ac_trust.py`, a night job and the first step: every calibrated AC
+  camera's day through `ac_detect._read_block`, to ac_trust.json (local).
+  - The Facility Manager says "its AC camera stopped reading" when a camera
+    was refused on half the light office hours or more.
+  - It found 141 Room 27's camera (cd_xvr1 ch 7) swapped: a 1280x720
+    picture and another view, no AC in sight. That waits on Shamroze.
+
 141 Finance Room, 141 Learning Center, 141 Room 32 and 141-C Cafe are done
 (12 Nov, on site with Shamroze). Learning Center and Room 32 have three
 units each and one readable (the floor unit's louvres; the flap of the unit

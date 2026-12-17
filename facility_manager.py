@@ -25,6 +25,7 @@ Pure: no Streamlit, no database. The dashboard gathers the inputs
 (rooms_dashboard.show_facility_manager), issue_register keeps statuses and
 history on the office laptop.
 """
+from datetime import datetime
 from statistics import median
 
 SEVERITY = ("critical", "high", "medium", "low")
@@ -610,6 +611,98 @@ def data_quality(days, night=None, attendance_h=None, people=True):
     return out
 
 
+TRUST_PATH = "ac_trust.json"   # ac_trust.py writes it nightly (laptop only)
+TRUST_LEAST = 12               # light office frames needed to say anything
+TRUST_SHARE = 0.5              # refused on at least this share: an issue
+
+
+def trust_reason(why):
+    """An AC camera's refusal as plain words, and its kind: size / view /
+    dark / box / other."""
+    w = why or ""
+    if w.startswith("frame is"):
+        return "size", ("the camera's picture changed size (%s): the camera "
+                        "was swapped or its stream set again" % w)
+    if w.startswith("the camera has moved"):
+        return "view", ("the view round the unit no longer matches: the "
+                        "camera moved, or something stands in front of it")
+    if "infrared" in w or "colour" in w:
+        return "dark", "the room was dark (infrared)"
+    if "box" in w:
+        return "box", w
+    return "other", w or "not readable"
+
+
+def trust_problems(blocks, least=TRUST_LEAST, share=TRUST_SHARE):
+    """The cameras refused on most of the office hours they were light."""
+    bad = []
+    for b in blocks or []:
+        lit = b["office"] - b.get("dark", 0)
+        if lit >= least and b["refused"] >= share * lit:
+            bad.append(b)
+    return bad
+
+
+def load_trust(path=TRUST_PATH):
+    """The last nightly AC cameras' check, or None (the hosted page has
+    none). Never raises."""
+    import json
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def ac_cameras(trust, now=None, stale_days=2):
+    """A calibrated AC camera refused most of a day (ac_trust.json, the
+    nightly check through the loop's own reading). 17 Dec: 141 Room 27's
+    camera had been swapped -- another picture size and view -- and both its
+    units went unread for days with nothing said. Its "off" is unknown since,
+    never a reading; the fix is a person's (calibrate again, or put the
+    camera back)."""
+    out = []
+    if not trust or not trust.get("day"):
+        return out
+    if now is not None:
+        try:
+            age = (now.date() - datetime.strptime(trust["day"],
+                                                  "%Y-%m-%d").date()).days
+        except (TypeError, ValueError):
+            return out
+        if age > stale_days:
+            return out
+    for b in trust_problems(trust.get("blocks")):
+        kind, words = trust_reason(b.get("why"))
+        lit = b["office"] - b.get("dark", 0)
+        out.append(issue(
+            "ac_camera|%s|%s|%d" % (b["room"], b["recorder"], b["channel"]),
+            "ac_camera", "medium", "data",
+            "%s: its AC camera stopped reading" % _short(b["room"]),
+            "The units this camera reads were refused on %d of %d office-hour "
+            "pictures on %s: %s. Until it is fixed the room's AC is unknown "
+            "-- never counted as off, never as waste." % (
+                b["refused"], lit, trust["day"], words),
+            ("Calibrate the units again on the new picture, from the kept "
+             "frames." if kind == "size" else
+             "Look at the camera: put it back, or clear what stands in front "
+             "of the unit; then check the unit's view check."),
+            "Facilities",
+            [ev("pictures refused", "%d of %d (%s ch %d)" % (
+                b["refused"], lit, b["recorder"], b["channel"]), "CAMERA"),
+             ev("why", b.get("why") or "?", "SYSTEM"),
+             ev("first and last refused", "%s - %s" % (
+                 _hhmm(b.get("first")), _hhmm(b.get("last"))), "CAMERA")],
+            ("high", "the loop's own reading over the day's kept frames"),
+            where={"room": b["room"]}))
+    return out
+
+
+def _hhmm(s):
+    s = s or ""
+    return "%s:%s" % (s[:2], s[2:4]) if len(s) == 4 else (s or "?")
+
+
 def health(rooms, days, beat_age, ac_read=None):
     """The campus's health by dimension, each with its value, how it is
     worked out and its coverage -- None where the data does not support it.
@@ -682,10 +775,11 @@ def gather(rooms, beat_age, now, recorder_of=None, kw_on=None, rate=67.0,
            days=None, alerts=None, daily=None, meter_names=None,
            meter_latest=None, local_hour=0, recs=None, meeting_rows=None,
            verdict=None, seats_of=None, label=None, night=None,
-           attendance_h=None, people=True, assets=None):
+           attendance_h=None, people=True, assets=None, ac_trust=None):
     """Every rule over what the dashboard gathered, one issue per key. With
     the loop silent, nothing is said about now (no waste now, no hot room):
-    what the cameras last saw is not now. assets: asset_intel.ac_profiles."""
+    what the cameras last saw is not now. assets: asset_intel.ac_profiles.
+    ac_trust: the nightly AC cameras' check (ac_trust.load())."""
     out = monitoring(beat_age, rooms, recorder_of or {}, now)
     if beat_age is not None and beat_age <= STALE_MIN:
         out += energy_now(rooms, kw_on or {}, rate, now)
@@ -695,6 +789,7 @@ def gather(rooms, beat_age, now, recorder_of=None, kw_on=None, rate=67.0,
     out += meters(daily, meter_names, meter_latest, now, local_hour)
     out += workplace(recs, meeting_rows, verdict, seats_of, label)
     out += data_quality(days, night, attendance_h, people)
+    out += ac_cameras(ac_trust, now)
     seen, uniq = set(), []
     for i in out:
         if i["key"] not in seen:

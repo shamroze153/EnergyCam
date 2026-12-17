@@ -3502,17 +3502,21 @@ def check_night_jobs():
     import desk_assign
     import night_jobs as nj
     names = [n for n, _, _ in nj.steps("2026-12-01")]
-    check("night: the steps, in order",
-          names[:5],                       # 2 Dec: the desks before the replays
-          ["faces to numbers", "desk pictures' faces", "face references",
-           "desk check", "one-to-one desk names"])
+    check("night: the AC cameras' check first (a minute), then the steps",
+          names[:6],                       # 2 Dec: the desks before the replays
+          ["AC cameras still reading", "faces to numbers",
+           "desk pictures' faces", "face references", "desk check",
+           "one-to-one desk names"])
+    check("night: the AC check reads the night's own day",
+          [a[1:3] for _, a, _ in nj.steps("2026-12-01")][0],
+          ["ac_trust.py", "2026-12-01"])
     check("night: the day's places from both campuses' recordings",
           [a[2:4] + a[6:7] for _, a, _ in nj.steps("2026-12-01")
            if "places_replay.py" in a],
           [["2026-12-01", "09:30"], ["2026-12-01", "09:30", "141"]])
     check("night: desks by face alone right after the one-to-one names, "
           "then the gates' faces",
-          names[5:7], ["desks by face alone", "gate faces read again"])
+          names[6:8], ["desks by face alone", "gate faces read again"])
     check("night: the gate's votes (90 s) before the replays, which run to "
           "the morning",
           names.index("desks by the gate's votes")
@@ -3554,12 +3558,12 @@ def check_night_jobs():
         return [s["result"] for s in got["steps"]]
     res = night(0.8)                       # 48 min a step: all by 07:30
     check("night: a failed step is logged and the next still runs",
-          (res[3].startswith("failed"), res[4], len(res),
-           sum(1 for r in res if r == "ok")), (True, "ok", 11, 10))
+          (res[4].startswith("failed"), res[5], len(res),
+           sum(1 for r in res if r == "ok")), (True, "ok", 12, 11))
     res = night(2)                         # two hours: the morning comes
     check("night: nothing new starts after the morning",
           (res[5], sum(1 for r in res if r.startswith("left"))),
-          ("left for the next night (morning)", 6))
+          ("left for the next night (morning)", 7))
     check("night: the record says done, and a dead run is no block",
           (_json.load(open(path))["state"],
            nj.already_running(path)), ("done", False))
@@ -3579,7 +3583,7 @@ def check_night_jobs():
     nj.run("2026-12-01", run_step=late_step, clock=lambda: t6[0],
            path=path, log_path=log_path)
     check("night: at 06:40 a step's limit is cut to the morning (6600 s)",
-          (max(l for _, l in limits), limits[0][1]), (6600, 6600))
+          (max(l for _, l in limits), limits[1][1]), (6600, 6600))
     order = [a[1] for _, a, _ in nj.steps("2026-12-02")]
     back = [a for _, a, _ in nj.steps("2026-12-02")
             if "entrance_backfill.py" in a][0]

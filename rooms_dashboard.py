@@ -9055,6 +9055,17 @@ def fm_issues(df, now):
         assets_ = asset_profiles(df, now, days)
     except Exception:                                       # noqa: BLE001
         assets_ = None
+    # the nightly AC cameras' check (laptop only: the kept frames are here),
+    # this campus's rooms
+    trust = None
+    try:
+        trust = fm.load_trust()
+        if trust:
+            mine = {r["room"] for r in rooms}
+            trust = dict(trust, blocks=[b for b in trust.get("blocks") or []
+                                        if b.get("room") in mine])
+    except Exception:                                       # noqa: BLE001
+        trust = None
     issues = fm.gather(
         rooms, beat_age, now, recorder_of=recorder_of, kw_on=kw_on,
         rate=rate, days=days, alerts=alerts, daily=daily, meter_names=names,
@@ -9063,7 +9074,8 @@ def fm_issues(df, now):
         verdict=mr.verdict if meeting_rows else None,
         seats_of=mr.seats_of if meeting_rows else None,
         label=mr.label if meeting_rows else None, night=night,
-        attendance_h=attendance_h, people=not ENERGY_ONLY, assets=assets_)
+        attendance_h=attendance_h, people=not ENERGY_ONLY, assets=assets_,
+        ac_trust=trust)
     # since yesterday: the AC seen cooling empty rooms, today so far against
     # yesterday up to the same clock (the Today page's own figures)
     waste = {}
