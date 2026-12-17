@@ -135,8 +135,8 @@ The two connections at 140-H:
 
 | | Account | Meter | Sanctioned | Covers | Solar |
 |---|---|---|---|---|---|
-| `gf_basement` | 0400006377759 | TU09890 | 19 kW | Ground floor, basement | **yes** |
-| `first_cafe` | 0400006377837 | TU09825 | 37 kW | First floor, cafe (second) | no |
+| `gf_basement` | (on the bill) | (on the meter) | 19 kW | Ground floor, basement | **yes** |
+| `first_cafe` | (on the bill) | (on the meter) | 37 kW | First floor, cafe (second) | no |
 
 Once, as the project owner, in the Supabase SQL editor: `sql/06_meters.sql`.
 

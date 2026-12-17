@@ -780,8 +780,17 @@ def password_door(mode, key, title, note, wanted, whole_page=False,
         if pressed:
             slot.error("Type the password first.")
         return False
+    # 17 Dec audit: guessing is limited over every visitor (door_tries)
+    import door_tries
+    rest = door_tries.resting()
+    if rest:
+        slot.error("Too many wrong passwords. The door opens again in "
+                   "%d min." % max(1, -(-rest // 60)))
+        return False
     if same_word(typed, wanted):
         return True
+    if pressed:                  # a rerun with the old word is not a new try
+        door_tries.wrong()
     slot.error("That is not the password. Try again.")
     return False
 
@@ -832,7 +841,12 @@ def guard():
     # ticket into the address -- derived from the word, so changing the word
     # voids every ticket -- and every link on the page carries it on.
     ticket = st.query_params.get("k")
-    if ticket and same_word(ticket, entry_ticket(wanted)):
+    # 17 Dec audit: a ticket lasts this week and the last, not for ever --
+    # a link that once leaked (a forwarded message, a shared screenshot)
+    # stops opening the page within two weeks
+    now_ = time.time()
+    if ticket and any(same_word(ticket, entry_ticket(wanted, now_ - k * WEEK))
+                      for k in (0, 1)):
         st.session_state["let_in"] = True
         return
 
@@ -857,10 +871,18 @@ def guard():
     st.stop()
 
 
-def entry_ticket(word):
-    """What the address carries once the password has been given."""
+WEEK = 7 * 86400
+
+
+def entry_ticket(word, when=None):
+    """What the address carries once the password has been given: keyed by
+    the word and the ISO week (17 Dec), so a new word voids every link and
+    an old link runs out by itself."""
     import hashlib
-    return hmac.new(str(word).encode("utf-8"), b"energycam entry",
+    week = time.strftime("%G-%V", time.gmtime(time.time() if when is None
+                                              else when))
+    return hmac.new(str(word).encode("utf-8"),
+                    ("energycam entry " + week).encode("ascii"),
                     hashlib.sha256).hexdigest()[:20]
 
 
@@ -2795,8 +2817,10 @@ def bill_form(now, meters, bills, days=None):
                 hide_index=True)
 
 
-METER_NAMES = {"gf_basement": ("Ground floor + basement", "TY75237"),
-               "first_cafe": ("First floor + cafe", "TU09825")}
+# 17 Dec audit: no meter serial in the public code or on the page (the
+# reading form's tip showed it); the label is how a reader finds the meter
+METER_NAMES = {"gf_basement": ("Ground floor + basement", ""),
+               "first_cafe": ("First floor + cafe", "")}
 # The colour of what reading_check says: fine, worth a second look, wrong.
 READING_TONES = {"ok": "#2a9d63", "odd": "#c98500", "low": "#e5484d"}
 READING_KEYS = ("r_day", "r_time", "r_auto", "solar_units", "max_temp",

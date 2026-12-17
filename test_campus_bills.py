@@ -57,6 +57,29 @@ if os.path.exists(cb.CSV):
     ok("columns", text.splitlines()[0] == ",".join(cb.FIELDS))
     ok("loads", cb.summary(cb.load()) is not None)
 
+# 17 Dec audit: no KE account number or meter serial in ANY of the public
+# repository's text files (they had sat in the README, docs, SQL and the
+# reading form's tip since October)
+_here = os.path.dirname(os.path.abspath(__file__))
+_found = []
+for _dir in ("", "docs", "sql", "walk_tools", "tank_dashboard"):
+    _p = os.path.join(_here, _dir)
+    if not os.path.isdir(_p):
+        continue
+    for _f in os.listdir(_p):
+        if _f.endswith((".py", ".md", ".yaml", ".yml", ".sql", ".csv", ".json",
+                        ".js", ".html", ".txt", ".bat")) \
+                and not _f.endswith(".local.yaml") and _f != "progress.yaml":
+            try:
+                _t = open(os.path.join(_p, _f), encoding="utf-8",
+                          errors="ignore").read()
+            except OSError:
+                continue
+            if re.search(r"(?<!\d)04\d{11}(?!\d)|\bT[UY]\d{5}\b", _t) \
+                    and _f != "test_campus_bills.py":
+                _found.append(os.path.join(_dir, _f))
+ok("no KE account or meter serial in the repo's files: %s" % _found, not _found)
+
 # before and after EnergyCam's alerts
 ok("first after, 3 Dec", cb.first_after("2026-12-03") == "2027-01")
 ok("first after, 20 Dec", cb.first_after("2026-12-20") == "2027-02")

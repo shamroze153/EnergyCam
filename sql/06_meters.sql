@@ -43,9 +43,12 @@ CREATE TABLE IF NOT EXISTS public.meters (
 INSERT INTO public.meters
   (code, label, covers, account, meter_no, sanctioned_kw, behind_solar, note)
 VALUES
+  -- 17 Dec: the account and meter numbers are NULL here -- the repository is
+  -- public. They were written once, are in the table, and a run of this
+  -- file again keeps them (COALESCE below).
   ('gf_basement', 'Ground floor + basement',
    'Ground floor and basement',
-   '0400006377759', 'TY75237', 19.0, TRUE,
+   NULL, NULL, 19.0, TRUE,
    'The solar array feeds this meter, so its units are what was drawn from '
    'the grid after the panels. A sunny day reads low for reasons unrelated '
    'to anyone switching anything off, and this meter alone cannot show a '
@@ -53,13 +56,14 @@ VALUES
    'an MDI of 38 kW against a sanctioned 19 -- see the analysis notes.'),
   ('first_cafe',  'First floor + cafe',
    'First floor, and the cafe on the second',
-   '0400006377837', 'TU09825', 37.0, FALSE,
+   NULL, NULL, 37.0, FALSE,
    'No solar behind this one, so it is the meter to trust when asking '
    'whether a change in behaviour changed consumption. Twice the sanctioned '
    'load of the other, which the cafe''s equipment explains.')
 ON CONFLICT (code) DO UPDATE
   SET label = EXCLUDED.label, covers = EXCLUDED.covers,
-      account = EXCLUDED.account, meter_no = EXCLUDED.meter_no,
+      account = COALESCE(EXCLUDED.account, public.meters.account),
+      meter_no = COALESCE(EXCLUDED.meter_no, public.meters.meter_no),
       sanctioned_kw = EXCLUDED.sanctioned_kw,
       behind_solar = EXCLUDED.behind_solar, note = EXCLUDED.note;
 

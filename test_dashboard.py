@@ -491,6 +491,37 @@ def check_guard(namespace):
     stale = run("newword", ticket=namespace["entry_ticket"]("hunter2"))
     check("and a ticket from the old word stops working when it changes",
           stale.stopped)
+    # 17 Dec audit: a ticket runs out by itself -- this week's and last
+    # week's open, one from three weeks ago does not
+    import time as time_
+    week = 7 * 86400
+    last_wk = run("hunter2", ticket=namespace["entry_ticket"](
+        "hunter2", time_.time() - week))
+    check("last week's link still opens", not last_wk.stopped)
+    old_wk = run("hunter2", ticket=namespace["entry_ticket"](
+        "hunter2", time_.time() - 3 * week))
+    check("a link three weeks old asks for the word again", old_wk.stopped)
+    # ... and guessing is limited over every visitor (door_tries)
+    import door_tries
+    door_tries.reset()
+    for _ in range(door_tries.MOST):
+        run("hunter2", typed="guess")
+    resting = run("hunter2", typed="hunter2")
+    check("after %d wrong words even the right one waits" % door_tries.MOST,
+          resting.stopped and not resting.session_state.get("let_in")
+          and any("Too many" in e for e in resting.errors))
+    with_link = run("hunter2", ticket=namespace["entry_ticket"]("hunter2"))
+    check("while a link with the ticket still opens", not with_link.stopped)
+    door_tries.reset()
+    check("and after the rest the right word opens again",
+          run("hunter2", typed="hunter2").session_state.get("let_in") is True)
+    check("door_tries counts within its window only",
+          (door_tries.wrong(0), door_tries.resting(0),
+           [door_tries.wrong(10 * k) for k in range(door_tries.MOST - 1)][-1],
+           door_tries.wrong(10 * door_tries.MOST), door_tries.resting(
+               10 * door_tries.MOST) > 0),
+          (False, 0, False, True, True))
+    door_tries.reset()
 
     # Comparing with == leaks how much of the word was right in the time it
     # takes, which is the whole of a guessing attack.

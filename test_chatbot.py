@@ -1,6 +1,7 @@
 """Check the corner chat (chatbot.py): the typed words reach the right
 choice, a reading goes through the form's checks before the one save, and
 nothing it says carries a serial number or a person."""
+import re
 from datetime import date, datetime, time, timedelta, timezone
 
 import pandas as pd
@@ -217,8 +218,8 @@ lines = cb.bills_lines(P)
 ok("bills per meter", lines[0].startswith("**Ground floor + basement**"))
 ok("bills both", any(x.startswith("**Both meters**") for x in lines))
 ok("bills pace", any("Rs 900,000" in x for x in lines))
-ok("no serial in bills", not any("TY75237" in x or "TU09825" in x
-                                 for x in lines))
+ok("no serial in bills", not any(re.search(r"\bT[YU]\d{5}\b", x)
+                                 for x in lines if isinstance(x, str)))
 ok("bills none", "No meter" in cb.bills_lines(None)[0])
 
 live = [{"room": "Creative Room", "state": "on", "waste": True,

@@ -10,12 +10,13 @@ displayed rested on two guesses.
 
 | | Account | Contract | Meter | Sanctioned | Tariff | Solar |
 |---|---|---|---|---|---|---|
-| Ground floor + basement | 0400006377759 | 30823658 | TY75237 | 19 kW | A-2B | **yes** |
-| First floor + cafe | 0400006377837 | 30823674 | — | 37 kW | — | no |
+| Ground floor + basement | (on the bill) | (on the bill) | (on the meter) | 19 kW | A-2B | **yes** |
+| First floor + cafe | (on the bill) | (on the bill) | — | 37 kW | — | no |
 
-The meter number on the October bill is **TY75237**, not the TU09890 that was
-reported from memory. Worth checking which is right before either is quoted
-to K-Electric.
+The meter number on the October bill is not the one that was reported from
+memory. Worth checking which is right before either is quoted to K-Electric.
+(17 Dec: account, contract and meter numbers are kept off this public page;
+they are on the bills, in bills/ on the laptop and in the database.)
 
 ## 1. Fixed charges are being billed on double the sanctioned load
 

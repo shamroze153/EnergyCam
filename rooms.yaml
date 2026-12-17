@@ -163,7 +163,7 @@ assumptions:
   # refit this when a week or two of readings is in.
   ac_duty: 0.5
   # What one more unit actually costs, worked out from the October 2026
-  # detailed bill for account 0400006377759 rather than assumed.
+  # detailed bill for the ground floor + basement meter rather than assumed.
   #
   # The all-in average on that bill was Rs 76.33, but an average is the wrong
   # number here. Fixed charges do not change when a room's air conditioner

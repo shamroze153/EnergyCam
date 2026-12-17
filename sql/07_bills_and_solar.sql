@@ -12,7 +12,7 @@
 
 BEGIN;
 
--- first_cafe  (account 0400006377837)
+-- first_cafe  (its account (on the bill))
 INSERT INTO public.meter_bills (meter, period_start, period_end, units, amount_rs, note) VALUES
   ('first_cafe', DATE '2025-06-01', DATE '2025-06-30', 4645, 310491.90, NULL),
   ('first_cafe', DATE '2025-07-01', DATE '2025-07-31', 3389, 209310.03, NULL),
@@ -35,7 +35,7 @@ ON CONFLICT (meter, period_start, period_end) DO UPDATE
   SET units = EXCLUDED.units, amount_rs = EXCLUDED.amount_rs,
       note = EXCLUDED.note;
 
--- gf_basement  (account 0400006377759)
+-- gf_basement  (its account (on the bill))
 INSERT INTO public.meter_bills (meter, period_start, period_end, units, amount_rs, note) VALUES
   ('gf_basement', DATE '2025-06-01', DATE '2025-06-30', 13783, 890231.67, 'Above the 19 kW ceiling for this many days. Either the sanctioned load on file is wrong, or the connection was overdrawn.'),
   ('gf_basement', DATE '2025-07-01', DATE '2025-07-31', 12781, 810951.71, NULL),

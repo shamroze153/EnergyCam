@@ -46,11 +46,11 @@ day, which is the cooling load and the part this project is aimed at.
 
 **Two things the bills have already raised**
 
-- **July 2026, first-floor/cafe meter (A/C 0400006377837):** 41,145 units,
+- **July 2026, first-floor/cafe meter (its account on the bill):** 41,145 units,
   Rs 2.4 million — around seven times the months either side, and more than a
   37 kW connection can physically deliver in 31 days. Worth querying with
   K-Electric.
-- **Ground-floor/basement connection (A/C 0400006377759):** sanctioned load is
+- **Ground-floor/basement connection (its account on the bill):** sanctioned load is
   19 kW, but the recorded maximum demand is 38 kW. That carries a penalty on
   the fixed charges — on the order of Rs 285,000 a year.
 

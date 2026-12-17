@@ -6,7 +6,7 @@
 
 BEGIN;
 
--- gf_basement  (account 0400006377759)
+-- gf_basement  (its account (on the bill))
 INSERT INTO public.meter_bills (meter, period_start, period_end, units, amount_rs, note) VALUES
   ('gf_basement', DATE '2024-11-01', DATE '2024-11-30', 12827, 1112313.30, NULL),
   ('gf_basement', DATE '2024-12-01', DATE '2024-12-31',  9702,  836724.20, NULL),
@@ -18,7 +18,7 @@ INSERT INTO public.meter_bills (meter, period_start, period_end, units, amount_r
 ON CONFLICT (meter, period_start, period_end) DO UPDATE
   SET units = EXCLUDED.units, amount_rs = EXCLUDED.amount_rs;
 
--- first_cafe  (account 0400006377837)
+-- first_cafe  (its account (on the bill))
 INSERT INTO public.meter_bills (meter, period_start, period_end, units, amount_rs, note) VALUES
   ('first_cafe', DATE '2024-11-01', DATE '2024-11-30', 10666,  925797.12, NULL),
   ('first_cafe', DATE '2024-12-01', DATE '2024-12-31',  6248,  565824.22, NULL),
