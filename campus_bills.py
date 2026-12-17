@@ -116,8 +116,18 @@ def summary(rows):
              "catch_ups": sorted(k for k in mon if mon[k]["catch_up"]),
              "meters": len({r["meter"] for r in rs})}
         d["rs_unit"] = d["rs"] / d["units"] if d["units"] else None
-        d["change"] = (d["units"] / d["prev_units"] - 1) * 100 \
-            if d["prev_units"] else None
+        # Like for like (17 Dec): the change against the 12 before counts
+        # only months billed in both years, and leaves out a catch-up bill
+        # (a meter changed; months of low readings came at once) together
+        # with its month a year before. 140-H no. 2's July-26 bill of 41,145
+        # units had made 140-H's year read +25%.
+        cu = {k for k in mon if mon[k]["catch_up"]}
+        same = [k for k in y12 if k in mon and _shift(k, -12) in mon
+                and k not in cu and _shift(k, -12) not in cu]
+        now_u = sum(mon[k]["units"] for k in same)
+        then_u = sum(mon[_shift(k, -12)]["units"] for k in same)
+        d["change"] = (now_u / then_u - 1) * 100 if then_u else None
+        d["skipped"] = sorted(k for k in cu if k in y12 or k in p12)
         camp[c] = d
     meters = []
     for code in sorted({r["meter"] for r in rows},
@@ -493,15 +503,24 @@ def page_html(s, mode="dark", part="all"):
     out.append('<table><tr><th>Campus</th><th>Last 12: units</th>'
                '<th>Against the 12 before</th><th>Rs a unit, all in</th>'
                '<th>Meters</th></tr>')
+    skipped = set()
     for c in CAMPUSES + ["141-C/D"]:
         d = s["campus"].get(c)
         if d:
+            skipped |= set(d.get("skipped") or [])
             out.append('<tr><td>%s</td><td>%s</td><td>%s</td><td>%.1f</td>'
                        '<td>%d</td></tr>' % (
                            e(c), n(d["units"]), "" if d["change"] is None
-                           else "%+.0f%% units" % d["change"],
+                           else "%+.0f%% units%s" % (
+                               d["change"], "*" if d.get("skipped") else ""),
                            d["rs_unit"] or 0, d["meters"]))
     out.append("</table>")
+    if skipped:
+        out.append('<div class="m">* Like for like: %s left out, with the same '
+                   'month a year before -- a catch-up bill (a meter changed and '
+                   'months of low readings came at once). The months before it '
+                   'read low, so this change is less sure.</div>'
+                   % ", ".join(label(k) for k in sorted(skipped)))
     # summer against winter, units a month
     out.append('<h4 style="color:%s;margin:4px 0">Winter against summer, '
                'a month</h4>' % acc)
