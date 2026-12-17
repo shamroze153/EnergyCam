@@ -279,6 +279,33 @@ def face_marks(days, base="people"):
     return out
 
 
+def gate_marks(days, base="people"):
+    """{employee id: {day: the last minute their face was named at a
+    turnstile}} (17 Dec, the security head's in / out: both turnstile
+    cameras see a passer's back on the way in and the FACE on the way out --
+    entrance_watch -- so a face named at the gate is somebody leaving).
+    Read from people/entrance/ (named) and people/entrance_ada/. Never
+    raises."""
+    import csv
+    out = {}
+    for day in days or ():
+        for sub, ok in (("entrance", lambda r: r.get("status") == "named"),
+                        ("entrance_ada", lambda r: True)):
+            path = os.path.join(base, sub, "%s.csv" % day)
+            try:
+                with open(path, newline="", encoding="utf-8") as fh:
+                    for r in csv.DictReader(fh):
+                        eid = (r.get("employee_id") or "").strip()
+                        t = _minute(r.get("time"))
+                        if not eid or t is None or not ok(r):
+                            continue
+                        per = out.setdefault(_key(eid), {})
+                        per[day] = max(per.get(day, t), round(t, 1))
+            except (OSError, ValueError, csv.Error):
+                continue
+    return out
+
+
 def _minute(t):
     """'HH:MM[:SS]' -> minutes after midnight, or None."""
     try:
@@ -1028,7 +1055,15 @@ def present_now(rows, day, roster=None):
             "depts": small_teams_folded(depts), "as_of": last}
 
 
-def seen_today(rows, faces, day, roster=None):
+# 17 Dec: a person counts "in" while a camera named them inside within this
+# many minutes. Measured on 15-16 Dec: of those certainly still in (a face
+# before and after the clock), a face in the last 3 h at 75-95% (2 h 55-85%),
+# so the rest is "not seen lately" -- may have left -- never "out".
+RECENT_MIN = 180
+
+
+def seen_today(rows, faces, day, roster=None, gate=None, now_min=None,
+               recent=RECENT_MIN):
     """present_now's shape from the cameras' faces (17 Dec, Shamroze: on the
     front door's campus card, "kitne aaye hue hain ... supporting staff
     itna ... employees itne ... technology kitne"): the campus's staff named
@@ -1037,10 +1072,24 @@ def seen_today(rows, faces, day, roster=None):
     not that they are still in. rows: the campus's staff (attendance.summary
     rows, or the hosted copy that carries designation and department);
     faces: face_marks' {key: {day: (first, last, n)}} (lists on the hosted
-    page). None when nobody of the campus is named that day."""
+    page). None when nobody of the campus is named that day.
+
+    gate: gate_marks' {key: {day: last minute at a turnstile}} (17 Dec, the
+    security head: in / out). A turnstile camera sees a face only on the way
+    OUT, so a person whose last face of the day is the gate's is "out" --
+    left through the gate, and not seen inside since. The rest: "in" when a
+    camera named them inside within `recent` minutes of now_min (minutes
+    after midnight; None = every one), else "quiet" -- not seen lately, may
+    have left unseen. Adds inside / left / quiet / dept_io [(department, in,
+    out, quiet)], support staff as one line. A person who came back in
+    unseen reads "out" until a camera inside names them again."""
     roster = roster or {}
     depts, n, crew, crew_of, last = defaultdict(int), 0, 0, 0, None
     faces = {_key(k): v for k, v in (faces or {}).items()}
+    gate = {_key(k): v for k, v in (gate or {}).items()} if gate is not None \
+        else None
+    io, tot = defaultdict(lambda: [0, 0, 0]), [0, 0, 0]
+    crew_io = [0, 0, 0]
     for r in rows or []:
         who = roster.get(r.get("eid")) or r
         group = crew_group(who.get("designation"))
@@ -1051,17 +1100,44 @@ def seen_today(rows, faces, day, roster=None):
         n += 1
         if mark[1] is not None and (last is None or mark[1] > last):
             last = mark[1]
+        g = ((gate or {}).get(_key(r.get("eid"))) or {}).get(day)
+        if (g is not None and mark[1] is not None
+                and float(g) >= float(mark[1]) - 0.1):
+            k = 1                                       # left by the gate
+        elif (now_min is None or mark[1] is None
+              or float(now_min) - float(mark[1]) <= recent):
+            k = 0                                       # seen inside lately
+        else:
+            k = 2                                       # not seen lately
+        tot[k] += 1
         if group:
             crew += 1
+            crew_io[k] += 1
         else:
-            depts[who.get("department") or "Other"] += 1
+            d = who.get("department") or "Other"
+            depts[d] += 1
+            io[d][k] += 1
     if not n:
         return None
-    return {"in": n, "workforce": crew, "office": n - crew,
-            "depts": small_teams_folded(depts), "of": len(rows or []),
-            "crew_of": crew_of, "how": "faces",
-            "as_of": None if last is None else "%02d:%02d" % divmod(
-                int(last), 60)}
+    got = {"in": n, "workforce": crew, "office": n - crew,
+           "depts": small_teams_folded(depts), "of": len(rows or []),
+           "crew_of": crew_of, "how": "faces",
+           "as_of": None if last is None else "%02d:%02d" % divmod(
+               int(last), 60)}
+    if gate is not None:
+        named = [d for d, _ in got["depts"] if d != "Other teams"]
+        rest = [0, 0, 0]
+        for d, v in io.items():
+            if d not in named:
+                rest = [a + b for a, b in zip(rest, v)]
+        rows_ = [(d,) + tuple(io[d]) for d in named]
+        if "Other teams" in [d for d, _ in got["depts"]]:
+            rows_.append(("Other teams",) + tuple(rest))
+        if crew:
+            rows_.append(("Support staff",) + tuple(crew_io))
+        got.update(inside=tot[0], left=tot[1], quiet=tot[2], dept_io=rows_,
+                   recent_h=recent / 60.0)
+    return got
 
 
 # A team with fewer people in than this is not named on the front door

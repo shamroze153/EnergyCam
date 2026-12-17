@@ -2079,9 +2079,14 @@ def attendance_payload(cfg, campus="140-H", start=10.0):
         keep = {productivity_view._key(r["eid"]) for r in out}
         faces = {k: v for k, v in productivity_view.face_marks(after).items()
                  if k in keep}
+        # 17 Dec (the security head's in / out): today's last face at a
+        # turnstile, per employee (minutes) -- the front door's IN / OUT
+        today = pd.Timestamp.now().strftime("%Y-%m-%d")
+        gate = {k: v for k, v in productivity_view.gate_marks(
+            [today]).items() if k in keep}
     except Exception:                                       # noqa: BLE001
-        faces = {}
-    return {"rows": out, "days": days, "faces": faces,
+        faces, gate = {}, {}
+    return {"rows": out, "days": days, "faces": faces, "gate": gate,
             "left_out": len(rows) - len(out),
             "visitors": attendance.visitors(campus)}
 

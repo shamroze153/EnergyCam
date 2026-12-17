@@ -830,12 +830,117 @@ def faces_block(p, most=6):
                "".join(chips)))
 
 
+# in: green; out: amber; not seen lately: grey
+IO_IN, IO_OUT, IO_QUIET = "#16a34a", "#ea7a12", "#8a94a6"
+
+
+def io_block(p, most=6):
+    """The campus's IN / OUT today, for security (17 Dec, Shamroze: "security
+    ke head ne kaha hai ... kitne log in hain, kitne log out hain,
+    department ... prominent ... khubsurat card"): three big figures, a bar
+    of them, and each team's in, out and not seen lately. IN = a camera
+    named them inside within the last few hours; OUT = last seen leaving
+    through the turnstile (the turnstile cameras see faces only on the way
+    out); NOT SEEN = came today, not seen for a while, may have left unseen.
+    Counts only, teams under three folded (productivity_view.seen_today)."""
+    inside, left = int(p.get("inside") or 0), int(p.get("left") or 0)
+    quiet = int(p.get("quiet") or 0)
+    came = inside + left + quiet or 1
+    hours = "%g h" % (p.get("recent_h") or 3)
+    when = (" &middot; last face %s" % esc(p["as_of"])) if p.get("as_of") \
+        else ""
+
+    def big(n, label, sub, col):
+        return ('<div style="flex:1 1 0;min-width:0;padding:9px 10px 8px;'
+                'border-radius:14px;background:%s1a;border:1px solid %s55">'
+                '<div style="font-size:10.5px;font-weight:700;letter-spacing:'
+                '.08em;color:%s;white-space:nowrap">%s</div><div style="'
+                'font-size:32px;font-weight:800;line-height:1.05;color:'
+                'var(--t1);font-variant-numeric:tabular-nums">%d</div><div '
+                'style="font-size:10.5px;color:var(--t3);white-space:nowrap;'
+                'overflow:hidden;text-overflow:ellipsis">%s</div></div>'
+                % (col, col, col, label, n, sub))
+    rows = p.get("dept_io") or []
+    crew = [r for r in rows if r[0] == "Support staff"]   # always its own
+    rows = [r for r in rows if r[0] != "Support staff"]
+    shown, rest = rows[:most - 1], rows[most - 1:]
+    if len(rest) == 1:
+        shown, rest = shown + rest, []
+    if rest:
+        shown = shown + [("More teams",) + tuple(
+            sum(r[k] for r in rest) for k in (1, 2, 3))]
+    shown += crew
+    top = max([i + o + q for _, i, o, q in shown] or [1]) or 1
+    cols = "minmax(0,1fr) 34px 34px 34px 56px"
+    trs = []
+    for d, i, o, q in shown:
+        trs.append(
+            '<div style="display:grid;grid-template-columns:%s;gap:5px;'
+            'align-items:center;padding:3px 0;border-top:1px solid '
+            'var(--line);font-size:12.5px">'
+            '<span style="white-space:nowrap;overflow:hidden;text-overflow:'
+            'ellipsis;color:var(--t2)">%s</span>'
+            '<b style="text-align:right;color:%s">%d</b>'
+            '<b style="text-align:right;color:%s">%d</b>'
+            '<span style="text-align:right;color:%s">%d</span>'
+            '<span style="display:flex;height:6px;border-radius:3px;'
+            'overflow:hidden;background:var(--s2)"><span style="width:%.0f%%;'
+            'background:%s"></span><span style="width:%.0f%%;background:%s">'
+            '</span><span style="width:%.0f%%;background:%s"></span></span>'
+            '</div>'
+            % (cols, esc(d), IO_IN, i, IO_OUT, o, IO_QUIET, q,
+               100.0 * i / top, IO_IN, 100.0 * o / top, IO_OUT,
+               100.0 * q / top, IO_QUIET))
+    head = ('<div style="display:grid;grid-template-columns:%s;gap:5px;'
+            'font-size:10px;letter-spacing:.06em;text-transform:uppercase;'
+            'color:var(--t3);padding-bottom:2px"><span>Team</span><span '
+            'style="text-align:right">In</span><span style="text-align:right">'
+            'Out</span><span style="text-align:right">Not<br>seen</span>'
+            '<span></span></div>' % cols if trs else "")
+    return (
+        '<div style="margin:10px 0 6px;padding:11px 12px 8px;border-radius:'
+        '16px;border:1px solid var(--line);box-shadow:0 1px 0 '
+        'rgba(0,0,0,.03)">'
+        '<div style="display:flex;justify-content:space-between;align-items:'
+        'baseline;gap:8px;margin-bottom:8px"><span style="font-size:11px;'
+        'font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:'
+        'var(--t2);white-space:nowrap">&#128737;&#65039; In / Out today'
+        '</span><span style="font-size:10.5px;color:var(--t3);white-space:'
+        'nowrap">by face%s</span></div>'
+        '<div style="display:flex;gap:6px">%s%s%s</div>'
+        '<div style="display:flex;height:8px;border-radius:4px;overflow:'
+        'hidden;margin:9px 0 4px;background:var(--s2)"><span style="width:'
+        '%.1f%%;background:%s"></span><span style="width:%.1f%%;background:'
+        '%s"></span><span style="width:%.1f%%;background:%s"></span></div>'
+        '<div style="display:flex;justify-content:space-between;gap:8px;'
+        'font-size:11px;color:var(--t3);margin-bottom:6px"><span>%d came '
+        'today, of %d</span><span>employees %d &middot; support staff %d'
+        '</span></div>%s%s'
+        '<div style="font-size:10.5px;color:var(--t3);margin-top:5px;'
+        'line-height:1.35">In: a camera saw them inside in the last %s. '
+        'Out: seen leaving through the turnstile. Not seen: came today, no '
+        'camera has seen them for %s &mdash; may have left by a way the '
+        'cameras miss. Somebody no camera named today is not counted.</div>'
+        '</div>'
+        % (when, big(inside, "IN", "inside now", IO_IN),
+           big(left, "OUT", "left by the gate", IO_OUT),
+           big(quiet, "NOT SEEN %s+" % hours.upper().replace(" ", ""),
+               "may have left", IO_QUIET),
+           100.0 * inside / came, IO_IN, 100.0 * left / came, IO_OUT,
+           100.0 * quiet / came, IO_QUIET,
+           inside + left + quiet, int(p.get("of") or 0),
+           int(p.get("office") or 0), int(p.get("workforce") or 0), head,
+           "".join(trs), hours, hours))
+
+
 def presence_line(p, most=6):
     """A campus's staff in now by the attendance machines, in one line:
     workforce apart, then each department's count (counts only, never a
     name), and how fresh the machines' figures are. "" without them."""
     if not p:
         return ""
+    if p.get("how") == "faces" and "left" in p:
+        return io_block(p, most)            # 17 Dec: the security head's
     if p.get("how") == "faces":
         return faces_block(p, most)
     depts = p.get("depts") or []

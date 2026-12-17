@@ -6340,6 +6340,13 @@ def cached_presence(bucket, day):
     # line stays out
     def machines(rows, roster=None):
         return None if ENERGY_ONLY else prv.present_now(rows, day, roster)
+    # the bucket's clock (PKT, "YYYY-MM-DD HH:MM"): who was seen inside
+    # lately, for the IN / OUT card (17 Dec)
+    try:
+        hh, mm = str(bucket)[-5:].split(":")
+        now_min = int(hh) * 60 + int(mm)
+    except ValueError:
+        now_min = None
     try:
         if os.path.exists(progress_data.CONFIG):
             import attendance
@@ -6348,11 +6355,14 @@ def cached_presence(bucket, day):
                       for r in desks_data.load_roster()}
             stamp = attendance_stamp()
             marks = prv.face_marks([day])
+            # 17 Dec: the turnstiles' faces (people leaving) -- IN / OUT
+            gate = prv.gate_marks([day])
             out = {}
             for name, prefix in (("140-H", "140-H"), ("141-C/D", "141")):
                 rows = cached_summary(stamp, prefix)
                 out[name] = (machines(rows, roster)
-                             or prv.seen_today(rows, marks, day, roster))
+                             or prv.seen_today(rows, marks, day, roster,
+                                               gate, now_min))
             return out
         conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
                                 connect_timeout=10)
@@ -6374,7 +6384,9 @@ def cached_presence(bucket, day):
                 p = _json.loads(p)
             rows = (p or {}).get("rows")
             out[name] = (machines(rows)
-                         or prv.seen_today(rows, (p or {}).get("faces"), day))
+                         or prv.seen_today(rows, (p or {}).get("faces"), day,
+                                           gate=(p or {}).get("gate"),
+                                           now_min=now_min))
         return out
     except Exception:                                       # noqa: BLE001
         return {}

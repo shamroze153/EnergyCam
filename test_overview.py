@@ -664,6 +664,29 @@ def main():
     same("card: came in today, the figures and the team",
          ("Came in today" in fb, "5<small" in fb, "/ 7" in fb,
           "Technology <b>3</b>" in fb, "Sales" in fb), (True,) * 4 + (False,))
+    # 17 Dec, the security head: IN / OUT -- the turnstile sees faces only
+    # on the way out, so a last face at the gate is "out"; seen inside after
+    # it (T0 came back in) is "in"
+    gate = {"T0": {"2026-12-17": 650.0}, "T2": {"2026-12-17": 640.0},
+            "J1": {"2026-12-17": 900.0}, "S1": {"2026-12-16": 700.0}}
+    io = prv.seen_today(staff, faces, "2026-12-17", gate=gate)
+    same("in / out: last seen at the gate is out, seen inside since is in",
+         (io["inside"], io["left"], io["quiet"], io["in"]), (3, 2, 0, 5))
+    # at 17:00, a face older than 3 h is "not seen lately", never "out"
+    io = prv.seen_today(staff, faces, "2026-12-17", gate=gate,
+                        now_min=17 * 60)
+    same("in / out at 17:00: in (seen in 3 h), out, not seen lately",
+         (io["inside"], io["left"], io["quiet"]), (1, 2, 2))
+    same("in / out by team, support staff a line of its own",
+         io["dept_io"], [("Technology", 1, 1, 1), ("Support staff", 0, 1, 0)])
+    same("no gate given: the old card, no in / out",
+         "left" in prv.seen_today(staff, faces, "2026-12-17"), False)
+    ib = ov.presence_line(io)
+    same("card: IN, OUT, NOT SEEN big, the teams', what each means",
+         ("In / Out today" in ib, ">1</div>" in ib, ">2</div>" in ib,
+          "NOT SEEN 3H+" in ib, "Technology" in ib, "Support staff" in ib,
+          "leaving through the turnstile" in ib, "Sales" in ib),
+         (True,) * 7 + (False,))
 
     print()
     if FAILURES:

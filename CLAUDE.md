@@ -156,6 +156,22 @@ Nov-26 bills -- update RATE_OFF / RATE_PEAK when KE changes them), Pages &
 links, 3D, Privacy -- each a few lines, links only to the page's own tabs
 (`chatbot._md` draws `[text](?...)` only; never an outside link).
 
+Front door "In / Out today" (17 Dec night, the security head through
+Shamroze: "kitne log in hain, kitne log out hain, department ...
+prominent ... khubsurat card"): `productivity_view.gate_marks`, then
+`seen_today(..., gate, now_min)`, drawn by `overview.io_block`.
+* gate_marks: each person's last face today at a turnstile (people/entrance
+  named + entrance_ada). The turnstile cameras see faces only on the way
+  out.
+* Each person named today is one of three:
+  - OUT: their last face of the day is the gate's;
+  - IN: a camera named them inside within `RECENT_MIN` (180 min);
+  - NOT SEEN 3H+: may have left, never called out. On 15-16 Dec a face
+    within 3 h caught 75-95% of those certainly still in.
+* Three big tiles, a bar, then teams' in / out / not seen. Support staff
+  always get their own line.
+* The hosted page reads `gate` in the `_attendance` rows (restart the loop).
+
 Front door "Came in today" (17 Dec, Shamroze: on the campus card "kitne
 aaye hue hain ... supporting staff ... employees ... technology"):
 `productivity_view.seen_today` -- the campus's staff named by a camera
