@@ -77,7 +77,18 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_meeting_rooms.py`, `test_floor_intel.py`, `test_proof.py`,
 `test_facility_manager.py`, `test_assets.py`, `test_wa_ops.py`,
 `test_simulator.py`, `test_reports.py`, `test_chatbot.py`, `test_twin_watch.py`,
-`test_tank.py`, `test_fire_drill.py`.
+`test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`.
+
+Campus bills (17 Dec, Shamroze: "c ka ktna kharcha h d ka ktna h ka
+ktna ... sardio me ktna garmio me ktna"): every KE bill of the 14 meters
+(140-H 2, 141-C 3, 141-D 9), Dec 2024 on, from KE's chat bot into
+`bills/` (laptop, git-ignored: account and consumer numbers). `python
+campus_bills.py import` writes `campus_bills.csv` (campus, meter by sheet
+S.No, covers, sanctioned kW, month, units, rupees, the latest MDI -- never
+an account, consumer or meter number). The Energy tab's "Campus bills"
+(141-C/D opens on it) and the chat's "All campuses" chip. The `meters`
+table stays 140-H's two (every page reads it so). A bill over 3x its
+meter's usual month is left out of averages. Re-import after new bills.
 
 Fire drill (9 Dec, Shamroze: "140H Fire drill ham virtually krwana chahte
 hyn game wale mode me"; `docs/fire_drill.md`): a game in the 3D walk --

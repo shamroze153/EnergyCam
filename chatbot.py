@@ -24,16 +24,16 @@ import html
 import re
 from datetime import date, datetime, time, timedelta
 
-CHOICES = [("reading", "Enter a meter reading"),
-           ("bills", "See the bills"),
-           ("ac", "AC stats"),
-           ("prices", "Solar vs genset vs KE"),
-           ("hours", "When are teams in?")]
+# 17 Dec, Shamroze on K-Electric's Kineto: "short and simple tm b esa
+# bnaya kro" -- short chips, a one-line greeting, short answers.
+CHOICES = [("reading", "Meter reading"),
+           ("bills", "Bills"),
+           ("campus_bills", "All campuses"),
+           ("ac", "AC now"),
+           ("prices", "Solar vs genset"),
+           ("hours", "Teams in")]
 
-GREETING = ("Assalam o Alaikum! I am NEXA, your Digital Workplace assistant. What would "
-            "you like to do? Tap a choice or type it (e.g. “reading "
-            "dalni”, “bill”, “ac”, “kab "
-            "aate”).")
+GREETING = "Hi 👋, I am NEXA. How can I help? Pick one below or type it."
 
 # Keywords per choice, English and Roman Urdu. Matched as whole words
 # (after lower-casing); a phrase counts double. Order breaks ties.
@@ -55,6 +55,11 @@ KEYWORDS = {
                "price", "prices", "rate", "rates", "sasta", "mehnga",
                "mehenga", "ke", "kesc", "unit price", "per unit",
                "k electric", "fuel average", "kitne ka unit"],
+    # 17 Dec: every campus's KE bills (campus_bills.py)
+    "campus_bills": ["campus", "campuses", "141", "141c", "141d", "sardi",
+                     "garmi", "winter", "summer", "average", "avg", "season",
+                     "campus bills", "all campuses", "sab campus",
+                     "c ka kharcha", "d ka kharcha", "h ka kharcha"],
     # 9 Dec: the water tank -- typed only, no chip (five fit a phone)
     "tank": ["tank", "tanki", "tankee", "pani", "paani", "water", "bhara",
              "bhari", "khali", "level", "pani kitna", "tank kitna"],
@@ -567,6 +572,11 @@ def step(state, said, ctx):
                                             "Meter by meter")] + menu
         if choice == "bill_meters" and ctx.get("bill_meters"):
             return state, ctx["bill_meters"](), menu
+        if choice == "campus_bills":
+            if ctx.get("campus_bills"):
+                return state, ctx["campus_bills"](), menu
+            import campus_bills as cbl
+            return state, cbl.chat_lines(cbl.summary(cbl.load())), menu
         if choice == "ac":
             return state, ctx["ac"](), menu
         if choice == "prices":

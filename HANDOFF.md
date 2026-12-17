@@ -80,8 +80,11 @@ Keep this list current: strike an item when it is done, add new ones at the righ
    - Found: 140-H first floor's July-26 bill was 41,145 units / Rs 27.3 lakh (meter replaced);
      MDI over sanctioned load on 140-H ground (34/19 kW), 141-C cafe (31/19), 141-D 2nd floor (23/18);
      fixed charge = MDI x Rs 1,250; 7 meter numbers differ from the sheet (141-C's two look swapped).
-   - Next (his OK): the 141 meters into the system (label, covers, sanctioned kW only) and their
-     bills through `bill_entry` rules.
+   - DONE 17 Dec: `campus_bills.py` + `campus_bills.csv` (no account numbers) -> Energy tab
+     "Campus bills" (141-C/D opens on it: 12-month cost, average month, winter vs summer,
+     meter by meter, MDI over sanction in red) and the chat's "All campuses" chip; chat made
+     short like KE's Kineto. New bills: refetch into bills/, `python campus_bills.py import`.
+     Still open: Shamroze to ask KE (118) about meter 8's E-Bill state (and 6, 7, 9).
 3. **141 Room 27, ch7:** the camera now shows desks, no AC (moved or replaced). Ask IT; then
    recalibrate its two units.
 4. **AC calibrations**: what is left waits for cameras to be turned (item 00) -- **the camera team turns

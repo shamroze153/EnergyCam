@@ -99,8 +99,8 @@ def talk(*said, c=None):
 
 
 state, out = talk("")
-check("greets with four choices", [b[0] for b in out[0][1]],
-      ["reading", "bills", "ac", "prices", "hours"])
+check("greets with its choices", [b[0] for b in out[0][1]],
+      ["reading", "bills", "campus_bills", "ac", "prices", "hours"])
 ok("greeting", cb.GREETING in out[0][0])
 
 state, out = talk("go:reading", "m:gf_basement", "100,520", "d:today",
@@ -160,7 +160,7 @@ ok("one meter: straight to the number", state["stage"] == "value")
 # the energy-only edition: no teams' hours
 state, out = talk("", c=ctx(hours_ok=False))
 check("no hours button", [b[0] for b in out[0][1]],
-      ["reading", "bills", "ac", "prices"])
+      ["reading", "bills", "campus_bills", "ac", "prices"])
 state, out = talk("kab aate", c=ctx(hours_ok=False))
 ok("hours refused", "not part" in out[0][0][0])
 state, out = talk("bill", "ac", "kab aate", "solar vs genset", "unit price")

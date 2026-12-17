@@ -4691,9 +4691,12 @@ def show_energy(df, recent, now):
     the meters and the bill (the readings form first, the daily job), the
     AC room by room, and where to start.
     """
-    parts = ["Meters & bill", "AC room by room", "Where to start"]
+    # 17 Dec: "Campus bills" -- every KE bill of the three campuses
+    # (campus_bills.py; Shamroze: "c ka ktna kharcha h d ka ktna h ka ktna")
+    parts = ["Meters & bill", "Campus bills", "AC room by room",
+             "Where to start"]
     # A campus with no meter recorded (141-C/D, 19 Nov) opened on a single
-    # line about 140-H's meters: it opens on its own rooms instead.
+    # line about 140-H's meters: it opens on the campuses' bills instead.
     has_meters = "meter" in df.columns and bool(df["meter"].notna().any())
     first = parts[0] if has_meters else parts[1]
     if hasattr(st, "segmented_control"):
@@ -4708,9 +4711,44 @@ def show_energy(df, recent, now):
     if pick == parts[0]:
         show_meters(df, recent, now)
     elif pick == parts[1]:
+        show_campus_bills()
+    elif pick == parts[2]:
         show_room_energy(df, now)
     else:
         show_analysis(df, recent, now)
+
+
+def show_campus_bills():
+    """Every K-Electric bill of 140-H, 141-C and 141-D (campus_bills.csv):
+    each campus's year, its average month, winter against summer, a chart
+    of the months and the meters one by one."""
+    import campus_bills as cb
+
+    s = cb.summary(cb.load())
+    mode = LINK_BASE.get("theme") or "dark"
+    if s and s["chart"]:
+        d = pd.DataFrame(s["chart"], columns=["month", "campus", "rs"])
+        d["Rs lakh"] = (d["rs"] / 1e5).round(1)
+        d["bill"] = [cb.label(m) for m in d["month"]]
+        st.markdown("**The bills month by month, Rs lakh**")
+        fig = px.line(d, x="bill", y="Rs lakh", color="campus", markers=True,
+                      category_orders={"campus": cb.CAMPUSES},
+                      color_discrete_sequence=["#f08a24", "#4aa3ff",
+                                               "#3ecf8e"],
+                      labels={"bill": "", "campus": ""})
+        # the same transparent, theme=None look as the page's other charts
+        fig.update_layout(height=280, margin=dict(l=34, r=4, t=30, b=40),
+                          plot_bgcolor="rgba(0,0,0,0)",
+                          paper_bgcolor="rgba(0,0,0,0)",
+                          font=dict(color=MUTED),
+                          legend=dict(orientation="h", y=1.12, x=0),
+                          xaxis=dict(tickfont=dict(color=MUTED), nticks=12,
+                                     automargin=True),
+                          yaxis=dict(gridcolor=LINE, automargin=True,
+                                     tickfont=dict(color=MUTED)))
+        st.plotly_chart(fig, use_container_width=True, theme=None,
+                        config={"displayModeBar": False})
+    st.markdown(cb.page_html(s, mode), unsafe_allow_html=True)
 
 
 def show_arrivals(df, now):
@@ -6561,7 +6599,7 @@ def chat_nudge():
     if done >= len(mine):
         return None
     return ("\U0001F4DD Today's meter readings are not in yet (%d of %d). "
-            "Tap “Enter a meter reading”." % (done, len(mine)))
+            "Tap “Meter reading”." % (done, len(mine)))
 
 
 def chat_snapshot(frame):
