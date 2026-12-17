@@ -11,7 +11,9 @@ Keep this list current: strike an item when it is done, add new ones at the righ
 
 0. **Restart the loop once** (`restart_loop.bat --evidence --alerts`, his to run): ac_units.yaml is
    read only at the loop's start, and 16-17 Dec added twenty-seven units: **49 of the 59 in camera are
-   read** (140-H 23 of 28, 141-C/D 26 of 31). Room 20's two need the new code as well (`ac_from`).
+   read** (140-H 23 of 28, 141-C/D 26 of 31). Room 20's two need the new code as well (`ac_from`), and so
+   do the flaps read at every angle (`or_at`, 17 Dec). Until the restart the page's AC hours for Rooms 29, 6
+   and 17, MR 01 and MR 02 and 140-H Reception's late evenings are too low (docs/ac_camera_audit.md).
 
 00. **16 Dec: the 8 AC units a camera sees but nobody read -- switched by the FM team, 16 Dec
    ~12:32-12:50 (Shamroze: "sb kch abhi 12:32 k baad"; all but no. 6, DL).** The numbered list and

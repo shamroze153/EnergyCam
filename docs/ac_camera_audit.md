@@ -46,6 +46,26 @@ both of Room 8's (ch4 and ch13) and AutoOS's second (its display, only with
 the room's lamps off). Lesson: "nothing on it changes" over three days meant
 only that it had not run: Room 32 Meeting Room's left one ran on one day of
 the fortnight before (3 Dec), AutoOS's second on one (8 Dec).
+17 Dec, 04:00-06:09: every calibrated unit replayed over 150-400 frames of 30
+Nov - 17 Dec, a sheet of each looked at. Two things had made running units read
+"off" or "the camera has moved" for hours at a time:
+
+* **A flap seen end on stops at three to five angles**, its tip in another
+  place at each. `or_at:` lists them all: Room 29, both of Room 6's, 141-D
+  MR01, MR 01 and MR 02 (1st floor), Room 17's on ch3. The page's hours for
+  these up to the loop's next restart are too low.
+* **A view check that takes in a lamp, or was drawn by day only**: AutoOS,
+  Marketing's M1-M3, the Prompt Cafe's General 1, Room 26's left one, the
+  Mosque's top one (8 and 14 Dec, 19:40), Room 8's on ch13 (it ran on 16 Dec at
+  02:19), 140-H Reception's split (10 Dec, 21:51-23:16 with the lamps off) and
+  Room 32 Meeting Room's right one (8, 10 and 11 Dec evenings). Each now has one
+  that matches every frame, lamps on or off, and no nudge of the camera.
+
+What a camera still cannot say: the first floor lobby's Kenwood while the lamp
+over it is on (its front is burnt white: unknown), AutoOS's second with the
+room's lamps on, Room 8's on ch4 with its flap swung up, and any unit in a room
+too dark to see it.
+
 The cameras to turn, with numbers: `frames/share/ac_relocate_140H.jpg` and
 `ac_relocate_141.jpg` (local) and docs/camera_work_list.md.
 
