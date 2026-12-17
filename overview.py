@@ -622,6 +622,10 @@ box-shadow:0 0 0 3px var(--good-ring)}
 .ec-theme{font-size:12px;color:var(--t2);border:1px solid var(--line2);
 padding:4px 10px;border-radius:999px}
 .ec-theme:hover{color:var(--t1);border-color:var(--t3)}
+.ec details>summary{list-style:none;cursor:pointer}
+.ec details>summary::-webkit-details-marker{display:none}
+.ec-arr[open]>summary .chev{transform:rotate(180deg)}
+.ec-arr>summary:hover{background:var(--hover)}
 .ec-top{position:relative}
 .ec-top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
 background:var(--horizon);opacity:.75}
@@ -1030,9 +1034,13 @@ def arrivals_block(a, theme="light"):
                "%s" % (label, d["people"], _hm(d["first"]), _hm(d["typical"]),
                        _hm(d["most_in"])))
         a_, b_ = x(d["first"]), x(d["most_in"])
+        # 18 Dec (Shamroze, on his phone: "first arrival ... itne baje itne
+        # log aaye, itne baje itne log gaye ... average"): no hover on a
+        # phone, so a tap on the row opens its times and its people an hour
         return (
-            '<div title="%s" style="display:grid;grid-template-columns:'
-            'minmax(0,36%%) 1fr 74px;align-items:center;gap:10px;padding:5px '
+            '<details class="ec-arr"><summary title="%s" style="display:grid;'
+            'grid-template-columns:'
+            'minmax(0,36%%) 1fr 84px;align-items:center;gap:10px;padding:6px '
             '0;border-top:1px solid var(--line)"><div style="min-width:0;'
             'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;'
             'font-size:12.5px;color:var(--t1);font-weight:%d">%s <span style="'
@@ -1046,10 +1054,81 @@ def arrivals_block(a, theme="light"):
             'background:%s;box-shadow:0 0 0 2px var(--s1)"></i></div><div '
             'style="text-align:right;font-size:12px;color:var(--t2);'
             'font-variant-numeric:tabular-nums;white-space:nowrap">half '
-            '<b style="color:var(--t1);font-weight:600">%s</b></div></div>'
+            '<b style="color:var(--t1);font-weight:600">%s</b> <span '
+            'class="chev" style="display:inline-block;color:var(--t3);'
+            'transition:transform .2s">&#9662;</span></div></summary>%s'
+            '</details>'
             % (esc(tip), 650 if strong else 500, esc(label), d["people"], a_,
                max(1.5, b_ - a_), col, x(d["typical"]), col,
-               _hm(d["typical"])))
+               _hm(d["typical"]), detail(d, col)))
+
+    def columns(hist, lo_h, hi_h, title, col):
+        """People an hour on an average day, a column an hour from lo_h to
+        hi_h; earlier and later hours go into the end columns."""
+        vals = [0.0] * (hi_h - lo_h + 1)
+        for h, v in (hist or {}).items():
+            vals[min(max(int(h), lo_h), hi_h) - lo_h] += v
+        top = max(vals) or 1.0
+
+        def num(v):
+            # half up (Python's round(0.5) is 0, and a bar said "0")
+            return "" if v < .05 else ("&lt;1" if v < .5 else "%d"
+                                       % int(v + .5))
+        cells = []
+        for i, v in enumerate(vals):
+            h = lo_h + i
+            name = ("before %02d:00" % (h + 1) if i == 0 else
+                    "%02d:00 or later" % h if i == len(vals) - 1 else
+                    "%02d:00-%02d:00" % (h, h + 1))
+            cells.append(
+                '<div title="%s: about %.1f a day" style="flex:1 1 0;min-width:'
+                '0;display:flex;flex-direction:column;align-items:center;'
+                'justify-content:flex-end;height:64px"><span style="font-size:'
+                '10.5px;font-weight:600;color:var(--t1);font-variant-numeric:'
+                'tabular-nums;line-height:1.3">%s</span><i style="display:'
+                'block;width:72%%;height:%.0fpx;border-radius:4px 4px 0 0;'
+                'background:%s;opacity:%s"></i></div>'
+                % (name, v, num(v), 2 + 40 * v / top if v >= .05 else 0, col,
+                   ".9" if v >= .05 else "0"))
+        hours = "".join(
+            '<span style="flex:1 1 0;min-width:0;text-align:center">%02d</span>'
+            % (lo_h + i) for i in range(len(vals)))
+        return ('<div style="margin-top:8px"><div style="font-size:11px;'
+                'font-weight:600;color:var(--t2);margin-bottom:2px">%s</div>'
+                '<div style="display:flex;gap:2px;border-bottom:1px solid '
+                'var(--line2)">%s</div><div style="display:flex;gap:2px;'
+                'font-size:9.5px;color:var(--t3);font-variant-numeric:'
+                'tabular-nums;margin-top:2px">%s</div></div>'
+                % (title, "".join(cells), hours))
+
+    def detail(d, col):
+        facts = [("First in", d["first"]), ("Half in", d["typical"]),
+                 ("80% in", d["most_in"]), ("Leaving from", d["leave_from"]),
+                 ("90% gone", d["most_gone"])]
+        chips = "".join(
+            '<span style="display:inline-flex;flex-direction:column;padding:'
+            '5px 9px;border-radius:10px;background:var(--s2);border:1px solid '
+            'var(--line)"><span style="font-size:9.5px;letter-spacing:.06em;'
+            'text-transform:uppercase;color:var(--t3)">%s</span><b style="'
+            'font-size:14px;font-weight:600;color:var(--t1);'
+            'font-variant-numeric:tabular-nums">%s</b></span>'
+            % (k, _hm(v)) for k, v in facts if v is not None)
+        night = ('<div style="font-size:11px;color:var(--t3);margin-top:6px">'
+                 'Day shift only: %d%% of their days began at night and are '
+                 'left out.</div>' % round(100 * d["off_share"])
+                 if d.get("off_share", 0) >= .1 else "")
+        return (
+            '<div style="padding:4px 0 12px">'
+            '<div style="display:flex;flex-wrap:wrap;gap:6px">%s</div>%s%s%s'
+            '<div style="font-size:10.5px;color:var(--t3);margin-top:6px">'
+            'People an hour on an average working day, over %d days. First '
+            'in = the earliest tenth.</div></div>'
+            % (chips, night,
+               columns(d.get("arrive"), 6, 14, "Arriving &middot; people "
+                       "each hour", col),
+               columns(d.get("leave"), 13, 23, "Leaving &middot; people "
+                       "each hour", col),
+               d.get("days") or 0))
 
     def fig(k, v, s):
         return ('<div style="flex:1 1 92px;min-width:0;padding:8px 10px;'
@@ -1118,7 +1197,8 @@ def arrivals_block(a, theme="light"):
         '<div style="font-size:10.5px;color:var(--t3);margin-top:7px;'
         'line-height:1.35">By the attendance machines\' first IN of each day. '
         'Departments of 5+, workforce groups of 3+; clock times only, never '
-        'a person. Hover a bar for its times.</div></div>'
+        'a person. Tap a row for its first in, leaving, and people each '
+        'hour.</div></div>'
         % (span or "attendance machines", "".join(figs),
            sw % (orange, "Workforce") if crew else "",
            sw % (blue, "Office staff") if whole else "",

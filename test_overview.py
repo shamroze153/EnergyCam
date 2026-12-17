@@ -702,8 +702,9 @@ def main():
     rows = ([att("j%d" % i, "Admin", "Janitor", {d: "07:4%d" % i
                                                  for d in week})
              for i in range(3)]
-            + [att("g%d" % i, "Admin", "Guard", {d: "00:0%d" % i
-                                                 for d in week})
+            + [att("g%d" % i, "Admin", "Guard",
+                   {d: "00:05" if d == week[0] else "07:0%d" % i
+                    for d in week})
                for i in range(3)]
             + [att("t%d" % i, "Technology", "Engineer",
                    {d: "10:%02d" % (10 * i) for d in week}) for i in range(5)]
@@ -715,15 +716,27 @@ def main():
           sorted(d["name"] for d in ar["crew"]), ar["office"]["last"]),
          (5, ["Technology"], ["Gate and security", "Janitorial"],
           "2026-11-27"))
+    # 18 Dec: the workforce's day shift only, people an hour on an average
+    # day, and a tap on a row opens them
+    gate = [d for d in ar["crew"] if d["name"] == "Gate and security"][0]
+    same("the gate: day shift only, a fifth of days at night left out",
+         (round(gate["first"], 2), round(gate["off_share"], 2),
+          gate["arrive"]), (7.0, 0.2, {7: 2.4}))
+    same("people an hour: janitors 3 at 07, office 5 at 10, leaving at 19",
+         (ar["crew"][1]["arrive"], ar["office"]["campus"]["arrive"],
+          ar["office"]["campus"]["leave"]),
+         ({7: 3.0}, {10: 5.0}, {19: 5.0}))
     for theme in ("dark", "light"):
         ab = ov.arrivals_block(ar, theme)
-        same("%s: who comes when -- first in is the janitors, not the night "
-             "guard; half in; cool from; shifts set apart; every department"
-             % theme,
-             ("Who comes when" in ab, ">07:40<" in ab, "Janitorial" in ab,
-              ">10:20<" in ab, "~09:45" in ab, "in shifts" in ab,
-              "Every department (1)" in ab, "02 Dec" in ab),
-             (True,) * 7 + (False,))
+        same("%s: who comes when -- first in the gate's day shift; half in; "
+             "AC from; a row opens to its times and people an hour; every "
+             "department" % theme,
+             ("Who comes when" in ab, ">07:00<" in ab, "Janitorial" in ab,
+              ">10:20<" in ab, "~09:45" in ab, '<details class="ec-arr">'
+              in ab, "Leaving from" in ab, "Arriving &middot; people" in ab,
+              "Day shift only: 20%" in ab, "Every department (1)" in ab,
+              "in shifts" in ab, "02 Dec" in ab),
+             (True,) * 10 + (False, False))
     same("no data: no card", ov.arrivals_block(None), "")
 
     print()

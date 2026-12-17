@@ -6979,8 +6979,10 @@ if campus is None:
                                      _pk.strftime("%Y-%m-%d %H:")
                                      + "%02d" % (_pk.minute // 5 * 5),
                                      _pk.strftime("%Y-%m-%d")),
+                                 # "|2": people an hour since 18 Dec (a
+                                 # new key, not the hour's older figures)
                                  arrivals=cached_dept_hours(
-                                     _pk.strftime("%Y-%m-%d %H"),
+                                     _pk.strftime("%Y-%m-%d %H") + "|2",
                                      "arrivals"),
                                  tagline=BRAND_LINES[
                                      _pk.dayofyear % len(BRAND_LINES)]),

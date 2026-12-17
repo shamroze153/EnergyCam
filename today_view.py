@@ -395,8 +395,17 @@ def _pct(xs, q):
     return xs[min(len(xs) - 1, max(0, int(round(q * (len(xs) - 1)))))]
 
 
+def _per_hour(xs, days):
+    """{hour: people a day} -- how many of `xs` (hours past midnight, over
+    `days` days) fall in each clock hour, on an average day."""
+    out = {}
+    for h in xs:
+        out[int(h)] = out.get(int(h), 0) + 1
+    return {k: v / float(days or 1) for k, v in sorted(out.items())}
+
+
 def dept_hours(rows, roster=None, crew=None, days=DH_DAYS,
-               least=DH_MIN_PEOPLE):
+               least=DH_MIN_PEOPLE, window=None):
     """When each department's office staff come and go, for planning
     maintenance (1 Dec, Shamroze: "creative dept me employee itne bje ata
     ... agar hme kahin maintenance ka kaam krna h to idea hojaega"). From
@@ -408,7 +417,12 @@ def dept_hours(rows, roster=None, crew=None, days=DH_DAYS,
     {"campus": dict, "depts": [dict]} -- each {"name", "people", "first"
     (the earliest tenth arrive by), "typical" (half in by), "most_in" (80%
     in by), "leave_from" (a fifth gone by), "most_gone" (90% gone by),
-    "samples"} -- departments by typical arrival; None without data."""
+    "samples"} -- departments by typical arrival; None without data.
+    18 Dec (Shamroze: "itne baje itne log aaye, itne baje itne log gaye
+    ... average"): each also has "arrive" and "leave" -- {hour: people on
+    an average working day} -- and "days".
+    window=(from, to) hours: only days begun inside it count (the
+    workforce's day shift); the others are counted in "off_share"."""
     roster = roster or {}
     per_day = {}
     for r in rows or []:
@@ -422,8 +436,12 @@ def dept_hours(rows, roster=None, crew=None, days=DH_DAYS,
     pools = {}
 
     def add(name, eid, s):
-        p = pools.setdefault(name, {"ins": [], "outs": [], "who": set()})
+        p = pools.setdefault(name, {"ins": [], "outs": [], "who": set(),
+                                    "off": 0})
         h_in = _hour(s.get("first_in"))
+        if window and not window[0] <= h_in < window[1]:
+            p["off"] += 1                       # a night shift, say
+            return
         p["ins"].append(h_in)
         p["who"].add(eid)
         h_out = _hour(s.get("last_out"))
@@ -450,7 +468,11 @@ def dept_hours(rows, roster=None, crew=None, days=DH_DAYS,
                 "most_in": _pct(p["ins"], 0.80),
                 "leave_from": _pct(outs, 0.20) if outs else None,
                 "most_gone": _pct(outs, 0.90) if outs else None,
-                "samples": len(p["ins"])}
+                "samples": len(p["ins"]),
+                "arrive": _per_hour(p["ins"], len(work)),
+                "leave": _per_hour(outs, len(work)), "days": len(work),
+                "off_share": p.get("off", 0) / float(
+                    p.get("off", 0) + len(p["ins"]))}
     whole = sums("", pools.pop("", {"ins": []}))
     depts = [sums(n, p) for n, p in pools.items() if len(p["who"]) >= least]
     depts = sorted((d for d in depts if d), key=lambda d: (d["typical"],
@@ -478,8 +500,11 @@ def arrivals(rows, roster=None, crew=None, days=DH_DAYS):
             g = crew(who.get("designation"))
             if g:
                 mine[r.get("eid")] = {"department": g}
+        # 18 Dec: the day shift only (a day begun 05:00-15:00); office
+        # boys and technicians at 141 read "in shifts" when night shifts
+        # were pooled in
         got = dept_hours([r for r in rows or [] if r.get("eid") in mine],
-                         mine, None, days, least=3)
+                         mine, None, days, least=3, window=(5, 15))
         groups = (got or {}).get("depts") or []
     if not office and not groups:
         return None
