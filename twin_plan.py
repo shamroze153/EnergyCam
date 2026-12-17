@@ -111,7 +111,9 @@ def problems(plan, rooms):
         if name in names:
             out.append("room %r is on the plan twice" % name)
         names.add(name)
-        if name not in rooms:
+        if name not in rooms and not r.get("nocam"):
+            # nocam: a place drawn from the architect's plan that no camera
+            # sees (17 Dec: 140-H's First Floor Corridor), so not in rooms.yaml
             out.append("room %r is not a room in rooms.yaml" % name)
         if fl not in floors:
             out.append("room %r is on an unknown floor %r" % (name, fl))
