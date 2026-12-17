@@ -368,7 +368,20 @@ recorders:
   # not the XMeye. Most likely neither XVR is cabled to this network. On
   # site: their cables into the switch, then IPs .91 (XVR 4) and .92 (XVR 2),
   # both free on 17 Dec. A static ARP on the laptop needs an elevated
-  # prompt, which the laptop's user must click. And the DVR, which is on its
+  # prompt, which the laptop's user must click.
+  # 17 Dec 19:30, settled further:
+  # - A fresh ARP ask (ResolveIpNetEntry2, 20 times each) got only the
+  #   cameras' cards at .51 (cd_nvr2 ch2's camera) and .59.
+  # - A sweep of the whole /24 found no Dahua card but the four known ones
+  #   (.23 .75 .77 .78) and no XMeye port (34567/8200/8201) anywhere.
+  # - cd_nvr4 ch14 holds .51 by ONVIF, probably XVR 4 once; it never gave
+  #   a picture.
+  # - XVR 1 and XVR 3 are static .77 / .78, mask /24, gateway .1, DHCP off:
+  #   set XVR 4 the same at .91.
+  # The same evening: cd_nvr4 also has live IP channels 17 (.72, a corridor)
+  # and 31 (.54, the pantry by a cafe), in no room yet (Shamroze to say
+  # which place; no AC in either picture). 26 and 30 repeat cd_nvr1's 21
+  # and 14. And the DVR, which is on its
   # Hikvision factory address 192.168.1.64 with DHCP on and no lease:
   # a different network from everything else here, so unreachable until
   # IT gives it a fixed 192.168.67.x address.
