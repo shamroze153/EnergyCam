@@ -4724,8 +4724,14 @@ def show_campus_bills():
     of the months and the meters one by one."""
     import campus_bills as cb
 
-    s = cb.summary(cb.load())
+    rows = cb.load()
+    s = cb.summary(rows)
     mode = LINK_BASE.get("theme") or "dark"
+    # 17 Dec, Shamroze: "pehle k bills vs after k" -- first, and short
+    if rows:
+        st.markdown(cb.before_after_html(cb.before_after(rows),
+                                         proof_line(None), mode),
+                    unsafe_allow_html=True)
     if s and s["chart"]:
         d = pd.DataFrame(s["chart"], columns=["month", "campus", "rs"])
         d["Rs lakh"] = (d["rs"] / 1e5).round(1)
@@ -4748,7 +4754,36 @@ def show_campus_bills():
                                      tickfont=dict(color=MUTED)))
         st.plotly_chart(fig, use_container_width=True, theme=None,
                         config={"displayModeBar": False})
-    st.markdown(cb.page_html(s, mode), unsafe_allow_html=True)
+    st.markdown(cb.page_html(s, mode, "cards"), unsafe_allow_html=True)
+    if s:
+        with st.expander("More: winter vs summer, every meter"):
+            st.markdown(cb.page_html(s, mode, "detail"),
+                        unsafe_allow_html=True)
+
+
+def proof_line(campus):
+    """The cameras' own before and after in a sentence (proof.compare, as
+    the Savings & peak tab's card): how long an AC left on in an empty room
+    ran, before the alerts and since. None when it cannot be worked out."""
+    try:
+        local = pd.Timestamp.now(tz=PKT)
+        c = cached_proof(campus, local.strftime("%Y-%m-%d %H:")
+                         + "%02d" % (local.minute // 10 * 10))
+    except Exception:                                       # noqa: BLE001
+        return None
+    b, a = c["before"], c["after"]
+    if c["verdict"] == "too early" or not b.get("median"):
+        return ("Cameras: too early to compare the empty rooms' ACs (%.0f "
+                "days since the alerts)." % c["after_days"])
+    if not a.get("n"):
+        return ("Cameras: before the alerts an AC left on in an empty room "
+                "ran %d min (median); since, none seen." % b["median"])
+    return ("Cameras, %d rooms: ACs running in empty rooms %.1f h a day "
+            "before the alerts, %.1f h a day since (%.0f days); each time a "
+            "median of %d min before, %d min since."
+            % (len(c["rooms"]), b.get("hours_per_day") or 0,
+               a.get("hours_per_day") or 0, c["after_days"], b["median"],
+               a["median"]))
 
 
 def show_arrivals(df, now):
@@ -6565,6 +6600,13 @@ def chat_context(df, now):
             raise
         load_meters.clear()
 
+    def saving():
+        # 17 Dec: the bills before and after EnergyCam's alerts, and the
+        # cameras' own before and after
+        import campus_bills as cbl
+        return cbl.before_after_chat(cbl.before_after(cbl.load()),
+                                     proof_line(None))
+
     def tank():
         # the water tank (9 Dec): tank/latest.json, this laptop only
         import water_tank
@@ -6574,7 +6616,7 @@ def chat_context(df, now):
     return {"meters": order, "now": local, "hours_ok": not ENERGY_ONLY,
             "bills": bills, "bill_meters": bill_meters, "ac": ac,
             "hours": hours, "prices": prices,
-            "tank": tank,
+            "tank": tank, "saving": saving,
             "last": lambda c: ev.last_reading(readings, c),
             "check": lambda c, v, at: chatbot.check_reading(
                 readings, c, v, at, usual(c)),

@@ -85,11 +85,21 @@ Keep this list current: strike an item when it is done, add new ones at the righ
      meter by meter, MDI over sanction in red) and the chat's "All campuses" chip; chat made
      short like KE's Kineto. New bills: refetch into bills/, `python campus_bills.py import`.
      Still open: Shamroze to ask KE (118) about meter 8's E-Bill state (and 6, 7, 9).
+   - DONE 17 Dec evening (Shamroze: "pehle k bills vs after k ... bht zada content na dekhe energy
+     p ... chatbot me daldo"): "EnergyCam: before and after" card first on Campus bills
+     (`campus_bills.before_after`: alerts 3 Dec -> first whole bill Jan 2027 against Jan 2026; the
+     cameras' line from `rooms_dashboard.proof_line`: empty-room AC 7.9 -> 4.3 h a day, 14 days),
+     cards shortened, the tables behind "More"; chat chip "Before vs after" ("All campuses" moved
+     under Bills). **When the Jan 2027 bills come (~7-10 Jan): fetch them, `python campus_bills.py
+     import`, push -- the card fills itself.**
 2b. **Energy ideas (17 Dec, Claude's own, from the KE bills; waiting for his pick):**
    1. MDI down = fixed charge down (fixed = MDI x Rs 1,250 a month, on the bill). Nov-26: 140-H ground
       34 kW (sanctioned 19), 141-C cafe 31 (19), 140-H first 31, 141-D 2nd floor 23 (18). To 25/20/25/18:
       ~Rs 39k a month before tax, ~Rs 4.6 lakh a year. Cameras know when each AC switches on: find the
-      half hour where most start together (mornings) and say which to stagger -- an "MDI watch" card.
+      half hour where most start together (mornings) and say which to stagger. **His pick (17 Dec),
+      then "keep it short ... chatbot me daldo": build it as a chat answer ("mdi" / "peak"), not a
+      page.** Data: load_history rows (ac_units_on / ac_state, people) of read rooms; 140-H rooms to
+      meter 1 (Ground floor, Basement) / 2 (First floor, Cafe) by rooms.yaml `floor:`.
    2. Bill against the heat: Karachi's daily temperature (Open-Meteo, free, no key; only the city's
       coordinates go out) -> units per hot degree-day, so a lower bill says "cooler month" or "real saving".
    3. Solar for 141-C/D from 140-H's own: meter 1 (behind 63.85 kW solar) Nov-26 7,237 units vs Nov-25

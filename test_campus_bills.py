@@ -55,8 +55,28 @@ if os.path.exists(cb.CSV):
     ok("columns", text.splitlines()[0] == ",".join(cb.FIELDS))
     ok("loads", cb.summary(cb.load()) is not None)
 
-# the chat: the chip and the words
-ok("chip", ("campus_bills", "All campuses") in chatbot.menu_buttons())
+# before and after EnergyCam's alerts
+ok("first after, 3 Dec", cb.first_after("2026-12-03") == "2027-01")
+ok("first after, 20 Dec", cb.first_after("2026-12-20") == "2027-02")
+ba = cb.before_after(rows, since="2025-12-03")       # Jan 2026 on is after
+h = ba["campus"]["140-H"]
+ok("pairs from Jan 26", h["pairs"][0][0] == "2026-01" and len(h["pairs"]) == 12)
+ok("target", h["target"][0] == "2025-01")
+card = cb.before_after_html(ba, "Cameras: x", "light")
+ok("card has change", "%" in card and "Cameras: x" in card)
+wait = cb.before_after(rows, since="2026-12-03")
+ok("waiting", wait["campus"]["140-H"]["pairs"] == []
+   and "waiting for the Jan 27 bill" in cb.before_after_html(wait))
+ok("chat to beat", any("to beat" in x for x in cb.before_after_chat(wait)))
+ok("cards short", "Against the 12 before" not in cb.page_html(s, "dark",
+                                                               "cards"))
+ok("detail", "Meter by meter" in cb.page_html(s, "dark", "detail"))
+
+# the chat: the chips and the words
+ok("chip", ("saving", "Before vs after") in chatbot.menu_buttons())
+ok("saving words", chatbot.intent("pehle aur baad ka farq") == "saving")
+_, _, btn = chatbot.step(None, "go:bills", {"bills": lambda: ["b"]})
+ok("all campuses under bills", ("go:campus_bills", "All campuses") in btn)
 ok("words", chatbot.intent("sardi garmi average") == "campus_bills")
 ok("bill still bills", chatbot.intent("kitna bill aya") == "bills")
 _, out, _ = chatbot.step(None, "go:campus_bills",

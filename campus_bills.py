@@ -148,6 +148,130 @@ def summary(rows):
             "campus": camp, "meters": meters, "chart": chart}
 
 
+# ------------------------------------------------- before and after (17 Dec)
+# Shamroze: "energy cam ac band krwana wla na is software se islea pehle k
+# bills vs after k tm bnaogy". The alerts that get ACs switched off began
+# on 3 Dec 2026 (proof.ALERTS_SINCE). A KE bill named for month X is read
+# about the 7th of X, so the first bill wholly after a start on the 1st-7th
+# is the next month's, after the 7th the one after that.
+SINCE = "2026-12-03"
+READ_DAY = 7
+
+
+def first_after(since=SINCE):
+    y, m, d = map(int, since.split("-"))
+    return _shift("%04d-%02d" % (y, m), 1 if d <= READ_DAY else 2)
+
+
+def before_after(rows, since=SINCE):
+    """Each campus's bills from the first one wholly after `since`, beside
+    the same month a year before. -> {"since", "first", "campus": {c:
+    {"pairs": [(month, units_before, rs_before, units_after, rs_after)],
+    "target": (month, units, rs) -- the year-before bill of the first after
+    month, the one to beat}}}"""
+    first = first_after(since)
+    out = {"since": since, "first": first, "campus": {}}
+    for c in CAMPUSES:
+        mon = {}
+        for r in rows:
+            if r["campus"] == c:
+                m = mon.setdefault(r["month"], [0.0, 0.0])
+                m[0] += r["units"]
+                m[1] += r["rs"]
+        if not mon:
+            continue
+        ago = _shift(first, -12)
+        pairs = [(k, mon[_shift(k, -12)][0], mon[_shift(k, -12)][1],
+                  mon[k][0], mon[k][1]) for k in sorted(mon)
+                 if k >= first and _shift(k, -12) in mon]
+        out["campus"][c] = {"pairs": pairs, "target": (
+            ago, mon[ago][0], mon[ago][1]) if ago in mon else None}
+    return out
+
+
+def _pct(a, b):
+    return (a / b - 1) * 100 if b else None
+
+
+def before_after_html(ba, camera=None, mode="dark"):
+    """The short card: a line a campus, before and after, and the cameras'
+    own before and after (`camera`, a sentence) under it."""
+    dark = mode != "light"
+    fg, mute, card, line = (("#e8eef8", "#9fb0c8", "#16213a", "#2a3a5c")
+                            if dark else
+                            ("#1b2638", "#5b6b82", "#ffffff", "#dfe6f0"))
+    y, m, d = ba["since"].split("-")
+    rows = []
+    for c in CAMPUSES:
+        x = ba["campus"].get(c)
+        if not x:
+            continue
+        if x["pairs"]:
+            ub = sum(p[1] for p in x["pairs"])
+            rb = sum(p[2] for p in x["pairs"])
+            ua = sum(p[3] for p in x["pairs"])
+            ra = sum(p[4] for p in x["pairs"])
+            ch = _pct(ra, rb) or 0.0
+            cu = _pct(ua, ub) or 0.0
+            col = "#2ea36b" if ch < 0 else "#e0533d"
+            rows.append(
+                "<tr><td><b>%s</b></td><td>Rs %s lakh<br><span>%s units</span>"
+                "</td><td>Rs %s lakh<br><span>%s units</span></td>"
+                '<td style="color:%s;font-weight:700">%s%.0f%%<br><span>%s%.0f%% '
+                "units</span></td></tr>"
+                % (c, lakh(rb), n(ub), lakh(ra), n(ua), col,
+                   "+" if ch >= 0 else "", ch, "+" if cu >= 0 else "", cu))
+        elif x["target"]:
+            t = x["target"]
+            rows.append("<tr><td><b>%s</b></td><td>Rs %s lakh<br><span>%s "
+                        "units</span></td><td colspan=2><span>waiting for "
+                        "the %s bill</span></td></tr>"
+                        % (c, lakh(t[2]), n(t[1]), label(ba["first"])))
+    head = (("Bills of the same months a year before" if any(
+        x["pairs"] for x in ba["campus"].values()) else
+        "%s bill, a year before" % label(_shift(ba["first"], -12))))
+    return (
+        "<style>.ba{background:%s;border:1px solid %s;border-radius:14px;"
+        "padding:14px 16px;color:%s;margin:4px 0 14px}.ba .t{margin:0 0 4px;"
+        "font-size:1.2rem;font-weight:700}.ba .m{color:%s;font-size:.85rem}.ba table{width:100%%;"
+        "border-collapse:collapse;margin-top:8px}.ba td,.ba th{padding:6px;"
+        "border-bottom:1px solid %s;text-align:left;font-size:.95rem}"
+        ".ba th{color:%s;font-weight:600;font-size:.8rem}.ba span{color:%s;"
+        "font-size:.8rem}</style>"
+        '<div class="ba"><div class="t">EnergyCam: before and after</div>'
+        '<div class="m">The camera alerts to switch off ACs in empty rooms '
+        "began on %d %s %s. KE's first bill wholly after that is the %s bill "
+        "(meters read about the 7th).</div>"
+        "<table><tr><th>Campus</th><th>Before: %s</th><th>After</th>"
+        "<th>Change</th></tr>%s</table>%s</div>"
+        % (card, line, fg, mute, line, mute, mute, int(d),
+           MONTHS[int(m) - 1], y, label(ba["first"]), head, "".join(rows),
+           ('<div class="m" style="margin-top:8px">%s</div>'
+            % html.escape(camera)) if camera else ""))
+
+
+def before_after_chat(ba, camera=None):
+    out = ["**EnergyCam: before vs after**",
+           "Alerts since %s. First whole bill after: **%s**." % (
+               "3 Dec 2026" if ba["since"] == SINCE else ba["since"],
+               label(ba["first"]))]
+    for c in CAMPUSES:
+        x = ba["campus"].get(c)
+        if not x:
+            continue
+        if x["pairs"]:
+            rb = sum(p[2] for p in x["pairs"])
+            ra = sum(p[4] for p in x["pairs"])
+            out.append("• %s: Rs %s → Rs %s lakh (%+.0f%%)"
+                       % (c, lakh(rb), lakh(ra), _pct(ra, rb) or 0.0))
+        elif x["target"]:
+            out.append("• %s: to beat Rs %s lakh (%s)" % (
+                c, lakh(x["target"][2]), label(x["target"][0])))
+    if camera:
+        out.append(camera)
+    return out
+
+
 # ------------------------------------------------------------------ words
 
 def lakh(v):
@@ -179,8 +303,9 @@ def chat_lines(s):
     return out
 
 
-def page_html(s, mode="dark"):
-    """The cards and tables (the chart is drawn by the page)."""
+def page_html(s, mode="dark", part="all"):
+    """The cards and tables (the chart is drawn by the page). part: "cards"
+    (the four cards), "detail" (the tables under them) or "all"."""
     if not s:
         return ("<p>No K-Electric bills yet: run "
                 "<code>python campus_bills.py import</code> on the laptop.</p>")
@@ -204,30 +329,41 @@ def page_html(s, mode="dark"):
            ".cb .s{color:#ff7a45}.cb .bad{color:#ff5a5a;font-weight:700}</style>"
            % (fg, card, line, acc, mute, line))
     out = [css, '<div class="cb">']
-    out.append('<div class="m">K-Electric bills %s to %s, every meter of the '
-               'three campuses. Last 12 bills against the 12 before.</div>'
-               % (label(s["first"]), label(s["last"])))
+    # 17 Dec, Shamroze: "bht zada content na dekhe energy p" -- a card says
+    # the year, the month, winter and summer; the rest is "detail"
     out.append('<div class="g">')
     for c in CAMPUSES + ["141-C/D"]:
         d = s["campus"].get(c)
         if not d:
             continue
-        ch = d["change"]
-        chs = "" if ch is None else ('%s%.0f%% units' % ("+" if ch >= 0 else "",
-                                                         ch))
         out.append(
             '<div class="k"><h4>%s</h4><div class="big">Rs %s lakh</div>'
-            '<div class="m">last 12 bills · %s units · %s</div>'
-            '<div>Average month: <b>Rs %s lakh</b> (%s units)</div>'
-            '<div>Rs %.1f a unit, all in · %d meter%s</div>'
-            '<div><span class="w">Winter</span> Rs %s lakh · '
-            '<span class="s">Summer</span> Rs %s lakh a month</div></div>'
-            % (e(c), lakh(d["rs"]), n(d["units"]), chs, lakh(d["month"]["rs"]),
-               n(d["month"]["units"]), d["rs_unit"] or 0, d["meters"],
-               "" if d["meters"] == 1 else "s",
+            '<div class="m">a year (last 12 bills)</div>'
+            '<div><b>Rs %s lakh</b> a month</div>'
+            '<div class="m"><span class="w">Winter</span> %s · '
+            '<span class="s">Summer</span> %s lakh</div></div>'
+            % (e(c), lakh(d["rs"]), lakh(d["month"]["rs"]),
                lakh((d["winter"] or {}).get("rs")),
                lakh((d["summer"] or {}).get("rs"))))
     out.append("</div>")
+    if part == "cards":
+        return "".join(out) + "</div>"
+    if part == "detail":
+        out = [css, '<div class="cb">']
+    out.append('<div class="m">K-Electric bills %s to %s, every meter of the '
+               'three campuses.</div>' % (label(s["first"]), label(s["last"])))
+    out.append('<table><tr><th>Campus</th><th>Last 12: units</th>'
+               '<th>Against the 12 before</th><th>Rs a unit, all in</th>'
+               '<th>Meters</th></tr>')
+    for c in CAMPUSES + ["141-C/D"]:
+        d = s["campus"].get(c)
+        if d:
+            out.append('<tr><td>%s</td><td>%s</td><td>%s</td><td>%.1f</td>'
+                       '<td>%d</td></tr>' % (
+                           e(c), n(d["units"]), "" if d["change"] is None
+                           else "%+.0f%% units" % d["change"],
+                           d["rs_unit"] or 0, d["meters"]))
+    out.append("</table>")
     # summer against winter, units a month
     out.append('<h4 style="color:%s;margin:4px 0">Winter against summer, '
                'a month</h4>' % acc)

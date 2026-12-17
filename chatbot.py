@@ -28,7 +28,7 @@ from datetime import date, datetime, time, timedelta
 # bnaya kro" -- short chips, a one-line greeting, short answers.
 CHOICES = [("reading", "Meter reading"),
            ("bills", "Bills"),
-           ("campus_bills", "All campuses"),
+           ("saving", "Before vs after"),
            ("ac", "AC now"),
            ("prices", "Solar vs genset"),
            ("hours", "Teams in")]
@@ -60,6 +60,10 @@ KEYWORDS = {
                      "garmi", "winter", "summer", "average", "avg", "season",
                      "campus bills", "all campuses", "sab campus",
                      "c ka kharcha", "d ka kharcha", "h ka kharcha"],
+    # 17 Dec: EnergyCam's bills before and after its alerts (campus_bills)
+    "saving": ["saving", "savings", "bachat", "bacha", "pehle", "baad",
+               "before", "after", "energycam", "farq", "fark", "fayda",
+               "faida", "before vs after", "pehle baad", "kitna bacha"],
     # 9 Dec: the water tank -- typed only, no chip (five fit a phone)
     "tank": ["tank", "tanki", "tankee", "pani", "paani", "water", "bhara",
              "bhari", "khali", "level", "pani kitna", "tank kitna"],
@@ -96,7 +100,8 @@ def intent(text):
     best = max(scores.values())
     if best == 0:
         return "menu" if set(words) & MENU_WORDS else None
-    for key in [k for k, _ in CHOICES] + ["tank"]:
+    # typed-only choices (no chip of their own) after the chips'
+    for key in [k for k, _ in CHOICES] + ["campus_bills", "tank"]:
         if scores[key] == best:
             return key
     return None
@@ -568,8 +573,9 @@ def step(state, said, ctx):
         state = new_state()
         if choice == "bills":
             # short: the bills and their chart; the meters on one more tap
-            return state, ctx["bills"](), [("go:bill_meters",
-                                            "Meter by meter")] + menu
+            return state, ctx["bills"](), [
+                ("go:bill_meters", "Meter by meter"),
+                ("go:campus_bills", "All campuses")] + menu
         if choice == "bill_meters" and ctx.get("bill_meters"):
             return state, ctx["bill_meters"](), menu
         if choice == "campus_bills":
@@ -577,6 +583,12 @@ def step(state, said, ctx):
                 return state, ctx["campus_bills"](), menu
             import campus_bills as cbl
             return state, cbl.chat_lines(cbl.summary(cbl.load())), menu
+        if choice == "saving":
+            if ctx.get("saving"):
+                return state, ctx["saving"](), menu
+            import campus_bills as cbl
+            return state, cbl.before_after_chat(cbl.before_after(
+                cbl.load())), menu
         if choice == "ac":
             return state, ctx["ac"](), menu
         if choice == "prices":
