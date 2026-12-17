@@ -69,6 +69,7 @@ from ac_detect import load_units, read_room, read_units  # noqa: F401
 from ac_detect import blocks as camera_blocks, read_cameras  # noqa: E402
 from ac_detect import all_units  # noqa: E402
 from alerts import Alerter, compose, configured, deliver, why_not_configured
+import night_mail
 from alerts import compose_closed, log_closed
 from concurrent.futures import ThreadPoolExecutor, as_completed  # noqa: E402
 
@@ -2506,6 +2507,17 @@ def main():
 
     hours = yaml.safe_load(open(args.config)).get("hours")
     print(">> %s" % describe(datetime.now(PKT), hours))
+    # 17 Dec: the night's alert with pictures (night_mail); without it the
+    # plain mail goes as before
+    try:
+        night_setup = night_mail.load(args.config)
+        if args.alerts:
+            print(">> night alerts (%s-10:00) with pictures to %s" % (
+                night_setup["assumptions"].get("peak_start", "18:30"),
+                ", ".join(night_mail.recipients())))
+    except Exception as e:                                  # noqa: BLE001
+        night_setup = None
+        print(">> night picture mail off: %s" % safe_error(e))
 
     snapshots = bool(yaml.safe_load(open(args.config))
                      .get("snapshots", {}).get("enabled", False))
@@ -2714,9 +2726,27 @@ def main():
             worth = alerter.consider(rooms, now, hours)
             if worth:
                 subject, body = compose(worth, now, hours)
+                pictures, to = None, None
+                # 17 Dec (Shamroze): from the evening's peak to 10:00 the
+                # mail carries each room's picture, its cost an hour and the
+                # saving by morning, to NIGHT_ALERT_TO as well (night_mail)
+                try:
+                    if night_setup and night_mail.in_window(
+                            now, night_setup.get("assumptions")):
+                        subject, body, pictures = night_mail.compose(
+                            worth, now, ac_units, night_setup,
+                            blur=lambda f: anonymize(f, model))
+                        to = night_mail.recipients()
+                except Exception as e:                      # noqa: BLE001
+                    # the plain mail still goes
+                    print(">> night picture mail could not be made: %s"
+                          % safe_error(e))
+                    subject, body = compose(worth, now, hours)
+                    pictures, to = None, None
                 if args.alerts:
                     try:
-                        sent_to = deliver(subject, body)
+                        sent_to = deliver(subject, body, to=to,
+                                          pictures=pictures)
                         print(">> alert sent to %d address(es): %s"
                               % (sent_to, subject))
                     except Exception as e:                  # noqa: BLE001

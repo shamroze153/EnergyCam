@@ -234,10 +234,12 @@ def log_closed(done, now, path="alerts_log.csv"):
         pass
 
 
-def deliver(subject, body, to=None, host="smtp.gmail.com", port=465):
+def deliver(subject, body, to=None, host="smtp.gmail.com", port=465,
+            pictures=None):
     """Send it. Raises on failure -- the caller decides what that means.
     A connection dropped on 465 is tried once on 587 (STARTTLS), as the
-    Monday mail is; a refused login is not tried again."""
+    Monday mail is; a refused login is not tried again. pictures: [(file
+    name, JPEG bytes)] attached (17 Dec: the night's mail, night_mail)."""
     sender = os.getenv("SENDER_EMAIL")
     password = os.getenv("APP_PASSWORD")
     to = to or recipients()
@@ -247,6 +249,9 @@ def deliver(subject, body, to=None, host="smtp.gmail.com", port=465):
     message["Subject"] = subject
     message["Date"] = formatdate(localtime=True)
     message.set_content(body)
+    for name, data in pictures or []:
+        message.add_attachment(data, maintype="image", subtype="jpeg",
+                               filename=name)
     last = None
     for p in (port, 587 if port != 587 else 465):
         try:

@@ -568,7 +568,69 @@ def check_trust(ok):
        len(ac_trust.problems(got, least=2)) == 1)
 
 
+def check_night_picture(ok):
+    """17 Dec: the night mail's picture -- the newest kept frame of the
+    room's AC camera, the running unit boxed, the words under it; none from
+    a frame too old; the blur applied before it is sent."""
+    print("-- night_mail: the picture")
+    import shutil
+    import tempfile
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    import night_mail
+    pkt = timezone(timedelta(hours=5))
+    now = datetime(2026, 12, 17, 21, 30, tzinfo=pkt)
+    box = [100, 100, 112, 115]
+    units = {"Room 9": {"recorder": "r", "channel": 3,
+                        "frame_size": [300, 300],
+                        "units": [{"label": "u", "led_roi": box,
+                                   "led_std_threshold": 20.0}]}}
+    lit = np.zeros((300, 300, 3), np.uint8)
+    lit[:, :, 2] = 150
+    lit[100:115:2, 100:112] = 255                  # a lit display
+    keep = tempfile.mkdtemp()
+    for hhmm in ("2105", "2125"):
+        d = os.path.join(keep, "2026-12-17", hhmm)
+        os.makedirs(d)
+        cv2.imwrite(os.path.join(d, "Room_9__r_ch03.jpg"), lit)
+    room = SimpleNamespace(name="Room 9", recorder="r", ac_state="on",
+                           ac_units_on=1, empty_since=now - timedelta(
+                               minutes=40),
+                           empty_minutes=lambda t: 40.0)
+    setup = {"assumptions": {"tariff_rs_per_kwh": 67, "peak_rs_per_kwh": 81,
+                             "ac_duty": 0.5, "unit_kw": 1.2},
+             "rooms": {"Room 9": {"ac_count": 1, "_where": "140-H"}}}
+    blurred = []
+    try:
+        path, key = night_mail.latest_frame("Room 9", [("r", 3)], now, keep)
+        ok("the newest kept frame within 20 min (21:25)",
+           path is not None and "2125" in path and key == ("r", 3))
+        ok("  none when the newest is older than that",
+           night_mail.latest_frame("Room 9", [("r", 3)],
+                                   now + timedelta(minutes=40), keep)[0]
+           is None)
+        ok("  the running unit is boxed",
+           night_mail.running_boxes(lit, units["Room 9"]) == [box])
+        subject, body, pics = night_mail.compose(
+            [room], now, units, setup, folder=keep,
+            blur=lambda f: blurred.append(1) or f)
+        ok("one picture, JPEG, blurred first; the subject names the room "
+           "and its cost an hour (%s)" % subject,
+           len(pics) == 1 and pics[0][1][:2] == b"\xff\xd8" and blurred
+           and subject.startswith("[night] AC on in Room 9 - about Rs"))
+        ok("  the body says the saving by 10:00 and names the picture",
+           "saves about Rs" in body and "picture attached" in body)
+        subject, body, pics = night_mail.compose(
+            [room], now, units, setup, folder=keep,
+            blur=lambda f: 1 / 0)
+        ok("  a blur that fails sends no picture, never an unblurred one",
+           pics == [] and "no picture" in body)
+    finally:
+        shutil.rmtree(keep, ignore_errors=True)
+
+
 def main():
+    check_night_picture(ok)
     check_trust(ok)
     check_louvre_darkness(ok)
     check_head_and_shadow(ok)

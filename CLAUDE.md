@@ -81,6 +81,25 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
 `test_disk_guard.py`.
 
+Night alert with pictures (17 Dec, Shamroze: "rat 7 baje ke baad ... AC
+on hai room me koi na ho ... email kar diya karo ... tasveer ke saath ...
+saving bhi ... peak time to must"): `night_mail.py`.
+* From rooms.yaml `peak_start` (18:30) until 10:00, the loop's alert --
+  the same Alerter, the same once-per-episode restraint, seen_only -- is a
+  picture mail.
+* Each room gets its AC camera's newest kept frame (frames/ac_keep, 20 min
+  at most), chosen where a unit shows running.
+  - The running unit is boxed "AC ON", and the picture is blurred by
+    privacy_blur.anonymize; if the blur fails, the picture is not sent.
+  - Under the picture: the room, empty since when, units running, Rs an
+    hour at the peak or off-peak rate, and the saving if switched off now,
+    by 10:00 (the rating x ac_duty x each quarter hour's rate: an
+    estimate, and it says so).
+* By day the plain mail is unchanged.
+* To: `NIGHT_ALERT_TO` in .env plus the usual recipients, each once. The
+  address lives only in .env.
+* Restart the loop for it.
+
 C: kept clear (17 Dec, Shamroze: "khali krdia kro c ki jaga bekar
 chezen khudi hatadia kro"; C: had filled to 0 MB unnoticed): the loop's
 `disk_guard.step()` runs every pass.

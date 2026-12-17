@@ -213,6 +213,8 @@ def main():
     check("  people coming back closes it too",
           [h for _, _, h in back.closed([busy], at(65))], ["people came back"])
 
+    check_night_mail()
+
     print()
     if FAILURES:
         print("%d FAILURE(S):" % len(FAILURES))
@@ -221,6 +223,100 @@ def main():
         return 1
     print("all checks passed")
     return 0
+
+
+def check_night_mail():
+    """17 Dec (Shamroze): from the evening's peak to 10:00 the alert carries
+    each room's picture, its cost an hour and the saving by morning, to
+    NIGHT_ALERT_TO too. The money parts here; the picture in test_ac_detect."""
+    import os
+    import night_mail as nm
+    a = {"tariff_rs_per_kwh": 67, "peak_rs_per_kwh": 81, "peak_start": "18:30",
+         "peak_end": "22:30", "ac_duty": 0.5, "unit_kw": 1.2,
+         "kw_per_ton": 1.0}
+    day = datetime.datetime(2026, 12, 17, tzinfo=PKT)
+
+    def t(h, m=0, d=0):
+        return day + datetime.timedelta(days=d, hours=h, minutes=m)
+    check("night window: 18:30 (the peak) to 10:00",
+          [nm.in_window(t(*x), a) for x in ((18, 29), (18, 30), (23, 0),
+                                            (3, 0), (9, 59), (10, 0),
+                                            (14, 0))],
+          [False, True, True, True, True, False, False])
+    check("the rate: peak 18:30-22:30, else off-peak",
+          [nm.rate_at(t(*x), a) for x in ((18, 29), (18, 30), (22, 29),
+                                          (22, 30))], [67, 81, 81, 67])
+    check("the morning: tomorrow's 10:00 in the evening, today's after "
+          "midnight", (nm.until_morning(t(21)), nm.until_morning(t(2))),
+          (t(10, d=1), t(10)))
+    # 1.2 kW x 0.5 from 22:00 to 10:00: 0.5 h at 81, 11.5 h at 67
+    check("the saving by morning, each quarter hour at its own rate",
+          round(nm.cost(1.2, t(22), t(10, d=1), a), 1),
+          round(0.6 * (0.5 * 81 + 11.5 * 67), 1))
+    check("a unit's kW from its tons, the units seen running",
+          (nm.room_kw({"ac_tons": [2, 2, 2]}, 2, a),
+           nm.room_kw({}, None, a)), ((4.0, 2), (1.2, 1)))
+    r = room(name="Room 9", ac="visible")
+    r.observe(0, 1, t(21), "on", "1 unit(s) read")
+    r.observe(0, 1, t(21, 30), "on", "1 unit(s) read")
+    r.ac_units_on = 1
+    f = nm.facts(r, t(21, 30), {"ac_count": 2}, a, "140-H, First floor")
+    lines = nm.lines_for(f, t(21, 30), a)
+    check("the words: room and place, empty since, 1 of 2 running, Rs an "
+          "hour at the peak rate, the saving by tomorrow's 10:00",
+          (lines[0], "since 21:00 (30 min)" in lines[1],
+           "1 of 2 units" in lines[1], "Rs 49 an hour" in lines[2],
+           "peak rate Rs 81" in lines[2], "10:00 tomorrow" in lines[3]),
+          ("Room 9 - 140-H, First floor", True, True, True, True, True))
+    old = {k: os.environ.get(k) for k in ("NIGHT_ALERT_TO", "ALERT_TO",
+                                          "RECEIVER_EMAIL")}
+    try:
+        os.environ["NIGHT_ALERT_TO"] = "a@x.com, B@x.com"
+        os.environ["RECEIVER_EMAIL"] = "b@x.com,c@x.com"
+        os.environ.pop("ALERT_TO", None)
+        check("to: NIGHT_ALERT_TO and the usual, each address once",
+              nm.recipients(), ["a@x.com", "B@x.com", "c@x.com"])
+    finally:
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    src = open("room_loop.py", encoding="utf-8").read()
+    check("the loop: in the window the mail is night_mail's, with pictures "
+          "blurred by the loop's model, and the plain one if that fails",
+          ("night_mail.in_window(" in src,
+           "blur=lambda f: anonymize(f, model)" in src,
+           "deliver(subject, body, to=to,\n" in src and
+           "pictures=pictures)" in src), (True, True, True))
+    import email.message
+    import alerts
+    sent = []
+
+    class Fake:
+        def __init__(self, *a, **k):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def login(self, *a):
+            pass
+
+        def send_message(self, m):
+            sent.append(m)
+    real = alerts.smtplib.SMTP_SSL
+    alerts.smtplib.SMTP_SSL = Fake
+    try:
+        alerts.deliver("s", "b", to=["x@y.z"], pictures=[("a.jpg", b"\xff")])
+    finally:
+        alerts.smtplib.SMTP_SSL = real
+    m = sent[0] if sent else email.message.EmailMessage()
+    check("deliver attaches the pictures",
+          [p.get_filename() for p in m.iter_attachments()], ["a.jpg"])
 
 
 if __name__ == "__main__":
