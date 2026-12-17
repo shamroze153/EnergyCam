@@ -358,7 +358,17 @@ recorders:
   # MAC fc:b6:9d:59:99:af; but at .51 a different device answers (MAC
   # 40-ac-bf-78-62-64, Hikvision ports 80/554/8000, Dahua's 37777 shut):
   # an IP CONFLICT, as with XVR 2. No login tried. Login in .env
-  # (CD_XVR4_*). IT to move it to .91 (free on 12 Nov 17:20). And the DVR, which is on its
+  # (CD_XVR4_*). IT to move it to .91 (free on 12 Nov 17:20).
+  # 17 Dec, every way tried from the laptop, no login, nothing set: NVR 1's
+  # own online-device search (ISAPI InputProxy/search) names .51 a Hikvision
+  # IP camera, DS-2CD1323G0E-I. It lists every other Dahua XVR here (.23,
+  # .75, .77, .78, by ONVIF) but not XVR 4. The laptop's searches (Dahua,
+  # XMeye, ONVIF, IPv6) and its ARP never saw XVR 4's card or XVR 2 either.
+  # .59 is a Hikvision device too (web server "webserver", 80/443/554/8000),
+  # not the XMeye. Most likely neither XVR is cabled to this network. On
+  # site: their cables into the switch, then IPs .91 (XVR 4) and .92 (XVR 2),
+  # both free on 17 Dec. A static ARP on the laptop needs an elevated
+  # prompt, which the laptop's user must click. And the DVR, which is on its
   # Hikvision factory address 192.168.1.64 with DHCP on and no lease:
   # a different network from everything else here, so unreachable until
   # IT gives it a fixed 192.168.67.x address.
