@@ -334,6 +334,23 @@ def check_louvre_darkness(ok):
     state, why, _ = ac_detect.read_units(shut, "Cafe", two)
     ok("and with it unseen, a shut louvre beside it is not an 'off' room",
        state is None)
+    # 17 Dec: a louvre ajar -- contrast between shut and open, not dark --
+    # is unread with doubt_std, and still off without it.
+    ajar = tower()
+    ajar[y1:y2:4, x1:x2] = 120           # thin grey lines between the vanes
+    c_ajar = ac_detect.contrast(ajar, box)
+    ok("vanes a little apart: contrast between shut and open (%.0f)" % c_ajar,
+       8 < c_ajar < 36)
+    doubting = {"Cafe": {"frame_size": [300, 300],
+                         "units": [dict(unit, doubt_std=c_ajar - 2)]}}
+    ok("without doubt_std it reads off, as before",
+       ac_detect.read_room(ajar, "Cafe", units)[0] == "off")
+    ok("with doubt_std it is unread: the room unknown, not off",
+       ac_detect.read_room(ajar, "Cafe", doubting)[0] is None)
+    ok("  a shut louvre still reads off",
+       ac_detect.read_room(shut, "Cafe", doubting)[0] == "off")
+    ok("  and an open one still on",
+       ac_detect.read_room(opened, "Cafe", doubting)[0] == "on")
     check_louvre_at_the_edge(ok)
 
 

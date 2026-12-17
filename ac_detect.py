@@ -431,9 +431,25 @@ def _read_unit(frame, unit, width, height):
         slats_min = unit.get("slats_min")
         if running and slats_min is not None:
             running = slats(frame, box) >= int(slats_min)
+        if not running and _ajar(unit, value):
+            return "lit", None
         return "lit", running
+    if higher_is_on and value < threshold and _ajar(unit, value):
+        return "lit", None
     return "lit", (value >= threshold if higher_is_on
                    else value <= threshold)
+
+
+def _ajar(unit, value):
+    """A louvre neither shut nor open (`doubt_std`, 17 Dec: 141-C Cafe's
+    tower 2 from 16:54 stood with its vanes a little apart for five hours,
+    contrast 22-25 against 9-13 shut and 44+ open, darkness 0.76-0.84 --
+    read "off" though it may well have run). From this contrast up a box
+    that is not running is left unread -- None, counted among the unseen --
+    never an "off" nobody can vouch for. Set it over every shut frame kept;
+    a head in front of the louvre lands here too, and is unread as well."""
+    doubt = unit.get("doubt_std")
+    return doubt is not None and value >= float(doubt)
 
 
 def _read_block(frame, config):
