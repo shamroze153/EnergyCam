@@ -46,12 +46,10 @@ BUCKETS = ("1", "2–3", "4–6", "7+")
 # dataviz validator as ordinal ramps against these exact card colours, and
 # pass. Red is reserved for one thing -- an empty room with a unit to check
 # -- and always comes with a mark and words, never as colour alone.
-# One type family everywhere (17 Dec night): Inter where installed, Windows'
-# Segoe UI Variable, Apple's SF -- each a product face, none downloaded
-FONT = ('"Inter","Segoe UI Variable Text","Segoe UI",-apple-system,'
-        'BlinkMacSystemFont,"SF Pro Text",system-ui,Roboto,"Helvetica Neue",'
-        'sans-serif')
-
+# disrupt.com's touch (17 Dec night): its type, its sand and its horizon --
+# brand.py, shared with the loading curtain and the chat
+from brand import (BRAND_DARK, BRAND_LIGHT, FONT, FONT_IMPORT,  # noqa: E402
+                   GLOW, HORIZON, SERIF)
 TOKENS = {
     # 17 Dec night (Shamroze: "Tesla aur Microsoft ke level ka ... nazron
     # ko achha lage"): cooler, cleaner neutrals (slate), white cards, one
@@ -594,8 +592,9 @@ TICK = ('<svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><circle '
 def css(theme):
     """The page's look. Scoped under .ec so it touches nothing else."""
     t = dict(TOKENS[theme])
-    return ("""<style>
-.ec{--page:%(page)s;--s1:%(s1)s;--s2:%(s2)s;--line:%(line)s;--line2:%(line2)s;
+    return ("""<style>%(font_import)s
+.ec{--brand:%(brand)s;--hero:%(hero)s;--serif:%(serif)s;--horizon:%(horizon)s;
+--glow:%(glow)s;--page:%(page)s;--s1:%(s1)s;--s2:%(s2)s;--line:%(line)s;--line2:%(line2)s;
 --t1:%(t1)s;--t2:%(t2)s;--t3:%(t3)s;--accent:%(accent)s;--crit:%(crit)s;
 --crit-bg:%(crit_bg)s;--crit-line:%(crit_line)s;--good:%(good)s;
 --good-ring:%(good_ring)s;--hover:%(hover)s;--pill-bg:%(pill_bg)s;
@@ -623,12 +622,22 @@ box-shadow:0 0 0 3px var(--good-ring)}
 .ec-theme{font-size:12px;color:var(--t2);border:1px solid var(--line2);
 padding:4px 10px;border-radius:999px}
 .ec-theme:hover{color:var(--t1);border-color:var(--t3)}
-.ec-greet{margin:22px 0 4px;color:var(--t3);font-size:14px}
-.ec-hero{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.ec-top{position:relative}
+.ec-top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+background:var(--horizon);opacity:.75}
+.ec-greet{margin:26px 0 6px;color:var(--brand);font-size:11.5px;font-weight:600;
+letter-spacing:.16em;text-transform:uppercase}
+.ec-hero{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;
+position:relative;isolation:isolate}
+.ec-hero::before{content:"";position:absolute;z-index:-1;left:-60px;top:-50px;
+width:min(560px,90vw);height:200px;background:var(--glow);pointer-events:none}
 .ec-hero .n{font-size:clamp(60px,9.5vw,92px);font-weight:300;letter-spacing:-.05em;
-line-height:.95}
-.ec-hero .l{font-size:clamp(17px,2.2vw,22px);color:var(--t2);font-weight:450;
-letter-spacing:-.01em}
+line-height:.95;color:var(--hero)}
+.ec-hero .l{font-family:var(--serif);font-size:clamp(20px,2.6vw,28px);
+color:var(--t1);font-weight:380;letter-spacing:-.02em;line-height:1.2}
+.ec-tag{margin-top:14px;font-family:var(--serif);font-style:italic;
+font-size:15.5px;color:var(--t2);letter-spacing:-.005em}
+.ec-tag b{font-style:normal;font-weight:500;color:var(--brand)}
 .ec-sub{color:var(--t3);margin-top:10px;font-size:14px}
 .ec-sub b{color:var(--t1);font-weight:600}
 .ec-card{background:var(--s1);border:1px solid var(--line);border-radius:20px;
@@ -640,12 +649,13 @@ box-shadow .2s ease,border-color .2s ease}
 .ec-camp:hover{transform:translateY(-3px);border-color:var(--line2);
 box-shadow:0 2px 4px rgba(15,23,42,.05),0 22px 44px -18px rgba(15,23,42,.24)}
 .ec-camp .head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.ec-camp .name{font-size:30px;font-weight:700;letter-spacing:-.03em}
+.ec-camp .name{font-family:var(--serif);font-size:32px;font-weight:450;
+letter-spacing:-.025em}
 .ec-enter{margin-left:auto;font-size:13px;font-weight:600;color:var(--t1);
 background:var(--s2);border:1px solid var(--line2);padding:7px 14px;
 border-radius:999px;white-space:nowrap}
-.ec-camp:hover .ec-enter{background:var(--accent);border-color:var(--accent);
-color:#fff}
+.ec-camp:hover .ec-enter{background:var(--t1);border-color:var(--t1);
+color:var(--page)}
 .ec-big{display:flex;align-items:baseline;gap:10px;margin-top:16px;flex-wrap:wrap}
 .ec-big .n{font-size:56px;font-weight:300;letter-spacing:-.045em;line-height:1}
 .ec-big .l{font-size:16px;color:var(--t2)}
@@ -702,7 +712,9 @@ color:var(--crit)!important;padding:7px 14px;border-radius:99px;
 border:1.5px solid var(--crit-line);background:var(--crit-bg)}
 .ec-h .t::before{content:"";display:inline-block;width:3px;height:15px;
 border-radius:2px;background:var(--accent);margin-right:10px;vertical-align:-2px}
-.ec-h .t{letter-spacing:-.015em}
+.ec-h .t{font-family:var(--serif);font-size:19px;font-weight:450;
+letter-spacing:-.015em}
+.ec-h .t::before{background:var(--brand)}
 .en-tiles>.ec-kpi,.ec-kpis>.ec-kpi{position:relative;overflow:hidden}
 .en-tiles>.ec-kpi::before,.ec-kpis>.ec-kpi::before{content:"";position:absolute;
 left:0;top:0;right:0;height:2px;background:linear-gradient(90deg,#2563eb,#60a5fa)}
@@ -791,7 +803,11 @@ margin-right:4px;vertical-align:middle}
  .ec-chart .xt.minor{display:none}
 }
 </style>""" % dict(t, invert=t["invert"], m0=t["ramp"][0],
-                        font=FONT)).replace("\n", "")
+                        font=FONT, serif=SERIF, font_import=FONT_IMPORT,
+                        horizon=HORIZON,
+                        brand=BRAND_DARK if theme == "dark" else BRAND_LIGHT,
+                        hero=BRAND_DARK if theme == "dark" else t["t1"],
+                        glow=GLOW[theme])).replace("\n", "")
 
 
 # ===================================================================== pages
@@ -1145,12 +1161,13 @@ def presence_line(p, most=6):
 
 
 def welcome(summaries, theme, mark, live_text, healthy, when, base,
-            presence=None, arrivals=None):
+            presence=None, arrivals=None, tagline=None):
     """Both campuses, side by side, each a door into its own page.
     presence: {campus name: productivity_view.present_now(...)} -- the
     staff in by the attendance machines, by department (28 Nov).
     arrivals: {campus name: today_view.arrivals(...)} -- who comes when,
-    a card under each campus (17 Dec night)."""
+    a card under each campus (17 Dec night).
+    tagline: one line in disrupt.com's voice under the figures (HTML)."""
     presence = presence or {}
     arrivals = arrivals or {}
     t = TOKENS[theme]
@@ -1175,8 +1192,9 @@ def welcome(summaries, theme, mark, live_text, healthy, when, base,
     if quiet:
         bits.append("%d camera%s not answering" % (quiet, "" if quiet == 1
                                                   else "s"))
-    h.append('<div class="ec-sub">%s</div><div class="ec-camps">'
-             % " · ".join(bits))
+    h.append('<div class="ec-sub">%s</div>%s<div class="ec-camps">'
+             % (" · ".join(bits),
+                ('<div class="ec-tag">%s</div>' % tagline) if tagline else ""))
     for s in summaries:
         last, last_note = last_out_text(s)
         h.append('<div class="ec-campwrap">')

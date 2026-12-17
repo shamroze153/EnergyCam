@@ -76,11 +76,16 @@ def boot_screen(mode, campus=None, delay=.3):
     works, and a moving bar. It covers the page until the page is built, and
     comes in after a third of a second so a quick page never flickers.
     Colours are its own: the palette further down is not loaded yet.
+    17 Dec night: in disrupt.com's look (brand.py) -- its type, the line
+    in its serif, the bar its horizon.
     """
-    p = ({"page": "#f4f4f1", "text": "#0b0b0b", "muted": "#6b6a64",
-          "line": "#e1e0d9"} if mode == "light" else
-         {"page": "#0d0d0d", "text": "#f0efec", "muted": "#9a998f",
-          "line": "#2b2b29"})
+    import brand
+    p = ({"page": "#f5f6f8", "text": "#0f172a", "muted": "#64748b",
+          "line": "#e3e7ee"} if mode == "light" else
+         {"page": "#0b0c0e", "text": "#f2f4f7", "muted": "#9aa3b2",
+          "line": "#262a31"})
+    p.update(font=brand.FONT, serif=brand.SERIF, imp=brand.FONT_IMPORT,
+             bar=brand.BAR, sand=brand.brand(mode))
     where = ("Opening %s" % campus) if campus else "Opening both campuses"
     lines = ["Counting people on every camera&hellip;",
              "Reading the air conditioners&hellip;",
@@ -91,30 +96,33 @@ def boot_screen(mode, campus=None, delay=.3):
         "animation:ecline 8s %.1fs infinite'>%s</span>" % (i * 2.0, line)
         for i, line in enumerate(lines))
     return (
-        "<style>@keyframes ecin{to{opacity:1}}"
+        "<style>%(imp)s@keyframes ecin{to{opacity:1}}"
         "@keyframes ecslide{0%%{transform:translateX(-100%%)}"
         "100%%{transform:translateX(260%%)}}"
         "@keyframes ecline{0%%,2%%{opacity:0;transform:translateY(6px)}"
         "6%%,22%%{opacity:1;transform:none}26%%,100%%{opacity:0}}"
-        "@keyframes ecpulse{50%%{opacity:.45}}</style>"
-        "<div style='position:fixed;inset:0;z-index:999990;background:%(page)s;"
+        "@keyframes ecpulse{50%%{opacity:.45}}"
+        ".ecboot b{font-weight:500;color:%(sand)s}</style>"
+        "<div class='ecboot' style='position:fixed;inset:0;z-index:999990;"
+        "background:%(page)s;"
         "display:flex;align-items:center;justify-content:center;opacity:0;"
-        "animation:ecin .35s %(delay)ss forwards;font-family:system-ui,"
-        "-apple-system,"
-        "Segoe UI,Roboto,sans-serif'>"
-        "<div style='width:min(440px,86vw);text-align:center;color:%(muted)s'>"
-        "<div style='font-size:.74rem;letter-spacing:.34em;font-weight:800;"
-        "color:%(text)s;animation:ecpulse 2.4s ease-in-out infinite'>"
-        "DISRUPT WORKPLACE</div>"
-        "<div style='font-size:1.25rem;font-weight:700;color:%(text)s;"
-        "margin:16px 0 6px'>%(where)s</div>"
-        "<div style='font-size:.86rem;line-height:1.5'>%(punch)s</div>"
-        "<div style='position:relative;height:1.4em;margin:18px 0 14px;"
+        "animation:ecin .35s %(delay)ss forwards;font-family:%(font)s;"
+        "-webkit-font-smoothing:antialiased'>"
+        "<div style='width:min(460px,86vw);text-align:center;color:%(muted)s'>"
+        "<div style='font-size:.72rem;letter-spacing:.34em;font-weight:600;"
+        "color:%(sand)s;animation:ecpulse 2.4s ease-in-out infinite'>"
+        "DISRUPT.COM &middot; WORKPLACE</div>"
+        "<div style='font-family:%(serif)s;font-size:1.7rem;font-weight:400;"
+        "letter-spacing:-.02em;color:%(text)s;margin:16px 0 8px'>%(where)s"
+        "</div>"
+        "<div style='font-family:%(serif)s;font-style:italic;font-size:1.02rem;"
+        "line-height:1.5'>%(punch)s</div>"
+        "<div style='position:relative;height:1.4em;margin:20px 0 14px;"
         "font-size:.82rem'>%(stack)s</div>"
-        "<div style='height:4px;border-radius:4px;overflow:hidden;"
+        "<div style='height:2px;border-radius:2px;overflow:hidden;"
         "background:%(line)s'><div style='width:38%%;height:100%%;"
-        "border-radius:4px;background:linear-gradient(90deg,#3987e5,#2a9d63,"
-        "#e8a21a);animation:ecslide 1.15s ease-in-out infinite'></div></div>"
+        "border-radius:2px;background:%(bar)s;animation:ecslide 1.15s "
+        "ease-in-out infinite'></div></div>"
         "</div></div>" % dict(p, where=where, stack=stack,
                               punch=punch_line(), delay="%g" % delay))
 
@@ -134,6 +142,17 @@ PUNCH_LINES = (
     "Today&rsquo;s office, live &mdash; and where tomorrow&rsquo;s savings "
     "are hiding.",
 )
+# 17 Dec night (Shamroze: "disrupt.com ki theme ... 5 tagline ... sab kuch
+# jab hum alag karte hain to ye kyun nahi"): five in disrupt.com's voice,
+# on the curtain with the rest and one a day on the front door
+BRAND_LINES = (
+    "We do everything differently. <b>Why not the office?</b>",
+    "We don&rsquo;t guess who&rsquo;s in. <b>We count.</b>",
+    "Built on evidence: <b>every room, every AC, every rupee.</b>",
+    "Operators run ventures on evidence. <b>Now the building does too.</b>",
+    "We engineer ventures. <b>This time, the venture is our own office.</b>",
+)
+PUNCH_LINES = PUNCH_LINES + BRAND_LINES
 
 
 def punch_line():
@@ -155,12 +174,13 @@ def opening_note(mode, what):
         "transform:translateX(-50%%);z-index:999991;background:%s;color:%s;"
         "border-radius:14px;padding:10px 20px 9px;min-width:230px;"
         "max-width:86vw;box-shadow:0 12px 32px -12px rgba(0,0,0,.45);"
-        "font:600 14px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;"
+        "font:600 14px 'Geist',system-ui,-apple-system,'Segoe UI',Roboto,"
+        "sans-serif;"
         "text-align:center;opacity:0;animation:ecin2 .2s .12s forwards'>"
         "Opening %s&hellip;<div style='height:3px;border-radius:3px;"
         "overflow:hidden;background:rgba(127,127,127,.22);margin-top:8px'>"
         "<div style='width:38%%;height:100%%;border-radius:3px;background:"
-        "linear-gradient(90deg,#3987e5,#2a9d63,#e8a21a);animation:ecslide2 "
+        "linear-gradient(90deg,#2b45ff,#f3d5ba,#ff8a3d);animation:ecslide2 "
         "1.15s ease-in-out infinite'></div></div></div>"
         % ("#1f1f1e" if dark else "#ffffff", "#f0efec" if dark else "#0b0b0b",
            what))
@@ -3515,9 +3535,13 @@ def app_chrome(mode):
     """
     t = THEMES[mode]
     return (
-        "<style>"
+        "<style>%(imp)s"
         ".stApp { background: %(page)s; color: %(text)s;"
         " font-family: %(font)s; -webkit-font-smoothing: antialiased; }"
+        # disrupt.com's serif for every page's headings (17 Dec night)
+        " .stApp h1, .stApp h2, .stApp h3 { font-family: %(serif)s"
+        " !important; font-weight: 450 !important;"
+        " letter-spacing: -.02em; }"
         "header[data-testid='stHeader'], div[data-testid='stToolbar'],"
         " div[data-testid='stDecoration'] { background: transparent !important; }"
         # The sidebar is back (17 Nov, Envoy's look): every section down the
@@ -3697,7 +3721,8 @@ def app_chrome(mode):
         " { flex: 0 0 auto; }"
         " div[data-testid='stMainBlockContainer'], .block-container"
         " { padding-top: .6rem; } }"
-        "" % dict(t, font=overview.FONT)) + nav_sections.css(t) + "</style>"
+        "" % dict(t, font=overview.FONT, serif=overview.SERIF,
+                  imp=overview.FONT_IMPORT)) + nav_sections.css(t) + "</style>"
 
 
 def _beats_query(start, end):
@@ -6956,7 +6981,9 @@ if campus is None:
                                      _pk.strftime("%Y-%m-%d")),
                                  arrivals=cached_dept_hours(
                                      _pk.strftime("%Y-%m-%d %H"),
-                                     "arrivals")),
+                                     "arrivals"),
+                                 tagline=BRAND_LINES[
+                                     _pk.dayofyear % len(BRAND_LINES)]),
                 unsafe_allow_html=True)
     # Under the people and the campuses (Shamroze, 13 Nov).
     st.markdown(ac_timings_button(mode), unsafe_allow_html=True)

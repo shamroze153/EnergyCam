@@ -169,6 +169,20 @@ hi achha lag raha tha ... emergency halka red ... khud designer samjho"):
   in the page's ink and blue.
 * The night mail picture stays the dark one he liked (a white-card
   version was tried and refused): don't restyle it without asking.
+* disrupt.com's touch (same night: "disrupt.com ki theme ... thoda sa
+  touch ... dark bhi, light bhi"), read off the site and kept in
+  `brand.py` (pure strings), used by the curtain, `overview.css`,
+  `app_chrome` and the chat:
+  - Geist for words and figures, Source Serif 4 for headings (every
+    page's h1-h3, campus names, the front door's line). Both are free;
+    Google Fonts serves them to the reader's browser, with fallbacks.
+  - Its sand (#f3d5ba; #8a5a32 on white) for the greeting and the big
+    figure.
+  - Its horizon (blue, sand, orange) as the top bar's hairline, a faint
+    glow behind the figure, and the loading bar.
+* Five taglines in its voice (`rooms_dashboard.BRAND_LINES`, e.g. "We do
+  everything differently. Why not the office?"): on the curtain with the
+  other lines, and one a day under the front door's figures.
 
 Who comes when (17 Dec night, Shamroze: "kaunsa staff kitne baje aata
 hai ... AC kab kholne ... safai wale, office boy ... click karoon to list

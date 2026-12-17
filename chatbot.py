@@ -24,6 +24,8 @@ import html
 import re
 from datetime import date, datetime, time, timedelta
 
+import brand
+
 # 17 Dec, Shamroze on K-Electric's Kineto: "short and simple tm b esa
 # bnaya kro" -- short chips, a one-line greeting, short answers.
 # 17 Dec evening: "Solar vs genset" moved under Bills; "Help" holds the
@@ -1035,10 +1037,8 @@ div.st-key-chat_corner div[data-testid="stPopover"] button{animation:none;}
 .chat-dots i,.chat-new .chat-txt,.chat-new .chat-dots{animation:none;}
 .chat-new .chat-dots{display:none;}}
 </style>""" % {"bot": "%(bot)s", "talk": "%(talk)s", "p": _PANEL,
-                  # 17 Dec night: the app's one type family (overview.FONT)
-                  "font": ('"Inter","Segoe UI Variable Text","Segoe UI",'
-                           '-apple-system,BlinkMacSystemFont,"SF Pro Text",'
-                           'system-ui,Roboto,sans-serif')}
+                  # 17 Dec night: disrupt.com's type, as the page's
+                  "font": brand.FONT}
 
 
 def chat_css():
