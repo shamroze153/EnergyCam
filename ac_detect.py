@@ -458,7 +458,7 @@ def _read_block(frame, config):
         other = "infrared" if infrared else "colour"
         alt = config.get(other)
         if alt:
-            alt = dict(alt, expect=other)
+            alt = dict(alt, expect=other, other_light=True)
             alt.setdefault("frame_size", config.get("frame_size"))
             return _read_block(frame, alt)
     if expect == "infrared" and not infrared:
@@ -481,7 +481,12 @@ def _read_block(frame, config):
         # Its camera's frames are still kept for a new calibration, and the
         # room counts it among its unseen units, so it is unknown -- never
         # a guessed on, never an off it did not see.
+        # In the other lighting's block (`infrared:`, `colour:`) it is read by
+        # its own light only: there it is None, an unseen one (17 Dec: the
+        # Mosque's second split, never seen running in infrared).
         if unit.get("unread"):
+            if config.get("other_light"):
+                lit.append(None)
             continue
         how, value = _read_unit(frame, unit, width, height)
         # With the room's lamps off the same view looks like another place:

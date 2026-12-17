@@ -833,6 +833,18 @@ def main():
        ac_detect.read_units(colour_scene, "R3", day_and_night)[0] == "off")
     ok("in infrared the night's: on",
        ac_detect.read_units(grey_scene, "R3", day_and_night)[0] == "on")
+    # A unit never seen running in that light is `unread` there (17 Dec: the
+    # Mosque's second split): it keeps a night "off" unknown, and the other
+    # one running is still "on".
+    half_night = {"R3": dict(day_and_night["R3"], units=[dark_unit] * 2)}
+    half_night["R3"]["infrared"] = {
+        "units": [lit_at_night, dict(lit_at_night, unread=True)]}
+    ok("one unread at night, the other running: on",
+       ac_detect.read_units(grey_scene, "R3", half_night)[0] == "on")
+    half_night["R3"]["infrared"] = {
+        "units": [dark_unit, dict(lit_at_night, unread=True)]}
+    ok("one unread at night, the other off: unknown, never off",
+       ac_detect.read_units(grey_scene, "R3", half_night)[0] is None)
     day_only = {"R3": dict(day_and_night["R3"], infrared=None)}
     ok("with no night calibration infrared is still refused",
        "infrared" in ac_detect.read_units(grey_scene, "R3", day_only)[1])
