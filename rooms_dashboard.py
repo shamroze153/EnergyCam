@@ -4809,6 +4809,16 @@ def show_campus_bills():
         with st.expander("More: winter vs summer, every meter"):
             st.markdown(cb.page_html(s, mode, "detail"),
                         unsafe_allow_html=True)
+            # 17 Dec evening: ways to save, estimates (save_ideas.py)
+            try:
+                import energy_view
+                import karachi_heat
+                import save_ideas
+                made = energy_view.solar_months(load_solar(400))
+                st.markdown("  \n".join(save_ideas.lines(
+                    rows, karachi_heat.load(), made)))
+            except Exception:                               # noqa: BLE001
+                pass
 
 
 def proof_line(campus):
@@ -6676,6 +6686,18 @@ def chat_context(df, now):
         return mdi_watch.chat_lines(cached_mdi(local.date().isoformat()),
                                     (s or {}).get("meters"))
 
+    def ideas():
+        # 17 Dec evening: ways to save -- 26 C, 141 solar, MDI over
+        # sanction, meters billed for nothing (save_ideas.py)
+        import campus_bills as cbl
+        import karachi_heat
+        import save_ideas
+        try:
+            made = ev.solar_months(load_solar(400))
+        except Exception:                                   # noqa: BLE001
+            made = None
+        return save_ideas.lines(cbl.load(), karachi_heat.load(), made)
+
     def tank():
         # the water tank (9 Dec): tank/latest.json, this laptop only
         import water_tank
@@ -6699,7 +6721,7 @@ def chat_context(df, now):
             "help_info": help_info,
             "bills": bills, "bill_meters": bill_meters, "ac": ac,
             "hours": hours, "prices": prices,
-            "tank": tank, "saving": saving, "mdi": mdi,
+            "tank": tank, "saving": saving, "mdi": mdi, "ideas": ideas,
             "last": lambda c: ev.last_reading(readings, c),
             "check": lambda c, v, at: chatbot.check_reading(
                 readings, c, v, at, usual(c)),

@@ -78,7 +78,16 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_facility_manager.py`, `test_assets.py`, `test_wa_ops.py`,
 `test_simulator.py`, `test_reports.py`, `test_chatbot.py`, `test_twin_watch.py`,
 `test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`,
-`test_mdi_watch.py`, `test_karachi_heat.py`.
+`test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`.
+
+Ways to save (17 Dec evening, `save_ideas.py`, pure; chat "Ways to save"
+under Before vs after, or "ideas" / "aur bachat"; also under Campus bills'
+"More"): ACs at 26 C not 24 in summer (each campus's heat fit x 2 fewer
+degree-days a day: ~Rs 5 lakh a summer month, estimate), solar at 141 the
+size of 140-H's (140-H's panels' latest whole month from solar_daily, at
+141's rupees a unit less the fixed charge; Nov 26: 6,380 kWh, and 140-H's
+meter 1 fell about as much), MDI over sanction (x Rs 1,250), meters billed
+with no units for three bills.
 
 Next bill, jumps, heat (17 Dec evening, Shamroze: "kro na ye sb bhi"):
 `campus_bills.forecast` -- each campus's next KE bill from its bills (a

@@ -74,6 +74,11 @@ KEYWORDS = {
     "heat": ["weather", "mausam", "temperature", "temp", "heat", "thand",
              "thanda", "garmi ki wajah", "mausam ki wajah", "bill vs weather",
              "degree days", "cooler month"],
+    # 17 Dec evening: ways to save (save_ideas.py)
+    "ideas": ["ideas", "idea", "tips", "tip", "suggestion", "suggestions",
+              "26", "setpoint", "ways to save", "save more", "kaise bachaye",
+              "kaise bachayen", "aur bachat", "141 solar", "solar for 141",
+              "paise bachane", "kaise kam ho"],
     # 17 Dec evening: the help, A to Z (chat_help.py)
     "help": ["help", "madad", "info", "information", "guide", "faq",
              "naya", "new", "a to z", "sab kuch", "help chahiye"],
@@ -126,8 +131,8 @@ def intent(text):
     if best == 0:
         return "menu" if set(words) & MENU_WORDS else None
     # typed-only choices (no chip of their own) after the chips'
-    for key in [k for k, _ in CHOICES] + ["campus_bills", "heat", "peak",
-                                          "mdi",
+    for key in [k for k, _ in CHOICES] + ["campus_bills", "heat", "ideas",
+                                          "peak", "mdi",
                                           "about", "how", "3d", "pages",
                                           "privacy", "prices", "tank"]:
         if scores[key] == best:
@@ -625,14 +630,25 @@ def step(state, said, ctx):
             got = karachi_heat.lines(cbl.load())
             return state, got or ["Karachi's temperatures are not on this "
                                   "page yet."], menu
+        if choice == "ideas":
+            # 17 Dec evening: ways to save (save_ideas.py)
+            if ctx.get("ideas"):
+                return state, ctx["ideas"](), menu
+            import campus_bills as cbl
+            import karachi_heat
+            import save_ideas
+            return state, save_ideas.lines(cbl.load(), karachi_heat.load()), \
+                menu
         if choice == "saving":
+            # compact: the next questions, then one way back
             more = ([("go:mdi", "Peak (MDI)")] if ctx.get("mdi") else []) + [
-                ("go:heat", "Bill vs weather")]
+                ("go:heat", "Bill vs weather"), ("go:ideas", "Ways to save"),
+                ("go:menu", "Main menu")]
             if ctx.get("saving"):
-                return state, ctx["saving"](), more + menu
+                return state, ctx["saving"](), more
             import campus_bills as cbl
             return state, cbl.before_after_chat(cbl.before_after(
-                cbl.load())), more + menu
+                cbl.load())), more
         if choice == "mdi":
             if not ctx.get("mdi"):
                 return state, ["The peak needs the cameras' history; it is "

@@ -114,6 +114,11 @@ Keep this list current: strike an item when it is done, add new ones at the righ
       be the honest before/after.
    3. Solar for 141-C/D from 140-H's own: meter 1 (behind 63.85 kW solar) Nov-26 7,237 units vs Nov-25
       13,633; 140-H both meters Nov 16,273 vs 17,225 although meter 2 rose. A 141 estimate from those.
+      **DONE 17 Dec evening** with 5 and 6 as the chat's "Ways to save" (`save_ideas.py`): 140-H's
+      panels made 6,380 kWh in Nov (meter 1 fell 6,396): a same-size array ~Rs 4.6 lakh a month at each
+      141 campus; 26 C ~Rs 5 lakh a summer month (141-D 2.5, 140-H 1.5, 141-C 1.1); MDI over sanction
+      Rs 40,000 a month (140-H no. 1 +15 kW, 141-C no. 15 +12, 141-D no. 12 +5); 141-C no. 16 billed
+      with no units (Rs 5,712 a year; no. 8 has no Nov-26 bill row).
    4. **DONE 17 Dec evening** (`campus_bills.forecast` / `jumps`, cards + chat + Monday mail): Dec-26
       140-H ~Rs 11.5 lakh (±14%), 141-C ~8.7 (±7%), 141-D ~9.4 (±10%); Nov-26 jump: 140-H meter 2
       +21%. Same evening: the front door's "Came in today" by face (staff / employees / support,
