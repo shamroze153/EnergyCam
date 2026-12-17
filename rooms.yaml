@@ -1956,7 +1956,7 @@ rooms:
         - [585, 330, 660, 460]   # the bin, 0.29-0.64
     # 19 Nov: "its unit" was ch 24's split -- the green-carpet Room 32's.
     # 17 Dec: ch 23 has a split of its own at the top right, cut by the
-    # frame's edge (the corner of its underside); not read yet.
+    # frame's edge, read by the slot under its flap (ac_units.yaml).
     ac: visible
     in_view: 1
     empty_after_minutes: 45

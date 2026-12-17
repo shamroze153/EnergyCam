@@ -49,6 +49,7 @@ Keep this list current: strike an item when it is done, add new ones at the righ
      by us"): cd_nvr1 ch16+ch24 = "141 Room 32 (green carpet)" (was "... Meeting Room (2nd floor)", its
      old rows carried over by `was:` -> `ledger_data.carry_over`), ch25+ch26 = "141 Room 32 (2nd floor)",
      ch23 = "141 Room 21 (1st floor)". A correction: name, `was:`, the ac_units.yaml key.
+   - **Room 21's split calibrated** (cd_nvr1 ch23, top right, by its flap; colour only), 17 Dec: 50 of 134.
    - **For the FM team, not a question to him:** Room 20's two take turns and one or the other ran
      whenever looked at, day and night, 3-16 Dec. No desk there is given to anybody.
 

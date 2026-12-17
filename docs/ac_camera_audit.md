@@ -14,10 +14,10 @@ camera's picture now; **calibrated** = read by the loop now.
 | 140-H | Cafe and mosque | 7 | 5 | 5 |
 | **140-H** | | **58** | **27** | **23** |
 | 141-C/D | Ground floors | 45 | 16 | 12 |
-| 141-C/D | First floors | 15 | 7 | 5 |
+| 141-C/D | First floors | 15 | 7 | 6 |
 | 141-C/D | Second floors | 16 | 9 | 9 |
-| **141-C/D** | | **76** | **32** | **26** |
-| **Both** | | **134** | **59** | **49** |
+| **141-C/D** | | **76** | **32** | **27** |
+| **Both** | | **134** | **59** | **50** |
 
 "Units" is the surveys' list, with two each in Room 20, Room 26 and Room 32
 (green carpet) (Shamroze, 17 Dec; it said one). The campus pages' tile differs
@@ -49,11 +49,10 @@ on the bill (rooms.yaml, `unwatched_units`) and in "Units" above, and in no
 other count: the one split that shows at nvr1 ch23's left edge, behind a glass,
 is not "in camera" here, not to be calibrated and not to be asked about again.
 
-**In camera and not read (10), each looked at hour by hour, 16-17 Dec:**
+**In camera and not read (9), each looked at hour by hour, 16-17 Dec:**
 
 | Unit | Camera | Why not |
 |---|---|---|
-| Room 21's (141-D) | cd_nvr1 ch23, top right | found 17 Dec: the corner of its underside, cut by the frame's edge -- being looked at |
 | DL Department's | dvr2 ch1, right edge | side on; 160 frames, 30 Nov - 14 Dec: only the light changes |
 | HR Room's | dvr2 ch2 | the camera sits over it: the top grille only |
 | Data Centre Operations' | dvr2 ch6, left edge | beside the lens, plain white |
@@ -369,7 +368,7 @@ showing when it opens -- tonight's switch-off decides each one.
 | 141 Finance Room | 2 | cd_nvr1 ch30 | the split above the window, calibrated; the floor unit beside the camera (asset no. 48): its top grille never changes, on or off -- unread |
 | 141 MR 01 (1st floor) | 1 | cd_nvr1 ch9 | the split at the right edge, end-on, calibrated by its flap, day and night (16 Dec); its "off" stays unknown |
 | 141 MR 02 (1st floor) | 1 | cd_nvr1 ch22 | the split at the right edge, end-on, calibrated by its flap (16 Dec) |
-| 141 Room 21 (1st floor) | 1 | cd_nvr1 ch23 | a split at the top right, cut by the frame's edge (17 Dec); ch24, filed here until then, is Room 32 (green carpet)'s |
+| 141 Room 21 (1st floor) | 1 | cd_nvr1 ch23 | a split at the top right, cut by the frame's edge, calibrated by the dark slot under its flap (17 Dec; colour only, a flap a little out is "not seen running"); ch24, filed here until then, is Room 32 (green carpet)'s |
 | 141 Room 32 (2nd floor) | 3 | cd_nvr1 ch25, ch26 | the unit above the TV and, by the cupboards, asset no. 67, both calibrated on ch25 (the second 16 Dec); ch26's split is the TV one again; the third in none |
 | 141 Room 32 (green carpet) | 2 | cd_nvr1 ch16, ch24 | the right-hand split, and the left one, each by its flap (17 Dec; the left one ran on 3 Dec only, in two weeks) |
 | 141 Room 26 (2nd floor) | 2 | cd_xvr1 ch15, ch10 | two splits face on in ch15, calibrated by their displays, day and night (16 Dec); ch10 shows the left one from the side, and a roller blind's head box once taken for a unit |

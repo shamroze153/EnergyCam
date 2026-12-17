@@ -25,7 +25,7 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 | 141 Data Centre | cd_nvr1:11 cd_nvr1:19 | 1 (?) | 0 | bring a unit into frame |  |
 | 141 Finance Room | cd_nvr1:7 cd_nvr1:27 cd_nvr1:30 | 2 (?) | 1 | put ch30 where it sees the floor unit's front, the split still in frame | the floor unit (asset no. 48) is seen from behind (no. 12) |
 | 141 Room 20 (1st floor) | cd_nvr1:29 | 2 (?) | 2 | done | the far one is under ch29's date, the near one is read through the glass on ch1 (no. 15: ch29 a little up would be better) |
-| 141 Room 21 (1st floor) | cd_nvr1:23 | 1 (?) | 0 | being looked at | a split cut by the top right edge (17 Dec); ch24 is Room 32 (green carpet)'s |
+| 141 Room 21 (1st floor) | cd_nvr1:23 | 1 (?) | 1 | done | a split cut by the top right edge, by its flap (17 Dec); ch24 is Room 32 (green carpet)'s |
 | 141-D Squat Wolf Room 0 | cd_nvr3:4 | 1 (?) | 0 | bring a unit into frame |  |
 | 141-D Squat Wolf Room 1 | cd_nvr3:5 | 1 (?) | 0 | bring a unit into frame |  |
 | 141-D Squat Wolf Room 2 | cd_nvr3:6 | 1 (?) | 0 | bring a unit into frame |  |
