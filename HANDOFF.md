@@ -1,4 +1,4 @@
-# EnergyCam: handoff -- START HERE (updated 14 Dec 2026: PENDING KAAM, then section 00000, 0000, 000, 00)
+# EnergyCam: handoff -- START HERE (updated 17 Dec 2026: PENDING KAAM, then section 00000, 0000, 000, 00)
 
 **Prompt for a new session (Shamroze pastes this):** "C:\hfm_energy_project mein kaam continue karna hai.
 Pehle CLAUDE.md aur HANDOFF.md parho (PENDING KAAM list, phir section 00000). Mujhe short Roman Urdu mein
@@ -9,13 +9,15 @@ wahi use karo. 3D mein tabdeeli: pehle tasveer bhejo, push meri OK ke baad. Kabh
 
 Keep this list current: strike an item when it is done, add new ones at the right place.
 
-0. **Restart the loop once** (`restart_loop.bat --evidence --alerts`, his to run): ac_units.yaml is
+0. ~~**Restart the loop once**~~ **Done 17 Dec 11:07** (he ran it; one loop, the AC agent checks its first
+   passes). History: (`restart_loop.bat --evidence --alerts`, his to run): ac_units.yaml is
    read only at the loop's start, and 16-17 Dec added twenty-seven units: **49 of the 58 in camera are
    read** (140-H 23 of 27, 141-C/D 26 of 31). Room 20's two need the new code as well (`ac_from`), and so
    do the flaps read at every angle (`or_at`, 17 Dec). Until the restart the page's AC hours for Rooms 29, 6
    and 17, MR 01 and MR 02 and 140-H Reception's late evenings are too low (docs/ac_camera_audit.md).
 
-00. **16 Dec: the 8 AC units a camera sees but nobody read -- switched by the FM team, 16 Dec
+00. **Done 17 Dec, but for the cameras to turn (item 4, the weekend).** 50 of 134 units read, 58 in camera.
+   **16 Dec: the 8 AC units a camera sees but nobody read -- switched by the FM team, 16 Dec
    ~12:32-12:50 (Shamroze: "sb kch abhi 12:32 k baad"; all but no. 6, DL).** The numbered list and
    their boxes: `frames/share/ac_switch_list.jpg` (local). Read the recorders' recordings (playback,
    read only, one login) with `python ac_rec_grab.py <room> <rec> <ch> <day> <HH:MM> <HH:MM> <step_s>` (writes
@@ -67,7 +69,12 @@ Keep this list current: strike an item when it is done, add new ones at the righ
    deck's ~9,240-unit forecast becomes a real figure.
 3. **141 Room 27, ch7:** the camera now shows desks, no AC (moved or replaced). Ask IT; then
    recalibrate its two units.
-4. **AC calibrations**: what is left waits for cameras to be turned (item 00).
+4. **AC calibrations**: what is left waits for cameras to be turned (item 00) -- **the camera team turns
+   them at the weekend** (Shamroze, 17 Dec; he has the two numbered pictures, 140-H no. 5 left out). After
+   that: calibrate each turned camera's units again from ac_keep / ac_rec_grab.
+4a. **Presence, 17 Dec:** the 16 Dec desks-by-face PDF came back "sab sahi" (all named). Next: the 24
+   doubtful desks' PDF (140-H 7, 141 17) for his "wrong: N" reply. 141-C/D: 146 of 228 with a camera day,
+   only 37 with a named desk; 82 never at a camera that reads faces (46 of them PureSquare's).
 5. **The 3D on a real phone:** look once at the walk, stairs and genset gate (not yet seen).
    Also ask whether the bright violet box in the ground-floor courtyard is meant to be there.
    - 14 Dec, from his 170 phone photos of the first floor (`twin_scans/photos_1F_2026-12-14/`,
@@ -84,7 +91,7 @@ Keep this list current: strike an item when it is done, add new ones at the righ
    Claude; flashing by him (Arduino IDE).
 8. **Laptop:** disk C ~11 GB free; the water tank board silent since 10 Dec (power / WiFi).
 9. **Funding** (`funding/research/calendar.md`, git-ignored; re-checked 14 Dec). PropTech Connect awards
-   close **16 Dec** (needs Disrupt's OK, fee unread); Create AI Agents Championship says "January 2027",
+   closed 16 Dec (passed); Create AI Agents Championship says "January 2027",
    no day -- register in December to be safe, read its IP terms first; NIC Karachi Cohort 17 and INVENT
    2026: no call online yet (phone IBA CED). Never apply, submit or pay for him.
 10. **Free realism (later):** Hunyuan3D-2 / TRELLIS Hugging Face Spaces for single objects from his
