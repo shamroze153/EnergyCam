@@ -309,6 +309,8 @@ recorders:
     user_env: CD_NVR4_USER
     pass_env: CD_NVR4_PASS
     # scan 11 Nov: 10 live in 1-11 (ch 8 empty), 12-15 empty, 16 unchecked
+    # scan 17 Dec: 16 no stream; IP channels 17-31 also: 17 and 31 live (two
+    # cameras read nowhere else, rooms below), 26 and 30 repeat cd_nvr1 21/14
     stream: sub
   cd_xvr2:
     campus: 141-C/D
@@ -2485,6 +2487,27 @@ rooms:
     channels: [3]
     ac: none
     empty_after_minutes: null
+
+  # 17 Dec: two cameras on cd_nvr4's IP channels that were never read (the
+  # Nov scans stopped at 16). Shamroze named the places the same evening.
+  - name: 141-C Cafe Pantry
+    dept: Cafe
+    zone: Cafe & common
+    recorder: cd_nvr4
+    channels: [31]          # camera .54; the pantry behind the cafe, no AC in view
+    ac: none
+    empty_after_minutes: null
+    building: 141-C
+    floor: Ground floor
+
+  - name: 141-C Lobby
+    dept: Shared
+    zone: Cafe & common
+    recorder: cd_nvr4
+    channels: [17]          # camera .72; a narrow passage, no AC in view
+    ac: none
+    empty_after_minutes: null
+    building: 141-C
 
   - name: 141 Ablution Area
     dept: Shared
