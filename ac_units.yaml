@@ -499,6 +499,9 @@ rooms:
   141 Room 21 (1st floor):
     recorder: cd_nvr1
     channel: 23
+    # FM survey 13 Nov (docs/ac_survey_141.md): R21 has 4 Haier 1 ton; ch 23
+    # sees one, so "on" is known here and "off" is not.
+    unseen_units: 3
     expect: colour
     frame_size: [720, 576]
     units:

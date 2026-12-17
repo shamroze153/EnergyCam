@@ -1959,6 +1959,9 @@ rooms:
     # frame's edge, read by the slot under its flap (ac_units.yaml).
     ac: visible
     in_view: 1
+    # FM survey 13 Nov (docs/ac_survey_141.md): R21, 4 Haier 1 ton. One is
+    # ch 23's; the other three are in no camera (unseen_units: 3).
+    ac_tons: [1, 1, 1, 1]         # Haier x4
     empty_after_minutes: 45
 
   - name: 141 Room 20 (1st floor)
@@ -1978,6 +1981,7 @@ rooms:
     ac: visible
     in_view: 2
     ac_count: 2             # Shamroze, 17 Dec
+    ac_tons: [1, 1]         # FM survey 13 Nov: R20, 2 Haier 1 ton
     empty_after_minutes: 45
 
   # ---- XVR 1 (192.168.67.77): 141, second floor ---------------------------
@@ -2292,6 +2296,7 @@ rooms:
     # minutes to calibrate it from; unread (unknown) until then.
     ac: visible
     in_view: 1              # units a camera shows, read or not (audit 19 Nov)
+    ac_tons: [1]            # FM survey 13 Nov: MR1, Haier 1 ton
     empty_after_minutes: 30
     # 12 Nov night: something left in the middle of the table read as a
     # person at 0.27-0.42 in the 23:54, 00:07 and 00:25 evidence frames,
@@ -2312,6 +2317,7 @@ rooms:
     # minutes to calibrate it from; unread (unknown) until then.
     ac: visible
     in_view: 1              # units a camera shows, read or not (audit 19 Nov)
+    ac_tons: [1]            # FM survey 13 Nov: MR2, Haier 1 ton
     empty_after_minutes: 30
 
   - name: 141 First Aid Room
@@ -2591,7 +2597,8 @@ rooms:
     channels: [5, 12]
     ac: hidden
     # Survey 13 Nov: 141-D ground floor, "R1: Admin room", one Haier 1 ton.
-    # (141-C's ground floor list has no admin room.)
+    # (141-C's ground floor list has no admin room.) The same line has a
+    # Daikin 2 ton "working off": not counted while it is off.
     building: 141-D
     floor: Ground floor
     ac_tons: [1]                  # Haier
@@ -2657,6 +2664,8 @@ rooms:
     recorder: cd_nvr2
     channels: [13]
     ac: hidden
+    ac_tons: [1, 1]               # FM survey 13 Nov: R3, Haier 1 + TCL 1
+    # 17 Dec 17:50: ch 13 gave no video (it did on 11 Nov) -- for security.
     empty_after_minutes: 45
     # 12 Nov: read occupied for 8 of the 9 night hours. The 02:23 night
     # check shows a store room stacked with boxes, nobody in it: a chair
