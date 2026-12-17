@@ -477,10 +477,41 @@ def check_lamps_off(ok):
     ok("(without it the dark room was not read)", read(running, old)[0] is None)
 
 
+def check_flap_angles(ok):
+    """17 Dec: 141 Room 29's flap stops at three angles, its tip in another
+    place at each; `or_at:` reads the other places."""
+    print("-- a flap that stops at more than one angle")
+    shut = np.full((200, 300, 3), 60, dtype=np.uint8)
+    first, second, beside = shut.copy(), shut.copy(), shut.copy()
+    first[50:60, 50:55] = 200
+    second[80:90, 70:75] = 200
+    beside[120:130, 200:205] = 200
+    spot = {"led_roi": [66, 80, 80, 90], "led_std_threshold": 20.0,
+            "measured": {"on_std": 67.0, "off_std": 1.0}}
+    unit = {"label": "flap", "led_roi": [46, 50, 60, 60],
+            "led_std_threshold": 20.0,
+            "measured": {"on_std": 67.0, "off_std": 1.0}, "or_at": [spot]}
+
+    def read(frame, **other):
+        return ac_detect.read_units(frame, "R", {"R": {
+            "frame_size": [300, 200], "units": [dict(unit, **other)]}})
+
+    ok("its tip at the first place: on", read(first)[0] == "on")
+    ok("its tip at the second: on, one unit",
+       read(second)[0] == "on" and read(second)[2] == 1)
+    ok("(with one place only that read off)",
+       read(second, or_at=None)[0] == "off")
+    ok("at neither: off", read(shut)[0] == "off")
+    ok("something bright elsewhere: off", read(beside)[0] == "off")
+    ok("a place outside the frame is refused",
+       read(shut, or_at=[dict(spot, led_roi=[290, 80, 310, 90])])[0] is None)
+
+
 def main():
     check_louvre_darkness(ok)
     check_head_and_shadow(ok)
     check_lamps_off(ok)
+    check_flap_angles(ok)
     room = "Admin Room"
     cfg = UNITS[room]
     box = cfg["units"][0]["led_roi"]
@@ -557,7 +588,9 @@ def main():
                 for u in units if u.get("lamps_off")]
         ok("%s: every lamps-off reading has its own view check" % name,
            all(u.get("anchor") and u.get("anchor_roi") for u in dark))
-        for unit in units + dark:
+        spots = [dict(spot, label="%s, place %d" % (u.get("label"), n))
+                 for u in units for n, spot in enumerate(u.get("or_at") or [], 2)]
+        for unit in units + dark + spots:
             where = "%s / %s" % (name, unit.get("label", "unnamed"))
             ok("%s: box is four numbers" % where, len(unit.get("led_roi", [])) == 4)
             ok("%s: threshold is set" % where,
