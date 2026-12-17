@@ -10,26 +10,31 @@ camera's picture now; **calibrated** = read by the loop now.
 |---|---|---|---|---|
 | 140-H | Basement | 6 | 3 | 2 |
 | 140-H | Ground floor | 23 | 14 | 12 |
-| 140-H | First floor | 22 | 6 | 4 |
+| 140-H | First floor | 22 | 5 | 4 |
 | 140-H | Cafe and mosque | 7 | 5 | 5 |
-| **140-H** | | **58** | **28** | **23** |
+| **140-H** | | **58** | **27** | **23** |
 | 141-C/D | Ground floors | 45 | 16 | 12 |
 | 141-C/D | First floors | 14 | 6 | 5 |
 | 141-C/D | Second floors | 14 | 9 | 9 |
 | **141-C/D** | | **73** | **31** | **26** |
-| **Both** | | **131** | **59** | **49** |
+| **Both** | | **131** | **58** | **49** |
 
 "Units" is the surveys' list; the cameras show one more than it says in each
 of Room 20, Room 26 and Room 32 Meeting Room. The campus pages' tile differs
 a little: it counts Room 27's two as read (they are out of the frame until
-ch7 is turned back) and the Basement's two that ch23 lost, and not the DR
-room's, the HR Room's and 140-H Lobby Area's.
+ch7 is turned back) and the Basement's two that ch23 lost, and not the HR
+Room's and 140-H Lobby Area's.
 
-**In camera and not read (10), each looked at hour by hour, 16-17 Dec:**
+**The seven DR rooms (140-H, first floor) are not watched, on purpose.** Each
+has an AC; Shamroze, 17 Dec: their on and off is not to be looked at. They stay
+on the bill (rooms.yaml, `unwatched_units`) and in "Units" above, and in no
+other count: the one split that shows at nvr1 ch23's left edge, behind a glass,
+is not "in camera" here, not to be calibrated and not to be asked about again.
+
+**In camera and not read (9), each looked at hour by hour, 16-17 Dec:**
 
 | Unit | Camera | Why not |
 |---|---|---|
-| A DR room's split, behind its glass | nvr1 ch23, left edge | **readable**: its flap, box (9,326,19,334) of the 2560x1440 main stream; running 7.2+ on 33 frames, shut 2.9 at most on 80 (ran 7, 10, 11, 16 Dec). Waits for which of the seven DR rooms it is -- then a room of its own in rooms.yaml, `stream: main` |
 | DL Department's | dvr2 ch1, right edge | side on; 160 frames, 30 Nov - 14 Dec: only the light changes |
 | HR Room's | dvr2 ch2 | the camera sits over it: the top grille only |
 | Data Centre Operations' | dvr2 ch6, left edge | beside the lens, plain white |

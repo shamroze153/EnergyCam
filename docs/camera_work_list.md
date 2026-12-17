@@ -119,14 +119,14 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 
 | Camera | What it sees | To do |
 |---|---|---|
-| nvr1:23 (DR Rooms Lobby) | a DR room's split behind its glass, at the left edge | turn it a little left; say which DR room it is, then it is read (no. 5) |
+| nvr1:23 (DR Rooms Lobby) | a DR room's split behind its glass, at the left edge | nothing: the DR rooms are not watched, on purpose (Shamroze, 17 Dec). Leave out no. 5 of the picture |
 | xvr3:4 (140-H Lobby Area) | half a unit at the right edge | turn it a little right; its picture has lines: check the cable (no. 6) |
 
 ## No camera yet (unwatched_units)
 
 | Campus | Place | Units (tons) |
 |---|---|---|
-| 140-H | Directors' rooms (DR rooms, first floor, 7 rooms) | 7 (1+1+1+2+1.5+1+1) |
+| 140-H | Directors' rooms (DR rooms, first floor, 7 rooms) -- not to be watched | 7 (1+1+1+2+1.5+1+1) |
 | 140-H | Data centre (the racks behind Room 13's glass) | 2 (1+2) |
 | 140-H | Room 16, guest room (first floor) | 1 (1) |
 | 140-H | Director room, ground floor (survey, Green Air 2 t + 1 t inverter) | 2 (2+1) |
@@ -144,6 +144,6 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 | 141-C/D | 141-D Waiting area (ground floor) | 1 (1) |
 | 141-C/D | 141-D Tree room, meeting room (ground floor) | 1 (2) |
 
-17 Dec: 59 units in some camera's picture, 49 of them read (docs/ac_camera_audit.md). The numbers (no. 1-15) are those of the pictures `frames/share/ac_relocate_140H.jpg` and `ac_relocate_141.jpg` on the laptop.
+17 Dec: 58 units in some camera's picture, 49 of them read (docs/ac_camera_audit.md; the DR rooms' left out). The numbers (no. 1-15) are those of the pictures `frames/share/ac_relocate_140H.jpg` and `ac_relocate_141.jpg` on the laptop.
 
 Channels with no room name yet: cd_nvr4 ch17 (a corridor), ch26 (the outside lane with a guard), ch31 (a pantry/kitchen); cd_nvr4 ch30 shows the same as cd_nvr1 ch14 (141-C Cafe).

@@ -202,6 +202,9 @@ assumptions:
 unwatched_units:
   - campus: 140-H
     place: Directors' rooms (DR rooms, first floor, 7 rooms)
+    # Not watched on purpose (Shamroze, 17 Dec): seven rooms, an AC in each,
+    # and their on and off is not to be looked at. One shows behind the glass
+    # at nvr1 ch23's left edge: leave it, never give it a room or a box.
     # The survey list gives these seven; "one 1.5 ton, the rest 1 ton" was
     # also said, and the list (with a 2 ton Gree) is what makes the first
     # floor add up to 25.5 tons.

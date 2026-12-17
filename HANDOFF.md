@@ -10,8 +10,8 @@ wahi use karo. 3D mein tabdeeli: pehle tasveer bhejo, push meri OK ke baad. Kabh
 Keep this list current: strike an item when it is done, add new ones at the right place.
 
 0. **Restart the loop once** (`restart_loop.bat --evidence --alerts`, his to run): ac_units.yaml is
-   read only at the loop's start, and 16-17 Dec added twenty-seven units: **49 of the 59 in camera are
-   read** (140-H 23 of 28, 141-C/D 26 of 31). Room 20's two need the new code as well (`ac_from`), and so
+   read only at the loop's start, and 16-17 Dec added twenty-seven units: **49 of the 58 in camera are
+   read** (140-H 23 of 27, 141-C/D 26 of 31). Room 20's two need the new code as well (`ac_from`), and so
    do the flaps read at every angle (`or_at`, 17 Dec). Until the restart the page's AC hours for Rooms 29, 6
    and 17, MR 01 and MR 02 and 140-H Reception's late evenings are too low (docs/ac_camera_audit.md).
 
@@ -42,11 +42,13 @@ Keep this list current: strike an item when it is done, add new ones at the righ
      are out of the frame; the numbered pictures are `frames/share/ac_relocate_140H.jpg` and
      `ac_relocate_141.jpg` (local), the list docs/camera_work_list.md. After a camera is turned: its old
      calibration fails its view check (unknown, never wrong), so calibrate it again from ac_keep.
-   - **For Shamroze:** (a) Which DR room is behind the glass at nvr1 ch23's left edge? Its box is measured
-     (docs/ac_camera_audit.md) and waits only for that. (b) Rooms 20, 26 and 32 Meeting Room: the cameras
-     show two ACs in each, the list says one -- right? (c) cd_nvr1 ch24 ("Room 21") and ch16 ("Room 32
-     Meeting Room") are one room: which is it, and which room is ch23? (d) Room 20's two take turns and
-     one or the other ran every hour, day and night, 2-16 Dec: is that needed?
+   - **The seven DR rooms: not watched, on purpose** (Shamroze, 17 Dec). An AC in each, never calibrated
+     or asked about.
+   - **For Shamroze** (each a picture, `frames/share/sawal_2.jpg` to `sawal_4.jpg`):
+     (a) Rooms 20, 26 and 32 Meeting Room: the cameras
+     show two ACs in each, the list says one -- right? (b) cd_nvr1 ch24 ("Room 21") and ch16 ("Room 32
+     Meeting Room") are one room: which is it, and which room is ch23? (c) Room 20's two take turns and
+     one or the other ran whenever looked at, day and night, 3-16 Dec: is that needed?
 
 1. **Phone look in the 3D walk -- APPROVED 13 Dec** ("isko add krdo"). Turning the phone turns
    the walk's camera (DeviceOrientation; iPhone needs a tap to allow motion). Plan and limits in
