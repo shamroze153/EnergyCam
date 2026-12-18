@@ -53,8 +53,9 @@ def recipients():
 
 
 def configured():
-    return bool(os.getenv("SENDER_EMAIL") and os.getenv("APP_PASSWORD")
-                and recipients())
+    return slack_configured() or bool(
+        os.getenv("SENDER_EMAIL") and os.getenv("APP_PASSWORD")
+        and recipients())
 
 
 def why_not_configured():
@@ -240,6 +241,74 @@ def deliver(subject, body, to=None, host="smtp.gmail.com", port=465,
     A connection dropped on 465 is tried once on 587 (STARTTLS), as the
     Monday mail is; a refused login is not tried again. pictures: [(file
     name, JPEG bytes)] attached (17 Dec: the night's mail, night_mail)."""
+    # 18 Dec: the laptop's Kaspersky cuts every Gmail login, so no mail has
+    # ever left it. Slack first, where set; the mail is still tried, and
+    # either one reaching somebody is a success.
+    slack_n, slack_err = 0, None
+    if slack_configured():
+        try:
+            slack_n = slack_post(subject, body, pictures)
+        except Exception as e:                              # noqa: BLE001
+            slack_err = e
+    if not (os.getenv("SENDER_EMAIL") and os.getenv("APP_PASSWORD")):
+        if slack_n:
+            return slack_n
+        raise slack_err or RuntimeError("no mail account and no Slack")
+    try:
+        return slack_n + _mail(subject, body, to, host, port, pictures)
+    except Exception:
+        if slack_n:
+            return slack_n
+        raise
+
+
+def slack_configured():
+    return bool(os.getenv("SLACK_BOT_TOKEN") and os.getenv("SLACK_CHANNEL"))
+
+
+def slack_post(subject, body, pictures=None, post=None):
+    """The alert as a Slack message from the app's bot (SLACK_BOT_TOKEN,
+    scopes chat:write and files:write) to SLACK_CHANNEL (a channel ID the
+    bot is in), the pictures attached. Raises on any refusal. The token
+    lives only in .env and is never printed."""
+    import json
+    if post is None:
+        import requests
+        post = requests.post
+    head = {"Authorization": "Bearer " + os.getenv("SLACK_BOT_TOKEN", "")}
+    channel = os.getenv("SLACK_CHANNEL")
+    text = "*%s*\n%s" % (subject, body)
+
+    def ok(r, what):
+        r = r.json()
+        if not r.get("ok"):
+            raise RuntimeError("Slack %s: %s" % (what, r.get("error")))
+        return r
+    if not pictures:
+        ok(post("https://slack.com/api/chat.postMessage", headers=head,
+                json={"channel": channel, "text": text}, timeout=30),
+           "message")
+        return 1
+    files = []
+    for name, data in pictures:
+        r = ok(post("https://slack.com/api/files.getUploadURLExternal",
+                    headers=head, data={"filename": name,
+                                        "length": len(data)}, timeout=30),
+               "upload")
+        up = post(r["upload_url"], files={"file": (name, data, "image/jpeg")},
+                  timeout=60)
+        if getattr(up, "status_code", 200) != 200:
+            raise RuntimeError("Slack upload: HTTP %s" % up.status_code)
+        files.append({"id": r["file_id"], "title": name})
+    ok(post("https://slack.com/api/files.completeUploadExternal",
+            headers=head, data={"files": json.dumps(files),
+                                "channel_id": channel,
+                                "initial_comment": text}, timeout=30),
+       "post")
+    return 1
+
+
+def _mail(subject, body, to, host, port, pictures):
     sender = os.getenv("SENDER_EMAIL")
     password = os.getenv("APP_PASSWORD")
     to = to or recipients()
@@ -273,3 +342,21 @@ def deliver(subject, body, to=None, host="smtp.gmail.com", port=465,
                 ConnectionError, TimeoutError, ssl.SSLError) as e:
             last = e
     raise last
+
+
+if __name__ == "__main__":
+    # python alerts.py --slack-test: one test message to SLACK_CHANNEL, to
+    # see the Slack set-up works before the loop is restarted
+    import sys
+    from dotenv import load_dotenv
+    load_dotenv()
+    if "--slack-test" in sys.argv:
+        if not slack_configured():
+            sys.exit("SLACK_BOT_TOKEN and SLACK_CHANNEL are not both in .env")
+        try:
+            slack_post("Disrupt Workplace: Slack works",
+                       "Alerts about empty rooms with the AC on will come "
+                       "here.")
+            print("sent: look in the Slack channel")
+        except Exception as e:                              # noqa: BLE001
+            sys.exit("Slack refused: %s" % e)

@@ -96,6 +96,13 @@ saving bhi ... peak time to must"): `night_mail.py`.
     by 10:00 (the rating x ac_duty x each quarter hour's rate: an
     estimate, and it says so).
 * By day the plain mail is unchanged.
+* 18 Dec: no mail had ever left the laptop. Kaspersky (avp) sits in the TLS
+  and cuts every Gmail login (465 and 587); the Monday mail failed the same
+  way. So `alerts.deliver` posts to Slack first (`slack_post`, the
+  pictures uploaded) when `SLACK_BOT_TOKEN` (scopes chat:write, files:write)
+  and `SLACK_CHANNEL` (an ID the bot is in) are in .env, then tries the
+  mail. Either one getting through counts as sent. Check it with
+  `python alerts.py --slack-test`. Telegram is blocked from the office.
 * To: `NIGHT_ALERT_TO` in .env plus the usual recipients, each once. The
   address lives only in .env.
 * Restart the loop for it.

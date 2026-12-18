@@ -31,3 +31,6 @@ altair==6.2.2
 # 10 Dec: the facility agent's Claude path (fm_agent.claude_model), used
 # only with FM_AGENT=on and a key in .env; off on the hosted page.
 anthropic
+# 18 Dec: alerts.slack_post (the loop's alerts to Slack; the dashboard
+# imports alerts but never sends). Streamlit installs it anyway.
+requests

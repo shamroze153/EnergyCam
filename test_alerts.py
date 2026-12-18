@@ -310,6 +310,10 @@ def check_night_mail():
             sent.append(m)
     real = alerts.smtplib.SMTP_SSL
     alerts.smtplib.SMTP_SSL = Fake
+    keep = {k: os.environ.get(k) for k in ("SENDER_EMAIL", "APP_PASSWORD",
+                                           "SLACK_BOT_TOKEN", "SLACK_CHANNEL")}
+    os.environ.update(SENDER_EMAIL="a@b.c", APP_PASSWORD="x")
+    os.environ.pop("SLACK_BOT_TOKEN", None)
     try:
         alerts.deliver("s", "b", to=["x@y.z"], pictures=[("a.jpg", b"\xff")])
     finally:
@@ -317,6 +321,64 @@ def check_night_mail():
     m = sent[0] if sent else email.message.EmailMessage()
     check("deliver attaches the pictures",
           [p.get_filename() for p in m.iter_attachments()], ["a.jpg"])
+
+    # 18 Dec: Kaspersky cuts Gmail at login on the laptop -- Slack instead,
+    # the pictures uploaded, and a Slack that worked is a success even when
+    # the mail fails
+    calls = []
+
+    class R:
+        status_code = 200
+
+        def __init__(self, d):
+            self.d = d
+
+        def json(self):
+            return self.d
+
+    def post(url, **k):
+        calls.append((url.rsplit("/", 1)[-1], k))
+        if url.endswith("getUploadURLExternal"):
+            return R({"ok": True, "upload_url": "https://files.example/u",
+                      "file_id": "F1"})
+        return R({"ok": True})
+    os.environ.update(SLACK_BOT_TOKEN="xoxb-test", SLACK_CHANNEL="C1")
+    n = alerts.slack_post("Subj", "Body", [("a.jpg", b"\xff\xd8")], post=post)
+    done = calls[-1][1]["data"]
+    check("slack: upload url, the bytes, then the post with the text",
+          (n, [c[0] for c in calls], done["channel_id"],
+           done["initial_comment"], '"id": "F1"' in done["files"],
+           calls[0][1]["headers"]["Authorization"]),
+          (1, ["files.getUploadURLExternal", "u",
+               "files.completeUploadExternal"], "C1",
+           "*Subj*\nBody", True, "Bearer xoxb-test"))
+    calls.clear()
+    alerts.slack_post("S", "B", post=post)
+    check("slack: no picture is one message",
+          (calls[0][0], calls[0][1]["json"]), ("chat.postMessage",
+                                               {"channel": "C1",
+                                                "text": "*S*\nB"}))
+
+    class Cut(Fake):
+        def login(self, *a):
+            raise alerts.smtplib.SMTPServerDisconnected("cut")
+    real_post = alerts.slack_post
+    alerts.slack_post = lambda s, b, p=None: 1
+    alerts.smtplib.SMTP_SSL = Cut
+    real_smtp = alerts.smtplib.SMTP
+    alerts.smtplib.SMTP = Cut
+    try:
+        n = alerts.deliver("s", "b")
+    finally:
+        alerts.slack_post = real_post
+        alerts.smtplib.SMTP_SSL, alerts.smtplib.SMTP = real, real_smtp
+    check("slack reached, mail cut: still sent", (n, alerts.configured()),
+          (1, True))
+    for k, v in keep.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
 
 
 if __name__ == "__main__":
