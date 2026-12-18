@@ -128,6 +128,27 @@ def check_inverted(ok):
        "--choice must be between 1 and" in branch)
 
 
+def check_colour_in_box(ok):
+    """Something coloured in a louvre's box is unread, never running (18 Dec,
+    Prompt Cafe: party balloons in General 1's box read "running")."""
+    grey = np.full((1080, 1920, 3), 150, np.uint8)
+    grey[20:50, 10:40] = np.random.default_rng(5).integers(
+        60, 255, (30, 30, 1), dtype=np.uint8)
+    balloon = grey.copy()
+    balloon[20:50, 10:25] = (0, 230, 230)          # yellow, BGR
+    unit = {"label": "G1", "led_roi": [10, 20, 40, 50],
+            "led_std_threshold": 11.0, "colour_max": 0.05,
+            "measured": {"on_std": 40.0, "off_std": 2.0}}
+    ok("a grey box with contrast still reads running under colour_max",
+       ac_detect._read_unit(grey, unit, 1920, 1080) == ("lit", True))
+    ok("a balloon in the box is unread, not running",
+       ac_detect._read_unit(balloon, unit, 1920, 1080) == ("lit", None))
+    plain = dict(unit)
+    del plain["colour_max"]
+    ok("without colour_max the old reading stands",
+       ac_detect._read_unit(balloon, plain, 1920, 1080)[0] == "lit")
+
+
 def check_washed_out(ok):
     """A face the light washes out is unread, not off (20 Nov, Marketing's
     M2: from about 16:30 the whole unit is one flat bright shade and its
@@ -853,6 +874,7 @@ def main():
        bool(ON_DISK["Admin Room"]["units"][0].get("anchor")))
     check_inverted(ok)
     check_washed_out(ok)
+    check_colour_in_box(ok)
     check_people_masked(ok)
     check_several_units(ok)
 

@@ -154,6 +154,17 @@ def brightness(frame, box):
     return float(patch.mean())
 
 
+def colour_share(frame, box):
+    """Share of the box's pixels that are strongly coloured (saturation over
+    90, not dark), 0-1; 0 for a grey picture or an empty box."""
+    x1, y1, x2, y2 = box
+    patch = frame[y1:y2, x1:x2]
+    if patch.size == 0 or patch.ndim != 3:
+        return 0.0
+    hsv = cv2.cvtColor(patch, cv2.COLOR_BGR2HSV)
+    return float(((hsv[..., 1] > 90) & (hsv[..., 2] > 50)).mean())
+
+
 def contrast(frame, box):
     """Spread of brightness inside the box. Lit strokes on a dark face give a
     high number; a blank panel gives almost nothing."""
@@ -384,6 +395,14 @@ def _read_unit(frame, unit, width, height):
         mean = brightness(frame, box)
         if mean is not None and mean >= float(bright_max):
             return "lit", None
+    # Something coloured hanging in the box (`colour_max`, 18 Dec: party
+    # balloons, yellow and black, in front of Prompt Cafe's General 1 read
+    # "running" all evening with its louvre shut). A louvre is grey or
+    # white: on every running frame before them its box held no strongly
+    # coloured pixel; with them, 0.23-0.73. Over the line, unread.
+    colour_max = unit.get("colour_max")
+    if colour_max is not None and colour_share(frame, box) > float(colour_max):
+        return "lit", None
     value = contrast(frame, box)
     if value is None:
         return "bad", "a box is empty"

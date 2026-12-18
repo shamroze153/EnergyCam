@@ -1101,6 +1101,10 @@ rooms:
         # the night lamps and the morning light; frames/prompt_g1_check2.jpg).
         # Darkness: open 0.07-0.25, shut 0.71+ (17-19 Nov).
         dark_max: 0.50
+        # 18 Dec: party balloons hang in the box since 17 Dec 17:16 and read
+        # "running" from 20:55 with the louvre shut (Shamroze saw it was
+        # wrong). Running frames before: no coloured pixel; balloons 0.23+.
+        colour_max: 0.05
         # A thumbnail of the unit and the wall round the box, levelled for
         # brightness, compared before every reading. Nudge the camera and the
         # box lands on blank wall, where it reads low contrast for ever and
