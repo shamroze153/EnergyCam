@@ -266,6 +266,30 @@ def slack_configured():
     return bool(os.getenv("SLACK_BOT_TOKEN") and os.getenv("SLACK_CHANNEL"))
 
 
+def _windows_trust_session():
+    """A requests session that checks certificates against Windows' own store
+    (truststore), for Slack's calls only. The office laptop's Kaspersky signs
+    every TLS connection with its own root, which Windows trusts and certifi
+    does not (18 Dec: CERTIFICATE_VERIFY_FAILED). Verification stays on.
+    Without truststore it is a plain session."""
+    import requests
+    session = requests.Session()
+    try:
+        import ssl
+        import truststore
+        from requests.adapters import HTTPAdapter
+
+        class _Adapter(HTTPAdapter):
+            def init_poolmanager(self, *args, **kwargs):
+                kwargs["ssl_context"] = truststore.SSLContext(
+                    ssl.PROTOCOL_TLS_CLIENT)
+                return super().init_poolmanager(*args, **kwargs)
+        session.mount("https://", _Adapter())
+    except ImportError:
+        pass
+    return session
+
+
 def slack_post(subject, body, pictures=None, post=None):
     """The alert as a Slack message from the app's bot (SLACK_BOT_TOKEN,
     scopes chat:write and files:write) to SLACK_CHANNEL (a channel ID the
@@ -273,8 +297,7 @@ def slack_post(subject, body, pictures=None, post=None):
     lives only in .env and is never printed."""
     import json
     if post is None:
-        import requests
-        post = requests.post
+        post = _windows_trust_session().post
     head = {"Authorization": "Bearer " + os.getenv("SLACK_BOT_TOKEN", "")}
     channel = os.getenv("SLACK_CHANNEL")
     text = "*%s*\n%s" % (subject, body)
