@@ -18,7 +18,10 @@ arriving / leaving each hour on an average day; the workforce's day shift only),
 "known by face", not a head count -- the campus card's 69 is every body the cameras count, the card's 20
 only the faces named), ab0cf2d (alerts to Slack). Tests: 41 green.
 
-**1. Slack alerts -- start here.** No email has EVER left the laptop: Kaspersky (avp) sits in the TLS
+**1. Slack alerts -- DONE 18 Dec night** (app "Disrupt Workplace", private #ac-alerts, token + channel in
+.env, `--slack-test` sent; the TLS fix 3dd30d9: Slack's calls check certificates against Windows' store via
+truststore, since Kaspersky signs them). **Left: his loop restart** so the loop sends to Slack. The first bot
+token was seen in chat: he was asked to revoke it and make a new one -- ask whether he did. History below. No email has EVER left the laptop: Kaspersky (avp) sits in the TLS
 (its certificate is the issuer) and cuts the Gmail login on 465 and 587; the Monday mail has failed the same
 way since 14 Dec. Telegram's API is blocked from the office; Slack (hooks.slack.com / slack.com) is reached.
 Code is ready (`alerts.slack_post`, called first by `alerts.deliver`; mail still tried; either one = sent).
