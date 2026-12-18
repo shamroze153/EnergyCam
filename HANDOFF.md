@@ -1,9 +1,69 @@
-# EnergyCam: handoff -- START HERE (updated 17 Dec 2026: PENDING KAAM, then section 00000, 0000, 000, 00)
+# EnergyCam: handoff -- START HERE (updated 18 Dec 2026 night: section 18 DEC first, then PENDING KAAM, 00000 ...)
 
-**Prompt for a new session (Shamroze pastes this):** "C:\hfm_energy_project mein kaam continue karna hai.
-Pehle CLAUDE.md aur HANDOFF.md parho (PENDING KAAM list, phir section 00000). Mujhe short Roman Urdu mein
-pending kaam ki list do, number ke saath, phir main bataunga kaunsa pehle. Credit kam hai: jo bana hua hai
-wahi use karo. 3D mein tabdeeli: pehle tasveer bhejo, push meri OK ke baad. Kabhi apply/submit/payment nahi."
+**Prompt for a new session (Shamroze pastes this; 18 Dec):** "C:\hfm_energy_project mein kaam continue
+karna hai. Pehle CLAUDE.md aur HANDOFF.md parho: sab se upar '18 DEC' section, phir PENDING KAAM. Kaam
+Slack se shuru karo: mujhe step-by-step, ek ek qadam, Slack app banwao (token main khud .env mein daalunga,
+chat mein kabhi nahi), phir `python alerts.py --slack-test`, phir loop restart ka command do. Uske baad
+pending kaam ki list short Roman Urdu mein number ke saath do. Loop chal raha ho to doosra loop kabhi mat
+chalao; kuch start karna ho to command mujhe do. Credit kam hai: jo bana hua hai wahi use karo, lambi
+reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply/submit/payment nahi."
+
+## 18 DEC -- where everything stands (read this first)
+
+**Running now:** the loop since 18 Dec 11:18 (`--evidence --alerts`, one loop: a parent python and its
+child are ONE loop, not two), passes ~8-9 min (cycles.csv). night_jobs.py runs from the loop at 23:30. The
+laptop dashboard at http://localhost:8501; the hosted page redeploys from GitHub main by itself.
+**Pushed today:** 5638aa9 (Who comes when: tap a row -> first in, half, 80%, leaving, 90% gone, and people
+arriving / leaving each hour on an average day; the workforce's day shift only), 3a1ab17 (IN / OUT card:
+"known by face", not a head count -- the campus card's 69 is every body the cameras count, the card's 20
+only the faces named), ab0cf2d (alerts to Slack). Tests: 41 green.
+
+**1. Slack alerts -- start here.** No email has EVER left the laptop: Kaspersky (avp) sits in the TLS
+(its certificate is the issuer) and cuts the Gmail login on 465 and 587; the Monday mail has failed the same
+way since 14 Dec. Telegram's API is blocked from the office; Slack (hooks.slack.com / slack.com) is reached.
+Code is ready (`alerts.slack_post`, called first by `alerts.deliver`; mail still tried; either one = sent).
+Shamroze's steps, one at a time:
+   1. https://api.slack.com/apps -> Create New App -> From scratch -> "Disrupt Workplace" -> his workspace.
+   2. OAuth & Permissions -> Bot Token Scopes: `chat:write`, `files:write` -> Install to Workspace -> Allow
+      (an admin may have to approve the app).
+   3. A channel (e.g. #ac-alerts, private is fine); in it `/invite @Disrupt Workplace`; its Channel ID
+      (click the channel name -> bottom of About, starts with C).
+   4. He opens `notepad C:\hfm_energy_project\.env` and adds two lines himself -- never pasted in chat:
+      `SLACK_BOT_TOKEN=xoxb-...` and `SLACK_CHANNEL=C...`
+   5. `cd C:\hfm_energy_project` then
+      `& "$env:LOCALAPPDATA\miniconda3\envs\hfm_energy\python.exe" alerts.py --slack-test` -> one message
+      in the channel ("Slack refused: not_in_channel" = step 3's invite missing).
+   6. `.\restart_loop.bat --evidence --alerts` (it stops the old loop itself). From 18:30 to 10:00 the alert
+      is the night picture (night_mail), by day the plain text; the "Done:" message when the AC goes off.
+   If Slack is refused by the workspace: (a) IT excludes python.exe / smtp.gmail.com from Kaspersky's
+   encrypted-connection scanning (then Gmail works with no code change), or (b) classic Outlook signed in
+   (it has no profile yet; "New Outlook" switch off) and the loop sends through it -- not built.
+   Never send a test mail or message without his yes; he runs the test himself.
+
+**2. 141-C/D XVR 2 and XVR 4 -- waiting on IT** (he sent IT the messages on 18 Dec; he will not change
+recorder settings himself):
+   - XVR 4 (MAC fc:b6:9d:59:99:af): its screen says 192.168.67.91, static, mask /24, gateway .1, DHCP
+     reservation .91 at IT, LAN light on. Yet from the camera network (laptop .85, XVR 1 .77, XVR 3 .78)
+     it answers no ARP and no ping: it sits on another VLAN or switch segment. IT to put its port in the
+     same VLAN as XVR 1/3. (Its ports being changed is NOT the cause: no ARP at all.)
+   - XVR 2 (XMeye, web 8200, media 8201): set to 192.168.67.59, which is 140-H's "Cafe Hand Washing"
+     camera (nvr4 ch 3, Hikvision, MAC 50:e5:38:cd:b9:4d) -- a clash. IT to move XVR 2 to .92 (free).
+     XMeye locks the account after wrong logins: never log in at .59 or .51 (other devices answer there).
+   - The working XVR 1/3 settings went to IT as frames/share/xvr_working_network.png (local).
+   - When IT says done: ARP + TCP check only, then rooms.yaml host + `mac:` for each, rooms on their
+     channels (Shamroze names the channels from pictures), restart the loop.
+   - Also open: the 141 DVR sits on its factory 192.168.1.64 (another network) -- IT to give it a
+     192.168.67.x address (.93 was free on 18 Dec).
+
+**3. Next, in order, after Slack:** the rest of PENDING KAAM below (item 1 onwards), and from 17 Dec: the
+charts polish of the design pass (Shamroze: "khud designer samjho" -- dark default, soft red, the night mail
+picture stays the old dark one), Room 27's swapped camera (cd_xvr1 ch 7), cafe tower 2, the KE meter 8
+E-Bill, the history-rewrite decision (his OK needed).
+
+**Ways of working he set (keep them):** short Roman Urdu, one command at a time, in a powershell block;
+questions as pictures; report often (long silences feel hung); he is often on his phone; his credit is
+low -- reuse what exists. Passwords stay in .env (tell him the line, never the value). Camera pictures
+only to him, blurred where people show. Never start processes via WMI (antivirus alert); he runs the .bat.
 
 ## PENDING KAAM (when Shamroze says "pending kaam batao", answer from this list, in order)
 
