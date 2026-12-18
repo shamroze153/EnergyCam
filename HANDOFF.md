@@ -21,7 +21,14 @@ only the faces named), ab0cf2d (alerts to Slack). Tests: 41 green.
 **1. Slack alerts -- DONE 18 Dec night** (app "Disrupt Workplace", private #ac-alerts, token + channel in
 .env, `--slack-test` sent; the TLS fix 3dd30d9: Slack's calls check certificates against Windows' store via
 truststore, since Kaspersky signs them). **Left: his loop restart** so the loop sends to Slack. The first bot
-token was seen in chat: he was asked to revoke it and make a new one -- ask whether he did. History below. No email has EVER left the laptop: Kaspersky (avp) sits in the TLS
+token was seen in chat: he was asked to revoke it and make a new one -- ask whether he did. History below.
+**Moving to the company Slack (18 Dec night, his wish: everybody is already on Disrupt.com):** a second
+app "EnergyCam Alerts" was made in the Disrupt.com workspace; he has no install right there, so he sent
+"Request to Install" to its admins. When approved: Install App page -> Bot User OAuth Token ->
+`SLACK_BOT_TOKEN=` in .env (replace the old line); a private channel in Disrupt.com, `/invite @EnergyCam
+Alerts`, its Channel ID -> `SLACK_CHANNEL=` (replace both old lines); `alerts.py --slack-test`; he restarts
+the loop. Until then the alerts go to the stray "Disrupt Workplace" workspace he made by mistake (delete it
+after the move: its admin settings). No email has EVER left the laptop: Kaspersky (avp) sits in the TLS
 (its certificate is the issuer) and cuts the Gmail login on 465 and 587; the Monday mail has failed the same
 way since 14 Dec. Telegram's API is blocked from the office; Slack (hooks.slack.com / slack.com) is reached.
 Code is ready (`alerts.slack_post`, called first by `alerts.deliver`; mail still tried; either one = sent).
