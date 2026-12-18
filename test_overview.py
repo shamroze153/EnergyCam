@@ -688,6 +688,13 @@ def main():
           "Support staff" in ib,
           "leaving through the turnstile" in ib, "Sales" in ib),
          (True,) * 7 + (False,))
+    # 18 Dec (Shamroze: 69 in the office, the card 20): the card says it is
+    # the faces known, not the head count, and puts the camera count beside
+    ib = ov.presence_line(dict(io, counted=69))
+    same("card: not a head count; the cameras' 69 beside the 5 known",
+         ("Not a head count" in ib, "count 69 people" in ib,
+          "only the 5 a camera knew" in ib, "5 known by face today" in ib),
+         (True,) * 4)
 
     # 17 Dec night: who comes when -- the workforce by group (3+), office
     # staff by department, a round-the-clock group set apart
