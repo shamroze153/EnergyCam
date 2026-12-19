@@ -1,5 +1,59 @@
 # AC units and cameras -- both campuses
 
+## 20 Dec 2026 audit -- stricter: a wrong "running" or "off" is worse than unknown
+
+Every calibrated block (37 cameras, 50 units) was replayed through
+`ac_detect._read_block` over every kept frame of 18-20 Dec (~12,300
+pictures, `or_at` and `lamps_off` included). The doubtful readings were
+then checked by eye: blips, night running, a view check near its line,
+running with the lights off, cameras refused most of the time. The
+follow-up table below is unchanged: no unit was added or lost.
+
+Changed in ac_units.yaml. Each change was replayed over all kept frames;
+no reading judged right got worse.
+
+| Room, camera | Change | Why | Over the kept frames |
+|---|---|---|---|
+| 141 Room 32 (green carpet), cd_nvr1 ch16, left split (colour) | `dark_max: 0.40`, `doubt_std: 30` | On 19 Dec a bright patch of light moved across the shut flap. It read "running" (55-73), but the box was not dark (0.49-0.72, while the open line is near black). `colour_max` was tried and dropped: the morning light turns this wall blue, and 16 shut frames would have gone unread | 5 false "running" -> unread; 2 doubtful "off" -> unread; the other 235 unchanged |
+| 141 Room 20, cd_nvr1 ch29, far split | `dark_max` 0.55 -> 0.45 | Midday sun on the unit's face took the shut louvre to 0.48-0.58. Open is 0.43 at most. The near unit was running then: the two take turns | 2 false "running" (19 Dec 11:51, 12:03) -> off |
+| 141 Room 20, cd_nvr1 ch1, near split through the glass | `doubt_std: 5.0` | The flap swings. It stood just beside the box while plainly out, and read "off" at 7.1-9.6; shut is 3.4 at most | 4 wrong "off" -> unread |
+| Prompt Cafe, nvr4 ch20, Kenwood | `or_at` [1794,190,1810,204], line 11.5 | It ran 18 Dec 14:26-16:40, but read "off" in 4 frames when the flap stood lower. The tip there reads 13.5-29; every shut frame (237) reads 8.9 at most | 4 wrong "off" -> running; no shut frame changed |
+| AutoOS, dvr2 ch10, second split (display) | its `anchor_also` dropped | That second view check matched the room with the lamps on (0.55-0.61). The display cannot be seen then, so 14 frames on 18 Dec read a blind "off". The first view check alone matches every lamps-off frame (0.86+) and no lamps-on one (0.47 at most) | 14 blind "off" -> unknown |
+
+Checked and right as they are: the Mosque's displays, including the night
+runs; Room 26's two displays; Room 20 ch1's night run (flap plainly out);
+the 141-C cafe towers; Room 6; Room 29 and MR 01 (1st floor) through
+`or_at`; Room 8's short runs on ch13 and ch4 (18 Dec 17:45 and 18:23,
+19 Dec 17:22-17:36, louvre visibly open); Room 17; Room 18; Marketing;
+Wellows; 141-D MR01 and MR02; Room 21's evening run.
+
+Still unknown, and a person is needed:
+
+* **H First Floor Lobby (nvr1 ch22)**: since 18 Dec 00:17, yellow and
+  black party balloons hang in front of the Kenwood. The view check
+  refuses every frame (0.22-0.51), which is right. Take the balloons
+  down. Until then this unit is unknown.
+* **Prompt Cafe ch14**: balloons in front of both Generals until 19 Dec
+  17:07 (unread or refused, as meant), then read again. General 2 is
+  still refused most of the time.
+* **141 Room 27 (cd_xvr1 ch7)**: still 1280x720 with another view, refused
+  on every frame. The camera must be turned back, or the room
+  recalibrated.
+* **141 Room 32 (2nd floor), ch25, split by the cupboards**: its view check
+  sits on the cupboard's plain face. It refuses about two thirds of the
+  colour frames, including all of 19 Dec's day; the camera moves less
+  than 2 px. That is safe, but the unit is blind much of the time. Its
+  view check should move to something with shape, such as the "67" label
+  or the case's edge, checked over more days.
+* **140-H Reception split (nvr1 ch11)**: 18 Dec 18:18 read "off" between
+  two running frames. The louvre looks shut there (a swing at its
+  narrowest, as noted on 19 Nov), and its contrast cannot be told from a
+  shut evening. Left as it is.
+* Nights stay unread wherever a room goes infrared and has no infrared
+  block (Finance, MR 02 (1st floor), Room 6, Room 21, Room 29, 141-D MR01,
+  Marketing ch3). Wellows and AutoOS refuse in the dark. All of this is
+  unknown, never off.
+
 ## Where it stands (17 Dec 2026) -- the follow-up table
 
 Every camera of both campuses (187) looked at on 16 Dec, and up to five
