@@ -238,6 +238,11 @@ Keep this list current: strike an item when it is done, add new ones at the righ
    closed 16 Dec (passed); Create AI Agents Championship says "January 2027",
    no day -- register in December to be safe, read its IP terms first; NIC Karachi Cohort 17 and INVENT
    2026: no call online yet (phone IBA CED). Never apply, submit or pay for him.
+   19 Dec, he sent a LinkedIn post: **ASPIRE Pakistan's National Idea Bank V Hackathon**, deadline
+   **20 Dec 2026**, 16 weeks' pre-incubation + mentorship, prizes Rs 100k / 50k / 25k / 25k. ASPIRE
+   Pakistan is real (ran "Ideas Hunt" with the University of Sindh, Feb 2026); this call itself was not
+   found on the web on 19 Dec -- open it from ASPIRE's own LinkedIn page, read eligibility and IP
+   terms before he applies (he applies himself; never name Disrupt or show a camera picture).
 10. **Free realism (later):** Hunyuan3D-2 / TRELLIS Hugging Face Spaces for single objects from his
     own phone photos (never a CCTV picture there); Poly Haven CC0 textures are already in.
 11. **Direct3D-V3 (he asked 13 Dec; saved for later, nothing installed):**
