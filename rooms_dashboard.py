@@ -3053,6 +3053,13 @@ reading_form = (st.fragment(_reading_form) if hasattr(st, "fragment")
                 else _reading_form)
 
 
+@st.cache_data(ttl=900, show_spinner=False, max_entries=8)
+def _reading_ledger(readings, meters, solar, at):
+    import energy_view as ev
+    return ev.reading_ledger(readings, meters, solar, pd.Timestamp(at),
+                             days=14)
+
+
 def _readings_by_date(now, meters, readings, solar):
     """Readings by date, at the end of the meters page (Shamroze, 30 Nov:
     "reading enter krne ka hisaab ... dates k hisaab se roz ka aje ham time
@@ -3064,7 +3071,10 @@ def _readings_by_date(now, meters, readings, solar):
     either side of it (energy_view.reading_fits). A skip stores nothing."""
     import energy_view as ev
     local = pd.Timestamp.now(tz=PKT)
-    ledger = ev.reading_ledger(readings, meters, solar, local, days=14)
+    # 20 Dec: kept while the readings are the same (1 s on every open,
+    # drawn inside a folded expander)
+    ledger = _reading_ledger(readings, meters, solar,
+                             local.floor("10min").isoformat())
     codes = list(meters["code"])
     names = {c: METER_NAMES.get(c, (c,))[0] for c in codes}
     tone = {"assumed": MUTED, "open": MUTED, "due": READING_TONES["odd"]}
@@ -3327,6 +3337,48 @@ def show_analysis(df, recent, now):
             " used less.", icon="\u26a1")
 
 
+def _to_10min(t):
+    t = pd.Timestamp(t)
+    return t.floor("10min")
+
+
+@st.cache_data(ttl=900, show_spinner=False, max_entries=8)
+def _meter_extras(on_meters, on_rooms, days, until):
+    """The rooms on the meters left empty with a unit, and the people in
+    them, a day at a time (the Energy tab's "More" charts). Keyed by the
+    rooms, the days and a ten-minute clock."""
+    import analysis_view as av
+    import empty_view as evw
+    import energy_view as ev
+    end = pd.Timestamp(until)
+    try:
+        # Only the days the table shows, not four weeks of every room
+        # (18 Nov: 79,000 rows, three seconds, fetched again each minute).
+        history = load_history(days=min(28, len(days) + 2))
+    except psycopg2.Error:
+        return None, None
+    windows = [(pd.Timestamp(d), min(pd.Timestamp(d) + pd.Timedelta(days=1),
+                                     end)) for d in days]
+    cooled = ev.cooled_in_windows(history, list(on_meters), windows,
+                                  av.peak_window(load_assumptions()))
+    # Everybody in the rooms on these meters, a day at a time, only while
+    # the loop was watching.
+    try:
+        beats = load_beats(windows[0][0] - pd.Timedelta(minutes=10),
+                           windows[-1][1] + pd.Timedelta(minutes=10))
+        alive = [evw.watched(beats, a, b) for a, b in windows]
+    except psycopg2.Error:
+        alive = None
+    usage = ev.person_hours_in_windows(history, list(on_rooms), windows,
+                                       alive)
+    if alive is not None:
+        # A day the cameras saw only part of has too few person-hours for
+        # its units: no ratio for it rather than a wrong one.
+        usage = [u if sum((y - x).total_seconds() for x, y in al) / 3600
+                 >= 20 else None for u, al in zip(usage, alive)]
+    return cooled, usage
+
+
 def show_meters(df, recent, now):
     """The readings, day by day, and the bills, month by month.
 
@@ -3380,36 +3432,15 @@ def show_meters(df, recent, now):
     table, kind = ev.daily_table(readings, mine, solar)
     cooled_hours = None
     if len(table):
-        assumptions = load_assumptions()
-        try:
-            # Only the days the table shows, not four weeks of every room
-            # (18 Nov: 79,000 rows, three seconds, fetched again each minute).
-            history = load_history(days=min(28, len(table) + 2))
-        except psycopg2.Error:
-            history = recent
-        on_meters = list(df[df["has_unit"] & df["alerts"]
-                            & df["meter"].isin(codes)]["room"])
-        windows = [(pd.Timestamp(d), min(pd.Timestamp(d) + pd.Timedelta(days=1),
-                                         now)) for d in table["day"]]
-        cooled_hours = ev.cooled_in_windows(history, on_meters, windows,
-                                            av.peak_window(assumptions))
-        # Everybody in the rooms on these meters, a day at a time, only
-        # while the loop was watching.
-        import empty_view as evw
-        try:
-            beats = load_beats(windows[0][0] - pd.Timedelta(minutes=10),
-                               windows[-1][1] + pd.Timedelta(minutes=10))
-            alive = [evw.watched(beats, a, b) for a, b in windows]
-        except psycopg2.Error:
-            alive = None
-        usage = ev.person_hours_in_windows(
-            history, list(df[df["meter"].isin(codes)]["room"]), windows,
-            alive)
-        if alive is not None:
-            # A day the cameras saw only part of has too few person-hours
-            # for its units: no ratio for it rather than a wrong one.
-            usage = [u if sum((y - x).total_seconds() for x, y in al) / 3600
-                     >= 20 else None for u, al in zip(usage, alive)]
+        # 20 Dec: worked out once in ten minutes, not on every open (2-3 s:
+        # four weeks of history for two charts folded under "More")
+        on_meters = tuple(df[df["has_unit"] & df["alerts"]
+                             & df["meter"].isin(codes)]["room"])
+        on_rooms = tuple(df[df["meter"].isin(codes)]["room"])
+        cooled_hours, usage = _meter_extras(
+            on_meters, on_rooms,
+            tuple(pd.Timestamp(d).isoformat() for d in table["day"]),
+            _to_10min(now).isoformat())
     else:
         usage = None
     a = load_assumptions()
@@ -6386,7 +6417,29 @@ def two_days_events():
 
 
 def front_figures(name):
-    """One campus, as the welcome card and the overview tell it."""
+    """One campus, as the welcome card and the overview tell it. Worked out
+    once a run (20 Dec: the chat's tiles asked again for what the page had
+    just drawn -- 2.5 s a campus, on every page, chat open or not)."""
+    key = ("front_figures", name)
+    if key not in _ONCE:
+        # and kept a minute across runs, keyed by the loop's last beat: a
+        # tab change within the minute (the chat's tiles on every tab) no
+        # longer works the campus out again
+        beat = str(last_beat) if last_beat is not None else ""
+        try:
+            _ONCE[key] = _front_figures_cached(
+                name, beat, now.floor("min").isoformat(), bool(healthy))
+        except Exception:                                   # noqa: BLE001
+            _ONCE[key] = _front_figures(name)
+    return _ONCE[key]
+
+
+@st.cache_data(ttl=120, show_spinner=False, max_entries=16)
+def _front_figures_cached(name, beat, minute, live):
+    return _front_figures(name)
+
+
+def _front_figures(name):
     here = everything[everything["campus"] == name]
     events = two_days_events()
     events = events if len(events) else recent
