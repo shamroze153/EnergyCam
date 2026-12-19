@@ -45,7 +45,8 @@ SAFETY = [("go:headcount", "Headcount now"),
           ("go:before_peak", "Before the peak"),
           ("go:last_night", "Last night's AC")]
 
-GREETING = "Hi 👋 I'm NEXA. How can I help?"
+GREETING = ("Hi 👋 I'm NEXA. Tap a chip, or type a room's name — "
+            "\"creative room\", \"finance\".")
 HELP_KEYS = ("about", "how", "peak", "pages", "3d", "privacy")
 
 # Keywords per choice, English and Roman Urdu. Matched as whole words
