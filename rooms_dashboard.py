@@ -160,6 +160,32 @@ def punch_line():
     return random.choice(PUNCH_LINES)
 
 
+def brand_footer(mode):
+    """The page's signature (20 Dec): disrupt.com's horizon as a hairline,
+    the wordmark in its serif, the day's line in its voice, and what the
+    product is in plain international words."""
+    import brand
+    from datetime import date as _d
+    line = BRAND_LINES[_d.today().toordinal() % len(BRAND_LINES)]
+    muted = "#8a94a6" if mode == "light" else "#8d97a7"
+    ink = "#0f172a" if mode == "light" else "#f3f5f8"
+    return (
+        "<div style='margin:48px auto 8px;max-width:760px;text-align:center;"
+        "font-family:%s'><div style='height:1px;background:%s;opacity:.7;"
+        "margin-bottom:18px'></div><div style='font-family:%s;font-size:"
+        "17px;color:%s;letter-spacing:-.01em'>Disrupt.com <span style='"
+        "color:%s;font-family:%s;font-size:11px;letter-spacing:.28em;"
+        "margin-left:6px'>WORKPLACE</span></div><div style='font-family:%s;"
+        "font-style:italic;font-size:14px;color:%s;margin:6px 0 4px'>%s"
+        "</div><div style='font-size:11.5px;color:%s'>Occupancy, cooling and "
+        "energy, read from the cameras already on the walls &middot; no "
+        "picture leaves the building</div></div>"
+        % (brand.FONT, brand.HORIZON, brand.SERIF, ink, muted, brand.FONT,
+           brand.SERIF, muted,
+           line.replace("<b>", "<b style='color:%s;font-weight:500'>"
+                        % brand.brand(mode)), muted))
+
+
 def opening_note(mode, what):
     """A small note at the top while a tab builds (1 Dec, Shamroze: "jab
     kuch khule to show ho raha ho ke khul raha hai"): "Opening <tab>..." and
@@ -7126,6 +7152,16 @@ if campus is None:
     _BOOT.empty()
     st.stop()
 
+def _done():
+    """A campus tab is drawn: its signature under it, the curtain lifted,
+    the run ended (20 Dec, Shamroze: "Disrupt k chezen lao ... touch ae
+    disrupt ka ... make it international")."""
+    guarded("The footer", lambda: st.markdown(brand_footer(mode),
+                                              unsafe_allow_html=True))
+    _BOOT.empty()
+    st.stop()
+
+
 df = everything[everything["campus"] == campus].copy()
 # A switch of campus keeps the tab that is open; One room is a room of this
 # campus, so the other campus opens on its Overview.
@@ -10853,11 +10889,14 @@ def _meter_corner():
         "right:18px;}}"
         "div.st-key-meter_corner div[data-testid='stPopover'] button{"
         "width:50px;height:50px;min-height:50px;padding:0 !important;"
-        "border-radius:50%% !important;font-size:22px !important;"
-        "background:%s !important;color:#fff !important;border:3px solid"
-        " #fff !important;box-shadow:0 8px 20px rgba(20,30,60,.28);}"
-        "div.st-key-meter_corner div[data-testid='stPopover'] button"
-        " [data-testid='stIconMaterial']{display:none;}"
+        "border-radius:50%% !important;"
+        "background:url(\"data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org"
+        "/2000/svg' viewBox='0 0 24 24'%%3E%%3Cpath fill='white' d='M13 2 4 "
+        "14h6l-1 8 9-12h-6z'/%%3E%%3C/svg%%3E\") center/24px no-repeat,%s"
+        " !important;border:3px solid #fff !important;"
+        "box-shadow:0 8px 20px rgba(20,30,60,.28);}"
+        "div.st-key-meter_corner div[data-testid='stPopover'] button *"
+        "{display:none !important;}"
         "div[data-testid='stPopoverBody']:has(.ec-meter-pop){width:min(560px,"
         "94vw) !important;max-width:94vw !important;}</style>"
         % ("linear-gradient(160deg,#ffb547,#f08a24)" if due else
@@ -10976,38 +11015,31 @@ if view == "Overview":
     st.markdown(anchor("ov-people"), unsafe_allow_html=True)
     st.markdown(overview.campus_body(figures, mode, LINK_BASE, tariff=win),
                 unsafe_allow_html=True)
-    _BOOT.empty()
-    st.stop()
+    _done()
 
 if view == "Today":
     guarded("Today", show_today, df, now)
-    _BOOT.empty()
-    st.stop()
+    _done()
 
 if view == FM_VIEW:
     guarded("The AI Facility Manager", show_facility_manager, df, now)
-    _BOOT.empty()
-    st.stop()
+    _done()
 
 if view == ASSETS_VIEW:
     guarded("The assets", show_assets, df, now)
-    _BOOT.empty()
-    st.stop()
+    _done()
 
 if view == WA_VIEW:
     guarded("WhatsApp Ops", show_wa_ops, df, now)
-    _BOOT.empty()
-    st.stop()
+    _done()
 
 if view == SIM_VIEW:
     guarded("The simulator", show_simulator, df, now)
-    _BOOT.empty()
-    st.stop()
+    _done()
 
 if view == REPORTS_VIEW:
     guarded("The reports", show_reports, df, now)
-    _BOOT.empty()
-    st.stop()
+    _done()
 
 if view == "Desks":
     show_seating(mode, now.tz_convert(PKT).date(), campus)
@@ -11015,18 +11047,15 @@ if view == "Desks":
         show_meeting_rooms(mode, now.tz_convert(PKT).date(), campus)
     except Exception as e:                                  # noqa: BLE001
         st.caption("Meeting rooms could not be drawn (%s)." % type(e).__name__)
-    _BOOT.empty()
-    st.stop()
+    _done()
 
 if view == "Monitor":
     guarded("The monitor", show_monitor, df, now)
-    _BOOT.empty()
-    st.stop()
+    _done()
 
 if view == "Management Preview":
     guarded("The management preview", show_management, df, now)
-    _BOOT.empty()
-    st.stop()
+    _done()
 
 cooled = df[df["has_unit"]]
 acting = df[df["level"].isin(["Red", "Amber"])]
@@ -11148,5 +11177,5 @@ elif view == "3D":
 else:
     show_numbers(df, cooled, recent, now)
 
-# The page is built: lift the curtain (a no-op after the first run).
-_BOOT.empty()
+# The page is built: its signature, the curtain lifted.
+_done()
