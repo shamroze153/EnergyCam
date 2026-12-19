@@ -8,6 +8,23 @@ pending kaam ki list short Roman Urdu mein number ke saath do. Loop chal raha ho
 chalao; kuch start karna ho to command mujhe do. Credit kam hai: jo bana hua hai wahi use karo, lambi
 reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply/submit/payment nahi."
 
+## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
+
+Pushed (each piece tested): e6981a7 light by default + dim-slate dark, ⚡ meter button above the chat on
+every 140-H tab (orange until today's readings are in), Energy = bill card first / form folded once read /
+solar one tap away, chat: "Today" chip, a room's name answers that room, "cameras", a helpful "not
+understood"; fixes: phone tab bar white in dark (since 17 Dec), popover black on light, sidebar folded at
+start and its open view blue, sun/moon theme switch, truststore in requirements (test_dashboard had been
+red since 3dd30d9). 992b25b speed (warm: front door 21->8 s, Today 23->10 s, Energy 19->11 s:
+front_figures once a minute, Energy's history extras cached). 4a71e41 Disrupt signature under every
+campus tab (`brand_footer`, `_done()`). 4458221 Rooms: red only where a camera reads the AC running
+(`shown_ink`; grading and alerts unchanged). 42ba29b a bill's month is its middle on Energy and in chat.
+A background agent audits every calibrated AC block against frames/ac_keep (edits only ac_units.yaml
++ docs/ac_camera_audit.md, never commits) -- its result is checked and committed by the session.
+**The loop needs a restart** for any ac_units.yaml change: `.\restart_loop.bat --evidence --alerts`.
+Open ideas from the audit: Mondays look tiny on the daily chart (daytime only, by design -- maybe a note
+on the bar); cold opens still 25-40 s (the first visit after a restart).
+
 ## 18 DEC -- where everything stands (read this first)
 
 **Running now:** the loop since 18 Dec 11:18 (`--evidence --alerts`, one loop: a parent python and its
