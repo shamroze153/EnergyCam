@@ -427,8 +427,8 @@ THEMES = {
                       "bar": "#0ca30c"},
             "Cool":  {"bg": "#edf3fa", "fg": "#184f95", "edge": "#bcd3e8",
                       "bar": "#2a78d6"},
-            "Fault": {"bg": "#f0efec", "fg": "#52514e", "edge": "#d9d8d1",
-                      "bar": "#9a998f"},
+            "Fault": {"bg": "#eef1f5", "fg": "#475569", "edge": "#dde2ea",
+                      "bar": "#94a3b8"},
         },
     },
 }
@@ -2058,9 +2058,23 @@ def ac_pill(row):
                THEMES["dark"]["band_text"] if state == "on" else text, label))
 
 
+def shown_ink(row):
+    """The colours a room is drawn in. 20 Dec (Shamroze: "ac ka audit or
+    strict ho"; at 3 am nearly every empty room was red for an AC no camera
+    reads): red and amber fill only where a camera reads the unit running;
+    an empty room whose unit nobody reads is drawn quiet, its dot amber --
+    worth a look by hand, never a claim that it is cooling."""
+    ink = INK[row["level"]]
+    if row["level"] in ("Red", "Amber") and row.get("ac_state") != "on":
+        quiet = dict(INK["Fault"])
+        quiet.update(fg=TEXT, bar=INK["Amber"]["bar"])
+        return quiet
+    return ink
+
+
 def status_row(row):
     """One room, one line: who is in it, what its unit is doing, its day."""
-    ink = INK[row["level"]]
+    ink = shown_ink(row)
     people = int(row["people"]) if pd.notna(row["people"]) else 0
     if row["status"] == "occupied" and people:
         shown = min(people, 5)
@@ -2096,7 +2110,7 @@ def building_bar(df):
         '<span title="%s &mdash; %s" style="width:17px;height:17px;'
         'border-radius:4px;background:%s;opacity:%s;display:inline-block;">'
         '</span>'
-        % (row["room"], row["headline"], INK[row["level"]]["bar"],
+        % (row["room"], row["headline"], shown_ink(row)["bar"],
            "1" if row["level"] != "Green" else ".34")
         for _, row in df.iterrows())
 
