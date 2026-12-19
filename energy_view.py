@@ -411,8 +411,11 @@ def cycle_page(theme, cyc, meters, bills=None):
         bl["end_"] = pd.to_datetime(bl["period_end"])
         lastb = bl[bl["end_"].dt.to_period("M")
                    == bl["end_"].max().to_period("M")]
+        mid = (pd.to_datetime(lastb["period_start"]).min()
+               + (lastb["end_"].max()
+                  - pd.to_datetime(lastb["period_start"]).min()) / 2)
         last_bill = (" The last bill (%s): %s units, Rs %s."
-                     % (bl["end_"].max().strftime("%b %Y"),
+                     % (mid.strftime("%b %Y"),
                         _n(lastb["units"].astype(float).sum()),
                         _n(lastb["amount_rs"].astype(float).sum())))
     return "".join([
@@ -445,7 +448,10 @@ def bill_per_day(bills, meters):
         return []
     b["period_start"] = pd.to_datetime(b["period_start"])
     b["period_end"] = pd.to_datetime(b["period_end"])
-    b["key"] = b["period_end"].dt.to_period("M")
+    # a bill's month is its middle (CLAUDE.md, 14 Dec): 07 Nov - 06 Dec is
+    # November's, as the Today card says, not December's (20 Dec)
+    b["key"] = (b["period_start"]
+                + (b["period_end"] - b["period_start"]) / 2).dt.to_period("M")
     g = b.groupby("key").agg(units=("units", "sum"),
                              start=("period_start", "min"),
                              end=("period_end", "max"),

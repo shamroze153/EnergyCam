@@ -6829,7 +6829,10 @@ def chat_context(df, now):
         rows = []
         for _, r in b.iterrows():
             end = pd.Timestamp(r["period_end"])
-            rows.append({"month": end.strftime("%Y-%m"), "meter": r["meter"],
+            # a bill's month is its middle (07 Nov - 06 Dec is November's)
+            mid = pd.Timestamp(r["period_start"]) + (
+                end - pd.Timestamp(r["period_start"])) / 2
+            rows.append({"month": mid.strftime("%Y-%m"), "meter": r["meter"],
                          "units": float(r["units"] or 0),
                          "rs": float(r.get("amount_rs") or 0),
                          "end": end.date(), "bad": bool(r["impossible"])})
