@@ -30,7 +30,8 @@ import brand
 # bnaya kro" -- short chips, a one-line greeting, short answers.
 # 17 Dec evening: "Solar vs genset" moved under Bills; "Help" holds the
 # A to Z (chat_help.py) -- five chips, short words
-CHOICES = [("reading", "Meter reading"),
+CHOICES = [("today", "Today"),
+           ("reading", "Meter reading"),
            ("bills", "Bills"),
            ("saving", "Before vs after"),
            ("ac", "AC now"),
@@ -119,6 +120,14 @@ KEYWORDS = {
     "last_night": ["raat", "night", "overnight", "last night", "kal raat",
                    "raat ka", "raat bhar", "raat ka hisaab", "night ac",
                    "raat ko"],
+    # 20 Dec (Shamroze: "chezen bot me easy kro"): the day in four lines,
+    # and which cameras are not answering
+    "today": ["today", "aaj", "aj", "summary", "khulasa", "status", "haal",
+              "overview", "update", "aaj ka haal", "aj ka haal",
+              "kya haal", "kia haal", "sab theek", "all good"],
+    "cameras": ["camera", "cameras", "cctv", "offline", "recorder", "nvr",
+                "dvr", "xvr", "dead", "camera band", "cameras band",
+                "camera health", "nahi chal", "not working"],
     # 9 Dec: the water tank -- typed only, no chip (five fit a phone)
     "tank": ["tank", "tanki", "tankee", "pani", "paani", "water", "bhara",
              "bhari", "khali", "level", "pani kitna", "tank kitna"],
@@ -161,7 +170,8 @@ def intent(text):
                                           "campus_bills", "heat", "ideas",
                                           "peak", "mdi",
                                           "about", "how", "3d", "pages",
-                                          "privacy", "prices", "tank"]:
+                                          "privacy", "prices", "tank",
+                                          "cameras"]:
         if scores[key] == best:
             return key
     return None
@@ -546,6 +556,127 @@ def ac_lines(live, today=None, private=()):
     return out
 
 
+# 20 Dec (Shamroze: "chezen bot me easy kro"): a room's name typed alone --
+# "creative room", "finance", "141 cafe" -- answers that room. Words that
+# name no room by themselves are not enough to pick one.
+_ROOM_STOP = {"room", "rooms", "the", "floor", "area", "1st", "2nd", "3rd",
+              "first", "second", "ground", "and", "of", "141", "140", "h",
+              "c", "d", "cd", "c/d", "140h", "ka", "ki", "ke", "me", "mein",
+              "main", "hall", "office", "new", "old", "side", "ac", "koi",
+              "hai", "kya", "kia", "kitne", "log", "status"}
+
+
+def room_match(text, rooms):
+    """The room typed words name, or None. A room is named when every one
+    of its telling words (not "room", "floor", "141" ...) is typed; of
+    several, the one with the most such words wins, a tie is no answer."""
+    said = set(_words(text))
+    if not said:
+        return None
+    tells = {name: {w for w in _words(name)
+                    if w not in _ROOM_STOP and len(w) > 1}
+             for name in rooms or []}
+    best, best_n, tie = None, 0, False
+    for name, tell in tells.items():
+        if not tell or not tell <= said:
+            continue
+        if len(tell) > best_n:
+            best, best_n, tie = name, len(tell), False
+        elif len(tell) == best_n:
+            tie = True
+    if best is None or tie:
+        return None
+    # "cafe" names 141-C Cafe and Prompt Cafe alike: a room whose words take
+    # in all of the best one's, not itself typed in full, makes it unsure
+    if any(n != best and tells[best] < t for n, t in tells.items()):
+        return None
+    return best
+
+
+def room_lines(r, now_text=""):
+    """One room as the last pass left it. r: status, people, ac_state,
+    has_unit, ac_units_on, units, campus, zone, private."""
+    name = r.get("room", "This room")
+    status = r.get("status") or "unknown"
+    out = ["**%s**%s" % (name, (" (%s)" % r["campus"]) if r.get("campus")
+                         else "")]
+    if r.get("private"):
+        out.append("In its private hours: its camera is not opened now.")
+        return out
+    if status == "occupied":
+        p = r.get("people")
+        out.append("In use: about **%s** %s." % (
+            n(p) if p is not None else "some",
+            "person" if p == 1 else "people"))
+    elif status == "empty":
+        out.append("Empty right now.")
+    else:
+        out.append("Its camera did not answer on the last pass: not known.")
+    if r.get("has_unit"):
+        st_ = r.get("ac_state")
+        units = r.get("units") or 0
+        on = r.get("ac_units_on")
+        if st_ == "on":
+            many = (" (%s of %s units)" % (n(on), n(units))
+                    if on and units and units > 1 else "")
+            out.append("AC: **running**%s%s." % (
+                many, " — in an empty room" if status == "empty" else ""))
+        elif st_ == "off":
+            out.append("AC: off.")
+        else:
+            out.append("AC: no camera reads it, so not known.")
+    else:
+        out.append("No AC recorded here.")
+    if now_text:
+        out.append(now_text)
+    return out
+
+
+def today_lines(snap, meters_due=None, unread=None):
+    """The day in a few lines (the chat's "Today"): people and rooms as the
+    page says them, empty rooms with a read AC running, cameras not
+    answering, and whether the meters are read."""
+    if not snap:
+        return ["The rooms are not loaded on this page yet."]
+    out = ["**%s people** in %s of %s rooms." % (
+        n(snap.get("people", 0)), n(snap.get("occupied", 0)),
+        n(snap.get("rooms", 0)))]
+    waste = snap.get("waste") or []
+    if waste:
+        out.append("AC running in an empty room: %s." % ", ".join(waste[:6])
+                   + (" and %d more" % (len(waste) - 6) if len(waste) > 6
+                      else ""))
+    else:
+        out.append("No AC a camera reads is cooling an empty room. ✓")
+    if unread:
+        out.append("%d room%s not answering on the last pass." % (
+            unread, "" if unread == 1 else "s"))
+    if meters_due:
+        out.append(meters_due)
+    if snap.get("at"):
+        out.append("Last pass %s%s." % (snap["at"], " — the loop looks "
+                                        "silent" if snap.get("old") else ""))
+    return out
+
+
+def camera_lines(rows):
+    """rows: [(room, recorder)] of rooms whose camera did not answer on the
+    last pass. Grouped by recorder: a whole recorder out is one fault."""
+    if not rows:
+        return ["Every camera answered on the last pass. ✓"]
+    by = {}
+    for room, rec in rows:
+        by.setdefault(rec or "?", []).append(room)
+    out = ["**%d room%s** not answering:" % (len(rows),
+                                             "" if len(rows) == 1 else "s")]
+    for rec, rooms in sorted(by.items(), key=lambda kv: -len(kv[1])):
+        out.append("• %s: %s%s" % (rec, ", ".join(sorted(rooms)[:5]),
+                                   " +%d" % (len(rooms) - 5)
+                                   if len(rooms) > 5 else ""))
+    out.append("A whole recorder out is usually its network or power.")
+    return out
+
+
 def hours_lines(dh, campus=""):
     """today_view.dept_hours as lines -- teams only, never a person."""
     if not dh or not dh.get("campus"):
@@ -624,10 +755,18 @@ def step(state, said, ctx):
         choice = None
     else:
         choice = intent(said)
+        # a room's name answers that room (20 Dec), before a looser topic
+        named = room_match(said, ctx.get("room_names")) \
+            if ctx.get("room") and not said.startswith("m:") else None
+        if named and choice not in ("reading", "menu"):
+            return new_state(), ctx["room"](named), [
+                ("go:ac", "AC now"), ("go:today", "Today"),
+                ("go:menu", "Main menu")]
     if choice == "menu" or (choice is None and not state.get("flow")):
         state = new_state()
         lead = [] if choice == "menu" or not said else [
-            "Sorry, I did not get that. Pick one of these:"]
+            "Sorry, I did not get that. Try a room's name (\"creative "
+            "room\"), \"aaj ka haal\", \"bill\" or \"ac\" — or tap one:"]
         return state, lead or [GREETING], menu
     if choice:
         state = new_state()
@@ -690,6 +829,17 @@ def step(state, said, ctx):
             if not ctx.get(choice):
                 return state, ["That is not on this page."], back
             return state, ctx[choice](), back
+        if choice == "today":
+            if not ctx.get("today"):
+                return state, ["That is not on this page."], menu
+            return state, ctx["today"](), [
+                ("go:ac", "AC now"), ("go:cameras", "Cameras"),
+                ("go:bills", "Bills"), ("go:menu", "Main menu")]
+        if choice == "cameras":
+            if not ctx.get("cameras"):
+                return state, ["That is not on this page."], menu
+            return state, ctx["cameras"](), [("go:today", "Today"),
+                                             ("go:menu", "Main menu")]
         if choice == "ac":
             return state, ctx["ac"](), menu
         if choice == "prices":

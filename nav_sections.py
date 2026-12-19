@@ -115,8 +115,11 @@ def css(t):
     accent = t["ink"]["Cool"]["bar"]
     accent_fg = t["ink"]["Cool"]["fg"]
     accent_bg = t["ink"]["Cool"]["bg"]
-    dark = t["page"].lower() in ("#0d0d0d", "#000000")
-    glass = "rgba(23,23,22,.92)" if dark else "rgba(252,252,251,.94)"
+    # by the page's brightness: a list of exact colours went stale when the
+    # palette changed (17 Dec), and the phone's tab bar came out white on dark
+    pg = t["page"].lstrip("#")
+    dark = sum(int(pg[i:i + 2], 16) for i in (0, 2, 4)) < 3 * 96
+    glass = "rgba(35,40,49,.94)" if dark else "rgba(252,252,251,.94)"
     lift = ("0 1px 0 rgba(255,255,255,.03) inset" if dark else
             "0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(40,30,10,.06)")
     k = dict(t, accent=accent, accent_fg=accent_fg, accent_bg=accent_bg,

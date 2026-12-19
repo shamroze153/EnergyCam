@@ -374,11 +374,12 @@ def main():
     # again; a "Light" that dropped the theme stayed dark).
     dark = ov.campus_head({"name": "140-H"}, ["140-H"], "dark", "M", "Live",
                           True, "now", {"campus": "140-H", "theme": "dark"})
+    # 20 Dec: a sun / moon icon, named by its title
     check("the Dark button opens the dark page",
-          'href="?campus=140-H&theme=dark">Dark<' in head.replace(
+          'href="?campus=140-H&theme=dark" title="Dark"' in head.replace(
               "&view=Savings+%26+peak", ""), hrefs)
     check("and the Light button the light one",
-          'href="?campus=140-H&theme=light">Light<' in dark)
+          'href="?campus=140-H&theme=light" title="Light"' in dark)
     check("All campuses goes to the front page, not a tab",
           "?theme=light&view=Savings+%26+peak" not in hrefs
           and any(h.startswith("?theme=light") for h in hrefs), hrefs)

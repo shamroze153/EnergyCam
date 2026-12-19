@@ -3,12 +3,14 @@
 # half one palette and half another. The same neutrals and blue as the front
 # pages (overview.TOKENS, dark).
 
+# 20 Dec: light, as the page now opens light (tables and pickers Streamlit
+# draws on a canvas follow this, not the page's CSS)
 [theme]
-base = "dark"
-primaryColor = "#3987e5"
-backgroundColor = "#0d0d0d"
-secondaryBackgroundColor = "#171716"
-textColor = "#f0efec"
+base = "light"
+primaryColor = "#2563eb"
+backgroundColor = "#f5f6f8"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#0f172a"
 font = "sans serif"
 
 [browser]

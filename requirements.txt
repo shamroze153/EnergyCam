@@ -34,3 +34,7 @@ anthropic
 # 18 Dec: alerts.slack_post (the loop's alerts to Slack; the dashboard
 # imports alerts but never sends). Streamlit installs it anyway.
 requests
+# 18 Dec: Slack's calls checked against Windows' certificate store (the
+# office laptop's antivirus signs TLS); imported only inside slack_post,
+# guarded. Pure Python, small.
+truststore==0.10.5

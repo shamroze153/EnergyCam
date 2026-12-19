@@ -82,8 +82,8 @@ def boot_screen(mode, campus=None, delay=.3):
     import brand
     p = ({"page": "#f5f6f8", "text": "#0f172a", "muted": "#64748b",
           "line": "#e3e7ee"} if mode == "light" else
-         {"page": "#0b0c0e", "text": "#f2f4f7", "muted": "#9aa3b2",
-          "line": "#262a31"})
+         {"page": "#1a1e25", "text": "#f3f5f8", "muted": "#aab3c0",
+          "line": "#363d48"})
     p.update(font=brand.FONT, serif=brand.SERIF, imp=brand.FONT_IMPORT,
              bar=brand.BAR, sand=brand.brand(mode))
     where = ("Opening %s" % campus) if campus else "Opening both campuses"
@@ -182,7 +182,7 @@ def opening_note(mode, what):
         "<div style='width:38%%;height:100%%;border-radius:3px;background:"
         "linear-gradient(90deg,#2b45ff,#f3d5ba,#ff8a3d);animation:ecslide2 "
         "1.15s ease-in-out infinite'></div></div></div>"
-        % ("#1f1f1e" if dark else "#ffffff", "#f0efec" if dark else "#0b0b0b",
+        % ("#2a303a" if dark else "#ffffff", "#f0efec" if dark else "#0b0b0b",
            what))
 
 
@@ -211,14 +211,19 @@ try:                       # the anonymous demo mode (anon_demo, DEMO_ANON=1)
     ANON = _anon.on(live=True)
 except Exception:                                           # noqa: BLE001
     ANON = False
+# 20 Dec (Shamroze: "messy lagta"): the sidebar starts folded -- the tray
+# along the top is the same list; the arrow at the left still opens it
 st.set_page_config(page_title=_anon.NAME if ANON else "Disrupt Workplace",
-                   layout="wide", page_icon="🏢")
+                   layout="wide", page_icon="🏢",
+                   initial_sidebar_state="collapsed")
 if ANON:
     import streamlit.components.v1 as _anon_c
     _anon_c.html(_anon.script(), height=0)
 # The look a visit opens in, the toggle at the top still switching it
-# (17 Dec night, Shamroze: "dashboard bhi dark hi achha lag raha tha").
-DEFAULT_THEME = "dark"
+# (17 Dec night, Shamroze: "dashboard bhi dark hi achha lag raha tha";
+# 20 Dec: "bht dark by default ... thori light krna mobile p ajeeb lagti" --
+# light by default, and the dark one lifted to a dim slate).
+DEFAULT_THEME = "light"
 # Only a visit's first run: the half-minute refresh and a click on a tab
 # rerun with the old page still on screen, and need no curtain.
 _BOOT = st.empty()
@@ -353,27 +358,28 @@ THEMES = {
     # Blue is people; green is fine; red and amber are the two grades of
     # "go and check", always with words beside them.
     # 17 Dec night: overview.TOKENS' cooler neutrals, here too
+    # 20 Dec: a dim slate, not near-black (it looked odd on phones)
     "dark": {
-        "page": "#0b0c0e", "surface": "#15171b", "sunken": "#1c1f24",
-        "line": "#262a31", "text": "#f2f4f7", "muted": "#9aa3b2",
-        "faint": "#6b7382",
-        "band": "#121211", "band_line": "#232321", "band_text": "#f0efec",
-        "room_fill": "#1b1b1a", "ac_on": "#0ca30c", "ac_off": "#6b6a64",
-        "slot_occupied": "#3987e5", "slot_empty": "#2a2a28",
-        "slot_unknown": "#4a4a46", "slot_none": "#1f1f1d",
-        "rank_bar": "#d03b3b", "good_bg": "#132013", "good_line": "#1f3a1f",
-        "good_fg": "#7fd67f",
+        "page": "#1a1e25", "surface": "#232831", "sunken": "#2a303a",
+        "line": "#363d48", "text": "#f3f5f8", "muted": "#aab3c0",
+        "faint": "#7f8898",
+        "band": "#1f242c", "band_line": "#323843", "band_text": "#f0efec",
+        "room_fill": "#262c35", "ac_on": "#0ca30c", "ac_off": "#747a84",
+        "slot_occupied": "#3987e5", "slot_empty": "#343b46",
+        "slot_unknown": "#545b67", "slot_none": "#2a3039",
+        "rank_bar": "#d03b3b", "good_bg": "#1f3324", "good_line": "#2f5236",
+        "good_fg": "#8fdc8f",
         "ink": {
-            "Red":   {"bg": "#241414", "fg": "#f0918f", "edge": "#4a2222",
+            "Red":   {"bg": "#3a2427", "fg": "#f4a3a1", "edge": "#5a3236",
                       "bar": "#d03b3b"},
-            "Amber": {"bg": "#241d10", "fg": "#f2c46a", "edge": "#4a3a1a",
+            "Amber": {"bg": "#3a3122", "fg": "#f4cd7c", "edge": "#5c4a28",
                       "bar": "#fab219"},
-            "Green": {"bg": "#132013", "fg": "#7fd67f", "edge": "#1f3a1f",
+            "Green": {"bg": "#1f3324", "fg": "#8fdc8f", "edge": "#2f5236",
                       "bar": "#0ca30c"},
-            "Cool":  {"bg": "#101a24", "fg": "#86b6ef", "edge": "#1c3350",
+            "Cool":  {"bg": "#1f2d3e", "fg": "#9cc3f2", "edge": "#2d4868",
                       "bar": "#3987e5"},
-            "Fault": {"bg": "#1a1a19", "fg": "#a3a29a", "edge": "#2b2b29",
-                      "bar": "#6b6a64"},
+            "Fault": {"bg": "#2a2e35", "fg": "#b3b8c0", "edge": "#3b404a",
+                      "bar": "#747a84"},
         },
     },
     "light": {
@@ -3349,10 +3355,27 @@ def show_meters(df, recent, now):
                     unsafe_allow_html=True)
         return
 
-    reading_form(now, mine, readings, solar)
+    # 20 Dec (Shamroze: "messy ... kaam ki chezen"): the bill under way on
+    # top (drawn into this box further down, once worked out), the form
+    # under it -- open until today's readings are in, then folded to a line
+    top = st.container()
+    local_day = now.tz_convert(PKT).date()
+    lasts = [ev.last_reading(readings, c) for c in mine["code"]]
+    done = sum(1 for r in lasts
+               if r is not None and r[1].tz_convert(PKT).date() == local_day)
+    due = done < len(mine)
+    with st.expander(("\u26a1 Today\u2019s meter readings \u2014 %s"
+                      % ("not read yet" if not done else
+                         "%d of %d read" % (done, len(mine))))
+                     if due else
+                     "\u2713 Today\u2019s meter readings are in \u2014 "
+                     "open to fix one", expanded=due):
+        reading_form(now, mine, readings, solar)
     if "behind_solar" in mine.columns and \
             mine["behind_solar"].fillna(False).astype(bool).any():
-        solar_month_form(now, solar, load_assumptions().get("solar_since"))
+        with st.expander("\u2600\ufe0f Solar: type a whole month's total"):
+            solar_month_form(now, solar,
+                             load_assumptions().get("solar_since"))
     readings = readings[readings["meter"].isin(codes)]
     table, kind = ev.daily_table(readings, mine, solar)
     cooled_hours = None
@@ -3406,8 +3429,8 @@ def show_meters(df, recent, now):
     # under "More" since every day has its own chart (25 Nov).
     paced = ev.pace_page(mode, readings, mine, rate)
     if month:
-        st.markdown(ev.css(mode) + '<div class="ec">' + month
-                    + "</div>", unsafe_allow_html=True)
+        top.markdown(ev.css(mode) + '<div class="ec">' + month
+                     + "</div>", unsafe_allow_html=True)
     st.markdown(ev.meters_page(
         mode, table, kind, mine, my_bills if my_bills is not None else bills,
         cooled_hours, rate,
@@ -3559,8 +3582,15 @@ def app_chrome(mode):
         " { background: %(sunken)s !important; }"
         "section[data-testid='stSidebar'] button[kind='primary'],"
         " section[data-testid='stSidebar'] button[data-testid*='primary']"
-        " { background: rgba(229,56,59,0.10) !important; color: #c42b2e"
+        # 20 Dec: the open view in the page's blue (red is for faults only)
+        " { background: %(cool_bg)s !important; color: %(cool_fg)s"
         " !important; font-weight: 700; }"
+        # 20 Dec: a popover (the meter button, menus) in the page's colours;
+        # config.toml's dark kept it black on the light page
+        " div[data-testid='stPopoverBody']:not(:has(.chat-head))"
+        " { background: %(surface)s !important; color: %(text)s !important;"
+        " border: 1px solid %(line)s !important; border-radius: 16px"
+        " !important; }"
         "section[data-testid='stSidebar'] button p { color: inherit !important;"
         " text-align: left; }"
         # Streamlit 1.65 centres a button's label in a div of its own: the
@@ -3722,7 +3752,9 @@ def app_chrome(mode):
         " div[data-testid='stMainBlockContainer'], .block-container"
         " { padding-top: .6rem; } }"
         "" % dict(t, font=overview.FONT, serif=overview.SERIF,
-                  imp=overview.FONT_IMPORT)) + nav_sections.css(t) + "</style>"
+                  imp=overview.FONT_IMPORT, cool_bg=t["ink"]["Cool"]["bg"],
+                  cool_fg=t["ink"]["Cool"]["fg"])) + nav_sections.css(t) + \
+        "</style>"
 
 
 def _beats_query(start, end):
@@ -6870,8 +6902,50 @@ def chat_context(df, now):
                             "3D", "AI Facility Manager")
                   if shown is None or v in shown}}
 
+    # 20 Dec (Shamroze: "chezen bot me easy kro"): a room by its name, the
+    # day in a few lines, and the cameras not answering -- every campus's
+    rooms_all = everything[~everything["zone"].fillna("").isin(
+        ("Outside", "Outside & plant"))] \
+        if "zone" in everything.columns else everything
+
+    def _val(r, k):
+        v = r.get(k)
+        return None if v is None or (isinstance(v, float) and v != v) else v
+
+    def room(name):
+        hit = rooms_all[rooms_all["room"] == name]
+        if not len(hit):
+            return ["I do not know that room."]
+        r = hit.iloc[0]
+        d = {k: _val(r, k) for k in ("room", "campus", "status", "people",
+                                     "ac_state", "ac_units_on")}
+        d["has_unit"] = bool(_val(r, "has_unit"))
+        units = _val(r, "ac_count")
+        try:
+            d["units"] = int(units) if units is not None else None
+        except (TypeError, ValueError):
+            d["units"] = None
+        d["private"] = bool(_val(r, "private_now"))
+        return chatbot.room_lines(d)
+
+    def today():
+        snap = chat_snapshot(df)
+        unread = int((df["status"].fillna("unknown") == "unknown").sum()) \
+            if "status" in df.columns else None
+        return ["Today at %s." % (campus or "both campuses")] + \
+            chatbot.today_lines(snap, chat_nudge(), unread)
+
+    def cameras():
+        rows = rooms_all[rooms_all["status"].fillna("unknown") == "unknown"] \
+            if "status" in rooms_all.columns else rooms_all.iloc[0:0]
+        rec = rows["recorder"] if "recorder" in rows.columns else \
+            [None] * len(rows)
+        return chatbot.camera_lines(list(zip(rows["room"], rec)))
+
     return {"meters": order, "now": local, "hours_ok": not ENERGY_ONLY,
             "help_info": help_info,
+            "room_names": list(rooms_all["room"]), "room": room,
+            "today": today, "cameras": cameras,
             "bills": bills, "bill_meters": bill_meters, "ac": ac,
             "hours": hours, "prices": prices,
             "tank": tank, "saving": saving, "mdi": mdi, "ideas": ideas,
@@ -10694,9 +10768,60 @@ def _chat():
 
 
 
+def _meter_corner():
+    """20 Dec (Shamroze: "meter reading to kone me honi chayye ... energy me
+    dhundna parta"): a small meter button above the chat, on every tab of a
+    campus with meters, opening the very form the Energy tab has. Not drawn
+    where that form is already on the page (one form, one set of keys)."""
+    if st.session_state.get("view") == "Energy" and \
+            st.session_state.get("energy_part", "Meters & bill") \
+            == "Meters & bill":
+        return
+    codes = set(df["meter"].dropna()) if "meter" in df.columns else set()
+    if not codes:
+        return
+    try:
+        meters, readings, _bills = load_meters()
+    except psycopg2.Error:
+        return
+    mine = meters[meters["code"].isin(codes)] if len(meters) else meters
+    if not len(mine):
+        return
+    lasts = [r for r in (
+        __import__("energy_view").last_reading(readings, c)
+        for c in mine["code"]) if r is not None]
+    local_day = pd.Timestamp.now(tz=PKT).date()
+    done = sum(1 for r in lasts if r[1].tz_convert(PKT).date() == local_day)
+    due = done < len(mine)
+    st.markdown(
+        "<style>.st-key-meter_corner{position:fixed;right:22px;bottom:96px;"
+        "z-index:9989;width:auto !important;}"
+        "@media (max-width:900px){.st-key-meter_corner{bottom:162px;"
+        "right:18px;}}"
+        "div.st-key-meter_corner div[data-testid='stPopover'] button{"
+        "width:50px;height:50px;min-height:50px;padding:0 !important;"
+        "border-radius:50%% !important;font-size:22px !important;"
+        "background:%s !important;color:#fff !important;border:3px solid"
+        " #fff !important;box-shadow:0 8px 20px rgba(20,30,60,.28);}"
+        "div.st-key-meter_corner div[data-testid='stPopover'] button"
+        " [data-testid='stIconMaterial']{display:none;}"
+        "div[data-testid='stPopoverBody']:has(.ec-meter-pop){width:min(560px,"
+        "94vw) !important;max-width:94vw !important;}</style>"
+        % ("linear-gradient(160deg,#ffb547,#f08a24)" if due else
+           "linear-gradient(160deg,#4f8cff,#2563eb)"),
+        unsafe_allow_html=True)
+    with st.popover("\u26a1", help="Today's meter readings"
+                    + (" (not read yet)" if due else " (read today)"),
+                    key="meter_corner"):
+        st.markdown('<span class="ec-meter-pop"></span>',
+                    unsafe_allow_html=True)
+        reading_form(now, mine, readings, load_solar())
+
+
 # 7 Dec (Shamroze: K-Electric's corner chat): a button at the corner, on
 # every tab of a campus page; behind the page's own password like the form
 guarded("The chat", _chat)
+guarded("The meter button", _meter_corner)
 view = st.session_state["view"]
 
 if view == "Overview":

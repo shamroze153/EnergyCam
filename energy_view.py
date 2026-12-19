@@ -1869,12 +1869,18 @@ def meters_page(theme, table, kind, meters, bills, cooled_hours, rate,
             # weekends shaded, against the bills (daily_history).
             h.append(daily_history(theme, days, by_code, gf, ff, bills,
                                    meters))
-        h.append(solar_block(table, gf, rate, c["solar"], c["gf"]))
+        # 20 Dec (Shamroze: "messy ... kaam ki chezen"): the panels' two
+        # sections, one tap away, so the page reads bill -> day -> days
         solar = solar or {}
-        h.append(solar_before_after(
-            theme, solar_effect(bills, table, meters, solar.get("since"),
-                                solar.get("full_from"), solar.get("kw")),
-            bills, meters, rate))
+        sun_html = solar_block(table, gf, rate, c["solar"], c["gf"]) + \
+            solar_before_after(
+                theme, solar_effect(bills, table, meters, solar.get("since"),
+                                    solar.get("full_from"), solar.get("kw")),
+                bills, meters, rate)
+        if sun_html.strip():
+            h.append('<details class="en-more"><summary>Solar: what the '
+                     'panels made, and the bill before and after them'
+                     '</summary>%s</details>' % sun_html)
 
         labels = [day_label(d) for d in table["day"]]
         stacks, tips, marks = [], [], []

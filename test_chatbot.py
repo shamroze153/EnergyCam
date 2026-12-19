@@ -101,7 +101,8 @@ def talk(*said, c=None):
 
 state, out = talk("")
 check("greets with its choices", [b[0] for b in out[0][1]],
-      ["reading", "bills", "saving", "ac", "help", "hours", "safety"])
+      ["today", "reading", "bills", "saving", "ac", "help", "hours",
+       "safety"])
 ok("greeting", cb.GREETING in out[0][0])
 
 state, out = talk("go:reading", "m:gf_basement", "100,520", "d:today",
@@ -161,7 +162,7 @@ ok("one meter: straight to the number", state["stage"] == "value")
 # the energy-only edition: no teams' hours
 state, out = talk("", c=ctx(hours_ok=False))
 check("no hours button", [b[0] for b in out[0][1]],
-      ["reading", "bills", "saving", "ac", "help", "safety"])
+      ["today", "reading", "bills", "saving", "ac", "help", "safety"])
 state, out = talk("kab aate", c=ctx(hours_ok=False))
 ok("hours refused", "not part" in out[0][0][0])
 state, out = talk("bill", "ac", "kab aate", "solar vs genset", "unit price")
@@ -449,6 +450,57 @@ nl = em.night_lines([{"room": "HR Room", "seen_waste_rs": 800.4,
                     *want)
 ok("last night: the rupees and the rooms, a tiny one left out",
    "Rs 800" in nl[0] and len(nl) == 3 and "HR Room: Rs 800" in nl[1])
+
+# 20 Dec: a room by its name, the day, the cameras
+ROOMS = ["Creative Room", "141 Finance Room", "141-C Cafe", "Prompt Cafe",
+         "Admin Room", "141 Room 32 (2nd floor)", "141 Room 27"]
+check("room: its telling word is enough",
+      cb.room_match("creative room me koi hai?", ROOMS), "Creative Room")
+check("room: finance", cb.room_match("finance", ROOMS), "141 Finance Room")
+check("room: 'room' alone names nothing", cb.room_match("room", ROOMS), None)
+check("room: a number picks its room", cb.room_match("room 32", ROOMS),
+      "141 Room 32 (2nd floor)")
+check("room: 'cafe' alone is two rooms, no answer",
+      cb.room_match("cafe", ROOMS), None)
+check("room: prompt cafe", cb.room_match("prompt cafe ka ac", ROOMS),
+      "Prompt Cafe")
+check("room: a bill question names no room",
+      cb.room_match("kitna bill aya", ROOMS), None)
+rl = cb.room_lines({"room": "Admin Room", "status": "empty", "people": 0,
+                    "ac_state": "on", "has_unit": True, "units": 2,
+                    "ac_units_on": 1})
+ok("room lines: empty with an AC running says so",
+   "Empty right now." in rl and any("running" in x and "empty room" in x
+                                    and "1 of 2" in x for x in rl))
+ok("room lines: private hours never opened",
+   "private" in cb.room_lines({"room": "141 Gym", "private": True,
+                               "status": "empty"})[1])
+ok("room lines: no camera answer is not known, not empty",
+   "not known" in cb.room_lines({"room": "X", "status": "unknown"})[1])
+SEEN = []
+c2 = ctx(room_names=ROOMS, room=lambda n: SEEN.append(n) or ["room " + n],
+         today=lambda: ["today"], cameras=lambda: ["cams"])
+state, out = talk("Creative room ka ac", c=c2)
+check("chat: a room's name answers that room", (out[0][0], SEEN),
+      (["room Creative Room"], ["Creative Room"]))
+state, out = talk("aaj ka haal", "cameras band hain?", c=c2)
+check("chat: today and cameras", [o[0] for o in out], [["today"], ["cams"]])
+state, out = talk("go:reading", "m:gf_basement", "creative", c=c2)
+ok("chat: in the middle of a reading, words are its answers",
+   out[2][0] != ["room Creative Room"])
+state, out = talk("xyzzy", c=c2)
+ok("chat: not understood suggests what to type",
+   "room's name" in out[0][0][0])
+tl = cb.today_lines({"people": 14, "occupied": 12, "rooms": 62,
+                     "waste": ["HR Room"], "at": "02:59"}, "Readings due", 3)
+ok("today lines", tl[0].startswith("**14 people** in 12 of 62")
+   and "HR Room" in tl[1] and "3 rooms not answering" in tl[2]
+   and tl[3] == "Readings due")
+cl = cb.camera_lines([("A", "xvr3"), ("B", "xvr3"), ("C", "nvr1")])
+ok("cameras: by recorder, the biggest first",
+   cl[0].startswith("**3 rooms**") and cl[1].startswith("• xvr3: A, B"))
+check("cameras: all answered", cb.camera_lines([]),
+      ["Every camera answered on the last pass. ✓"])
 
 if FAILURES:
     print("FAILED:")

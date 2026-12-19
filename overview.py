@@ -54,10 +54,11 @@ TOKENS = {
     # 17 Dec night (Shamroze: "Tesla aur Microsoft ke level ka ... nazron
     # ko achha lage"): cooler, cleaner neutrals (slate), white cards, one
     # blue; the warm greys before it read as paper, not product
+    # 20 Dec (Shamroze: "bht dark ... mobile p ajeeb lagti"): a dim slate
     "dark": {
-        "page": "#0b0c0e", "s1": "#15171b", "s2": "#1c1f24",
-        "line": "rgba(255,255,255,.07)", "line2": "rgba(255,255,255,.13)",
-        "t1": "#f2f4f7", "t2": "#b6beca", "t3": "#7d8696",
+        "page": "#1a1e25", "s1": "#232831", "s2": "#2a303a",
+        "line": "rgba(255,255,255,.09)", "line2": "rgba(255,255,255,.16)",
+        "t1": "#f3f5f8", "t2": "#c3cad5", "t3": "#8d97a7",
         "accent": "#4f8cff", "wash": "rgba(79,140,255,.16)",
         "out": "#6b6a64", "grid": "rgba(255,255,255,.06)",
         "axis": "rgba(255,255,255,.2)", "now": "rgba(255,255,255,.45)",
@@ -67,11 +68,11 @@ TOKENS = {
         "crit_line": "rgba(208,59,59,.38)",
         "good": "#0ca30c", "good_ring": "rgba(12,163,12,.18)",
         "warn": "#fab219",
-        "ramp": ["#24272d", "#1c5cab", "#2a78d6", "#6da7ec", "#b7d3f6"],
-        "unwatched": "#101114", "future": "#1a1c21", "pill_bg":
-        "rgba(79,140,255,.14)", "pill_fg": "#bcd3ff", "invert": "#0b0c0e",
-        "shadow": "0 1px 0 rgba(255,255,255,.04) inset, "
-                  "0 14px 34px -18px rgba(0,0,0,.7)",
+        "ramp": ["#313844", "#1c5cab", "#2a78d6", "#6da7ec", "#b7d3f6"],
+        "unwatched": "#1e232a", "future": "#262c35", "pill_bg":
+        "rgba(79,140,255,.16)", "pill_fg": "#c4d8ff", "invert": "#1a1e25",
+        "shadow": "0 1px 0 rgba(255,255,255,.05) inset, "
+                  "0 14px 34px -18px rgba(0,0,0,.55)",
     },
     "light": {
         "page": "#f5f6f8", "s1": "#ffffff", "s2": "#f1f3f6",
@@ -826,10 +827,14 @@ def topbar(mark, live_text, healthy, when, base, theme, extra=""):
             '</span><span class="prod">WORKPLACE</span></div>%s'
             '<span class="sp"></span><span class="ec-live%s"><span class="d">'
             '</span>%s</span><span class="ec-when">%s</span>'
-            '<a target="_self" class="ec-theme" href="%s">%s</a></div>'
+            '<a target="_self" class="ec-theme" href="%s" title="%s" '
+            'aria-label="%s">%s</a></div>'
             % (mark, extra, "" if healthy else " off", esc(live_text),
                esc(when), link(base, theme=other),
-               "Light" if other == "light" else "Dark"))
+               "Light" if other == "light" else "Dark",
+               "Switch to light" if other == "light" else "Switch to dark",
+               # 20 Dec: a sun / moon, so the header stays one row on a phone
+               "&#9728;&#xFE0E;" if other == "light" else "&#9790;"))
 
 
 def greeting(now):
@@ -1317,7 +1322,11 @@ def welcome(summaries, theme, mark, live_text, healthy, when, base,
                              if presence.get(s["name"]) else None),
                area_chart(s, t, height=74, compact=True, outside=False,
                           tariff=None),
-               clock(s["first_in"]), esc(s["first_who"] or "nobody yet"),
+               clock(s["first_in"]),
+               # 20 Dec: at 3 am with people in, "nobody yet" read wrong
+               esc(s["first_who"] or ("still in from last night"
+                                      if s["first_in"] is None
+                                      and s["inside_now"] else "nobody yet")),
                s["peak"] or "—",
                ("at " + clock(s["peak_at"])) if s["peak_at"] is not None
                else "nobody yet", last, esc(last_note),
@@ -1325,9 +1334,9 @@ def welcome(summaries, theme, mark, live_text, healthy, when, base,
                meter(s["rooms_busy"], s["rooms_total"]),
                # One word for it everywhere (19 Nov: the card said "worth a
                # walk" over a link saying "worth a look").
-               ('<span class="ec-flag">%s%d room%s worth a look</span>'
-                % (WARN, len(s["walk"]), "" if len(s["walk"]) == 1 else "s"))
-               if s["walk"] else
+               # 20 Dec: said once -- the link under the card carries the
+               # count when there is one (it was in the card and under it)
+               "" if s["walk"] else
                '<span class="ec-flag">%sNothing worth a look</span>' % TICK,
                rupees(s["stake"])))
         # 12 Nov, Shamroze: "worth a walk" should open just those rooms.
