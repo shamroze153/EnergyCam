@@ -19,9 +19,12 @@ red since 3dd30d9). 992b25b speed (warm: front door 21->8 s, Today 23->10 s, Ene
 front_figures once a minute, Energy's history extras cached). 4a71e41 Disrupt signature under every
 campus tab (`brand_footer`, `_done()`). 4458221 Rooms: red only where a camera reads the AC running
 (`shown_ink`; grading and alerts unchanged). 42ba29b a bill's month is its middle on Energy and in chat.
-A background agent audits every calibrated AC block against frames/ac_keep (edits only ac_units.yaml
-+ docs/ac_camera_audit.md, never commits) -- its result is checked and committed by the session.
-**The loop needs a restart** for any ac_units.yaml change: `.\restart_loop.bat --evidence --alerts`.
+809a44f AC audit (every block over ~12,300 kept frames, 18-20 Dec): 141 Room 32 left split, 141 Room 20
+ch29 + ch1, Prompt Cafe Kenwood, AutoOS 2nd split fixed (details in the commit and docs/ac_camera_audit.md).
+**Needs a person:** balloons hang in front of the H First Floor Lobby Kenwood (nvr1 ch22) since 18 Dec --
+take them down; 141 Room 27's camera still turned (1280x720, another view); Room 32 ch25's view check sits on a
+plain cupboard face (blind two thirds of the day -- redraw on its "67" label).
+**The loop needs a restart** to read it (his command): `.\restart_loop.bat --evidence --alerts`.
 Open ideas from the audit: Mondays look tiny on the daily chart (daytime only, by design -- maybe a note
 on the bar); cold opens still 25-40 s (the first visit after a restart).
 
