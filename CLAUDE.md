@@ -165,8 +165,14 @@ links, 3D, Privacy -- each a few lines, links only to the page's own tabs
 
 Look (17 Dec night, Shamroze: "Tesla aur Microsoft ke level ka ... dark
 hi achha lag raha tha ... emergency halka red ... khud designer samjho"):
-* Dark is the default again (`rooms_dashboard.DEFAULT_THEME`); the
-  Light/Dark toggle always names its theme in the link.
+* 20 Dec (Shamroze: "bht dark ... mobile p ajeeb lagti"): LIGHT is the
+  default (`rooms_dashboard.DEFAULT_THEME`, .streamlit/config.toml); dark
+  is a dim slate (#1a1e25), a sun/moon icon away, its link naming the
+  theme. Same night: a ⚡ meter button above the chat on 140-H tabs
+  (`_meter_corner`, orange until today's readings are in), every campus tab
+  ends in `_done()` (Disrupt signature `brand_footer`, curtain, stop), and
+  the Rooms tab fills red/amber only where a camera reads the AC running
+  (`shown_ink`; grading and alerts unchanged).
 * One type family, `overview.FONT` (Inter / Segoe UI Variable / SF; none
   downloaded), in css(), app_chrome and the chat.
 * Cooler neutrals in TOKENS and THEMES; light numerals (weight 300) on the
