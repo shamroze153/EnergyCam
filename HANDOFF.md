@@ -14,9 +14,14 @@ He asked: run the loop myself when needed; make AC calibration stronger; meter a
 clear visuals (he entered today's + yesterday's readings); rooms look good; all of 140-H, 141-C, 141-D;
 verify the page's values against the cameras all night; new energy ideas. Tomorrow he sends floor-wise
 AC counts. A session cron (7,37 every hour) resumes this. Order, tick as done:
-1. [ ] Meter readings he entered show right; Energy's meter analysis as clear charts.
-2. [ ] AC self-check: per unit flicker / stuck / unread share over kept frames -> docs + FM issue.
-3. [ ] Rooms tab and campus pages tidier (141-C and 141-D too).
+1. [x] b7b6a03 Monday a whole day on the daily chart (weekend shared by the hour). His 19/20 Dec
+   readings are NOT in meter_readings (last 18 Dec 18:01) -- ask him where he typed them.
+2. [x] 38d9b1f ac_trust: each unit's flips / lone flips / share on its line; FM "an AC reading
+   wavers" (low). 18-20 Dec: no unit qualifies. Coverage is the weak part: 50 of 134 units read;
+   the 9 in camera but unread were all checked before (side on, no change). Needs camera moves.
+3. [x] d4f5dbc Rooms key (chips) + unread ACs grey. d37bacc night steps cut at time limit != failed.
+   Found 16:40: 141 Room 21's AC running since Fri 18 Dec 18:44 (slot plain by eye), Room 20's near
+   split too, both rooms empty -- pushed to his phone.
 4. [ ] field_audit / verify_live: page vs cameras, fix what is certain.
 5. [ ] Morning: short Roman Urdu report.
 

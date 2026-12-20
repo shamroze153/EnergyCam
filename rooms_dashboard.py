@@ -4335,12 +4335,24 @@ def ac_now_button(mode):
     tmare pas na ae")."""
     href = overview.link(dict(LINK_BASE, campus=None), only="ac")
     ink = "#60a5fa" if mode == "dark" else "#1d4ed8"
+    # 20 Dec evening: how many empty rooms a camera sees cooling, on the
+    # pill itself (141 Room 20 and 21 ran all weekend, nobody in)
+    n = 0
+    try:
+        empty = everything["status"] != "occupied"
+        n = int(((everything["ac_state"] == "on") & empty).sum())
+    except Exception:                                       # noqa: BLE001
+        n = 0
+    badge = ('<b style="margin-left:2px;padding:1px 7px;border-radius:999px;'
+             'background:#d97706;color:#fff;font-size:11.5px;font-weight:700"'
+             ' title="AC a camera sees running, nobody in">%d empty</b>' % n
+             if n else "")
     return ('<a target="_self" href="%s" style="display:inline-flex;'
             'align-items:center;gap:7px;padding:6px 13px;border-radius:999px;'
             'background:rgba(37,99,235,.09);border:1px solid rgba(37,99,235,'
             '.30);color:%s;font-weight:600;font-size:13px;letter-spacing:.01em;'
-            'text-decoration:none">&#10052;&#xFE0E; AC on now</a>'
-            % (overview.esc(href), ink))
+            'text-decoration:none">&#10052;&#xFE0E; AC on now%s</a>'
+            % (overview.esc(href), ink, badge))
 
 
 def show_ac_now(mode):
