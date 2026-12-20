@@ -26,6 +26,16 @@ AC counts. A session cron (7,37 every hour) resumes this. Order, tick as done:
    check_room -- the page's empty_after hold, not objects. Nothing changed (night_log 17:00).
    adb1a33 gym "private hours"; f39cf9c password door in disrupt.com's touch (live on the phone).
 5. [ ] Morning: short Roman Urdu report.
+   cd582f5 (19:00, his ask) Energy's solar month by month from the monthly totals.
+Added 23:50 (Shamroze: "haan, high par ... pori raat"), work these through the night:
+6. [ ] Infrared: every calibrated unit whose camera goes infrared at night and has no
+   `infrared:` block -- measure one from frames/ac_keep night frames (a unit switching, or
+   frames of nights checked by eye), replay over all kept nights (a "running" in an off
+   stretch must be 0), push each unit. Room 21 (cd_nvr1 ch23) first.
+7. [ ] Camera check every ~2 h (verify_live --rounds 2; check_room on repeats; IR ghosts =
+   still chairs/coats -> ignore box only where nobody sits). Log each round in night_log.
+8. [ ] 141-C/D "empty, AC not read" rooms (28): per camera, is a unit in view but not in
+   ac_units / in_view? Calibrate what reads; list the rest for Shamroze.
 
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
 

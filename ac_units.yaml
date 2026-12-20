@@ -552,6 +552,29 @@ rooms:
           on_std: 32.0
           off_std: 10.9
           taken: 2026-12-15T01:09+0500
+    infrared:
+      # 20 Dec night (Shamroze: raat ke AC bhi padho): the infrared night,
+      # by the same dark slot under the flap -- it shows as a dark diagonal
+      # line through the box when the unit runs, none when it is shut. Kept
+      # frames of 18-20 Dec by eye: off 18 Dec 00:00-07:28 (42 frames,
+      # contrast 6.1 at most, darkness 0.93+), running 18 Dec 22:58 to 20 Dec
+      # (149, contrast 8.4+, darkness 0.86 at most): every one read right.
+      # Only one off night was kept -- check this on the next one.
+      # The view check is the unit's corner: the infrared picture is too
+      # smooth for any region to catch a small nudge (none tried did), but
+      # it matched every night frame 0.81+; a turned camera is caught by day.
+      units:
+        - label: The split at the top right, cut by the frame's edge, the dark slot under its flap
+          led_roi: [672, 18, 688, 32]
+          led_std_threshold: 7.3
+          dark_max: 0.895
+          min_std: 7.3
+          anchor_roi: [600, 40, 720, 160]
+          anchor: oaGhoaGcmZmWlpaUkZGRlJaWmZmWlJGRjIR8dGxsZ19XT0E5LycfHxcUFBERCQQJoaGhoaGcmZmZmZaUkZGUlpaWmZmZlpSUjoZ+dG9saWFZUUc8MSkfGRQUFBERCQQJoaGhoaGcmZmcnJmWlJSWlpaWmZyclpaUjoZ+dnFvaWRZV09EOTQkFxEUFBERCQQJoaGhoZ6cmZmenpyZlpSWlpaWmZ6enJaWkYmBfHRvbGdcV09HQTwpFxQRDw8MBAEHoaGhoZ6cmZmenpyZlpaWmZmZmZ6hnJmWkYyEfHZxbGdfXFFJRD8xHxQPDAkJBAQJoaGhoZ6cmZmenpyZlpmZnJycmZyenpmWkYyGfnl2b2dhX1dMREE0JxcMCQcBBwkJpKGhoZ6cmZmcnpyZmZaZnJ6cmZyenpyWkY6JgX58cWlkYVlRR0E0KRwRCQQBBwwMpKGhnpyZmZmZnpmZmZacnp6cmZmenpyZkZGJhIR+dGxnZFxRR0Q3LB8ZEQkHBwwMpKGhnpyZmZmZnpmZmZmcoZ6cmZmenpyZkZGMhoSBeXRsaWFUSUQ5LyQfHBEJCQwJpKGenpycmZmZnJmZmZ6hoZ6enJyenpyWlJGMhoSBfHlvbGFXTEc8MSchIRkPDAkHoZyZnJycmZmZmZmZmaGhpKGhnqGenJaWlpSOiYSBfnx0bGRZT0c8LykkIRkRDAcBnJaWmZmZmZmZmZaWmZ6eoaGhnp6cmZaWlpSRjIaEgX52b2lcUUc8MSwkIRkRCQQBmZSUlpaWmZmZmZaWlpyenqGhnp6clpaWlpSRjImGgX55cWxfVEk/NC8kIRkRCQEAmZaUlJaWmZmZmZaWlpmcnp6hnp6ZlpaUlJSUjoyJgYF5dGxkVEw8MS8kHxkPCQAAnJmWlJaWmZmZmZycmZmcnp6hnpyWlJSUlJSUkY6JgYF8dGxkV0w/MS8kHxkPCQAAnJyWlJaWmZmZnJ6enp6cmZ6hnpyWlJSUlJaWlJGJgYF+dm9nWU8/MS8kHxkPCQAAoZ6cmZmZmZmZnqGhnpyZmZ6enJmZlpaUlJaUkY6MhIF+eXFpXFE/MS8kHxcPDAQAoaGcmZmZmZmZnp6enpmZlpmenJmZlpaUlJaUkY6MhIF+eXFpXFFBNC8kHxcPDAcBpKGemZmZmZmZnJycnJaWlJacnJmZlpaUlJaUkY6MhIF+eXFpXFFBNzEkHxcMDAkHoaGenJyenp6enpyZmZmWlpaZnJ6cmZaUlJSUjoyJhIR+eXFnWVFENC8kHxcPDAwJpKGenp6hoaGhnpmZmZmZmZmcnp6enJaWlJSRjoyJgYF+dm9nWVFENC8kHxcMDAwJpKShoaGhpKShoZmZmZmcnpmcoaGhnpmZlpSOjImGgYF8dm9kV09BNC8kHxcPCQ8ZqaampKSmpqakoZycnJyeoZ6enqGhoZyZmZSOiYaEfn55cWlhV0xEOS8nIRkUDA8pqammpqampqakoZ6enJ6hoaGhnqGhoaGenJmRjIaEfn55b2lhV09EPzEpJB8ZFxQ3rKypqamppqakoZ6enJ6hoaGhnp6enp6enJmUjIaEfn55b2lkWVFJRDcsKSEcGRk8rq6srKmpqaakoZ6cnJyeoaGhnp6cnJyZmZaUjoyEfnx5cWlhWVFJRzkxLCQhHyxBsbGurqysqamkoZ6enJmZnKGhnp6ZmZmZmZmUkY6JgXx2cWlhWVRMRzw0LykkHzdBtLSxrqysqamkoaGhnpyZnKGhnp6ZmZmZmZmUkY6JhH52cWlhWVRMRz83NC8nIUQ/trS0rqysqaakpKShoaGenqGhnp6ZmZmZmZmUkY6MhIF2cWlfWVRPSUE5NzEpJ088trSxrqyspqakpKShoZ6enqGhnp6cnJyenJmUkY6MhIF2cWlfWVdRR0E5NC8sL1Q3tLGxrKmppqakpKShoaGhoaGhnp6cnJ6hnpmUkY6JgX52cWlfXFlUTEc8NC8vQVQpsbGuqammpqakpKShoaGhoaGhnp6cnKGhoZmUkY6Jfnx2cWlhXFlXT0k/NC8xUUwksaysrKmppqSkpKSkpKSkpJ6eoZycnKGhnpyZlJGJhH52cWlhXFlXT0dHOTk5WUcnsaypqammpKSkpKSkpKSkpJ6enpmcnKGhoZ6clpGMhH55cWlhX1xXUUlJQT9HX0EsrqmmpqakpKSkpKSkpKSkpJ6cmZmcnKGhpKScmZSOhoF8dGxkYVxZUUxJRDlPZDcxrKmmpKGhoaGhoaGkpKGhnp6enJmZnKGhoaGenJmRiYF5dG9nZF9cV1FPRERhaTcvrKymoaGhoaGhoaGhpKGenqGhnpycoaSkpKShnp6WjoR8dm9pZF9cV1FPRE9sYTkxrKymoaGhoaGhoaGhpKGenqGknqGhpKampqShoZ6ZkYl+eXFsZ2FcV1FPR1d2Vzw0rKmmoaGhoaGhoaGhoaGhoaampKGkqaypqaampKGelIyBfHRvZ2FcVFFPTF92Tz83lJ6mpKSkoaGhoaShoaGkpKmpqaaprq6urqyppqahlo6GfnZxZ2RZV1FRUWlvTEE5hJahpKampKSkpKShoaSmpqysrKyxtLa2tLGxrqyknJGMhHl0aWRcWVRUXHZkTEQ8doSepqakpKSkpKShpKSpqa6urrG0uby5ubm2tLGmnpaMhn50bGRfWVdXZHxcTEc/dHmZpqShoaGhoaSkpqasrrGxtLS2vLy8vLy8ubSpoZmOiYF0b2dfWVdXbHlUSUdBb3aWpqShoaGhoaSkpqmusbS0tra5vL6+vr6+vLyxppyRjIR5cWlhXFlZdHRPTElBb3SUpqGeoaGhoaSkpqmutLS2ubm8vsHBwb6+wb62qZyUjoZ8dG9kX1lfeWlRT0xEXHSRkYaJlqGcoaSmqayxtra5vL7BxMTBvr6+vry8rp6WjoaBeXFkX1xngWFUUUlBnn5naW95jKGhpKmsrq60tLm8vsTExsTEwb6+wcG+saSZlIyGfHZpX19xfFxUVElExMGsjGxshJ6kpqyusbS0tLy+wcbGxsbExMG+xMbEtqaelo6JgXlsYWR2dFlXV0xH
+          measured:
+            on_std: 9.3
+            off_std: 5.8
+            taken: 2026-12-18T02:12+0500
 
   141 Room 6 (ground floor):
     recorder: cd_xvr3
