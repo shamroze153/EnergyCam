@@ -697,22 +697,30 @@ def door_css(mode, whole_page=False):
             "'stEmpty']),div[data-testid='stElementContainer']:has(div["
             "data-testid='stMarkdownContainer'] > style:only-child)"
             "{display:none!important;}" % t)
+    # 20 Dec evening (Shamroze: "presentable lage"): the first page anybody
+    # sees, in disrupt.com's touch -- Geist and Source Serif, the horizon as
+    # the card's top line, the sand for the name, an ink lock and button.
+    import brand
+    sand = brand.BRAND_DARK if mode == "dark" else brand.BRAND_LIGHT
     return (
-        "<style>" + page +
-        "%(card)s{max-width:420px;margin:3vh auto 0;padding:30px 28px 22px"
-        "!important;background:%(surface)s;border:1px solid %(line)s"
+        "<style>" + brand.FONT_IMPORT + page + (
+        "%(card)s{max-width:420px;margin:3vh auto 0;padding:32px 28px 22px"
+        "!important;background:" + brand.BAR + " top/100%% 3px no-repeat,"
+        "%(surface)s;border:1px solid %(line)s"
         "!important;border-radius:22px!important;box-shadow:0 1px 2px "
         "rgba(0,0,0,.05),0 18px 40px -18px rgba(0,0,0,.28);}"
-        ".door-head{text-align:center;margin:0 0 18px;font-family:system-ui,"
-        "-apple-system,'Segoe UI',Roboto,sans-serif;}"
-        ".door-lock{width:54px;height:54px;border-radius:17px;margin:0 auto "
+        ".door-head{text-align:center;margin:0 0 18px;font-family:"
+        + brand.FONT.replace("%", "%%") + ";}"
+        ".door-lock{width:52px;height:52px;border-radius:16px;margin:0 auto "
         "14px;display:flex;align-items:center;justify-content:center;"
-        "background:linear-gradient(135deg,#3987e5,#2a9d63);box-shadow:0 10px"
-        " 22px -10px rgba(57,135,229,.75);}"
-        ".door-brand{font-size:10.5px;letter-spacing:.32em;font-weight:800;"
-        "color:%(muted)s!important;}"
-        ".door-title{font-size:22px;font-weight:750;color:%(text)s!important;"
-        "margin:6px 0 5px;letter-spacing:-.01em;}"
+        "background:%(text)s;box-shadow:0 10px 22px -12px rgba(15,23,42,.6);}"
+        ".door-lock svg{color:%(surface)s;stroke:%(surface)s;}"
+        ".door-lock svg circle{fill:%(surface)s;}"
+        ".door-brand{font-size:10.5px;letter-spacing:.32em;font-weight:700;"
+        "color:" + sand + "!important;}"
+        ".door-title{font-family:" + brand.SERIF.replace("%", "%%") + ";"
+        "font-size:25px;font-weight:600;color:%(text)s!important;"
+        "margin:8px 0 6px;letter-spacing:-.01em;}"
         ".door-note{font-size:13.5px;line-height:1.5;color:%(muted)s"
         "!important;}"
         "%(card)s [data-testid='stTextInputRootElement'],"
@@ -733,20 +741,21 @@ def door_css(mode, whole_page=False):
         "%(card)s [data-testid='InputInstructions']{display:none!important;}"
         "%(card)s div[data-testid='stFormSubmitButton'] button{width:100%%;"
         "min-height:50px;margin-top:6px;border:none!important;"
-        "border-radius:13px!important;background:linear-gradient(135deg,"
-        "#3987e5,#2f6fd6)!important;box-shadow:0 10px 22px -12px "
-        "rgba(47,111,214,.9);transition:transform .12s,filter .12s,"
-        "box-shadow .12s;}"
+        "border-radius:13px!important;background:%(text)s!important;"
+        "box-shadow:0 10px 22px -14px rgba(15,23,42,.8);transition:transform "
+        ".12s,filter .12s,box-shadow .12s;}"
         "%(card)s div[data-testid='stFormSubmitButton'] button:hover"
-        "{transform:translateY(-1px);filter:brightness(1.06);box-shadow:0 14px"
-        " 26px -12px rgba(47,111,214,.95);}"
+        "{transform:translateY(-1px);filter:brightness(1.15);box-shadow:0 14px"
+        " 26px -14px rgba(43,69,255,.55);}"
         "%(card)s div[data-testid='stFormSubmitButton'] button:active"
         "{transform:translateY(0);filter:brightness(.97);}"
         "%(card)s div[data-testid='stFormSubmitButton'] button p"
-        "{color:#fff!important;font-weight:700!important;font-size:15.5px"
-        "!important;letter-spacing:.01em;}"
+        "{color:%(surface)s!important;font-weight:650!important;font-size:"
+        "15.5px!important;letter-spacing:.01em;font-family:"
+        + brand.FONT.replace("%", "%%") + ";}"
         ".door-hint{text-align:center;font-size:12px;color:%(muted)s"
-        "!important;margin-top:2px;}"
+        "!important;margin-top:2px;font-family:"
+        + brand.FONT.replace("%", "%%") + ";}"
         ".door-hint kbd{font:600 11px system-ui,sans-serif;padding:1px 6px;"
         "border:1px solid %(line)s;border-bottom-width:2px;border-radius:6px;"
         "background:%(sunken)s;color:%(text)s;}"
@@ -756,9 +765,9 @@ def door_css(mode, whole_page=False):
         "border-radius:12px!important;}"
         "%(card)s [data-testid='stAlert'] p{color:%(wrong_fg)s!important;"
         "font-size:13.5px;}"
-        "</style>" % dict(t, card=card, wrong_bg=t["ink"]["Red"]["bg"],
-                          wrong_fg=t["ink"]["Red"]["fg"],
-                          wrong_edge=t["ink"]["Red"]["edge"])
+        "</style>") % dict(t, card=card, wrong_bg=t["ink"]["Red"]["bg"],
+                           wrong_fg=t["ink"]["Red"]["fg"],
+                           wrong_edge=t["ink"]["Red"]["edge"])
     ).replace("</style>", door_eye_css(card) + "</style>")
 
 
