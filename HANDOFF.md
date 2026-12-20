@@ -28,14 +28,27 @@ AC counts. A session cron (7,37 every hour) resumes this. Order, tick as done:
 5. [ ] Morning: short Roman Urdu report.
    cd582f5 (19:00, his ask) Energy's solar month by month from the monthly totals.
 Added 23:50 (Shamroze: "haan, high par ... pori raat"), work these through the night:
-6. [ ] Infrared: every calibrated unit whose camera goes infrared at night and has no
-   `infrared:` block -- measure one from frames/ac_keep night frames (a unit switching, or
-   frames of nights checked by eye), replay over all kept nights (a "running" in an off
-   stretch must be 0), push each unit. Room 21 (cd_nvr1 ch23) first.
+6. [x] Infrared. 3c2c4f8 141 Room 21's split read at night (was 9% of night frames, now 100%;
+   42 off / 149 running, none wrong). The rest: room_events over 25 days show a read unit
+   running when its room went dark only in Room 21, Room 27 (camera swapped), AutoOS, Basement
+   (27 Nov) and Room 32 2nd floor (27 Nov) -- the others' ACs are switched off before the lights,
+   so an infrared block there would only turn "unknown" into "off" and cannot be checked on a
+   running night: left unread (never calibrate without both states seen). AutoOS at night: the
+   "12" asset mark glows blue in the camera's low-light mode at dusk/dawn exactly -- NOT the
+   display (8 Dec playback: the real running light is the small one at the right edge, in the
+   box). Never calibrate on the glow. Finance's "on -> unknown" every evening = its split off,
+   four units unseen (unseen_units), not a missed night: 15-16 Dec playback, off all night.
+   Flap open but AC off (Shamroze 23:55, "masjid ka AC off ... flap khule"): the Mosque's two
+   are read by their displays (safe). 89965ab the night picture says "FLAP OPEN" for a flap-read
+   unit + a line in the mail; e677a4b ac_trust keeps reads/on_h, FM "a flap open N hours" (16 h+
+   in a day, low, look once). 19 + 20 Dec: Room 21's flap open 24 h both days.
+   Loop restarted 00:19 (one loop) for these.
 7. [ ] Camera check every ~2 h (verify_live --rounds 2; check_room on repeats; IR ghosts =
    still chairs/coats -> ignore box only where nobody sits). Log each round in night_log.
-8. [ ] 141-C/D "empty, AC not read" rooms (28): per camera, is a unit in view but not in
-   ac_units / in_view? Calibrate what reads; list the rest for Shamroze.
+8. [x] 141-C/D "empty, AC not read": 19 rooms have ACs and no calibration; 17 are `ac: hidden`
+   (no unit in any camera). The two "visible" -- Room 7 (asset 21, cd_xvr3 ch1) and IT Sub Store
+   (cd_nvr1 ch18) -- show only a unit's end with no change over weeks (docs/ac_camera_audit.md):
+   nothing to calibrate. Needs camera moves (the camera team's list).
 
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
 

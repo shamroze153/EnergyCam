@@ -1271,6 +1271,11 @@ rooms:
     zone: H common
     recorder: xvr3
     channels: [4]
+    # 21 Dec 00:40 night check: in infrared the pillar, the far doorway and
+    # the sofas' edges read as people at 0.26-0.39 all Sunday evening, the
+    # lobby "occupied 1-5" with nobody in it (check_room's 00:31 picture).
+    # Strict at night only, as the other common areas.
+    conf_after_hours: 0.40
     # 20 Nov 02:26 audit GHOST: a small dark box on the right-hand wall
     # read as a person in infrared, 0.26-0.36 (a 44-69 x 61-66 box at
     # x 1652-1664, y 350), the only box on the camera -- on the nights of
