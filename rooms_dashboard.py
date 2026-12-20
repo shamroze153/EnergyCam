@@ -2077,7 +2077,9 @@ def room_kind(row):
     """What the Rooms tab's key calls a room: people / waste (a unit a
     camera reads running, nobody in) / off / unread / none / silent."""
     if row.get("status") == "unknown":
-        return "silent"
+        p = row.get("private_now")
+        return "private" if p is not None and pd.notna(p) and bool(p) \
+            else "silent"
     people = row.get("people")
     if row.get("status") == "occupied" and pd.notna(people) and people:
         return "people"
@@ -2093,7 +2095,8 @@ def room_kind(row):
 
 ROOM_KINDS = (("people", "people in"), ("waste", "AC running, nobody in"),
               ("off", "empty, AC off"), ("unread", "empty, AC not read"),
-              ("none", "empty, no AC"), ("silent", "camera silent"))
+              ("none", "empty, no AC"), ("private", "private hours"),
+              ("silent", "camera silent"))
 
 
 def rooms_key(df):
@@ -2134,6 +2137,11 @@ def status_row(row):
                % (shown * 7, shown * 13, "".join(
                    PERSON.format(x=i * 13, y=0, c=ink["fg"])
                    for i in range(shown)), ink["fg"], people))
+    elif row["status"] == "unknown" and bool(row.get("private_now")) \
+            and pd.notna(row.get("private_now")):
+        # 20 Dec: the 141 gym's ladies-only hours -- never opened, by rule
+        who = ('<span style="font-size:.7rem;color:#8A8A8A;">private hours'
+               '</span>')
     elif row["status"] == "unknown":
         who = '<span style="font-size:.7rem;color:#8A8A8A;">no answer</span>'
     else:
