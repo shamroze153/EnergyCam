@@ -22,7 +22,9 @@ AC counts. A session cron (7,37 every hour) resumes this. Order, tick as done:
 3. [x] d4f5dbc Rooms key (chips) + unread ACs grey. d37bacc night steps cut at time limit != failed.
    Found 16:40: 141 Room 21's AC running since Fri 18 Dec 18:44 (slot plain by eye), Room 20's near
    split too, both rooms empty -- pushed to his phone.
-4. [ ] field_audit / verify_live: page vs cameras, fix what is certain.
+4. [x] verify_live 16:34, 125 rooms: MISSED 0, GHOST 6; the five that repeated show 0 detections in
+   check_room -- the page's empty_after hold, not objects. Nothing changed (night_log 17:00).
+   adb1a33 gym "private hours"; f39cf9c password door in disrupt.com's touch (live on the phone).
 5. [ ] Morning: short Roman Urdu report.
 
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
