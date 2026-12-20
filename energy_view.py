@@ -1148,6 +1148,78 @@ def _n(value):
     return format(int(round(float(value))), ",")
 
 
+def month_days(key):
+    """Days in a "YYYY-MM" month."""
+    a = pd.Timestamp(key + "-01")
+    return ((a + pd.Timedelta(days=32)).replace(day=1) - a).days
+
+
+def month_solar_a_day(months, day):
+    """(kWh a day, "YYYY-MM") from the month's typed total that holds
+    `day`, else None -- the inverter's figure now comes once a month."""
+    if not months or day is None:
+        return None
+    key = pd.Timestamp(day).strftime("%Y-%m")
+    if key not in months:
+        return None
+    return months[key] / month_days(key), key
+
+
+def solar_months_block(months, rate, sun_colour, test_until=None):
+    """The panels by the month (20 Dec, Shamroze: "solar ab ham roz nai
+    dalte, mahine me kitna banaya wo dalte hain ... uska chart"): the latest
+    month typed in -- MWh, rupees not bought, units a day, against the
+    month before -- and a column a month. A month before `test_until`
+    (rooms.yaml solar_full_from: October was the panels' test) is marked."""
+    if not months:
+        return ""
+    keys = sorted(months)
+    last = keys[-1]
+    kwh = float(months[last])
+    name = pd.Timestamp(last + "-01").strftime("%B %Y")
+    full = pd.Timestamp(test_until).strftime("%Y-%m") if test_until else None
+    out = ['<div class="ec-h"><span class="t">Solar, month by month</span>'
+           '<span class="c">the inverter\'s total for each month, as typed in'
+           '</span></div><div class="ec-card" style="padding:20px 22px 24px">'
+           '<div class="en-sun"><div>'
+           '<div class="lbl">%s</div>'
+           '<div class="big" style="color:%s">%.2f<small>MWh</small></div>'
+           '<div class="sub">%s units, about <b>%s a day</b> · about '
+           '<b>Rs %s</b> not bought from the grid, at Rs %.0f a unit</div>'
+           % (esc(name), sun_colour, kwh / 1000.0, _n(kwh),
+              _n(kwh / month_days(last)), _n(kwh * rate), rate)]
+    if len(keys) >= 2 and float(months[keys[-2]]) > 0:
+        prev_key = keys[-2]
+        # a day's pace, so a 30-day month and a 31-day one compare
+        a = float(months[prev_key]) / month_days(prev_key)
+        b = kwh / month_days(last)
+        change = 100.0 * (b / a - 1)
+        out.append('<span class="chg">%s%.0f%% a day on %s (%.2f MWh)</span>'
+                   % ("+" if change >= 0 else "−", abs(change),
+                      esc(pd.Timestamp(prev_key + "-01").strftime("%B")),
+                      float(months[prev_key]) / 1000.0))
+    counted = [k for k in keys if not (full and k < full)]
+    total = sum(float(months[k]) for k in counted)
+    values = [float(months[k]) / 1000.0 for k in keys]
+    marks = [("test" if full and k < full else "%.2f" % v)
+             for k, v in zip(keys, values)]
+    tips = ["%s · %.2f MWh · %s units a day · about Rs %s%s"
+            % (pd.Timestamp(k + "-01").strftime("%B %Y"), v,
+               _n(v * 1000.0 / month_days(k)), _n(v * 1000.0 * rate),
+               " · the panels on test" if full and k < full else "")
+            for k, v in zip(keys, values)]
+    out.append('</div><div>%s<div class="en-note">%d month%s typed in; %s '
+               'units since the panels worked in full, worth about Rs %s. '
+               'Type a month under "Solar: type a whole month\'s total" '
+               'above. Hover a column for the month.</div></div></div></div>'
+               % (columns([pd.Timestamp(k + "-01").strftime("%b %y")
+                           for k in keys], [[v] for v in values],
+                          [sun_colour], tips, height=170, marks=marks),
+                  len(keys), "" if len(keys) == 1 else "s", _n(total),
+                  _n(total * rate)))
+    return "".join(out)
+
+
 def solar_block(table, gf, rate, sun_colour, grid_colour):
     """The panels on their own card: what they made, saved and covered.
 
@@ -1208,7 +1280,8 @@ def solar_block(table, gf, rate, sun_colour, grid_colour):
     return "".join(out)
 
 
-def solar_effect(bills, table, meters, since=None, full_from=None, kw=None):
+def solar_effect(bills, table, meters, since=None, full_from=None, kw=None,
+                 months=None):
     """Units a day on each meter before the panels and after (20 Nov,
     Shamroze: "show the difference since the solar went up").
 
@@ -1275,8 +1348,16 @@ def solar_effect(bills, table, meters, since=None, full_from=None, kw=None):
         # be a part day, before the readings began.
         sun = after["solar"].dropna()
         out["solar"] = float(sun.mean()) if len(sun) else None
-        if out["solar"] and out["kw"]:
-            out["yield"] = out["solar"] / out["kw"]
+    if months:
+        # 20 Dec: the inverter's figure is typed once a month now -- the
+        # whole months since the panels worked in full, a day's average
+        first = full.strftime("%Y-%m")
+        keys = [k for k in months if k >= first]
+        if keys:
+            out["solar"] = sum(float(months[k]) for k in keys) / \
+                sum(month_days(k) for k in keys)
+    if out["solar"] and out["kw"]:
+        out["yield"] = out["solar"] / out["kw"]
     if ff:
         same = b[(b["meter"] == ff)
                  & (b["period_start"] == last["period_start"])]
@@ -1884,6 +1965,9 @@ def meters_page(theme, table, kind, meters, bills, cooled_hours, rate,
         grid = sum(float(last[k]) for k in (gf, ff)
                    if k and pd.notna(last.get(k)))
         sun = float(last["solar"]) if pd.notna(last.get("solar")) else None
+        months = (solar or {}).get("months") or {}
+        by_month = None if sun is not None else \
+            month_solar_a_day(months, last["day"])
         # "Tue 17" alone read as a heading of nothing (18 Nov).
         h.append('<div class="ec-h"><span class="t">The last full day, %s'
                  '</span><span class="c">between two readings</span></div>'
@@ -1898,10 +1982,18 @@ def meters_page(theme, table, kind, meters, bills, cooled_hours, rate,
                           ("%s units" % format(int(round(last[ff])), ","))
                           if pd.notna(last.get(ff)) else "—",
                           "no solar behind this one"))
-        h.append(tile("Solar made", ("%s kWh" % format(int(round(sun)), ","))
-                      if sun is not None else "—",
-                      "the inverter's figure for that day" if sun is not None
-                      else "not entered for that day"))
+        if sun is None and by_month:
+            h.append(tile("Solar made", "~%s kWh" % _n(by_month[0]),
+                          "a day on average, from %s's total"
+                          % pd.Timestamp(by_month[1] + "-01").strftime("%B")))
+        else:
+            h.append(tile("Solar made",
+                          ("%s kWh" % format(int(round(sun)), ","))
+                          if sun is not None else "—",
+                          "the inverter's figure for that day"
+                          if sun is not None else
+                          "typed by the month; this month's comes at its end"
+                          if months else "not entered for that day"))
         h.append(tile("From the grid, both meters",
                       "Rs %s" % format(int(round(grid * rate)), ","),
                       "%s units at Rs %.0f" % (format(int(round(grid)), ","),
@@ -1916,10 +2008,23 @@ def meters_page(theme, table, kind, meters, bills, cooled_hours, rate,
         # 20 Dec (Shamroze: "messy ... kaam ki chezen"): the panels' two
         # sections, one tap away, so the page reads bill -> day -> days
         solar = solar or {}
-        sun_html = solar_block(table, gf, rate, c["solar"], c["gf"]) + \
+        # 20 Dec: the month's total is what is typed now; the old daily
+        # card only while a day's figure is recent (a fortnight)
+        daily = ""
+        if "solar" in table.columns and table["solar"].notna().any():
+            def naive(x):
+                x = pd.Timestamp(x)
+                return x.tz_localize(None) if x.tzinfo else x
+            newest = naive(table[table["solar"].notna()]["day"].max())
+            if not months or newest >= naive(table["day"].max()) \
+                    - pd.Timedelta(days=14):
+                daily = solar_block(table, gf, rate, c["solar"], c["gf"])
+        sun_html = solar_months_block(months, rate, c["solar"],
+                                      solar.get("full_from")) + daily + \
             solar_before_after(
                 theme, solar_effect(bills, table, meters, solar.get("since"),
-                                    solar.get("full_from"), solar.get("kw")),
+                                    solar.get("full_from"), solar.get("kw"),
+                                    months),
                 bills, meters, rate)
         if sun_html.strip():
             h.append('<details class="en-more"><summary>Solar: what the '

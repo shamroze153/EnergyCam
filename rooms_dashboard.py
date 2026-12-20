@@ -3575,7 +3575,9 @@ def show_meters(df, recent, now):
         ev.suspicious(readings, mine), True, LINK_BASE.get("campus") or "",
         usage, {"since": a.get("solar_since"),
                 "full_from": a.get("solar_full_from"),
-                "kw": a.get("solar_kw")},
+                "kw": a.get("solar_kw"),
+                # 20 Dec: the inverter's total is typed once a month now
+                "months": ev.solar_months(load_solar(400))},
         None, bills_inline=False, days=days_read, more_first=paced),
         unsafe_allow_html=True)
     # The bills' year as a Streamlit control: the page's 30-second refresh

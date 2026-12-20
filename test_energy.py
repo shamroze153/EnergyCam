@@ -494,6 +494,20 @@ def main():
           real and real["month"].month == 9 and not real["assumed"], real)
     check("and each kW's day is the array's day over its size",
           real and abs(real["yield"] - 240 / 63.85) < 0.01, real)
+    # 20 Dec (Shamroze: "solar roz nai, mahine ka dalte hain"): the months
+    months = {"2026-10": 5780.0, "2026-11": 6380.0}
+    by_month = ev.solar_effect(sep, st, METERS, "2026-10-01", "2026-11-01",
+                               63.85, months)
+    check("solar a day from the whole months since the test",
+          by_month and abs(by_month["solar"] - 6380 / 30) < 0.01, by_month)
+    card = ev.solar_months_block(months, 67.0, "#eda100", "2026-11-01")
+    check("the month card: the latest month, its pace, the test month marked",
+          "November 2026" in card and "6.38" in card and "213 a day" in card
+          and ">test<" in card and "6,380 units since" in card, card[:400])
+    check("a day's solar from its month's total",
+          ev.month_solar_a_day(months, "2026-11-15")[1] == "2026-11"
+          and ev.month_solar_a_day(months, "2026-12-15") is None)
+    check("no months, no card", ev.solar_months_block({}, 67.0, "#f") == "")
     page = ev.solar_before_after("dark", real, sep, METERS, 67.0)
     check("October is drawn, marked as the test",
           ">test<" in page and "on test until 31 October" in page)
