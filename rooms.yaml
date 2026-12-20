@@ -1262,6 +1262,11 @@ rooms:
     ignore:
       7:
         - [760, 225, 960, 576]   # chair cut off by the right edge, 8 of 8
+    # 21 Dec 01:39 night check: two empty black chairs read as people in
+    # infrared at 0.27 and 0.32, the page "occupied (2)" with nobody in
+    # (frames/Old_Finance_Room_xvr3_ch07_boxes.jpg). Seats, so no zone:
+    # strict at night only, as the lobbies. No AC is read here.
+    conf_after_hours: 0.40
     ac: hidden
     ac_tons: [1]   # survey 12 Nov: 1 ton, Shamroze 12 Nov; the survey's Room 9
     empty_after_minutes: 45
