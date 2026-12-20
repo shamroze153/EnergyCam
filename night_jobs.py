@@ -121,12 +121,34 @@ def _say(text, log=None):
         log.flush()
 
 
-def _write_last(state, path=LAST):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(state, fh, indent=1)
-    os.replace(tmp, path)
+def _write_last(state, path=LAST, tries=10, wait=0.5):
+    """The night's record. 20 Dec, 23:34: Windows refused the swap ("Access
+    is denied" -- the page or a scanner had the file open that instant) and
+    the whole night's run died on its first line, so no desk was named and
+    no gate face read that night. Now the swap is tried again for a few
+    seconds, then the file is written in place, and a record that still
+    cannot be written is skipped: it is a report, never a reason to stop."""
+    try:
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(state, fh, indent=1)
+    except OSError:
+        return False
+    for i in range(tries):
+        try:
+            os.replace(tmp, path)
+            return True
+        except PermissionError:
+            time.sleep(wait)
+        except OSError:
+            break
+    try:
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(state, fh, indent=1)
+        return True
+    except OSError:
+        return False
 
 
 def already_running(path=LAST, now=None):

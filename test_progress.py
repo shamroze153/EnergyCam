@@ -3556,6 +3556,22 @@ def check_night_jobs():
         got = nj.run("2026-12-01", run_step=step, clock=lambda: t[0],
                      path=path, log_path=log_path)
         return [s["result"] for s in got["steps"]]
+    # 20 Dec, 23:34: the record's swap was refused ("Access is denied") and
+    # the whole night died on its first line -- a locked record never stops
+    # the run: retried, then written in place, else skipped
+    real_replace = nj.os.replace
+
+    def locked(a, b):
+        raise PermissionError(5, "Access is denied")
+    nj.os.replace = locked
+    try:
+        wrote = nj._write_last({"state": "running"}, path, tries=2, wait=0)
+        with open(path, encoding="utf-8") as fh:
+            kept = _json.load(fh)
+    finally:
+        nj.os.replace = real_replace
+    check("night: a locked record is written in place, the run goes on",
+          (wrote, kept), (True, {"state": "running"}))
     res = night(0.8)                       # 48 min a step: all by 07:30
     check("night: a failed step is logged and the next still runs",
           (res[4].startswith("failed"), res[5], len(res),
