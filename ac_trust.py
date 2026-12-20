@@ -106,6 +106,25 @@ def steadiness(seq):
     return flips, blips
 
 
+def longest_on(seq, times):
+    """Hours of the day's longest stretch read running: from its first
+    running frame to its last, unread frames between them not breaking it
+    (only an "off" does). times: each frame's HHMM."""
+    best, start, last = 0.0, None, None
+    for value, hhmm in zip(seq, times):
+        try:
+            m = int(hhmm[:2]) * 60 + int(hhmm[2:4])
+        except (TypeError, ValueError):
+            continue
+        if value is True:
+            start = m if start is None else start
+            last = m
+            best = max(best, (last - start) / 60.0)
+        elif value is False:
+            start = last = None
+    return round(best, 1)
+
+
 def unit_label(unit, index):
     return str(unit.get("label") or unit.get("name") or "unit %d"
                % (index + 1))
@@ -127,7 +146,7 @@ def scan(day=None, keep=KEEP, units=None, imread=None):
             name = "%s__%s_ch%02d.jpg" % (slug(room), rec, int(ch))
             paths = sorted(glob.glob(os.path.join(keep, day, "*", name)))
             got, whys, first, last = Counter(), Counter(), None, None
-            seqs, edges, labels = {}, Counter(), {}
+            seqs, edges, labels, kinds, times = {}, Counter(), {}, {}, {}
             for p in paths:
                 hhmm = os.path.basename(os.path.dirname(p))
                 frame = imread(p)
@@ -138,8 +157,10 @@ def scan(day=None, keep=KEEP, units=None, imread=None):
                 r = read_frame(frame, block, ad, each)
                 for index, how, value, unit in each:
                     labels[index] = unit_label(unit, index)
+                    kinds[index] = ad.read_by(unit)
                     seqs.setdefault(index, []).append(
                         value if how == "lit" else None)
+                    times.setdefault(index, []).append(hhmm)
                     if how == "lit" and value is not None:
                         e = edge(frame, unit, ad)
                         edges[(index, "n")] += e is not None
@@ -168,7 +189,11 @@ def scan(day=None, keep=KEEP, units=None, imread=None):
                     "off": sum(1 for s in seq if s is False),
                     "flips": flips, "blips": blips,
                     "edge": round(edges[(index, "edge")] / n, 2) if n
-                    else None})
+                    else None,
+                    # 20 Dec (Shamroze: "flap khule reh jaye"): how it is
+                    # read, and its longest stretch read running
+                    "reads": kinds.get(index, "display"),
+                    "on_h": longest_on(seq, times.get(index, []))})
             out.append({"room": room, "recorder": rec, "channel": int(ch),
                         "office": office, "read": got["read"],
                         "refused": got["refused"], "dark": got["dark"],

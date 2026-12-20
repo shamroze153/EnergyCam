@@ -357,6 +357,22 @@ def test_ac_unsteady():
           ([i["severity"] for i in out], [i["key"].split("|")[-1]
                                           for i in out]),
           (["low", "low"], ["W", "E"]))
+    # 20 Dec (Shamroze: "flap khule reh jaye"): a flap read open 16 h+ is a
+    # hand check; a display, a shorter run, or a refused camera is not
+    check("longest run read running: unread frames don't break it, off does",
+          (ac_trust.longest_on([True, None, True, False, True],
+                               ["0000", "0300", "0600", "0700", "0800"]),
+           ac_trust.longest_on([None, False], ["0000", "0100"])), (6.0, 0.0))
+    flap = dict(steady, unit="F", reads="flap", on_h=18.5)
+    blocks[0]["units"] = [flap, dict(flap, unit="D", reads="display"),
+                          dict(flap, unit="short", on_h=9.0)]
+    blocks[1]["units"] = [dict(flap)]
+    out = [i for i in fm.ac_cameras({"day": "2026-12-19", "blocks": blocks},
+                                    NOW) if i["kind"] == "flap_long"]
+    check("a flap open 18 h: one low issue, says why and what to do",
+          ([i["key"].split("|")[-1] for i in out], out[0]["severity"],
+           "switched off at the breaker" in out[0]["why"],
+           "18 hours" in out[0]["title"]), (["F"], "low", True, True))
 
 
 def test_health():

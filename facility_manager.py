@@ -754,6 +754,49 @@ def ac_cameras(trust, now=None, stale_days=2):
                 % round(100 * (u.get("edge") or 0)), "CAMERA")],
             ("medium", "the loop's own reading, picture by picture"),
             where={"room": b["room"]}))
+    out += flaps_long(trust, refused)
+    return out
+
+
+FLAP_LONG_H = 16     # a unit read by its flap, read running this long a day
+
+
+def flaps_long(trust, refused=()):
+    """20 Dec (Shamroze: "masjid ka AC off hota, but flap khule reh jaye
+    uska b kch kro"): a unit read only by its open flap or louvre, read
+    running FLAP_LONG_H hours or more in a day. An AC switched off at the
+    breaker leaves its flap where it was, and a camera cannot tell that from
+    one running all night: a person looks once. Never a fault seen, never
+    counted as anything but what the reading already says."""
+    out = []
+    for b in (trust or {}).get("blocks") or []:
+        if (b["room"], b["recorder"], b["channel"]) in refused:
+            continue
+        for u in b.get("units") or []:
+            if u.get("reads") != "flap" or (u.get("on_h") or 0) < FLAP_LONG_H:
+                continue
+            out.append(issue(
+                "flap_long|%s|%s|%d|%s" % (b["room"], b["recorder"],
+                                           b["channel"], u["unit"]),
+                "flap_long", "low", "energy",
+                "%s: a flap open %d hours" % (_short(b["room"]),
+                                              round(u["on_h"])),
+                "%s is read by its flap, which stood open for %d hours on %s. "
+                "Either the AC ran all that time, or it was switched off at "
+                "the breaker and its flap was left open -- the camera cannot "
+                "tell the two apart." % (u["unit"], round(u["on_h"]),
+                                         trust["day"]),
+                "Look once at the unit (its display, or the remote). Running "
+                "in an empty room: switch it off. Off: switch it on and off "
+                "with the remote so the flap closes, and it reads right again.",
+                "Facilities",
+                [ev("read running", "%.0f h on %s (%s ch %d)" % (
+                    u["on_h"], trust["day"], b["recorder"], b["channel"]),
+                    "CAMERA"),
+                 ev("read by", "its flap only, no display in view", "SYSTEM")],
+                ("medium", "the camera sees the flap open; not whether the "
+                 "unit has power"),
+                where={"room": b["room"]}))
     return out
 
 
