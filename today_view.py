@@ -294,8 +294,9 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
                        % round(attendance_h)))
     if night:
         # people/night_jobs_last.json (the laptop): the night's own work
+        from facility_manager import night_failed
         steps = night.get("steps") or []
-        bad = [s["step"] for s in steps if s.get("result") != "ok"]
+        bad = [s["step"] for s in night_failed(steps)]
         if night.get("state") == "running":
             health.append((True, "night's work running"))
         elif steps:

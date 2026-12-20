@@ -246,6 +246,12 @@ def test_data_quality():
     check("last night's work not done: low, IT",
           [(i["key"], i["owner"]) for i in fm.data_quality([], night)],
           [("night_jobs", "IT")])
+    resumed = {"state": "done", "steps": [
+        {"step": "a", "result": "ok"},
+        {"step": "b", "result": "stopped at its time limit (240 min)"},
+        {"step": "c", "result": "stopped at morning (resumes next night)"}]}
+    check("a step cut at its time limit or at morning resumes: no issue",
+          fm.data_quality([], resumed), [])
     check("... nothing while it runs",
           fm.data_quality([], dict(night, state="running")), [])
     check("attendance over 14 h old: only where people data is shown",

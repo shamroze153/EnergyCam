@@ -587,7 +587,7 @@ def data_quality(days, night=None, attendance_h=None, people=True):
                 ("high", "the units read are counted in ac_units.yaml"),
                 where={"floor": p.get("floor"), "room": room}))
     steps = (night or {}).get("steps") or []
-    bad = [s for s in steps if s.get("result") != "ok"]
+    bad = night_failed(steps)
     if bad and (night or {}).get("state") != "running":
         out.append(issue(
             "night_jobs", "night_jobs", "low", "data",
@@ -608,6 +608,20 @@ def data_quality(days, night=None, attendance_h=None, people=True):
             "sign-in may have lapsed).", "Admin",
             [ev("latest punch", "%d hours ago" % round(attendance_h),
                 "SYSTEM")], ("certain", "the export's newest punch")))
+    return out
+
+
+def night_failed(steps):
+    """The night's steps that failed. A step cut at its time limit or at
+    morning is not one: it resumes the next night where it stopped (the
+    recordings' replays do so every night, by design -- 20 Dec, the Today
+    page called them "3 of 12 steps not done" every morning)."""
+    out = []
+    for s in steps or []:
+        r = str(s.get("result") or "")
+        if r == "ok" or "time limit" in r or "resumes" in r:
+            continue
+        out.append(s)
     return out
 
 
