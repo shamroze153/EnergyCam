@@ -471,11 +471,13 @@ def _ajar(unit, value):
     return doubt is not None and value >= float(doubt)
 
 
-def _read_block(frame, config):
+def _read_block(frame, config, each=None):
     """One camera's boxes: (lit, astray, None), or (None, None, why) when
     the picture itself cannot be read -- wrong size, wrong lighting, a box
     off the edge. lit is True/False per unit read; astray the anchor scores
-    of the units whose surroundings no longer match."""
+    of the units whose surroundings no longer match. `each`, a list, gets
+    (index, how, value, unit) for every unit in the block's order -- for
+    ac_trust's steadiness check (20 Dec); the reading is unchanged."""
     height, width = frame.shape[:2]
     expected = config.get("frame_size")
     if expected and [width, height] != list(expected):
@@ -495,7 +497,7 @@ def _read_block(frame, config):
         if alt:
             alt = dict(alt, expect=other, other_light=True)
             alt.setdefault("frame_size", config.get("frame_size"))
-            return _read_block(frame, alt)
+            return _read_block(frame, alt, each)
     if expect == "infrared" and not infrared:
         return None, None, "camera is in colour; calibrated in infrared"
     if expect == "colour" and infrared:
@@ -509,7 +511,7 @@ def _read_block(frame, config):
     # while towers 1, 4 and 5 still matched 0.70-0.88 and read off plainly.
     # A camera that really moved fails every unit, and is still refused.
     astray = []
-    for unit in config.get("units", []):
+    for index, unit in enumerate(config.get("units", [])):
         # A unit that cannot be read reliably is not read at all (19 Nov:
         # Prompt Cafe's Kenwood on ch 20, side on, no gap between its open
         # and shut readings, "running" a whole night it may not have run).
@@ -550,6 +552,8 @@ def _read_block(frame, config):
                 if spot_how == "lit" and spot_value:
                     value = True
                     break
+        if each is not None:
+            each.append((index, how, value, unit))
         if how == "bad":
             return None, None, value
         if how == "astray":

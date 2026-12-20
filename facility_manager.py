@@ -643,6 +643,25 @@ def trust_problems(blocks, least=TRUST_LEAST, share=TRUST_SHARE):
     return bad
 
 
+TRUST_BLIPS = 3                # lone flips in a day: the reading wavers
+TRUST_EDGE = 0.25              # share of read frames sitting on the line
+
+
+def trust_weak(blocks, blips=TRUST_BLIPS, edge=TRUST_EDGE, least=12):
+    """[(block, unit)] whose day's reading wavered (20 Dec, ac_trust's
+    steadiness): `blips` lone flips or more -- a single frame unlike both
+    its neighbours -- or `edge` of its read frames on its line (`least`
+    read at least). A calibration to look at again, not a fault seen."""
+    out = []
+    for b in blocks or []:
+        for u in b.get("units") or []:
+            read = u.get("on", 0) + u.get("off", 0)
+            if u.get("blips", 0) >= blips or (
+                    read >= least and (u.get("edge") or 0) >= edge):
+                out.append((b, u))
+    return out
+
+
 def load_trust(path=TRUST_PATH):
     """The last nightly AC cameras' check, or None (the hosted page has
     none). Never raises."""
@@ -694,6 +713,32 @@ def ac_cameras(trust, now=None, stale_days=2):
              ev("first and last refused", "%s - %s" % (
                  _hhmm(b.get("first")), _hhmm(b.get("last"))), "CAMERA")],
             ("high", "the loop's own reading over the day's kept frames"),
+            where={"room": b["room"]}))
+    refused = {(b["room"], b["recorder"], b["channel"])
+               for b in trust_problems(trust.get("blocks"))}
+    for b, u in trust_weak(trust.get("blocks")):
+        if (b["room"], b["recorder"], b["channel"]) in refused:
+            continue
+        out.append(issue(
+            "ac_unsteady|%s|%s|%d|%s" % (b["room"], b["recorder"],
+                                         b["channel"], u["unit"]),
+            "ac_unsteady", "low", "data",
+            "%s: an AC reading wavers" % _short(b["room"]),
+            "%s read on %d and off %d of %d pictures on %s, %d flip%s, %d of "
+            "them a lone picture; %s of its pictures sat close to its line. "
+            "A steady calibration keeps on and off well apart, so this one "
+            "may call a unit on or off wrongly." % (
+                u["unit"], u["on"], u["off"], u["frames"], trust["day"],
+                u["flips"], "" if u["flips"] == 1 else "s", u["blips"],
+                "%d%%" % round(100 * (u.get("edge") or 0))),
+            "Look at the kept frames of the flips and calibrate the unit "
+            "again (a clearer box, a view check, or doubt_std).",
+            "Facilities",
+            [ev("lone flips", "%d (%s ch %d)" % (u["blips"], b["recorder"],
+                                                 b["channel"]), "CAMERA"),
+             ev("on the line", "%d%% of read pictures"
+                % round(100 * (u.get("edge") or 0)), "CAMERA")],
+            ("medium", "the loop's own reading, picture by picture"),
             where={"room": b["room"]}))
     return out
 

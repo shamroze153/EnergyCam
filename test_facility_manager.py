@@ -300,6 +300,59 @@ def test_ac_cameras():
               [], 1.0, NOW, ac_trust=trust)], True)
 
 
+def test_ac_unsteady():
+    """20 Dec (Shamroze: "AC ki calibration bahut weak hai"): a unit whose
+    reading wavers -- lone flips, or its pictures on its line -- is a low
+    issue to calibrate again; a steady one, or one on a refused camera
+    (already an issue), is not."""
+    import ac_trust
+    check("steadiness: flips over read frames, a lone frame a blip",
+          (ac_trust.steadiness([False, True, False, None, False, True, True]),
+           ac_trust.steadiness([True] * 5 + [False] * 5)), ((3, 1), (1, 0)))
+    unit = {"led_roi": [0, 0, 4, 4], "led_std_threshold": 10.0}
+
+    class AD:                             # contrast / darkness stand-ins
+        def __init__(self, c, d=None):
+            self.c, self.d = c, d
+
+        def contrast(self, f, b):
+            return self.c
+
+        def darkness(self, f, b, ref=None, pct=10):
+            return self.d
+    check("contrast within 15% of the line is on the edge, beyond is not",
+          [ac_trust.edge(None, unit, AD(c)) for c in (9.0, 11.4, 8.0, 30.0)],
+          [True, True, False, False])
+    louvre = dict(unit, led_std_threshold=43.3, dark_max=0.58, min_std=47)
+    check("a louvre: off is safe while either is plainly off; running on "
+          "the edge only when one is close",
+          [ac_trust.edge(None, louvre, AD(c, d)) for c, d in (
+              (31.0, 0.63), (57.0, 0.44), (45.0, 0.40), (57.0, 0.56))],
+          [False, False, True, True])
+    steady = {"unit": "S", "frames": 100, "on": 40, "off": 60, "flips": 2,
+              "blips": 0, "edge": 0.02}
+    shaky = {"unit": "W", "frames": 100, "on": 30, "off": 70, "flips": 9,
+             "blips": 4, "edge": 0.1}
+    edgy = {"unit": "E", "frames": 100, "on": 0, "off": 80, "flips": 0,
+            "blips": 0, "edge": 0.4}
+    blocks = [{"room": "141 Room 20 (1st floor)", "recorder": "cd_nvr1",
+               "channel": 1, "office": 60, "read": 60, "refused": 0,
+               "dark": 0, "unread": 0, "why": None, "first": None,
+               "last": None, "units": [steady, shaky, edgy]},
+              {"room": "Gone", "recorder": "x", "channel": 2, "office": 60,
+               "read": 0, "refused": 60, "dark": 0, "unread": 0,
+               "why": "the camera has moved", "first": "0900",
+               "last": "1959", "units": [dict(shaky)]}]
+    check("weak: the lone flips and the one on its line, not the steady",
+          [u["unit"] for _, u in ac_trust.weak(blocks)], ["W", "E", "W"])
+    out = [i for i in fm.ac_cameras({"day": "2026-12-03", "blocks": blocks},
+                                    NOW) if i["kind"] == "ac_unsteady"]
+    check("issues: low, for the two units, not on the refused camera",
+          ([i["severity"] for i in out], [i["key"].split("|")[-1]
+                                          for i in out]),
+          (["low", "low"], ["W", "E"]))
+
+
 def test_health():
     rooms = [room("A", "empty"), room("B", "occupied"),
              room("C", "unknown", "Fault"), room("G", "unknown", "Fault",
@@ -578,6 +631,7 @@ def main():
     test_workplace()
     test_data_quality()
     test_ac_cameras()
+    test_ac_unsteady()
     test_health()
     test_build_and_page()
     test_alert_minutes()
