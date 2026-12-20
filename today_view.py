@@ -587,6 +587,12 @@ def tank_html(mode, c):
     if not c:
         return ""
     t = _t(mode)
+    if c["state"] == "offline" and c.get("seen_min") is None:
+        # 21 Dec ("over crowded"): a board never heard from is one quiet
+        # line, not a big card of dashes
+        return ('<div style="margin-top:12px;font-size:12.5px;color:%s">'
+                '\U0001F4A7 %s: no reading yet; %s.</div>'
+                % (t["muted"], esc(c["name"]), esc(c["why_offline"])))
     kind, word = TANK_BADGE.get(c["state"], ("info", c["state"]))
     pct = c["pct"]
     big = ("%d%%" % pct) if pct is not None else "--"
@@ -977,18 +983,24 @@ def power_html(mode, p, campus):
                      "readings, minute by minute at their rated kW. Units no "
                      "camera reads are not in this column."
                      % (p["ac_units"], "" if p["ac_units"] == 1 else "s"))
+    # 21 Dec (Shamroze: "project bht over crowded ... data bht hy"): the
+    # pace and the bars say it; the meter-by-meter table and its notes wait
+    # behind one tap (open by itself only when there is no pace to show)
     return _card(t, (
         '<div style="font-size:16px;font-weight:700">Electricity &middot; %s'
         '</div><div style="font-size:12px;color:%s">units (kWh), from your '
-        'meter readings and the bills</div>%s%s<div style="overflow-x:auto;'
-        'margin-top:12px"><table style="width:100%%;border-collapse:collapse;'
+        'meter readings and the bills</div>%s%s<details%s style="margin-top:'
+        '10px"><summary style="cursor:pointer;font-size:13px;font-weight:600;'
+        'color:%s">Meter by meter</summary><div style="overflow-x:auto;'
+        'margin-top:8px"><table style="width:100%%;border-collapse:collapse;'
         'font-size:13px;white-space:nowrap"><tr style="background:%s"><th '
         'style="padding:6px 8px 6px 0;text-align:left;font-weight:600;color:'
         '%s">Units</th>%s</tr>%s</table></div><div style="font-size:12px;'
-        'color:%s;margin-top:8px;line-height:1.55">%s</div>' % (
+        'color:%s;margin-top:8px;line-height:1.55">%s</div></details>' % (
             esc(campus), muted, block,
             _hbars(t, p.get("bars") or [], p.get("left_out") or [],
                    len(p["rows"])),
+            "" if pace else " open", t["accent"],
             t["s2"], muted, th, body, muted, "<br>".join(notes))),
         pad="12px 16px", extra=";margin-top:12px")
 
@@ -1251,13 +1263,15 @@ def page(mode, s, campus, when):
              % (muted, counts)) if counts else "", items)))
     return (
         '<div style="background:%s;color:%s;font-family:%s;font-size:14px;'
-        'line-height:1.5;padding:4px 0 10px;min-width:0">%s%s%s%s%s<div style="'
-        'font-size:12px;color:%s;margin-top:8px">From the cameras\' latest '
+        'line-height:1.5;padding:4px 0 10px;min-width:0">%s%s%s%s%s<details '
+        'style="font-size:12px;color:%s;margin-top:8px"><summary style="'
+        'cursor:pointer">How these are counted</summary>From the cameras\' '
+        'latest '
         'pass and the rooms\' grades, the same as the Overview. <b>AC cooling '
         'empty rooms</b> means: a camera sees the unit on (its display or '
         'louvre) and the room has been empty past its wait &mdash; money spent '
         'on cooling nobody. Rupees: the unit\'s rated kW at this hour\'s '
         'tariff, an estimate. A unit no camera reads is never counted as '
-        'waste, and unknown is never counted as empty.</div></div>' % (
+        'waste, and unknown is never counted as empty.</details></div>' % (
             t["page"], t["t1"], FONT, top, chips, tiles, changed, do_now,
             muted))
