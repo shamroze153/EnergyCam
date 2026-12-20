@@ -25,6 +25,10 @@ ch29 + ch1, Prompt Cafe Kenwood, AutoOS 2nd split fixed (details in the commit a
 take them down; 141 Room 27's camera still turned (1280x720, another view); Room 32 ch25's view check sits on a
 plain cupboard face (blind two thirds of the day -- redraw on its "67" label).
 **The loop needs a restart** to read it (his command): `.\restart_loop.bat --evidence --alerts`.
+20 Dec noon: his 08:59 Slack alert (141 Room 32 green carpet, "1 of 2 running") was FALSE -- the old
+calibration read a light patch on the left split's flap (08:49 frame); the new one (809a44f) reads every
+frame of the day off. Not live until his restart. 4c80989: Slack = picture + one line, the alert's
+"Rs 0 an hour" total fixed, "AC on now" page (?only=ac, blue pill on the front door, chat AC link).
 Open ideas from the audit: Mondays look tiny on the daily chart (daytime only, by design -- maybe a note
 on the bar); cold opens still 25-40 s (the first visit after a restart).
 
