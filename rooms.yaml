@@ -692,6 +692,12 @@ rooms:
     ignore:
       4:
         - [1425, 100, 1690, 790]   # corridor beyond the glass door
+        # 21 Dec 00:45 night check: a black bean bag in the corner by the
+        # wall (playback 17 and 20 Dec 14:00, by eye) read as a person at
+        # 0.44-0.84, day and night since 19 Dec -- the room "occupied" all
+        # night. Its shiny top flickers too much for drop_still. Shamroze,
+        # 00:50: "ignore krdo bean bag ko".
+        - [285, 770, 545, 1080]    # bean bag in the bottom-left corner
 
   - name: Admin Room
     floor: Ground floor
