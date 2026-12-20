@@ -208,6 +208,24 @@ def lines_for(f, now, assumptions=None):
     ]
 
 
+def picture_lines(f, now):
+    """The picture's own words, three short lines (20 Dec, Shamroze: "bs
+    picture or location bhjdo na simple sa like picture mehi Sb ho"): where,
+    since when and how many run, the money."""
+    running = ("%d of %d AC running" % (f["units_on"], f["units"])
+               if f["units"] else "%d AC running" % f["units_on"])
+    empty = ("Empty since %s (%s)" % (f["since"].strftime("%H:%M"),
+                                      _span(f["empty_min"]))
+             if f["since"] else "Empty")
+    morning = "10:00 tomorrow" if f["until"].date() > now.date() else "10:00"
+    return [
+        "%s%s" % (f["room"], ("  -  " + f["where"]) if f["where"] else ""),
+        "%s  |  %s" % (empty, running),
+        "About %s an hour  |  switch off now: save ~%s by %s" % (
+            _money(f["rs_hour"]), _money(f["save"]), morning),
+    ]
+
+
 def _span(minutes):
     if minutes is None:
         return "?"
@@ -238,7 +256,7 @@ def picture(frame, f, now, assumptions=None, boxes=(), width=WIDTH):
                       (0, 0, 255), -1)
         cv2.putText(img, label, (lx + 4, ly), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
                     (255, 255, 255), 2, cv2.LINE_AA)
-    words = lines_for(f, now, assumptions)
+    words = picture_lines(f, now)
     top = np.zeros((64, width, 3), np.uint8)
     top[:] = (30, 30, 190)                      # red, in BGR
     cv2.putText(top, "AC ON - ROOM EMPTY", (18, 44), cv2.FONT_HERSHEY_DUPLEX,
@@ -247,18 +265,20 @@ def picture(frame, f, now, assumptions=None, boxes=(), width=WIDTH):
     (tw, _), _ = cv2.getTextSize(stamp, cv2.FONT_HERSHEY_SIMPLEX, 0.8, 2)
     cv2.putText(top, stamp, (width - tw - 18, 42), cv2.FONT_HERSHEY_SIMPLEX,
                 0.8, (255, 255, 255), 2, cv2.LINE_AA)
-    band = np.zeros((40 + 40 * len(words) + 34, width, 3), np.uint8)
+    band = np.zeros((48 + 48 * len(words) + 30, width, 3), np.uint8)
     band[:] = (32, 32, 32)
     for i, text in enumerate(words):
-        size, col = (0.95, (0, 215, 255)) if i == 0 else (0.8, (255, 255, 255))
-        if i == 3:
-            col = (110, 230, 110)                   # the saving, in green
-        cv2.putText(band, text, (18, 40 + 40 * i), cv2.FONT_HERSHEY_SIMPLEX,
+        size, col = (1.1, (0, 215, 255)) if i == 0 else (0.95, (255, 255, 255))
+        if i == len(words) - 1:
+            col = (110, 230, 110)                   # the money, in green
+        # never past the edge: a long room name is set smaller
+        (tw, _), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, size, 2)
+        if tw > width - 36:
+            size *= (width - 36) / float(tw)
+        cv2.putText(band, text, (18, 48 + 48 * i), cv2.FONT_HERSHEY_SIMPLEX,
                     size, col, 2, cv2.LINE_AA)
-    note = ("Estimate: %.1f kW rated x %d%% compressor time x the KE rate of "
-            "each hour. Camera picture, for the owner only." % (
-                f["kw"], int(round(f["duty"] * 100))))
-    cv2.putText(band, note, (18, 40 + 40 * len(words) + 6),
+    note = "Money is an estimate (rating x compressor time x KE rate), not a meter."
+    cv2.putText(band, note, (18, 48 + 48 * len(words) - 4),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.55, (170, 170, 170), 1, cv2.LINE_AA)
     out = np.vstack([top, img, band])
     ok, data = cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, 82])
@@ -293,7 +313,11 @@ def compose(worth, now, ac_units, setup, folder=KEEP, blur=None):
         rc = entries.get(room.name) or {}
         f = facts(room, now, rc, a, rc.get("_where", ""))
         words = lines_for(f, now, a)
-        if room.ac_state == "on":
+        # 20 Dec: summed by the units the line says run, not by ac_state --
+        # a room gathered while "on" can be read unknown by the pass the
+        # mail goes out on (sun on the unit), and the mail said "1 of 2
+        # running, Rs 40 an hour" over "All together: Rs 0 an hour"
+        if f["units_on"] or room.ac_state == "on":
             total_hour += f["rs_hour"]
             total_save += f["save"]
         cfg = (ac_units or {}).get(room.name)
@@ -318,17 +342,25 @@ def compose(worth, now, ac_units, setup, folder=KEEP, blur=None):
         if frame is not None:
             got = picture(frame, f, now, a, boxes)
         if got:
-            name = "%s_%s.jpg" % ("".join(c if c.isalnum() else "_"
-                                          for c in room.name)[:40],
-                                  now.strftime("%H%M"))
+            # readable: Slack shows the file's name as the picture's title
+            title = ("%s - %s" % (room.name, f["where"]) if f["where"]
+                     else room.name)
+            title = "".join(c if c.isalnum() or c in " ()-," else " "
+                            for c in title).strip()[:60]
+            name = "%s %s.jpg" % (title, now.strftime("%H-%M"))
             pictures.append((name, got))
             words.append("(picture attached: %s)" % name)
         else:
             words.append("(no picture from the last %d minutes)" % WITHIN)
         parts.append("\n".join(words))
     n = len(worth)
+    # 20 Dec: the subject is all Slack shows beside the pictures, so it
+    # says where and what it costs, short
+    first = entries.get(worth[0].name) or {}
     subject = "[night] AC on in %s - about %s an hour" % (
-        worth[0].name if n == 1 else "%d empty rooms" % n, _money(total_hour))
+        ("%s (%s)" % (worth[0].name, first["_where"])
+         if first.get("_where") else worth[0].name)
+        if n == 1 else "%d empty rooms" % n, _money(total_hour))
     body = "\n\n".join(
         ["%s. Seen by the cameras: these rooms are empty and their AC is "
          "running." % now.strftime("%A %d %B, %H:%M")] + parts +

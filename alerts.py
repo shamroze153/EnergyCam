@@ -300,7 +300,11 @@ def slack_post(subject, body, pictures=None, post=None):
         post = _windows_trust_session().post
     head = {"Authorization": "Bearer " + os.getenv("SLACK_BOT_TOKEN", "")}
     channel = os.getenv("SLACK_CHANNEL")
-    text = "*%s*\n%s" % (subject, body)
+    # 20 Dec (Shamroze: "slack p weird bhjte ho ... bs picture or location
+    # bhjdo na simple sa like picture mehi Sb ho"): with pictures, one line
+    # -- the subject (room, where, Rs an hour) -- and the pictures carry the
+    # rest; the long text stays in the mail
+    text = "*%s*" % subject if pictures else "*%s*\n%s" % (subject, body)
 
     def ok(r, what):
         r = r.json()

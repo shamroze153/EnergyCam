@@ -351,7 +351,7 @@ def check_night_mail():
            calls[0][1]["headers"]["Authorization"]),
           (1, ["files.getUploadURLExternal", "u",
                "files.completeUploadExternal"], "C1",
-           "*Subj*\nBody", True, "Bearer xoxb-test"))
+           "*Subj*", True, "Bearer xoxb-test"))
     calls.clear()
     alerts.slack_post("S", "B", post=post)
     check("slack: no picture is one message",

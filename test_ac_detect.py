@@ -638,7 +638,8 @@ def check_night_picture(ok):
         ok("one picture, JPEG, blurred first; the subject names the room "
            "and its cost an hour (%s)" % subject,
            len(pics) == 1 and pics[0][1][:2] == b"\xff\xd8" and blurred
-           and subject.startswith("[night] AC on in Room 9 - about Rs"))
+           and subject.startswith("[night] AC on in Room 9 (140-H) - about Rs")
+           and "Rs 0 " not in subject and pics[0][0].startswith("Room 9 - 140-H"))
         ok("  the body says the saving by 10:00 and names the picture",
            "saves about Rs" in body and "picture attached" in body)
         subject, body, pics = night_mail.compose(

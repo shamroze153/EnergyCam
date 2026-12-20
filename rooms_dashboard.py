@@ -4274,7 +4274,64 @@ def emergency_button(mode):
             '13px;letter-spacing:.01em;text-decoration:none"><i style="'
             'width:7px;height:7px;border-radius:50%%;background:%s;'
             'box-shadow:0 0 0 3px rgba(239,68,68,.18)"></i>Emergency '
-            'headcount</a></div>' % (overview.esc(href), ink, ink))
+            'headcount</a></div>' % (overview.esc(href), ink, ink)).replace(
+                'margin:0 0 6px">', 'margin:0 0 6px;gap:8px;flex-wrap:wrap">'
+                + ac_now_button(mode), 1)
+
+
+def ac_now_button(mode):
+    """Beside the emergency pill: every running AC, both campuses, one tap
+    (20 Dec, Shamroze: "portal p b asan jaga bnao jahan dekhlun bar bar
+    tmare pas na ae")."""
+    href = overview.link(dict(LINK_BASE, campus=None), only="ac")
+    ink = "#60a5fa" if mode == "dark" else "#1d4ed8"
+    return ('<a target="_self" href="%s" style="display:inline-flex;'
+            'align-items:center;gap:7px;padding:6px 13px;border-radius:999px;'
+            'background:rgba(37,99,235,.09);border:1px solid rgba(37,99,235,'
+            '.30);color:%s;font-weight:600;font-size:13px;letter-spacing:.01em;'
+            'text-decoration:none">&#10052;&#xFE0E; AC on now</a>'
+            % (overview.esc(href), ink))
+
+
+def show_ac_now(mode):
+    """Every AC a camera reads, both campuses, the empty rooms' running
+    units first -- live_ac's panel per campus, on a page of its own."""
+    import analysis_view as av
+    import campus_view
+    import live_ac
+    back = overview.link(dict(LINK_BASE, campus=None))
+    a = load_assumptions()
+    win = av.peak_window(a)
+    local = now.tz_convert(PKT)
+    hour = local.hour + local.minute / 60.0
+    at_peak = win[0] <= hour < win[1]
+    rate = float(a.get("peak_rs_per_kwh" if at_peak else "tariff_rs_per_kwh",
+                       67) or 67)
+    read = campus_view.calibrated_counts()
+    unwatched = load_unwatched()
+    st.markdown(
+        overview.css(mode) + '<div class="ec"><div class="ec-h"><span '
+        'class="t">AC on now</span><span class="c">both campuses &middot; '
+        'what the cameras see running, the empty rooms first &middot; %s'
+        '</span><a target="_self" class="ec-back" href="%s">&larr; both '
+        'campuses</a></div></div>' % (local.strftime("%H:%M"),
+                                      overview.esc(back)),
+        unsafe_allow_html=True)
+    for c in campuses:
+        dfc = everything[everything["campus"] == c]
+        items = live_ac.rows(dfc, read)
+        total = int(dfc.loc[dfc["has_unit"], "ac_count"].sum()) + \
+            int((unwatched.get(c) or (0, 0.0))[0])
+        st.markdown('<div class="ec"><div class="ec-h" style="margin-top:26px">'
+                    '<span class="t">%s</span></div></div>' % overview.esc(c),
+                    unsafe_allow_html=True)
+        st.markdown(live_ac.page(mode, items, rate, at_peak, total,
+                                 dict(LINK_BASE, campus=c),
+                                 float(a.get("unit_kw", 1.2) or 1.2)),
+                    unsafe_allow_html=True)
+    if st.button("Refresh", type="primary"):
+        load_state.clear()
+        st.rerun()
 
 
 def emergency_rows():
@@ -6886,7 +6943,9 @@ def chat_context(df, now):
             _to_5min(pd.Timestamp(local)).tz_convert("UTC").isoformat(),
             campus))
         return ["AC at %s." % (campus or "both campuses")] + chatbot.ac_lines(
-            live_ac.rows(df, campus_view.calibrated_counts()), today)
+            live_ac.rows(df, campus_view.calibrated_counts()), today) + [
+            "[Every running AC, both campuses](%s)" % overview.link(
+                dict(LINK_BASE, campus=None), only="ac")]
 
     def hours():
         dh = cached_dept_hours(pd.Timestamp(local).strftime("%Y-%m-%d %H"))
@@ -7130,6 +7189,11 @@ if campus is None:
         # ---- one click from the front door: desks and how full -----------
         show_seating(mode, now.tz_convert(PKT).date())
         _BOOT.empty()
+        st.stop()
+    if st.query_params.get("only") == "ac":
+        # ---- 20 Dec: every running AC, both campuses ---------------------
+        _BOOT.empty()
+        guarded("AC on now", lambda: show_ac_now(mode))
         st.stop()
     if st.query_params.get("only") == "emergency":
         # ---- 17 Dec night: the emergency headcount, floor by floor -------
