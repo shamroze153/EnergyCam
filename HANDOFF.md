@@ -49,6 +49,23 @@ Added 23:50 (Shamroze: "haan, high par ... pori raat"), work these through the n
    (no unit in any camera). The two "visible" -- Room 7 (asset 21, cd_xvr3 ch1) and IT Sub Store
    (cd_nvr1 ch18) -- show only a unit's end with no change over weeks (docs/ac_camera_audit.md):
    nothing to calibrate. Needs camera moves (the camera team's list).
+Added 21 Dec ~01:00 (a comment: "over crowded"; Shamroze: AC calibration + presence, all night):
+9. [x] Front page folded (people in/out + who-comes-when behind "Show") -> he REFUSED ("pehle wala
+   hi thek tha ... employee ki details"), reverted, memory front-page-keep-people-details. Kept with
+   his OK: fb9d644 Today tab's meter table / unheard tank / "how counted" one tap away.
+10. [x] ea2965f night_jobs died 20 Dec 23:34 on its first line (night_jobs_last.json swap "Access
+   is denied") -- no desk named, no gate face read that night. Now retried / written in place /
+   skipped. 20 Dec's run started by hand 01:14 in Terminal tab "c2" (night jobs 20 Dec).
+11. [x] fb9aacf 141 Room 32 asset-67 split: anchor_also (lit 0.55-0.59 -> 0.57-0.98; unlit stays
+   unread, as it must). Loop restarted ~01:55. Weekend kept frames: every calibrated unit steady but
+   Room 21's (on its line 17-18%: the flap-open case). Basement ch23 has TURNED -- no AC in view now
+   (a pendant light and desks): the Kenwood + two splits need the camera re-aimed (camera team).
+12. [ ] Presence (for him to decide): desk camera names 140-H 102/129 (79%), 141-C/D 50/180 (28%).
+   141's unnamed desks: 254 of 312 have a best face under 0.35 (cameras look down) -- lowering
+   desk_face_name's bar names 0 more; gate_ada's gate faces as references, 1-2 more. Not the lever.
+   Three named desks a strong face contradicts (someone else 0.43-0.62, owner 0.28-0.38):
+   cd_nvr1.26-9 (face person has no desk), dvr2.1-10, dvr2.14-3 (face person holds a desk on
+   another camera) -- a review PDF if he wants (scratchpad contradicted.py).
 
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
 
