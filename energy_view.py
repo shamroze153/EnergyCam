@@ -220,6 +220,28 @@ def counted_as(start, end):
     return days
 
 
+def hour_shares(start, end, units):
+    """[(day, units, shared)] for one stretch between two readings. A day or
+    less is its end's day, whole (6 pm Monday to 6 pm Tuesday is Tuesday).
+    Longer -- the weekend -- is cut into 24-hour days from its start, each
+    day its share by the hours it holds, the last few hours to the day they
+    end on: Friday 6 pm to Monday 9:30 am is Saturday, Sunday and Monday's
+    night (20 Dec). The shares add up to the units."""
+    a = pd.Timestamp(start).tz_convert(LOCAL).tz_localize(None)
+    b = pd.Timestamp(end).tz_convert(LOCAL).tz_localize(None)
+    hours = (b - a).total_seconds() / 3600.0
+    if hours <= LONG_GAP_H:
+        return [(b.normalize(), units, False)]
+    out, t = {}, a
+    while t < b:
+        nxt = min(t + pd.Timedelta(hours=24), b)
+        day = nxt.normalize()
+        out[day] = out.get(day, 0.0) + units * (
+            (nxt - t).total_seconds() / 3600.0) / hours
+        t = nxt
+    return [(d, u, True) for d, u in sorted(out.items())]
+
+
 def day_series(readings, meters, solar):
     """Every day the readings cover, each meter's units as the meter moved,
     put on the days counted_as() says: the days add up to the meter's own
@@ -241,21 +263,32 @@ def day_series(readings, meters, solar):
     for _, p in periods.iterrows():
         if p["meter"] not in codes:
             continue
-        days = counted_as(p["from"], p["to"])
-        share = float(p["units"]) / len(days)
-        for day in days:
+        code = p["meter"]
+        for day, units, shared in hour_shares(p["from"], p["to"],
+                                              float(p["units"])):
             row = per.setdefault(day, {})
-            code = p["meter"]
-            row[code] = row.get(code, 0.0) + share
-            row[code + "_est"] = row.get(code + "_est", False) or len(days) > 1
-            row[code + "_part"] = len(days) == 1 and float(p["hours"]) < 18
+            row[code] = row.get(code, 0.0) + units
+            if shared:
+                row[code + "_shared"] = True
+            else:
+                row[code + "_read"] = True
+                row[code + "_short"] = float(p["hours"]) < 18
     rows = []
     for day in sorted(per):
         row = {"day": day}
         for code in codes:
-            row[code] = per[day].get(code)
-            row[code + "_est"] = bool(per[day].get(code + "_est", False))
-            row[code + "_part"] = bool(per[day].get(code + "_part", False))
+            got = per[day]
+            row[code] = got.get(code)
+            shared, read = got.get(code + "_shared"), got.get(code + "_read")
+            # a share of the weekend and nothing read on it: an estimate
+            row[code + "_est"] = bool(shared and not read)
+            # 20 Dec (Shamroze: "meter analysis ajeeb"): Monday after a
+            # morning reading is its daytime as read plus its night, the
+            # weekend stretch's last hours at the weekend's own pace -- a
+            # whole day like the others, no longer a 9-hour stub.
+            row[code + "_mix"] = bool(shared and read)
+            row[code + "_part"] = bool(read and not shared
+                                       and got.get(code + "_short"))
         rows.append(row)
     out = pd.DataFrame(rows)
     sun, _ = solar_per_day(solar)
@@ -385,7 +418,7 @@ def cycle_page(theme, cyc, meters, bills=None):
                 if cyc["before"] >= 1 else "")),
         tile("A usual day now", "%s units" % _n(cyc["weekday"]),
              "a working day, both meters<br>a weekend day %s · a Monday "
-             "(its daytime, after a morning reading) %s"
+             "%s"
              % (_n(cyc["weekend"]), _n(cyc["monday"]))),
         tile("This bill, expected", ("Rs %s" % _n(cyc["rs"]))
              if cyc["rated"] else "%s units" % _n(cyc["units"]),
@@ -492,7 +525,8 @@ def daily_history(theme, ds, by_code, gf, ff, bills=None, meters=None,
     ds["grid"] = [grid(r) for _, r in ds.iterrows()]
     ds["est"] = [any(bool(r.get(k + "_est")) for k in (gf, ff) if k)
                  for _, r in ds.iterrows()]
-    ds["part"] = [any(bool(r.get(k + "_part")) for k in (gf, ff) if k)
+    ds["part"] = [any(bool(r.get(k + "_part") or r.get(k + "_mix"))
+                      for k in (gf, ff) if k)
                   for _, r in ds.iterrows()]
     recent = ds[ds["day"] > ds["day"].max() - pd.Timedelta(weeks=weeks)]
     wk = recent[(recent["day"].dt.dayofweek < 5) & ~recent["est"]
@@ -538,6 +572,9 @@ def daily_history(theme, ds, by_code, gf, ff, bills=None, meters=None,
         if r["est"]:
             tip.append("a share of the weekend: Friday evening to the next "
                        "reading, shared over the days between")
+        elif any(bool(r.get(k + "_mix")) for k in (gf, ff) if k):
+            tip.append("its daytime as read, its night a share of the "
+                       "weekend's stretch")
         elif r["part"]:
             tip.append("its daytime only: the morning reading closed the "
                        "weekend, and its night is the next day's")
@@ -560,8 +597,9 @@ def daily_history(theme, ds, by_code, gf, ff, bills=None, meters=None,
         '%s<div class="ec-card en-days"><div class="sc"><div class="row">%s'
         '</div></div><div class="en-note">A day is its reading&rsquo;s: '
         'Monday 6 pm to Tuesday 6 pm is Tuesday. Friday evening to Monday '
-        'morning is the weekend, shared over Saturday and Sunday (paler); '
-        'Monday morning to evening is Monday, its daytime only. The days add '
+        'morning is shared by the hour over Saturday, Sunday (paler) and '
+        'Monday&rsquo;s night; Monday&rsquo;s daytime is added as read, so '
+        'every column is a whole day. The days add '
         'up to what the meters moved. The number over a day is the '
         'grid&rsquo;s, both meters (what K-Electric bills); the yellow is '
         'what the panels made besides.</div></div>'
@@ -1787,7 +1825,7 @@ def last_full_day(days, codes):
         if not k or k not in days:
             continue
         ok &= days[k].notna()
-        for flag in (k + "_est", k + "_part"):
+        for flag in (k + "_est", k + "_part", k + "_mix"):
             if flag in days:
                 ok &= ~days[flag].fillna(False).astype(bool)
     return days[ok].iloc[-1] if ok.any() else None

@@ -124,10 +124,12 @@ def check_by_date():
             None if it["meters"]["first_cafe"]["units"] is None else
             round(it["meters"]["first_cafe"]["units"]),
             len(it["meters"]["first_cafe"]["read"])) for it in led]
-    check("by date: Monday read twice (its daytime), the weekend skipped and "
-          "assumed, Friday and Thursday read",
-          got == [("Mon 30", "part", 88, 2), ("Sun 29", "assumed", 44, 0),
-                  ("Sat 28", "assumed", 44, 0), ("Fri 27", "read", 178, 1),
+    # 20 Dec: Monday is whole -- its daytime (88) and its night, the weekend
+    # stretch's last 13.7 h at its own pace (Fri 18:19 - Mon 08:00, 88 units)
+    check("by date: Monday read twice and whole, the weekend skipped and "
+          "assumed by the hour, Friday and Thursday read",
+          got == [("Mon 30", "read", 108, 2), ("Sun 29", "assumed", 34, 0),
+                  ("Sat 28", "assumed", 34, 0), ("Fri 27", "read", 178, 1),
                   ("Thu 26", "read", None, 1)], got)
     led2 = ev.reading_ledger(r[r["taken"] < pd.Timestamp("2026-11-30",
                                                           tz="UTC")],
@@ -315,11 +317,17 @@ def main():
           got.get("Tue 24") == (146.0, False, False), got)
     check("Thursday 17:55 to Friday 17:45 is Friday",
           got.get("Fri 20") == (202.0, False, False), got)
-    check("Friday evening to Monday morning is the weekend, Sat and Sun",
+    # 20 Dec: the weekend stretch (Fri 17:45 - Mon 09:30, 63.75 h, 265
+    # units) is shared by the hour: 24 h each to Sat and Sun, the last
+    # 15.75 h to Monday's night, beside its daytime as read (8).
+    check("Friday evening to Monday morning: Sat and Sun by the hour",
           (got.get("Sat 21"), got.get("Sun 22"))
-          == ((132.5, True, False), (132.5, True, False)), got)
-    check("Monday morning to evening is Monday, once, its daytime",
-          got.get("Mon 23") == (8.0, False, True), got)
+          == ((99.8, True, False), (99.8, True, False)), got)
+    check("Monday is whole: its night's share plus its daytime as read",
+          got.get("Mon 23") == (round(8 + 265 * 15.75 / 63.75, 1), False,
+                                False)
+          and bool(ds.loc[ds["day"].dt.dayofweek == 0,
+                          "gf_basement_mix"].iloc[0]), got)
     check("the days add up to what the meter moved",
           round(ds["gf_basement"].sum(), 6) == 53422.0 - 52801.0,
           ds["gf_basement"].sum())

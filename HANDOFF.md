@@ -8,6 +8,18 @@ pending kaam ki list short Roman Urdu mein number ke saath do. Loop chal raha ho
 chalao; kuch start karna ho to command mujhe do. Credit kam hai: jo bana hua hai wahi use karo, lambi
 reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply/submit/payment nahi."
 
+## 20 DEC RAAT 2 -- all night on its own (Shamroze, 16:00: "poori raat ... bagair permission")
+
+He asked: run the loop myself when needed; make AC calibration stronger; meter analysis "ajeeb" ->
+clear visuals (he entered today's + yesterday's readings); rooms look good; all of 140-H, 141-C, 141-D;
+verify the page's values against the cameras all night; new energy ideas. Tomorrow he sends floor-wise
+AC counts. A session cron (7,37 every hour) resumes this. Order, tick as done:
+1. [ ] Meter readings he entered show right; Energy's meter analysis as clear charts.
+2. [ ] AC self-check: per unit flicker / stuck / unread share over kept frames -> docs + FM issue.
+3. [ ] Rooms tab and campus pages tidier (141-C and 141-D too).
+4. [ ] field_audit / verify_live: page vs cameras, fix what is certain.
+5. [ ] Morning: short Roman Urdu report.
+
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
 
 Pushed (each piece tested): e6981a7 light by default + dim-slate dark, ⚡ meter button above the chat on
