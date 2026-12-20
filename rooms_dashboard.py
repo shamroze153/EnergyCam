@@ -2066,10 +2066,60 @@ def shown_ink(row):
     worth a look by hand, never a claim that it is cooling."""
     ink = INK[row["level"]]
     if row["level"] in ("Red", "Amber") and row.get("ac_state") != "on":
-        quiet = dict(INK["Fault"])
-        quiet.update(fg=TEXT, bar=INK["Amber"]["bar"])
-        return quiet
+        # 20 Dec evening (Shamroze: "presentable lage"): its dot grey too --
+        # thirty amber dots read as thirty warnings; the Rooms tab's key says
+        # grey is "AC not read".
+        return dict(INK["Fault"], fg=TEXT)
     return ink
+
+
+def room_kind(row):
+    """What the Rooms tab's key calls a room: people / waste (a unit a
+    camera reads running, nobody in) / off / unread / none / silent."""
+    if row.get("status") == "unknown":
+        return "silent"
+    people = row.get("people")
+    if row.get("status") == "occupied" and pd.notna(people) and people:
+        return "people"
+    if not row.get("has_unit"):
+        return "none"
+    state = row.get("ac_state")
+    if state == "on":
+        return "waste"
+    if state == "off":
+        return "off"
+    return "unread"
+
+
+ROOM_KINDS = (("people", "people in"), ("waste", "AC running, nobody in"),
+              ("off", "empty, AC off"), ("unread", "empty, AC not read"),
+              ("none", "empty, no AC"), ("silent", "camera silent"))
+
+
+def rooms_key(df):
+    """One line over Every room: each kind's count beside the dot it is
+    drawn with, so the colours explain themselves (20 Dec evening)."""
+    if df is None or df.empty:
+        return ""
+    kinds = [room_kind(r) for _, r in df.iterrows()]
+    dots = {}
+    for k, (_, r) in zip(kinds, df.iterrows()):
+        dots.setdefault(k, shown_ink(r)["bar"])
+    chips = []
+    for k, words in ROOM_KINDS:
+        n = kinds.count(k)
+        if not n:
+            continue
+        chips.append(
+            '<span style="display:inline-flex;align-items:center;gap:6px;'
+            'padding:3px 10px;border-radius:999px;border:1px solid %s;'
+            'font-size:.74rem;color:%s;white-space:nowrap;">'
+            '<span style="width:8px;height:8px;border-radius:50%%;'
+            'background:%s;display:inline-block;"></span><b style="font-weight:'
+            '700;color:%s;">%d</b> %s</span>'
+            % (FAINT, MUTED, dots[k], TEXT, n, words))
+    return ('<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 '
+            '10px;">%s</div>' % "".join(chips))
 
 
 def status_row(row):
@@ -11165,7 +11215,8 @@ if view == "Rooms":
         '<span style="font-size:1.1rem;font-weight:720;white-space:nowrap;">'
         'Every room</span><span style="font-size:.72rem;color:%s;">'
         '%d rooms &middot; who is in it, what its unit is doing, and its last'
-        ' %d hours</span></div>' % (MUTED, len(df), STRIP_HOURS),
+        ' %d hours</span></div>%s' % (MUTED, len(df), STRIP_HOURS,
+                                       rooms_key(df)),
         unsafe_allow_html=True)
     zones = [z for z in ZONE_ORDER if z in set(df["zone"])] + \
         sorted(set(df["zone"]) - set(ZONE_ORDER))
