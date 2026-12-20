@@ -352,6 +352,22 @@ def read_cameras(frames, room, units=None, recorder=None):
     return state, why, running
 
 
+FLAP_WORDS = ("flap", "louvre", "slot", "vane", "outlet")
+
+
+def read_by(unit):
+    """"flap" for a unit read by its flap, louvre or outlet standing open,
+    "display" for one read by its lit display (a unit's `reads:`, else its
+    label's words). 20 Dec (Shamroze: "masjid ka AC off hota, but flap
+    khule reh jaye"): an AC switched off at the breaker can leave its flap
+    open, so an open flap is weaker proof of running than a lit display."""
+    said = str(unit.get("reads") or "").lower()
+    if said in ("flap", "display"):
+        return said
+    label = str(unit.get("label") or "").lower()
+    return "flap" if any(w in label for w in FLAP_WORDS) else "display"
+
+
 def _read_unit(frame, unit, width, height):
     """One unit's box: ("lit", True / False, or None when the light washes it
     out), ("astray", score) when the view round it is not the calibrated one,

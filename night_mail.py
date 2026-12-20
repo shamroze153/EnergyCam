@@ -142,11 +142,27 @@ def latest_frame(room_name, keys, now, folder=KEEP, within=WITHIN):
 def running_boxes(frame, block):
     """The boxes of the block's units read running on this frame (only to
     draw them: the verdict is the loop's)."""
+    return [box for box, _ in running_marks(frame, block)]
+
+
+def running_marks(frame, block):
+    """[(box, "flap" / "display")] of the units read running on this frame,
+    in the light it was taken in (a block's `infrared:` / `colour:`)."""
     import ac_detect as ad
     h, w = frame.shape[:2]
     size = block.get("frame_size")
     if size and [w, h] != list(size):
         return []
+    # the night's own boxes where the frame is infrared (20 Dec: 141 Room
+    # 21's night block has its own box)
+    expect = block.get("expect")
+    if expect in ("colour", "infrared"):
+        ir = ad.is_infrared(frame)
+        if ir != (expect == "infrared"):
+            other = block.get("infrared" if ir else "colour")
+            if not other:
+                return []
+            block = dict(other, frame_size=size)
     out = []
     for u in block.get("units") or []:
         if u.get("unread") or not u.get("led_roi"):
@@ -156,8 +172,12 @@ def running_boxes(frame, block):
         except Exception:                                   # noqa: BLE001
             continue
         if how == "lit" and val:
-            out.append(list(u["led_roi"]))
+            out.append((list(u["led_roi"]), ad.read_by(u)))
     return out
+
+
+FLAP_NOTE = ("FLAP OPEN = read by the unit's open flap, no display in view: "
+             "an AC switched off at the breaker can leave it open.")
 
 
 def facts(room, now, room_cfg, assumptions, where=""):
@@ -242,13 +262,19 @@ def picture(frame, f, now, assumptions=None, boxes=(), width=WIDTH):
     scale = width / float(w)
     img = cv2.resize(frame, (width, int(h * scale)),
                      interpolation=cv2.INTER_AREA)
+    flaps = False
     for box in boxes:
+        # (box, "flap" / "display") from running_marks, or a bare box
+        kind = "display"
+        if len(box) == 2 and isinstance(box[1], str):
+            box, kind = box
+        flaps = flaps or kind == "flap"
         x1, y1, x2, y2 = (int(round(v * scale)) for v in box)
         pad = max(8, (x2 - x1) // 3)
         a, b = (max(0, x1 - pad), max(0, y1 - pad))
         c, d = (min(width - 1, x2 + pad), min(img.shape[0] - 1, y2 + pad))
         cv2.rectangle(img, (a, b), (c, d), (0, 0, 255), 3)
-        label = "AC ON"
+        label = "FLAP OPEN" if kind == "flap" else "AC ON"
         (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2)
         lx = min(max(0, a), width - tw - 8)
         ly = b - 8 if b - th - 12 > 0 else d + th + 10
@@ -265,7 +291,8 @@ def picture(frame, f, now, assumptions=None, boxes=(), width=WIDTH):
     (tw, _), _ = cv2.getTextSize(stamp, cv2.FONT_HERSHEY_SIMPLEX, 0.8, 2)
     cv2.putText(top, stamp, (width - tw - 18, 42), cv2.FONT_HERSHEY_SIMPLEX,
                 0.8, (255, 255, 255), 2, cv2.LINE_AA)
-    band = np.zeros((48 + 48 * len(words) + 30, width, 3), np.uint8)
+    band = np.zeros((48 + 48 * len(words) + (56 if flaps else 30), width, 3),
+                    np.uint8)
     band[:] = (32, 32, 32)
     for i, text in enumerate(words):
         size, col = (1.1, (0, 215, 255)) if i == 0 else (0.95, (255, 255, 255))
@@ -280,6 +307,15 @@ def picture(frame, f, now, assumptions=None, boxes=(), width=WIDTH):
     note = "Money is an estimate (rating x compressor time x KE rate), not a meter."
     cv2.putText(band, note, (18, 48 + 48 * len(words) - 4),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.55, (170, 170, 170), 1, cv2.LINE_AA)
+    if flaps:
+        size = 0.55
+        (tw, _), _ = cv2.getTextSize(FLAP_NOTE, cv2.FONT_HERSHEY_SIMPLEX,
+                                     size, 1)
+        if tw > width - 36:
+            size *= (width - 36) / float(tw)
+        cv2.putText(band, FLAP_NOTE, (18, 48 + 48 * len(words) + 22),
+                    cv2.FONT_HERSHEY_SIMPLEX, size, (120, 200, 255), 1,
+                    cv2.LINE_AA)
     out = np.vstack([top, img, band])
     ok, data = cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, 82])
     return data.tobytes() if ok else None
@@ -330,9 +366,14 @@ def compose(worth, now, ac_units, setup, folder=KEEP, blur=None):
             img = cv2.imread(path)
             if img is None:
                 continue
-            here = running_boxes(img, dict(blocks).get(key) or {})
+            here = running_marks(img, dict(blocks).get(key) or {})
             if frame is None or len(here) > len(boxes):
                 frame, boxes = img, here
+        if boxes and all(kind == "flap" for _, kind in boxes):
+            # 20 Dec (Shamroze: "flap khule reh jaye"): said in words too
+            words.append("Seen by an open flap only, no display in view: an "
+                         "AC switched off at the breaker can leave its flap "
+                         "open. If it has stood open for hours, check by hand.")
         got = None
         if frame is not None and blur is not None:
             try:

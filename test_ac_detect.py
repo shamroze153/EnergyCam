@@ -648,6 +648,38 @@ def check_night_picture(ok):
             blur=lambda f: 1 / 0)
         ok("  a blur that fails sends no picture, never an unblurred one",
            pics == [] and "no picture" in body)
+        # 20 Dec (Shamroze: "masjid ka AC off hota, but flap khule reh
+        # jaye"): a unit read by its flap is boxed "FLAP OPEN" and said so
+        ok("  read_by: a flap / louvre / slot is a flap, a display a display",
+           [night_mail.ad.read_by(u) if hasattr(night_mail, "ad") else
+            __import__("ac_detect").read_by(u) for u in (
+                {"label": "Split, the tip of its flap"},
+                {"label": "Tower, its louvre"},
+                {"label": "Kenwood, its display"}, {"label": "u"},
+                {"label": "its display", "reads": "flap"})]
+           == ["flap", "flap", "display", "display", "flap"])
+        flap_units = {"Room 9": dict(units["Room 9"], units=[dict(
+            units["Room 9"]["units"][0], label="the split's flap")])}
+        ok("  a flap's mark says so",
+           night_mail.running_marks(lit, flap_units["Room 9"])
+           == [(box, "flap")])
+        subject, body, pics = night_mail.compose(
+            [room], now, flap_units, setup, folder=keep,
+            blur=lambda f: f)
+        ok("  the mail says an open flap can be an AC off at the breaker",
+           len(pics) == 1 and "switched off at the breaker" in body)
+        ir = np.zeros((300, 300, 3), np.uint8)
+        ir[:] = 90
+        ir[100:115:2, 100:112] = 255
+        night = {"recorder": "r", "channel": 3, "frame_size": [300, 300],
+                 "expect": "colour", "units": [{"label": "u",
+                                                "led_roi": [0, 0, 5, 5],
+                                                "led_std_threshold": 20.0}],
+                 "infrared": {"units": [{"label": "its slot",
+                                         "led_roi": box,
+                                         "led_std_threshold": 20.0}]}}
+        ok("  an infrared frame is boxed by the night's own block",
+           night_mail.running_marks(ir, night) == [(box, "flap")])
     finally:
         shutil.rmtree(keep, ignore_errors=True)
 
