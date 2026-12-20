@@ -181,7 +181,8 @@ def check_washed_out(ok):
        state == "on" and running == 1 and "1 washed out" in why)
     state, why, running = ac_detect.read_units(washed, "R", two)
     ok("the other off and this one washed out: the room unknown, not off",
-       state is None and running == 0 and "cannot be seen" in why)
+       state is None and running == 0 and "not read this time" in why
+       and "cannot be seen" not in why)
 
 
 def check_people_masked(ok):

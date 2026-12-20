@@ -591,9 +591,18 @@ def _verdict(lit, astray, unseen):
     # other two, and calling the room "off" would quietly drop every empty
     # hour they ran from the waste and the alerts. Off is only known when
     # every unit in the room was read.
-    unseen += len(astray)
-    if unseen:
-        return None, ("%d unit(s) read off; %d more in the room cannot be"
-                      " seen, so the room is not known to be off%s"
-                      % (len(lit), unseen, skipped)), 0
+    # 20 Dec: "cannot be seen" only for units out of every camera's view;
+    # one washed out or off its view this time is "not read this time" --
+    # 141-C Cafe's six towers are all in camera, and "1 more cannot be
+    # seen" for a washed-out tower 6 told Shamroze otherwise
+    hidden = unseen - blind
+    missed = blind + len(astray)
+    if hidden or missed:
+        why = []
+        if hidden:
+            why.append("%d more in the room cannot be seen" % hidden)
+        if missed:
+            why.append("%d more not read this time" % missed)
+        return None, ("%d unit(s) read off; %s, so the room is not known to"
+                      " be off%s" % (len(lit), " and ".join(why), skipped)), 0
     return "off", "%d unit(s) read" % len(lit), 0
