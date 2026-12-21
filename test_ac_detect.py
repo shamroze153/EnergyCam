@@ -650,6 +650,28 @@ def check_trust(ok):
     ok("  with enough of them, it is a problem",
        len(ac_trust.problems(got, least=2)) == 1)
 
+    class Fake:
+        """_read_block's answer, fixed: (lit, astray, each)."""
+        def __init__(self, lit, astray, each):
+            self.got = (lit, astray, each)
+
+        def _read_block(self, frame, block, each=None):
+            lit, astray, rows = self.got
+            if each is not None:
+                each.extend(rows)
+            return lit, astray, None
+    u = {}
+    ok("22 Dec: one unit's view matches, unread; the other astray: unread",
+       ac_trust.read_frame(None, {}, Fake([None], [0.3], [
+           (0, "lit", None, u), (1, "astray", 0.3, u)])) == "unread")
+    ok("  every unit astray: the camera has moved",
+       ac_trust.read_frame(None, {}, Fake([], [0.3, 0.2], [
+           (0, "astray", 0.3, u), (1, "astray", 0.2, u)]))
+       == "the camera has moved")
+    ok("  a unit read: read",
+       ac_trust.read_frame(None, {}, Fake([True], [0.3], [
+           (0, "lit", True, u), (1, "astray", 0.3, u)])) == "read")
+
 
 def check_night_picture(ok):
     """17 Dec: the night mail's picture -- the newest kept frame of the

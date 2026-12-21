@@ -48,12 +48,19 @@ def slug(room):
 def read_frame(frame, block, ad, each=None):
     """One kept frame through the loop's own reading: 'read', 'dark', or a
     refusal's text."""
+    each = [] if each is None else each
     lit, astray, why = ad._read_block(frame, block, each)
     if why:
         return "dark" if reason(why)[0] == "dark" else why
     if lit and any(v is not None for v in lit):
         return "read"
-    if astray:
+    # 22 Dec: a unit whose own view check matched but gave no answer (washed
+    # out, or its flap open with no light read) shows the camera has not
+    # moved, whatever another unit's check said. AutoOS each afternoon: its
+    # left unit refused with the lamps on (meant), its back unit's louvre open
+    # with no light in view -- 29 of 45 office pictures were called "moved"
+    # and the Facility Manager would have said its AC camera stopped reading.
+    if astray and not any(how == "lit" for _, how, _, _ in each):
         return "the camera has moved"
     return "unread"             # every unit washed out or ajar: not a fault
 

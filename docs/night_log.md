@@ -2057,3 +2057,8 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   (drop_still): every one of those rooms read empty. No zone added: they are all seats or tables.
   Looked at and dropped: counting a named desk that is no longer read as an empty home -- 39 of
   those 63 people still sit at it by the seat notes.
+* 22 Dec 02:40 ac_trust: AutoOS ch10 was 'refused, the camera has moved' on 29 of 45 office
+  pictures of 21 Dec -- it had not moved (by eye, 12:29 against 13:03): its left unit is refused with
+  the lamps on (meant) and its back unit's open louvre has no light in view, so neither answered.
+  A unit whose own view matches now makes the picture 'unread', never 'moved'. 21 Dec again:
+  only 141 Room 27 (camera swapped) left.
