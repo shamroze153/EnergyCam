@@ -447,6 +447,19 @@ ONE review PDF, only rows with the person's own face at that desk
 (people/session_handoff/review_pdf_face.py <out.pdf> "title"); his reply
 "wrong: 3, 5" -> `python desk_face_name.py --answer 3,5` (the rest named,
 the wrong refused for good).
+People who changed desks (21 Dec, Shamroze: "progress wala kaam ... 100%"):
+the same job now also
+* finds a person whose named desk stood empty on every day of the board at
+  the desk where their face is (before, holding a name kept them from ever
+  being looked for: 24 people, among them all of 141 Room 27, whose camera was
+  turned); the old name goes, `people/desk_moves.csv` keeps it;
+* takes back a machine-given name the desk's own 15+ faces deny (the owner
+  below the 30th of everybody, somebody else at 0.40 by 0.15); one given by
+  hand is only asked, as "named this now" in the same review PDF.
+Tried and not built the same night: 141's turnstile faces under today's size
+(24 minutes at full size: 7 people named, 6 of them already known that day,
+for a whole core of the laptop). A camera at face height there, as at 140-H's
+turnstile, is what would name them.
 16 Dec night (Shamroze: "Odoo data nahi aega, sabko presence aise hi
 nikalo"): no attendance export will come -- presence is the cameras'.
 `gate_ada.py` (night job after desks by face, --limit 90, per-day caches

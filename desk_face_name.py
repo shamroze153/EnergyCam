@@ -19,6 +19,25 @@ next person, from 5+ pictures, 29 named and 29 right; at 0.40 / 0.10, 39 of
   doubt   DOUBT_BAR+ with a lead of DOUBT_GAP+, not named -- for ONE
           numbered review PDF (Shamroze replies the wrong numbers only)
 
+21 Dec (Shamroze: "progress wala kaam ... 100%"): two things kept people off
+the page who sat in front of a camera every day.
+  moved   whoever held a named desk was never looked for at another, so a
+          person who changed seats -- or whose camera was turned: 141 Room 27
+          -- was lost for good. Now a person whose named desk stood empty on
+          every day of the board (empty_homes) is free to be named where
+          their face is; the old desk's name goes (people/desk_moves.csv).
+  taken   a desk whose machine-given name its own faces deny: 15+ pictures,
+   back   the named person at NOT_BAR or less and below the 30th of
+          everybody, somebody else at SWAP_BAR by SWAP_GAP (contradicted).
+          At a rightly named desk the owner is among the first five on 78 of
+          107. A name given by hand is never taken back: it goes to the
+          review PDF as "now named", and a reply that says it is wrong
+          clears it.
+And a person's best desk need only beat their next one by OWN_LEAD (before,
+any second desk at DOUBT_BAR held it back): measured on 92 desks in use named
+without AdaFace, 15 chosen and 14 right, the fifteenth a desk whose given
+name is itself wrong by eye.
+
 Named desks go to people/desk_names.csv (desks_data.save_desk_name) and
 people/named_by_face.csv (score, lead, pictures), so the card says "named
 by face" and a wrong one can be taken back. Prints desk codes and counts,
@@ -43,6 +62,19 @@ GAP = 0.10
 PICS = 5
 DOUBT_BAR = 0.35
 DOUBT_GAP = 0.05
+OWN_LEAD = 0.10          # over the person's next-best desk
+SWAP_BAR, SWAP_GAP, SWAP_PICS = 0.40, 0.15, 15
+NOT_BAR = 0.10           # the named person's own score there, at most
+ASK_BAR, ASK_RANK = 0.15, 30
+ASK_BEST = 0.30          # nobody nearer than this: faces that say nothing
+EMPTY_MIN = 60.0         # a desk nobody was at this long on any day ...
+EMPTY_DAYS = 4           # ... of this many watched days stands empty
+USED_DAYS = 2            # a moved person's new desk: in use on this many
+MOVES = os.path.join("people", "desk_moves.csv")
+CHECKED = os.path.join("people", "desk_names_checked.csv")
+DROPPED = os.path.join("people", "desk_names_dropped.csv")   # = desk_match's
+MACHINE = tuple(os.path.join("people", "named_by_%s.csv" % x)
+                for x in ("face", "attendance", "assignment"))
 BY_FACE = os.path.join("people", "named_by_face.csv")  # = progress_data's
 REVIEW = os.path.join("people", "face_review.json")
 REJECTED = os.path.join("people", "desk_names_rejected.csv")
@@ -57,6 +89,68 @@ def refused():
                 out.add((r.get("code", ""), str(r.get("employee_id", ""))))
     except OSError:
         pass
+    return out
+
+
+def _pairs(path):
+    """{(desk code, employee code)} of a CSV's first two columns."""
+    import desk_ada
+    out = set()
+    try:
+        with open(path, newline="", encoding="utf-8") as fh:
+            for r in csv.reader(fh):
+                if len(r) >= 2 and r[0] != "code" and r[1]:
+                    out.add((r[0], desk_ada.k(r[1])))
+    except OSError:
+        pass
+    return out
+
+
+def empty_homes(people, names):
+    """{employee: desk code} of the people whose named desk nobody was at
+    for EMPTY_MIN on any of its last days, EMPTY_DAYS of them watched for two
+    hours or more. people: the board's; names: {code: employee}. Pure."""
+    out = {}
+    for p in people or []:
+        c = str(p.get("code") or "")
+        e = names.get(c)
+        days = [d for d in p.get("days") or []
+                if (d.get("watched_min") or 0) >= 120]
+        if e and len(days) >= EMPTY_DAYS and \
+                max(d.get("in_min") or 0 for d in days) < EMPTY_MIN:
+            out[e] = c
+    return out
+
+
+def used_days(path=os.path.join("progress", "desks.csv"), last=7):
+    """{desk code: days of an hour or more} over the file's last days."""
+    per = {}
+    try:
+        with open(path, newline="", encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                if float(r.get("in_min") or 0) >= EMPTY_MIN:
+                    per.setdefault(r["code"], set()).add(r["day"])
+    except (OSError, ValueError, KeyError):
+        return {}
+    days = sorted({d for v in per.values() for d in v})[-last:]
+    return {c: len(v & set(days)) for c, v in per.items()}
+
+
+def contradicted(desks, machine):
+    """Named desks whose own faces deny the name. desks: {code: (pictures,
+    [(employee, score) best first], the named person's score, their rank)};
+    machine: the codes a machine named. Returns {code: "take back" | "ask"}
+    -- pure, for the tests."""
+    out = {}
+    for c, (n, top, own, rank) in desks.items():
+        if n < SWAP_PICS or own is None or rank <= ASK_RANK or not top:
+            continue
+        lead = top[0][1] - (top[1][1] if len(top) > 1 else 0.0)
+        if c in machine and own <= NOT_BAR and top[0][1] >= SWAP_BAR \
+                and lead >= SWAP_GAP:
+            out[c] = "take back"
+        elif own <= ASK_BAR and top[0][1] >= ASK_BEST:
+            out[c] = "ask"
     return out
 
 
@@ -83,8 +177,9 @@ def decide(desks, taken, no=()):
     for c, (e, s, gap, n) in sorted(best.items()):
         mine = sorted(want[e], reverse=True)
         mutual = mine[0][1] == c
-        alone = len([x for x in mine if x[0] >= DOUBT_BAR]) == 1
-        if s >= BAR and gap >= GAP and n >= PICS and mutual and alone:
+        # 1e-9: 0.55 and 0.45 are 0.10 apart
+        clear = len(mine) == 1 or mine[0][0] - mine[1][0] >= OWN_LEAD - 1e-9
+        if s >= BAR and gap >= GAP and n >= PICS and mutual and clear:
             status = "name"
         elif s >= DOUBT_BAR and gap >= DOUBT_GAP:
             status = "doubt"
@@ -96,26 +191,123 @@ def decide(desks, taken, no=()):
     return out
 
 
-def propose():
-    """decide() over the unnamed desks AdaFace has faces for."""
+def _board(max_h=48):
+    """The people of the loop's last board, today's or (after midnight)
+    yesterday's -- progress_data.latest_board takes only a fresh one of
+    today; [] when there is none."""
+    import pickle
+    import time
+    import progress_data
+    try:
+        with open(progress_data.BOARD, "rb") as fh:
+            b = pickle.load(fh)
+        if time.time() - float(b.get("at") or 0) > max_h * 3600:
+            return []
+        return b.get("people") or []
+    except Exception:                                       # noqa: BLE001
+        return []
+
+
+def _look():
+    """What propose() and doubted() judge: the desks' faces, the people's,
+    the names, who is free to be named elsewhere, and the desks in use."""
     import desk_ada
     import desks_data
-    refs = desk_ada.references()
     names = desks_data.load_desk_names()
-    taken = {desk_ada.k(e) for e, _ in names.values()}
+    owner = {c: desk_ada.k(e) for c, (e, _) in names.items()}
+    board = _board()
+    return {"refs": desk_ada.references(), "vecs": desk_ada.desk_vectors(),
+            "owner": owner, "homes": empty_homes(board, owner),
+            "used": used_days(), "board": board}
+
+
+def propose(look=None):
+    """decide() over the unnamed desks AdaFace has faces for. A person whose
+    own desk stands empty may be found at another one in use."""
+    import desk_ada
+    w = look or _look()
     desks = {}
-    for c, (v, n) in desk_ada.desk_vectors().items():
-        if c in names or "." not in c:
+    for c, (v, n) in w["vecs"].items():
+        if c in w["owner"] or "." not in c:
             continue
-        desks[c] = (n, desk_ada.ranked(v, refs))
-    return decide(desks, taken, {(c, desk_ada.k(e)) for c, e in refused()})
+        top = desk_ada.ranked(v, w["refs"])
+        if top and top[0][0] in w["homes"] \
+                and w["used"].get(c, 0) < USED_DAYS:
+            continue                      # an old place nobody sits at now
+        desks[c] = (n, top)
+    got = decide(desks, set(w["owner"].values()) - set(w["homes"]),
+                 {(c, desk_ada.k(e)) for c, e in refused()})
+    for o in got:
+        o["was"] = w["homes"].get(o["eid"], "")
+    return got
 
 
-def _append(path, row, header):
+def doubted(look=None):
+    """[{code, eid (as named now), status, own, rank, best, score}] -- the
+    named desks their own faces deny (contradicted), those in use only."""
+    import desk_ada
+    import numpy as np
+    w = look or _look()
+    ids = list(w["refs"])
+    mat = np.array([w["refs"][i] for i in ids], np.float32)
+    days = {str(p.get("code")): sum((d.get("in_min") or 0) >= EMPTY_MIN
+                                    for d in p.get("days") or [])
+            for p in w["board"]}
+    desks = {}
+    for c, e in w["owner"].items():
+        if c not in w["vecs"] or e not in w["refs"] or not max(
+                days.get(c, 0), w["used"].get(c, 0)):
+            continue
+        v, n = w["vecs"][c]
+        s = mat @ np.asarray(v, np.float32)
+        own = float(w["refs"][e] @ v)
+        desks[c] = (n, desk_ada.ranked(v, w["refs"]), own,
+                    int((s > own).sum()) + 1)
+    machine = set().union(*(_pairs(p) for p in MACHINE))
+    checked = _pairs(CHECKED)
+    what = contradicted(desks, {c for c, e in w["owner"].items()
+                                if (c, e) in machine})
+    return [{"code": c, "eid": w["owner"][c], "status": st,
+             "own": round(desks[c][2], 3), "rank": desks[c][3],
+             "pics": int(desks[c][0]), "best": desks[c][1][0][0],
+             "score": round(float(desks[c][1][0][1]), 3)}
+            for c, st in sorted(what.items())
+            if (c, w["owner"][c]) not in checked]
+
+
+def take_back(rows):
+    """Clear the names doubted() says to take back; returns their codes."""
+    import desks_data
+    done = []
+    for o in rows:
+        if o["status"] != "take back":
+            continue
+        desks_data.save_desk_name(o["code"], "", "")
+        _append(DROPPED, [o["code"], o["eid"], "%.2f" % o["own"],
+                          "%s: %d faces at the desk are somebody else's"
+                          % (dt.datetime.now().strftime("%d %b"),
+                             o["pics"])])
+        done.append(o["code"])
+    return done
+
+
+def _settle(code, r, homes, at):
+    """Name a desk; the person's old one, standing empty, is let go."""
+    import desk_ada
+    import desks_data
+    old = homes.get(desk_ada.k(r["employee_id"]))
+    if old and old != code:
+        desks_data.save_desk_name(old, "", "")
+        _append(MOVES, [old, code, r["employee_id"], at],
+                ["old", "new", "employee_id", "at"])
+    desks_data.save_desk_name(code, r["employee_id"], r.get("name", ""))
+
+
+def _append(path, row, header=None):
     new = not os.path.exists(path)
     with open(path, "a", newline="", encoding="utf-8") as fh:
         w = csv.writer(fh)
-        if new:
+        if new and header:
             w.writerow(header)
         w.writerow(row)
 
@@ -127,7 +319,8 @@ def apply(got):
     roster = {attendance.code(r["employee_id"]): r
               for r in desks_data.load_roster()}
     names = desks_data.load_desk_names()
-    taken = {attendance.code(e) for e, _ in names.values()}
+    homes = {o["eid"]: o["was"] for o in got if o.get("was")}
+    taken = {attendance.code(e) for e, _ in names.values()} - set(homes)
     at = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     done = []
     for o in got:
@@ -135,8 +328,7 @@ def apply(got):
         if o["status"] != "name" or r is None or o["code"] in names \
                 or attendance.code(o["eid"]) in taken:
             continue
-        desks_data.save_desk_name(o["code"], r["employee_id"],
-                                  r.get("name", ""))
+        _settle(o["code"], r, homes, at)
         _append(BY_FACE, [o["code"], r["employee_id"], "%.3f" % o["score"],
                           "%.3f" % o["gap"], o["pics"], at],
                 ["code", "employee_id", "score", "gap", "pictures", "at"])
@@ -145,9 +337,10 @@ def apply(got):
     return done
 
 
-def review(got, path=REVIEW):
+def review(got, path=REVIEW, named=()):
     """The doubtful ones for the review PDF, as JSON (codes, IDs, scores
-    -- under people/, never in git)."""
+    -- under people/, never in git); then the desks named now whose faces
+    deny the name (doubted(): "now": True)."""
     import attendance
     import desks_data
     roster = {attendance.code(r["employee_id"]): r
@@ -161,7 +354,8 @@ def review(got, path=REVIEW):
         first.setdefault(o["eid"], o["code"])
     for o in got:
         r = roster.get(attendance.code(o["eid"]))
-        if o["status"] != "doubt" or r is None or o["eid"] in sure \
+        if o["status"] != "doubt" or o["pics"] < PICS or r is None \
+                or o["eid"] in sure \
                 or first.get(o["eid"]) != o["code"]:
             continue
         rows.append({"code": o["code"], "employee_id": r["employee_id"],
@@ -169,7 +363,16 @@ def review(got, path=REVIEW):
                      "designation": r.get("designation", ""),
                      "department": r.get("department", ""),
                      "score": o["score"], "gap": o["gap"],
-                     "pics": o["pics"]})
+                     "pics": o["pics"], "was": o.get("was", "")})
+    for o in named:
+        r = roster.get(attendance.code(o["eid"]))
+        if o["status"] == "ask" and r is not None:
+            rows.append({"code": o["code"], "employee_id": r["employee_id"],
+                         "name": r.get("name", ""),
+                         "designation": r.get("designation", ""),
+                         "department": r.get("department", ""),
+                         "score": o["own"], "gap": 0.0, "pics": o["pics"],
+                         "now": True, "rank": o["rank"]})
     with open(path, "w", encoding="utf-8") as fh:
         json.dump(rows, fh, indent=1)
     return len(rows)
@@ -182,26 +385,35 @@ def answer(wrong, path=NUMBERED):
     """Shamroze's reply to the review PDF -- the numbers that are WRONG
     (1-based, the PDF's rows, people/face_review_numbered.json): the rest
     are named (checked by eye), the wrong ones refused for good
-    (desk_names_rejected.csv, which desk_match and propose() honour).
-    Returns (named codes, refused codes)."""
+    (desk_names_rejected.csv, which desk_match and propose() honour). A row
+    that is named now ("now") keeps its name, and is not asked again, or
+    loses it. Returns (named codes, refused codes)."""
     import attendance
     import desks_data
     with open(path, encoding="utf-8") as fh:
         rows = json.load(fh)
     wrong = {int(n) for n in wrong}
     names = desks_data.load_desk_names()
-    taken = {attendance.code(e) for e, _ in names.values()}
+    homes = {attendance.code(r["employee_id"]): r["was"] for r in rows
+             if r.get("was") in names}
+    taken = {attendance.code(e) for e, _ in names.values()} - set(homes)
     at = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     named, no = [], []
     for n, r in enumerate(rows, 1):
         if n in wrong:
             _append(REJECTED, [r["code"], r["employee_id"], "face review",
                                at], ["code", "employee_id", "why", "at"])
+            if r.get("now") and attendance.code(names.get(
+                    r["code"], ("",))[0]) == attendance.code(
+                        r["employee_id"]):
+                desks_data.save_desk_name(r["code"], "", "")
             no.append(r["code"])
+        elif r.get("now"):
+            _append(CHECKED, [r["code"], r["employee_id"], at],
+                    ["code", "employee_id", "at"])
         elif r["code"] not in names \
                 and attendance.code(r["employee_id"]) not in taken:
-            desks_data.save_desk_name(r["code"], r["employee_id"],
-                                      r.get("name", ""))
+            _settle(r["code"], r, homes, at)
             taken.add(attendance.code(r["employee_id"]))
             named.append(r["code"])
     return named, no
@@ -215,8 +427,20 @@ def main(argv):
         named, no = answer(wrong)
         print("named %d, refused %d" % (len(named), len(no)))
         return
-    got = propose()
+    look = _look()
+    named = doubted(look)
+    if "--apply" in argv:
+        back = take_back(named)
+        for c in back:                    # free, and its desk unnamed again
+            look["owner"].pop(c, None)
+    else:
+        back = [o["code"] for o in named if o["status"] == "take back"]
+    print("named desks their faces deny: taken back %d %s, to ask %d"
+          % (len(back), back, sum(o["status"] == "ask" for o in named)))
+    got = propose(look)
     sure = [o for o in got if o["status"] == "name"]
+    print("people whose own desk stands empty: %d; found at another: %d"
+          % (len(look["homes"]), sum(bool(o["was"]) for o in sure)))
     print("unnamed desks AdaFace can judge: confident %d, doubtful %d"
           % (len(sure), len(got) - len(sure)))
     for camp, pre in (("140-H", ""), ("141-C/D", "cd_")):
@@ -227,7 +451,7 @@ def main(argv):
         done = apply(got)
         print("named: %d %s" % (len(done), done))
     if "--review" in argv:
-        print("for review: %d -> %s" % (review(got), REVIEW))
+        print("for review: %d -> %s" % (review(got, named=named), REVIEW))
 
 
 if __name__ == "__main__":

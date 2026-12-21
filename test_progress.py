@@ -3536,6 +3536,36 @@ def check_night_jobs():
     check("desks by face: only the clear, single, mutual one is named",
           got, {"a.1-1": "name", "a.1-2": "doubt", "a.1-3": "doubt",
                 "a.1-5": "doubt", "a.1-6": "doubt"})
+    # 21 Dec: the person's best desk need only beat their next by 0.10
+    two = {"a.1-5": (9, [("e7", 0.58), ("e2", 0.20)]),
+           "a.1-6": (9, [("e7", 0.45), ("e2", 0.20)])}
+    check("desks by face: a clear best desk is named beside a weaker one",
+          {o["code"]: o["status"] for o in dfn.decide(two, set())},
+          {"a.1-5": "name", "a.1-6": "doubt"})
+    # ... a desk nobody sat at frees its person to be found elsewhere
+    day = lambda m, w=400: {"in_min": m, "watched_min": w}    # noqa: E731
+    homes = dfn.empty_homes(
+        [{"code": "a.1-1", "days": [day(0), day(12), day(0), day(3)]},
+         {"code": "a.1-2", "days": [day(0), day(0), day(0), day(240)]},
+         {"code": "a.1-3", "days": [day(0), day(0), day(0, 30), day(0)]},
+         {"code": "a.1-4", "days": [day(0)] * 5}],
+        {"a.1-1": "e1", "a.1-2": "e2", "a.1-3": "e3"})
+    check("desks by face: an empty desk lets its person go, a used one or "
+          "one hardly watched does not", homes, {"e1": "a.1-1"})
+    # ... and a name the desk's own faces deny
+    deny = [("x", 0.47), ("y", 0.26)]
+    check("desks by face: a machine's name is taken back, a hand's is asked",
+          dfn.contradicted({"a.1-1": (182, deny, -0.10, 433),
+                            "a.1-2": (182, deny, -0.10, 433),
+                            "a.1-3": (9, deny, -0.10, 433),
+                            "a.1-4": (60, deny, 0.14, 12),
+                            "a.1-5": (60, [("x", 0.32), ("y", 0.3)], 0.02,
+                                      200),
+                            "a.1-7": (60, [("x", 0.22), ("y", 0.2)], 0.02,
+                                      200),
+                            "a.1-6": (60, deny, None, 1)},
+                           {"a.1-1", "a.1-3", "a.1-4", "a.1-5"}),
+          {"a.1-1": "take back", "a.1-2": "ask", "a.1-5": "ask"})
     check("desks by face: a refused pair is never proposed again",
           [o["code"] for o in dfn.decide({"a.1-1": dsk["a.1-1"]}, set(),
                                          {("a.1-1", "e1")})], [])
