@@ -486,6 +486,15 @@ the same job now also
   (PHOTO_BAR 0.20) and `denied` (a desk's faces plainly somebody else's) keep
   them out of `references` and people/ada_refs.npz: single looks named 4.9% ->
   14%, right 90% -> 91%; the live references right 95.9% -> 97.6%.
+* A desk seen from above (22 Dec, `room_odds.py` + `desk_face_name.by_days` /
+  `room_rows`, same night job): the room somebody works in is found from their
+  machine punches against the rooms' own counts of 16 Nov-2 Dec (each IN raises
+  its room by one some minutes later; people/room_odds.npz, `--learn` once, no
+  need again) and from their team; then the desk's faces are looked for among
+  that room's people only, a vote a day. Known desks: 31 of 32, the 32nd a desk
+  whose old name is itself wrong by eye. Three days, face 0.35, room 0.30 and a
+  desk in use now = named; two days = the review PDF. A named desk whose days
+  say somebody else is asked about there too. First night: 5 of 141 named.
 * `python test_progress.py 2/4`: a quarter of that test, the four side by side.
 Tried and not built the same night: 141's turnstile faces under today's size
 (24 minutes at full size: 7 people named, 6 of them already known that day,

@@ -38,6 +38,15 @@ any second desk at DOUBT_BAR held it back): measured on 92 desks in use named
 without AdaFace, 15 chosen and 14 right, the fifteenth a desk whose given
 name is itself wrong by eye.
 
+22 Dec, a desk seen from above (by_days, room_rows): its faces are under
+every bar when looked for among everybody, so they are looked for among the
+people likely in that room (room_odds: the machines' punches against the
+room's own count), a vote a day. Over the known desks, three days or more for
+the same person were theirs at 54 of 54. The unnamed desks are harder -- some
+are nobody's own -- so a name by itself needs a face of ROOM_SCORE and good
+odds of the room too (three such the first night, right by eye); the rest,
+from two days, go to the review PDF.
+
 Named desks go to people/desk_names.csv (desks_data.save_desk_name) and
 people/named_by_face.csv (score, lead, pictures), so the card says "named
 by face" and a wrong one can be taken back. Prints desk codes and counts,
@@ -75,6 +84,13 @@ SECOND_BAR, SECOND_GAP, SECOND_PICS = 0.35, 0.10, 8
 SECOND_SLOTS, SECOND_AT_ONCE = 20, 0.05
 SECOND_SHARE = 0.75        # of the desk's clear faces theirs: no shared table
 OTHER_DAYS = 2             # somebody else at the desk, by the days' faces
+# a vote a day among the room's likely people (by_days, room_rows)
+VOTE_BAR, VOTE_GAP = 0.22, 0.08
+VOTE_ANY = 0.33            # like anybody this much: the day has a clear face
+ROOM_LEAST = 0.03          # chance of the room, to be looked for in it
+ROOM_DAYS, ROOM_SHARE = 3, 0.5
+ROOM_SCORE, ROOM_ODDS = 0.35, 0.30    # to be named without being asked
+ROOM_BACK = 14             # days of faces, and today's
 EMPTY_MIN = 60.0         # a desk nobody was at this long on any day ...
 EMPTY_DAYS = 4           # ... of this many watched days stands empty
 USED_DAYS = 2            # a moved person's new desk: in use on this many
@@ -348,6 +364,149 @@ def decide(desks, taken, no=()):
     return out
 
 
+def by_days(days, ids, mat, likely, placed):
+    """Who sat there, a vote a day: [(person, days for them, days with a
+    clear face, mean of their best face a day, mean lead)], best first.
+    days: {day: face numbers}; ids / mat: everybody's references; likely:
+    who could sit in that room; placed: who has a desk elsewhere (a face more
+    like one of theirs is no vote). Pure."""
+    import numpy as np
+    likely, placed = np.asarray(likely, bool), np.asarray(placed, bool)
+    if not likely.any():
+        return []
+    at = np.where(likely)[0]
+    votes, clear = {}, 0
+    for faces in days.values():
+        f = np.asarray(faces, np.float32)
+        if not len(f):
+            continue
+        s = (f / (np.linalg.norm(f, axis=1, keepdims=True) + 1e-9)) @ mat.T
+        mine = np.sort(s[:, likely], axis=1)
+        best = mine[:, -1]
+        lead = best - (mine[:, -2] if mine.shape[1] > 1 else 0.0)
+        other = s[:, placed].max(axis=1) if placed.any() \
+            else np.full(len(f), -1.0)
+        good = (best >= VOTE_BAR) & (lead >= VOTE_GAP) & (best >= other)
+        seen = good | (s.max(axis=1) >= VOTE_ANY)
+        if not seen.any():
+            continue
+        clear += 1
+        who = at[s[:, likely].argmax(axis=1)]
+        if not good.any():
+            continue
+        n = np.bincount(who[good], minlength=len(ids))
+        w = int(n.argmax())
+        if n[w] < 0.5 * seen.sum():
+            continue                      # several people, no one's day
+        i = np.where(good & (who == w))[0]
+        i = i[best[i].argmax()]
+        votes.setdefault(ids[w], []).append((float(best[i]),
+                                             float(lead[i])))
+    return sorted(((e, len(v), clear, sum(x for x, _ in v) / len(v),
+                    sum(x for _, x in v) / len(v))
+                   for e, v in votes.items()),
+                  key=lambda t: (-t[1], -t[3]))
+
+
+def room_status(days, clear, score, chance):
+    """"name", "doubt" or "" for by_days()'s first at a desk. Pure."""
+    if days < 2 or days < ROOM_SHARE * clear:
+        return ""
+    return "name" if days >= ROOM_DAYS and score >= ROOM_SCORE \
+        and chance >= ROOM_ODDS else "doubt"
+
+
+def room_rows(look, got, today=None):
+    """(rows, asks) from by_days among the room's likely people. rows:
+    propose()'s kind, at the desks nobody is named at, one a desk and a
+    person; a desk or a person propose() already names is left alone. asks:
+    doubted()'s kind, the named desks where the days name somebody else as
+    surely as they would name a new desk (22 Dec: 1 of 132, and by eye the
+    name it had was the wrong one). A desk hardly used now is left out."""
+    import desk_ada
+    import numpy as np
+    import room_odds
+    import seat_days
+    odds = room_odds.odds(look["owner"])
+    if not odds:
+        return [], []
+    today = today or dt.datetime.now()
+    days = [(today - dt.timedelta(days=i)).strftime("%Y-%m-%d")
+            for i in range(ROOM_BACK + 1)]
+    per = {}
+    for (c, d), faces in seat_days.faces_of(days).items():
+        if "." in c:
+            per.setdefault(c, {})[d] = faces
+    refs = look["refs"]
+    ids = list(refs)
+    mat = np.array([refs[i] for i in ids], np.float32)
+    sits = set(look["owner"].values()) - set(look["homes"])
+    placed = np.array([e in sits for e in ids])
+    at = room_odds.rooms_of(per)
+    no = {(c, desk_ada.k(e)) for c, e in refused()}
+    sure = {o["code"] for o in got if o["status"] == "name"}
+    sure_who = {o["eid"] for o in got if o["status"] == "name"}
+    checked = _pairs(CHECKED)
+    rows, asks = [], []
+    for c, by in sorted(per.items()):
+        room, now = at.get(c), look["owner"].get(c)
+        if not room or c in sure:
+            continue
+        likely = np.array([e == now or (
+            e not in sits and e not in sure_who and (c, e) not in no
+            and odds.get(e, {}).get(room, 0.0) >= ROOM_LEAST) for e in ids])
+        for e, n, clear, score, lead in by_days(
+                by, ids, mat, likely,
+                placed & np.array([e != now for e in ids]))[:1]:
+            if e == now:
+                continue
+            chance = odds[e][room]
+            st = room_status(n, clear, score, chance)
+            if now:
+                if st == "name" and now in refs and (c, now) not in checked:
+                    f = np.concatenate([np.asarray(x, np.float32)
+                                        for x in by.values()])
+                    v = f.mean(axis=0)
+                    s = mat @ (v / (np.linalg.norm(v) + 1e-9))
+                    own = float(s[ids.index(now)])
+                    asks.append({"code": c, "eid": now, "status": "ask",
+                                 "own": round(own, 3),
+                                 "rank": int((s > own).sum()) + 1,
+                                 "pics": len(f), "best": e,
+                                 "score": round(score, 3)})
+                continue
+            if st and look["used"].get(c, 0) >= USED_DAYS:
+                rows.append({"code": c, "eid": e, "score": round(score, 3),
+                             "gap": round(lead, 3),
+                             "pics": sum(len(f) for f in by.values()),
+                             "status": st, "days": n, "of": clear,
+                             "room": round(chance, 2),
+                             "was": look["homes"].get(e, "")})
+    # a person at one desk: the one they were at on the most days
+    rows.sort(key=lambda o: (-o["days"], -o["score"]))
+    out, who = [], set()
+    for o in rows:
+        if o["eid"] not in who:
+            who.add(o["eid"])
+            out.append(o)
+    return out, asks
+
+
+def together(got, rows):
+    """propose()'s and room_rows() as one list, one row a desk and a person:
+    a name before a doubt, then the desk's own days before its average."""
+    out = [o for o in got if o["status"] == "name"]
+    codes, who = {o["code"] for o in out}, {o["eid"] for o in out}
+    for o in sorted(rows, key=lambda o: o["status"] != "name") + [
+            o for o in got if o["status"] != "name"]:
+        if o["code"] in codes or o["eid"] in who:
+            continue
+        codes.add(o["code"])
+        who.add(o["eid"])
+        out.append(o)
+    return out
+
+
 def _board(max_h=48):
     """The people of the loop's last board, today's or (after midnight)
     yesterday's -- progress_data.latest_board takes only a fresh one of
@@ -535,7 +694,8 @@ def review(got, path=REVIEW, named=()):
                      "designation": r.get("designation", ""),
                      "department": r.get("department", ""),
                      "score": o["score"], "gap": o["gap"],
-                     "pics": o["pics"], "was": o.get("was", "")})
+                     "pics": o["pics"], "was": o.get("was", ""),
+                     **{k: o[k] for k in ("days", "of", "room") if k in o}})
     for o in named:
         r = roster.get(attendance.code(o["eid"]))
         if o["status"] == "ask" and r is not None:
@@ -610,6 +770,19 @@ def main(argv):
     print("named desks their faces deny: taken back %d %s, to ask %d"
           % (len(back), back, sum(o["status"] == "ask" for o in named)))
     got = propose(look)
+    try:
+        more, asks = room_rows(look, got)
+    except Exception as e:                                  # noqa: BLE001
+        more, asks = [], []       # the names by face alone never wait for it
+        print("by the room: not tonight (%s)" % type(e).__name__)
+    had = {o["code"] for o in named}
+    named += [o for o in asks if o["code"] not in had]
+    print("by the room's people, a vote a day: %d to name %s, %d to ask, "
+          "%d named now for somebody else" % (
+              sum(o["status"] == "name" for o in more),
+              [o["code"] for o in more if o["status"] == "name"],
+              sum(o["status"] == "doubt" for o in more), len(asks)))
+    got = together(got, more)
     sure = [o for o in got if o["status"] == "name"]
     print("people whose own desk stands empty: %d; found at another: %d"
           % (len(look["homes"]), sum(bool(o["was"]) for o in sure)))

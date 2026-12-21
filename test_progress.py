@@ -3534,6 +3534,63 @@ def check_night_jobs():
     check("desks by face: a clear best desk is named beside a weaker one",
           {o["code"]: o["status"] for o in dfn.decide(two, set())},
           {"a.1-5": "name", "a.1-6": "doubt"})
+    # 22 Dec: a vote a day among the room's likely people (by_days)
+    import numpy as _np1
+    ax = _np1.eye(6, dtype=_np1.float32)
+    who = ["e1", "e2", "e3", "e4"]
+    mats = ax[:4]
+    see = [ax[0] * 0.4 + ax[5]]                      # e1, from above: 0.37
+    e2s = [ax[1] * 0.4 + ax[5]]
+    all_, none_ = [1, 1, 1, 0], [0, 0, 0, 1]         # e4 has a desk elsewhere
+    votes = dfn.by_days({"d1": see * 3, "d2": see, "d3": see + e2s * 3,
+                         "d4": see, "d5": [ax[5]], "d6": []},
+                        who, mats, all_, none_)
+    check("desks by days: one vote a day, a day without a face is no day",
+          [(e, n, of) for e, n, of, _, _ in votes],
+          [("e1", 3, 4), ("e2", 1, 4)])
+    check("  not whoever has a desk elsewhere, nor one the room rules out",
+          (dfn.by_days({"d1": [ax[0] * 0.4 + ax[3] * 0.5 + ax[5]]},
+                       who, mats, all_, none_),
+           dfn.by_days({"d1": see}, who, mats, [0, 1, 1, 0], none_),
+           dfn.by_days({"d1": see}, who, mats, [0] * 4, none_)),
+          ([], [], []))
+    check("  a name needs three days, a good face and the room; two days ask",
+          [dfn.room_status(*a) for a in (
+              (3, 6, 0.40, 0.50), (3, 7, 0.40, 0.50), (3, 3, 0.30, 0.50),
+              (3, 3, 0.40, 0.10), (2, 2, 0.40, 0.50), (1, 1, 0.60, 0.90))],
+          ["name", "", "doubt", "doubt", "doubt", ""])
+    one_ = [{"code": "a.1-1", "eid": "e1", "status": "name"},
+            {"code": "a.1-2", "eid": "e2", "status": "doubt"},
+            {"code": "a.1-3", "eid": "e3", "status": "doubt"}]
+    two_ = [{"code": "a.1-3", "eid": "e2", "status": "doubt"},
+            {"code": "a.1-4", "eid": "e4", "status": "name"},
+            {"code": "a.1-5", "eid": "e1", "status": "name"}]
+    check("  one row a desk and a person, a name before a doubt",
+          [(o["code"], o["eid"]) for o in dfn.together(one_, two_)],
+          [("a.1-1", "e1"), ("a.1-4", "e4"), ("a.1-3", "e2")])
+    # ... which room somebody works in, from their punches (room_odds)
+    import room_odds as rodds
+    mins = _np1.full((3, 5, 1440), 4.0)
+    for d_ in range(5):
+        mins[0, d_, 600 + d_ * 7:1000] += 1          # e1's room: in at 10:00+
+    counts_ = rodds.Counts(mins, [True] * 5)
+    pun = {"e1": [(d_, 595 + d_ * 7, "in") for d_ in range(5)]
+           + [(d_, 1000, "out") for d_ in range(5)],
+           "e2": [(0, 700, "in")]}
+    odd_ = rodds.evidence(counts_, pun)
+    check("rooms: whose count moves with the punches is the person's room; "
+          "one punch says nothing",
+          (sorted(odd_), int(_np1.argmax(odd_["e1"]))), (["e1"], 0))
+    lean = rodds.with_team({"a": _np1.zeros(3), "b": _np1.zeros(3),
+                            "c": _np1.zeros(3)},
+                           {"a": ("T", "P"), "b": ("T", "P"),
+                            "c": ("U", "Q")}, {"b": [2]})
+    check("rooms: a team's known room leans its others, nobody else",
+          (int(lean["a"].argmax()), round(float(lean["c"].max()), 2)),
+          (2, 0.33))
+    check("rooms: a desk's camera says its room",
+          (rodds.room_at("cd_xvr1.13-17", {("cd_xvr1", 13): "R"}),
+           rodds.room_at("P3", {})), ("R", None))
     # ... a sighting is a reference only where photo and gate say the same
     import desk_ada as dada
     import numpy as _np

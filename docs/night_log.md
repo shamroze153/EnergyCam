@@ -2033,3 +2033,7 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
 * 22 Dec 01:15: every tab of both campuses opened at a phone's width (375 px): no
   error, two tables too wide (a colleague's comparison, the KE meters), both
   put right. New on Office use: "Cleaning by use".
+* 22 Dec 01:35: five more people of 141-C/D have their desk. A face seen from
+  above says nothing among 184 people; among the few of its own room it does. The
+  room comes from the attendance machines' punches of November beside what the
+  room cameras counted those minutes. Right on 31 of 32 desks already known.

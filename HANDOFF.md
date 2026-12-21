@@ -144,6 +144,11 @@ Added 21 Dec 21:50 (Shamroze: "kch or kaam jo tm raat bhar krna chaho?"), in thi
     `room_loop.detect` leaves out exactly those boxes; 51 known (test_fixed_things.py). Admin Room's
     named desk dvr2.9-9 is a fire extinguisher: ask Shamroze who sits at the small table beside it.
     Presence opens on the last working day until the first person is seen (ddf0f1c).
+18f. [x] Desks seen from above, 01:00-01:35: `room_odds.py` (each person's room from their punches and
+    the rooms' counts of November) and a vote a day among that room's people (`desk_face_name.room_rows`).
+    5 people of 141 named by it (looked at one by one), 11 more and one wrongly named desk (cd_xvr1.1-1)
+    in the review PDF. Runs every night with "desks by face alone". This is instead of what 18d says
+    could not be done; the seating register would still settle the rest.
 19. [ ] Gate: check 22 Dec's first whole day (it must say "all day"), and the sum in against out.
    A chart of in / out by the hour on the front door only after his OK (front page).
 
