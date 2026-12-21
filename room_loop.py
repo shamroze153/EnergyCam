@@ -2418,6 +2418,48 @@ def desk_match_nightly(now, state=DESK_MATCH_STARTED, start=None):
     return day
 
 
+# 21 Dec: the gates' unknown faces were read again with the strong model only
+# at night, so all day long "Seen today" and In / Out showed two thirds of
+# the people (84 at 23:00 where a finished day has 105). The same job, for
+# today alone, now runs by day too: a process of its own, below normal,
+# never two at once, only the faces since the last run (gate_ada's cache).
+GATE_NAMES_EVERY = 40 * 60
+GATE_NAMES_HOURS = ("09:30", "23:20")
+GATE_NAMES = {"at": 0.0, "proc": None}
+
+
+def gate_names_today(now, state=GATE_NAMES, start=None, clock=time.time):
+    """Start `gate_ada.py <today>` when it is due. True when started."""
+    if not GATE_NAMES_HOURS[0] <= now.strftime("%H:%M") <= GATE_NAMES_HOURS[1] \
+            or clock() - state["at"] < GATE_NAMES_EVERY:
+        return False
+    p = state.get("proc")
+    if p is not None and p.poll() is None:
+        return False                    # the last one is still at it
+    state["at"] = clock()
+    if start is None:
+        import subprocess
+        here = os.path.dirname(os.path.abspath(__file__))
+
+        def start():
+            if not os.path.exists(os.path.join(here, "people",
+                                               "roster.csv")):
+                return None             # no names on this machine
+            low = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
+            with open(os.path.join(here, "people", "gate_ada.out"),
+                      "w") as log:
+                return subprocess.Popen(
+                    [sys.executable, "gate_ada.py", now.strftime("%Y-%m-%d"),
+                     "--threads", "3"],
+                    cwd=here, stdout=log, stderr=log, creationflags=low)
+    try:
+        state["proc"] = start()
+    except OSError as e:
+        print(">> the gates' names could not start: %s" % safe_error(e))
+        return False
+    return True
+
+
 CYCLE_LOG = "cycles.csv"
 CYCLE_HEADER = ("time,cycle,seconds,rooms,occupied,empty,unknown,"
                 "waiting_s,counting_s")
@@ -2961,6 +3003,7 @@ def main():
                     except Exception as e:                  # noqa: BLE001
                         print(">> every desk: %s" % safe_error(e))
                     beat_due()
+                gate_names_today(now)
                 try:
                     desk_match_nightly(now)
                 except Exception as e:                      # noqa: BLE001

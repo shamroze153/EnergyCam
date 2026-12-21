@@ -43,10 +43,10 @@ def k(e):
 
 
 class Embedder:
-    def __init__(self):
+    def __init__(self, threads=8, ov_threads=None):
         import adaface
         import faces
-        self.ada = adaface.AdaFace(threads=8)
+        self.ada = adaface.AdaFace(threads=threads, ov_threads=ov_threads)
         faces._load()
         self.det, self.rec = faces._nets["det"], faces._nets["rec"]
 

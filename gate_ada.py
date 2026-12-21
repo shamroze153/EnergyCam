@@ -24,6 +24,7 @@ Prints counts only, never a name.
     python gate_ada.py [day ...]    default: the days after the export
     python gate_ada.py --limit 90   stop starting new days after N minutes
     python gate_ada.py --campus 141 one campus's gate only
+    python gate_ada.py <today> --threads 3   by day, from the loop (21 Dec)
 """
 import csv
 import glob
@@ -155,6 +156,11 @@ def main(argv):
         i = argv.index("--limit")
         limit = float(argv[i + 1]) * 60.0
         argv = argv[:i] + argv[i + 2:]
+    threads = None
+    if "--threads" in argv:
+        i = argv.index("--threads")
+        threads = max(1, int(argv[i + 1]))
+        argv = argv[:i] + argv[i + 2:]
     prefixes = ("cd_", "")
     if "--campus" in argv:
         i = argv.index("--campus")
@@ -166,7 +172,7 @@ def main(argv):
     ref = desk_ada.references()
     ids = sorted(ref)
     refs = np.array([ref[i] for i in ids], np.float32)
-    emb = desk_ada.Embedder()
+    emb = desk_ada.Embedder(threads=threads or 8, ov_threads=threads)
     t0 = time.time()
     # 141 first (its live reading names least), then 140-H; newest first
     for prefix in prefixes:

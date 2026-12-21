@@ -1996,3 +1996,8 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   Marketing, both ground floor lobbies, 141 MR 01. Marketing's old doorway zone
   hid three people at their desks since its camera was moved: gone. The days
   after this read higher in those six rooms than the days before.
+* 21 Dec 23:11 round, on the new counting: 125 rooms, 107 MATCH, 17 FOLLOWING, 1
+  FAINT, MISSED 0, GHOST 0. The page's red "silent" was the loop working out the
+  Presence numbers between passes (up to 11 min without a beat): the heartbeat
+  has a thread of its own now. The gates' unknown faces are read with the strong
+  model by day too, every 40 min, not only at night.

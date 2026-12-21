@@ -1816,6 +1816,30 @@ def main():
     finally:
         room_loop.BEAT_AT[0], room_loop.MOVED_AT[0] = kept
 
+    # 21 Dec: the gates' faces named by day too, one run at a time
+    class _Proc:
+        def __init__(self, busy):
+            self.busy = busy
+
+        def poll(self):
+            return None if self.busy else 0
+    st, runs = {"at": 0.0, "proc": None}, []
+    go = lambda: runs.append(1) or _Proc(False)            # noqa: E731
+    noon = datetime.datetime(2026, 12, 21, 12, 0)
+    check("the gates' names start by day",
+          room_loop.gate_names_today(noon, st, go, lambda: 9000.0), True)
+    check("... not again before their time",
+          room_loop.gate_names_today(noon, st, go, lambda: 9060.0), False)
+    st["proc"] = _Proc(True)
+    check("... nor beside a run still at it",
+          room_loop.gate_names_today(noon, st, go, lambda: 99000.0), False)
+    st["proc"] = _Proc(False)
+    check("... nor at night, when the night's work reads them",
+          room_loop.gate_names_today(datetime.datetime(2026, 12, 21, 23, 40), st, go,
+                                     lambda: 99000.0), False)
+    check("... and then again", (room_loop.gate_names_today(
+        noon, st, go, lambda: 99000.0), len(runs)), (True, 2))
+
     # 21 Dec: one count for the loop and for verify_live
     a, b = ("nvr4", 14), ("nvr4", 20)
     check("two cameras on one room: the busiest, never the sum",
