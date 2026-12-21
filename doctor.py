@@ -125,6 +125,14 @@ def check_calibration(cfg):
                                         "channel": c}
                                        for c in room["channels"]]
         watched = [(c["recorder"], int(c["channel"])) for c in cams]
+        # 22 Dec: a camera of another room that reads only this room's unit
+        # through the glass (rooms.yaml ac_from, 141 Room 20) is visited too
+        for spec in room.get("ac_from") or []:
+            if isinstance(spec, str) and ":" in spec:
+                rec, ch = spec.split(":", 1)
+                watched.append((rec.strip(), int(ch)))
+            else:
+                watched.append((cams[0]["recorder"], int(spec)))
         for pair, _ in blocks(cfg_room, room.get("recorder")):
             if pair not in watched:
                 bad("%s is calibrated on %s channel %s, which it is not"

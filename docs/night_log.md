@@ -2047,3 +2047,7 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   141 Presence after the new desk names: hours known 49 -> 53 of 184.
 * 22 Dec 02:10: Presence shows when each team is in together, weekday by weekday
   (140-H: Technology most on Mondays, GTM on Thursdays). Teams only, no person.
+* 22 Dec 02:02 field audit: of 117 rooms 112 the same, none MISSED, 5 GHOST, other places
+  than at 01:52 (lobbies, cafe stairs, 141-C genset: a guard's round, the page a pass behind),
+  nothing repeated. The doctor called 141 Room 20's unit 'never read' (it is read through the
+  lobby's glass, ac_from): doctor.py counts ac_from cameras now.
