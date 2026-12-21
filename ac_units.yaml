@@ -986,173 +986,136 @@ rooms:
   141-C Cafe:
     recorder: cd_nvr1
     channel: 14
-    # Six tower units, 2 ton each (Shamroze, 12 Nov). Camera 14 reads five
-    # by the louvre at the top of each, which opens when it runs. The sixth
-    # stands at the back by the coffee machine and is read on ch 2, which
-    # faces it (Shamroze, 13 Nov, who had it switched off at 10:53 for the
-    # measurement): the `also:` block below. All six read, so an "off" for
-    # the cafe is now a real off.
+    # Six tower units, 2 ton each (Shamroze, 12 Nov): five on camera 14, the
+    # sixth, at the back by the coffee machine, on camera 2 (`also:`). All
+    # six read, so an "off" for the cafe is a real off.
     unseen_units: 0
-    # The lighting the measurement was taken in. The contrast inside a box
-    # depends on it, so a reading under the other kind is refused rather
-    # than guessed at.
     expect: colour
-    # The frame this box was drawn on. A box is a position in pixels, so it
-    # means nothing on a picture of a different size: switch the stream from
-    # main to sub and these numbers land somewhere else entirely while still
-    # producing a confident answer. Checked before every reading.
-    frame_size: [704, 576]
-    # 17 Dec: measured again. The camera was turned and zoomed on 12 Dec
-    # between 20:00 and 21:00, and from then on these five were refused (the
-    # wall's view check 0.21-0.37) and the cafe read off by ch 2's tower
-    # alone. The view check is the patterned wall between towers 1 and 2,
-    # above the people: every kept frame 15-17 Dec 0.82+, the view before the
-    # turn 0.17 at most, a nudge of 8 px 0.14.
+    # 21 Dec: both cameras read at FULL size (rooms.yaml `stream: main`) and
+    # every tower measured again there -- running only with its louvre open
+    # AND its display lit (Shamroze: "led + flap open dekha kro"). The
+    # displays are lost in the small picture (704x576), where the cafe could
+    # never read "on". 209 frames of the recorder's playback, 11-21 Dec, day,
+    # night and Sunday: the louvre against the old boxes, the display by eye.
+    # (The small-picture boxes and their history are in git, 8eb438a.)
+    # The camera was turned on 12 Dec evening; the view check is the
+    # patterned wall between towers 1 and 2: 0.92+ on every frame since, the
+    # view before the turn 0.09 at most.
+    frame_size: [1920, 1080]
     units:
       - label: tower unit 1, front left (behind the photo frame), its louvre
-        led_roi: [136, 270, 152, 292]
-        led_std_threshold: 29.0
-        # Open 46.4+ and 0.33 dark at most (15 Dec 12:23-16:17, 16 frames); shut
-        # 11.7 at most and 0.96+ (211 frames).
-        dark_max: 0.65
-        anchor_roi: [165, 170, 255, 260]
-        anchor: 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
+        # Open 62.2+ and 0.15 dark at most; shut 20.0 at most and 0.96+.
+        led_roi: [371, 506, 415, 548]
+        led_std_threshold: 41.0
+        dark_max: 0.55
+        anchor_roi: [450, 319, 695, 488]
+        anchor: mY2MjI2PkJCPkJCQj4+Pj4+Pj5CQkJCQkJCQj5CQkHqZHIF0j5WVlZOTk5OVlZaXjY2Nj4+Qj4+PjY+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoSVMIRtkJWVlZWVk5KVlZaXj42Nj4+Qj4+PjY+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoSMSppuj5WVlZWTk5WVlZaXjY2Nj5CSj4+Pj4+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoiLSH9zj5WVlZWTk5ejlZWWjY+QkJKSj4+Pj4+co5KPj4+PkJCQkJCQkJCQkJKSkImNN3F1j5WVlZOTlaE5p5OWjY+QkpKSkJCQj5CBFZyQkJCQkJKSkpKSkpKSkpKSkIyJWJJ4j5WVlZWWk1YAqJmWjY+QkpKSkJCQkJBPAKSQkJCQkJKSkpKSkpKSkpKSko2IlZd4j5OVlZaVqDMAAJyWjY+QkpKSkJCQj6ccUaCZkJCQkJCSkpKSkpKSkpKSlqiJjZJ+jZWVlZWVhAB/AEiXjY+QkpKSkJCQlWADuxxFk5CQkJKSkpKSkpKSkpKSpgBui5OCjJWVlZWXMADNAFWXj5CQkJCQkJCQoABSrgBEk5KSkpKSkpOTk5OTk5KSlQBOj5KFi5WWlpaZJTdRAKuXj5CQkJCQkJCQngcHcQCck5CSkpKSkpOTk5OTk5OTkAAsi5KIi5WWlpaVmX8AapqXj5CQkJCQkJKSlZ0cAGaWkpKSkpKSkpOTk5OTk5KqBJxOcZeLi5OWlpaVlnMAmpeWj5CQkJCQkpKSkpJ0AHqTlZOSkpKSkpOTk5OTk5NqAK9MgZmMiJOWlpaWlqpPqJaWj5CQkJCQkpKSkpOcKaSTlZOSkpKSkpOTk5OTk5WEEJ0Ao5CPgpKWl5aWlpajl5aWj4+PkJCQkJCQk5KXoZOSkpKSk5OTk5KTlZOTk5WeuRQjlZOSf5KWmZWWlpWVlpaWjY+PkJCQkJCQkpCQk4+QkpKSk5OTk5KTlZOTk5WVowdLi5OTfY+Wl5WWlpaWlpaWjY+PkJCQkJCQkpKSkpKSkpKSk5OTk5KTlZOTk5WTl3GZjJKVfo2Wl5aWlpaWlpaVjY+PkJCQkJCQkpKSkpKSkpKSk5OTk5OTlZOTk5OTk5yPiJKWfoyVlpeWlpaWlpaTj4+PkJKSkpKSkpKTk5OTkpKSk5OTk5WVlZOTk5OTlZWQhpKWf4yTlZeWlpaWlZWVkJCQkpKSkpKSk5OTlZOTkpKSk5OTk5WVlZWTk5OVlZWThZKVfouTk5aVlpaVlZWVkI+QkpKSkpKSk5OTlZOTkpKSk5OTk5WVlZWTk5OVlZWVhJCSfYmVlZaVlZWVlZWTkpCQkpKSkpKSk5OTlZWTkpKSk5OTk5WVlZWVk5WVlZWWhJCTfomVk5aVlZOTk5KQo5CQkpKSkpKSk5OTlZWTkpKSk5OTk5WVlZWVlZWVlZWWgpKTgYmVlZaVlZOSkpCNmY+Sk5OTkpKqhZ2VlZWVk5OTk5OWk5WVlZWVlZWVlZWVfpKVgYyVk5WVk5KQjYmFo5CSk5OTkpJxAK+VlZWTk5OTkpOWkpOVlZWVlZWVlZWVf5CVgoyVk5WTj42IhY2NlpCSk5OTkpNSALGVlZOTk5OTk5aTk5aWnaimlZWVlZWVf4+VhIyVk5OPiYaEgmROkJKSk5OTk5OVAKqVk5OTk5OTk5OWpqiXqACMlZWVlZWVf42VhIuVlZKPi4aGhDcok5KSk5OTlZOrAa6Wk5OTk5OTk5OVewSokwBPr5WVlZWWgoyVhImVlZCNiYV/lwp6kpKTlZWVlZWvAJOTk5OTk5OTk5OTWAOvdAAAKp6VlZWWhIyVhoaVk4+MiTA+TxKhkpKTlZWVlZWtAGOTk5OTk5OTk5OVfRunAIktAK2VlZWWgoKWiYSVk4+MhkFMFTJzkpKTlZWVlZOrAH2Tk5OTk5OTk5OVpChxALQsG56VlZaXdWd9jYKTk5CMiWZdZgAAkpKTlZWVk5Ock6uSlZOTk5OTk5WVoQCNIaEAzKeVlpyTbmOXmX6Sk5CMjF1Li0gAkpKSk5OTlZWWlpWTlZOTk5OTk5aViwCctRIscDmZp1myQFlPOn+Tk4+Ni0QjhnMskpKSk5OTlZWVlZWVk5OTk5OTk5aVngihoAdjKSimiQCXAJIzL4KQk4+NiVs+VnF9kpKSk5OTlZWVlZWVk5OTk5OTk5aacK+dnaTPAJpHlgCSAJMRjH+PlY+Wend7AGZwkpKSk5OTlZWVlZWVk5OTk5OTk5VPBKakAJVTJcIAfyy0IkRZo4KWqpqZAGxZACpzkpKSk5OTlZWVlZWVlZWVk5OTlZY6G7i0AJoAUqMAmg2kl1NmpoaeAJ6XAH0LOgAzkpKSk5OTk5OTlZWVlZWVlZWVla8ArShwBrUAACUQwACXiXGZHo91AHqkEngAews6kpKSk5OTk5OTlZWVlZWVlZWVmUAssgdfOaaaAACtoQCme4FxAJBRAACTGWQAfgCNkpKSk5OTk5OTlaaXlZWVlZWVnCYotQCgKGOeQAC/p6RfN32PAJVMrgBKAFtzAEgAkpKSk5OTk5OTpymhlZWVlZWVllgADU6qJVKoi1VEW5pMIn+dGZZCxgB+AFV6AFIAkpKSk5OTk5OTggCCk5WVlZWVlqR4AIaeUoQbsqssTqYhWRmdAH2MTjCPkHiITnAAmpOao5OTk5OTkgCelZWVlZWVlpeeAKR0o50AdaBWY0dLkyiSAIKWAHsAW30AdwBTnpN0LZ2Tk5OToASulZWVlZWVl66mpGAZo4sAAGl9TjZcbj6gLaSNAKYAY4IAQQBmoZ4tAaOTk5OTlyyEk5WVlZWVpweJlVsiuw2SAABqFHGGDWJksZ5VWWNBUjAAcAAAmlxILJyTk5OSnB5OlpWVlZWVqABfqpItbgC3HxdbF6NxH4QygUVki4yBHyIjdHUAMACeKJ2Tk5OQmhVOlZWVlpaXmgAAPqoETg2xAKevjJWZakg9cHWLeIKCAG0UOWMOHBeoAKOTk5OXnYWhlZWVlparGH1TAJoAnJUDMF1flYxiUXuCcGeMgXFHHIQKPmRp
+        light:
+          led_roi: [407, 596, 412, 602]
+          led_std_threshold: 14.0
+          measured: {on_std: 21.5, off_std: 6.3, taken: "2026-12-21T14:30+0500"}
         measured:
-          on_std: 46.4
-          off_std: 11.7
-          taken: 2026-12-15T13:00+0500
+          on_std: 62.2
+          off_std: 20.0
+          taken: "2026-12-21T14:30+0500"
       - label: tower unit 2, its louvre
-        led_roi: [285, 212, 297, 234]
-        led_std_threshold: 29.0
-        # Not run since the camera was turned. Open measured on 12 frames of
-        # 3-11 Dec laid onto the new view (990 points of the wall matched, under
-        # a pixel out): 44.7+ and 0.31 at most; shut, the new view itself (227
-        # frames): 13.3 at most and 0.91+.
-        dark_max: 0.60
-        # 17 Dec 16:54 to 22:16 at least: the vanes a little apart (the
-        # recording, frames/ac_rec/cd_nvr1_ch14/2026-12-17_165000 against
-        # _170800), contrast 22-25, darkness 0.76-0.84 -- every shut frame of
-        # 15-17 Dec 13 at most. Neither shut nor open: unread, not "off".
-        doubt_std: 18.0
-        anchor_roi: [165, 170, 255, 260]
-        anchor: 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
+        # Open 70.4+ and 0.02 at most; shut 20.6 at most and 0.76+. Its vanes a
+        # little apart, display dark (17 Dec 16:30-20:30), 39.9-47.1 and 0.46+:
+        # neither -- unread (doubt_std).
+        led_roi: [777, 398, 810, 439]
+        led_std_threshold: 45.0
+        dark_max: 0.30
+        doubt_std: 30.0
+        anchor_roi: [450, 319, 695, 488]
+        anchor: mY2MjI2PkJCPkJCQj4+Pj4+Pj5CQkJCQkJCQj5CQkHqZHIF0j5WVlZOTk5OVlZaXjY2Nj4+Qj4+PjY+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoSVMIRtkJWVlZWVk5KVlZaXj42Nj4+Qj4+PjY+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoSMSppuj5WVlZWTk5WVlZaXjY2Nj5CSj4+Pj4+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoiLSH9zj5WVlZWTk5ejlZWWjY+QkJKSj4+Pj4+co5KPj4+PkJCQkJCQkJCQkJKSkImNN3F1j5WVlZOTlaE5p5OWjY+QkpKSkJCQj5CBFZyQkJCQkJKSkpKSkpKSkpKSkIyJWJJ4j5WVlZWWk1YAqJmWjY+QkpKSkJCQkJBPAKSQkJCQkJKSkpKSkpKSkpKSko2IlZd4j5OVlZaVqDMAAJyWjY+QkpKSkJCQj6ccUaCZkJCQkJCSkpKSkpKSkpKSlqiJjZJ+jZWVlZWVhAB/AEiXjY+QkpKSkJCQlWADuxxFk5CQkJKSkpKSkpKSkpKSpgBui5OCjJWVlZWXMADNAFWXj5CQkJCQkJCQoABSrgBEk5KSkpKSkpOTk5OTk5KSlQBOj5KFi5WWlpaZJTdRAKuXj5CQkJCQkJCQngcHcQCck5CSkpKSkpOTk5OTk5OTkAAsi5KIi5WWlpaVmX8AapqXj5CQkJCQkJKSlZ0cAGaWkpKSkpKSkpOTk5OTk5KqBJxOcZeLi5OWlpaVlnMAmpeWj5CQkJCQkpKSkpJ0AHqTlZOSkpKSkpOTk5OTk5NqAK9MgZmMiJOWlpaWlqpPqJaWj5CQkJCQkpKSkpOcKaSTlZOSkpKSkpOTk5OTk5WEEJ0Ao5CPgpKWl5aWlpajl5aWj4+PkJCQkJCQk5KXoZOSkpKSk5OTk5KTlZOTk5WeuRQjlZOSf5KWmZWWlpWVlpaWjY+PkJCQkJCQkpCQk4+QkpKSk5OTk5KTlZOTk5WVowdLi5OTfY+Wl5WWlpaWlpaWjY+PkJCQkJCQkpKSkpKSkpKSk5OTk5KTlZOTk5WTl3GZjJKVfo2Wl5aWlpaWlpaVjY+PkJCQkJCQkpKSkpKSkpKSk5OTk5OTlZOTk5OTk5yPiJKWfoyVlpeWlpaWlpaTj4+PkJKSkpKSkpKTk5OTkpKSk5OTk5WVlZOTk5OTlZWQhpKWf4yTlZeWlpaWlZWVkJCQkpKSkpKSk5OTlZOTkpKSk5OTk5WVlZWTk5OVlZWThZKVfouTk5aVlpaVlZWVkI+QkpKSkpKSk5OTlZOTkpKSk5OTk5WVlZWTk5OVlZWVhJCSfYmVlZaVlZWVlZWTkpCQkpKSkpKSk5OTlZWTkpKSk5OTk5WVlZWVk5WVlZWWhJCTfomVk5aVlZOTk5KQo5CQkpKSkpKSk5OTlZWTkpKSk5OTk5WVlZWVlZWVlZWWgpKTgYmVlZaVlZOSkpCNmY+Sk5OTkpKqhZ2VlZWVk5OTk5OWk5WVlZWVlZWVlZWVfpKVgYyVk5WVk5KQjYmFo5CSk5OTkpJxAK+VlZWTk5OTkpOWkpOVlZWVlZWVlZWVf5CVgoyVk5WTj42IhY2NlpCSk5OTkpNSALGVlZOTk5OTk5aTk5aWnaimlZWVlZWVf4+VhIyVk5OPiYaEgmROkJKSk5OTk5OVAKqVk5OTk5OTk5OWpqiXqACMlZWVlZWVf42VhIuVlZKPi4aGhDcok5KSk5OTlZOrAa6Wk5OTk5OTk5OVewSokwBPr5WVlZWWgoyVhImVlZCNiYV/lwp6kpKTlZWVlZWvAJOTk5OTk5OTk5OTWAOvdAAAKp6VlZWWhIyVhoaVk4+MiTA+TxKhkpKTlZWVlZWtAGOTk5OTk5OTk5OVfRunAIktAK2VlZWWgoKWiYSVk4+MhkFMFTJzkpKTlZWVlZOrAH2Tk5OTk5OTk5OVpChxALQsG56VlZaXdWd9jYKTk5CMiWZdZgAAkpKTlZWVk5Ock6uSlZOTk5OTk5WVoQCNIaEAzKeVlpyTbmOXmX6Sk5CMjF1Li0gAkpKSk5OTlZWWlpWTlZOTk5OTk5aViwCctRIscDmZp1myQFlPOn+Tk4+Ni0QjhnMskpKSk5OTlZWVlZWVk5OTk5OTk5aVngihoAdjKSimiQCXAJIzL4KQk4+NiVs+VnF9kpKSk5OTlZWVlZWVk5OTk5OTk5aacK+dnaTPAJpHlgCSAJMRjH+PlY+Wend7AGZwkpKSk5OTlZWVlZWVk5OTk5OTk5VPBKakAJVTJcIAfyy0IkRZo4KWqpqZAGxZACpzkpKSk5OTlZWVlZWVlZWVk5OTlZY6G7i0AJoAUqMAmg2kl1NmpoaeAJ6XAH0LOgAzkpKSk5OTk5OTlZWVlZWVlZWVla8ArShwBrUAACUQwACXiXGZHo91AHqkEngAews6kpKSk5OTk5OTlZWVlZWVlZWVmUAssgdfOaaaAACtoQCme4FxAJBRAACTGWQAfgCNkpKSk5OTk5OTlaaXlZWVlZWVnCYotQCgKGOeQAC/p6RfN32PAJVMrgBKAFtzAEgAkpKSk5OTk5OTpymhlZWVlZWVllgADU6qJVKoi1VEW5pMIn+dGZZCxgB+AFV6AFIAkpKSk5OTk5OTggCCk5WVlZWVlqR4AIaeUoQbsqssTqYhWRmdAH2MTjCPkHiITnAAmpOao5OTk5OTkgCelZWVlZWVlpeeAKR0o50AdaBWY0dLkyiSAIKWAHsAW30AdwBTnpN0LZ2Tk5OToASulZWVlZWVl66mpGAZo4sAAGl9TjZcbj6gLaSNAKYAY4IAQQBmoZ4tAaOTk5OTlyyEk5WVlZWVpweJlVsiuw2SAABqFHGGDWJksZ5VWWNBUjAAcAAAmlxILJyTk5OSnB5OlpWVlZWVqABfqpItbgC3HxdbF6NxH4QygUVki4yBHyIjdHUAMACeKJ2Tk5OQmhVOlZWVlpaXmgAAPqoETg2xAKevjJWZakg9cHWLeIKCAG0UOWMOHBeoAKOTk5OXnYWhlZWVlparGH1TAJoAnJUDMF1flYxiUXuCcGeMgXFHHIQKPmRp
+        light:
+          led_roi: [786, 471, 792, 477]
+          led_std_threshold: 20.0
+          measured: {on_std: 30.7, off_std: 10.2, taken: "2026-12-21T14:30+0500"}
         measured:
-          on_std: 44.7
-          off_std: 13.3
-          taken: 2026-12-08T14:00+0500
+          on_std: 70.4
+          off_std: 20.6
+          taken: "2026-12-21T14:30+0500"
       - label: tower unit 3, its louvre
-        led_roi: [379, 182, 388, 201]
-        led_std_threshold: 24.0
-        # Open 37.3+, 0.30 at most, 4-5 slats (49 frames, 15 Dec 11:58-19:58 and
-        # 16 Dec 11:50-16:24); shut 11.0 at most, 0.89+, no slat (178).
-        dark_max: 0.60
+        # Open 64.8+, 0.03 at most, 4-6 slats; shut 18.0 at most, 0.93+, none.
+        led_roi: [1034, 341, 1058, 377]
+        led_std_threshold: 41.0
+        dark_max: 0.48
         slats_min: 3
-        anchor_roi: [165, 170, 255, 260]
-        anchor: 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
+        anchor_roi: [450, 319, 695, 488]
+        anchor: mY2MjI2PkJCPkJCQj4+Pj4+Pj5CQkJCQkJCQj5CQkHqZHIF0j5WVlZOTk5OVlZaXjY2Nj4+Qj4+PjY+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoSVMIRtkJWVlZWVk5KVlZaXj42Nj4+Qj4+PjY+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoSMSppuj5WVlZWTk5WVlZaXjY2Nj5CSj4+Pj4+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoiLSH9zj5WVlZWTk5ejlZWWjY+QkJKSj4+Pj4+co5KPj4+PkJCQkJCQkJCQkJKSkImNN3F1j5WVlZOTlaE5p5OWjY+QkpKSkJCQj5CBFZyQkJCQkJKSkpKSkpKSkpKSkIyJWJJ4j5WVlZWWk1YAqJmWjY+QkpKSkJCQkJBPAKSQkJCQkJKSkpKSkpKSkpKSko2IlZd4j5OVlZaVqDMAAJyWjY+QkpKSkJCQj6ccUaCZkJCQkJCSkpKSkpKSkpKSlqiJjZJ+jZWVlZWVhAB/AEiXjY+QkpKSkJCQlWADuxxFk5CQkJKSkpKSkpKSkpKSpgBui5OCjJWVlZWXMADNAFWXj5CQkJCQkJCQoABSrgBEk5KSkpKSkpOTk5OTk5KSlQBOj5KFi5WWlpaZJTdRAKuXj5CQkJCQkJCQngcHcQCck5CSkpKSkpOTk5OTk5OTkAAsi5KIi5WWlpaVmX8AapqXj5CQkJCQkJKSlZ0cAGaWkpKSkpKSkpOTk5OTk5KqBJxOcZeLi5OWlpaVlnMAmpeWj5CQkJCQkpKSkpJ0AHqTlZOSkpKSkpOTk5OTk5NqAK9MgZmMiJOWlpaWlqpPqJaWj5CQkJCQkpKSkpOcKaSTlZOSkpKSkpOTk5OTk5WEEJ0Ao5CPgpKWl5aWlpajl5aWj4+PkJCQkJCQk5KXoZOSkpKSk5OTk5KTlZOTk5WeuRQjlZOSf5KWmZWWlpWVlpaWjY+PkJCQkJCQkpCQk4+QkpKSk5OTk5KTlZOTk5WVowdLi5OTfY+Wl5WWlpaWlpaWjY+PkJCQkJCQkpKSkpKSkpKSk5OTk5KTlZOTk5WTl3GZjJKVfo2Wl5aWlpaWlpaVjY+PkJCQkJCQkpKSkpKSkpKSk5OTk5OTlZOTk5OTk5yPiJKWfoyVlpeWlpaWlpaTj4+PkJKSkpKSkpKTk5OTkpKSk5OTk5WVlZOTk5OTlZWQhpKWf4yTlZeWlpaWlZWVkJCQkpKSkpKSk5OTlZOTkpKSk5OTk5WVlZWTk5OVlZWThZKVfouTk5aVlpaVlZWVkI+QkpKSkpKSk5OTlZOTkpKSk5OTk5WVlZWTk5OVlZWVhJCSfYmVlZaVlZWVlZWTkpCQkpKSkpKSk5OTlZWTkpKSk5OTk5WVlZWVk5WVlZWWhJCTfomVk5aVlZOTk5KQo5CQkpKSkpKSk5OTlZWTkpKSk5OTk5WVlZWVlZWVlZWWgpKTgYmVlZaVlZOSkpCNmY+Sk5OTkpKqhZ2VlZWVk5OTk5OWk5WVlZWVlZWVlZWVfpKVgYyVk5WVk5KQjYmFo5CSk5OTkpJxAK+VlZWTk5OTkpOWkpOVlZWVlZWVlZWVf5CVgoyVk5WTj42IhY2NlpCSk5OTkpNSALGVlZOTk5OTk5aTk5aWnaimlZWVlZWVf4+VhIyVk5OPiYaEgmROkJKSk5OTk5OVAKqVk5OTk5OTk5OWpqiXqACMlZWVlZWVf42VhIuVlZKPi4aGhDcok5KSk5OTlZOrAa6Wk5OTk5OTk5OVewSokwBPr5WVlZWWgoyVhImVlZCNiYV/lwp6kpKTlZWVlZWvAJOTk5OTk5OTk5OTWAOvdAAAKp6VlZWWhIyVhoaVk4+MiTA+TxKhkpKTlZWVlZWtAGOTk5OTk5OTk5OVfRunAIktAK2VlZWWgoKWiYSVk4+MhkFMFTJzkpKTlZWVlZOrAH2Tk5OTk5OTk5OVpChxALQsG56VlZaXdWd9jYKTk5CMiWZdZgAAkpKTlZWVk5Ock6uSlZOTk5OTk5WVoQCNIaEAzKeVlpyTbmOXmX6Sk5CMjF1Li0gAkpKSk5OTlZWWlpWTlZOTk5OTk5aViwCctRIscDmZp1myQFlPOn+Tk4+Ni0QjhnMskpKSk5OTlZWVlZWVk5OTk5OTk5aVngihoAdjKSimiQCXAJIzL4KQk4+NiVs+VnF9kpKSk5OTlZWVlZWVk5OTk5OTk5aacK+dnaTPAJpHlgCSAJMRjH+PlY+Wend7AGZwkpKSk5OTlZWVlZWVk5OTk5OTk5VPBKakAJVTJcIAfyy0IkRZo4KWqpqZAGxZACpzkpKSk5OTlZWVlZWVlZWVk5OTlZY6G7i0AJoAUqMAmg2kl1NmpoaeAJ6XAH0LOgAzkpKSk5OTk5OTlZWVlZWVlZWVla8ArShwBrUAACUQwACXiXGZHo91AHqkEngAews6kpKSk5OTk5OTlZWVlZWVlZWVmUAssgdfOaaaAACtoQCme4FxAJBRAACTGWQAfgCNkpKSk5OTk5OTlaaXlZWVlZWVnCYotQCgKGOeQAC/p6RfN32PAJVMrgBKAFtzAEgAkpKSk5OTk5OTpymhlZWVlZWVllgADU6qJVKoi1VEW5pMIn+dGZZCxgB+AFV6AFIAkpKSk5OTk5OTggCCk5WVlZWVlqR4AIaeUoQbsqssTqYhWRmdAH2MTjCPkHiITnAAmpOao5OTk5OTkgCelZWVlZWVlpeeAKR0o50AdaBWY0dLkyiSAIKWAHsAW30AdwBTnpN0LZ2Tk5OToASulZWVlZWVl66mpGAZo4sAAGl9TjZcbj6gLaSNAKYAY4IAQQBmoZ4tAaOTk5OTlyyEk5WVlZWVpweJlVsiuw2SAABqFHGGDWJksZ5VWWNBUjAAcAAAmlxILJyTk5OSnB5OlpWVlZWVqABfqpItbgC3HxdbF6NxH4QygUVki4yBHyIjdHUAMACeKJ2Tk5OQmhVOlZWVlpaXmgAAPqoETg2xAKevjJWZakg9cHWLeIKCAG0UOWMOHBeoAKOTk5OXnYWhlZWVlparGH1TAJoAnJUDMF1flYxiUXuCcGeMgXFHHIQKPmRp
+        light:
+          led_roi: [1046, 395, 1049, 400]
+          dark_ref: [1037, 404, 1043, 414]
+          glow_min: 1.150     # lit 1.28 at least, dark 1.02 at most
         measured:
-          on_std: 37.3
-          off_std: 11.0
-          taken: 2026-12-16T14:00+0500
+          on_std: 64.8
+          off_std: 18.0
+          taken: "2026-12-21T14:30+0500"
       - label: tower unit 4, its louvre
-        led_roi: [441, 163, 447, 176]
-        led_std_threshold: 30.0
-        # Open 40.0+ and 0.54 at most (27 frames, 15 Dec 14:11-18:26 and 16 Dec
-        # 15:22-17:44); shut 21.6 at most and 0.88+ (200).
-        dark_max: 0.71
-        anchor_roi: [165, 170, 255, 260]
-        anchor: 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
+        # Open 51.3+, 0.05 at most, 4 slats; shut 30.2 at most, 0.80+.
+        led_roi: [1203, 306, 1219, 330]
+        led_std_threshold: 41.0
+        dark_max: 0.45
+        slats_min: 3
+        anchor_roi: [450, 319, 695, 488]
+        anchor: mY2MjI2PkJCPkJCQj4+Pj4+Pj5CQkJCQkJCQj5CQkHqZHIF0j5WVlZOTk5OVlZaXjY2Nj4+Qj4+PjY+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoSVMIRtkJWVlZWVk5KVlZaXj42Nj4+Qj4+PjY+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoSMSppuj5WVlZWTk5WVlZaXjY2Nj5CSj4+Pj4+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoiLSH9zj5WVlZWTk5ejlZWWjY+QkJKSj4+Pj4+co5KPj4+PkJCQkJCQkJCQkJKSkImNN3F1j5WVlZOTlaE5p5OWjY+QkpKSkJCQj5CBFZyQkJCQkJKSkpKSkpKSkpKSkIyJWJJ4j5WVlZWWk1YAqJmWjY+QkpKSkJCQkJBPAKSQkJCQkJKSkpKSkpKSkpKSko2IlZd4j5OVlZaVqDMAAJyWjY+QkpKSkJCQj6ccUaCZkJCQkJCSkpKSkpKSkpKSlqiJjZJ+jZWVlZWVhAB/AEiXjY+QkpKSkJCQlWADuxxFk5CQkJKSkpKSkpKSkpKSpgBui5OCjJWVlZWXMADNAFWXj5CQkJCQkJCQoABSrgBEk5KSkpKSkpOTk5OTk5KSlQBOj5KFi5WWlpaZJTdRAKuXj5CQkJCQkJCQngcHcQCck5CSkpKSkpOTk5OTk5OTkAAsi5KIi5WWlpaVmX8AapqXj5CQkJCQkJKSlZ0cAGaWkpKSkpKSkpOTk5OTk5KqBJxOcZeLi5OWlpaVlnMAmpeWj5CQkJCQkpKSkpJ0AHqTlZOSkpKSkpOTk5OTk5NqAK9MgZmMiJOWlpaWlqpPqJaWj5CQkJCQkpKSkpOcKaSTlZOSkpKSkpOTk5OTk5WEEJ0Ao5CPgpKWl5aWlpajl5aWj4+PkJCQkJCQk5KXoZOSkpKSk5OTk5KTlZOTk5WeuRQjlZOSf5KWmZWWlpWVlpaWjY+PkJCQkJCQkpCQk4+QkpKSk5OTk5KTlZOTk5WVowdLi5OTfY+Wl5WWlpaWlpaWjY+PkJCQkJCQkpKSkpKSkpKSk5OTk5KTlZOTk5WTl3GZjJKVfo2Wl5aWlpaWlpaVjY+PkJCQkJCQkpKSkpKSkpKSk5OTk5OTlZOTk5OTk5yPiJKWfoyVlpeWlpaWlpaTj4+PkJKSkpKSkpKTk5OTkpKSk5OTk5WVlZOTk5OTlZWQhpKWf4yTlZeWlpaWlZWVkJCQkpKSkpKSk5OTlZOTkpKSk5OTk5WVlZWTk5OVlZWThZKVfouTk5aVlpaVlZWVkI+QkpKSkpKSk5OTlZOTkpKSk5OTk5WVlZWTk5OVlZWVhJCSfYmVlZaVlZWVlZWTkpCQkpKSkpKSk5OTlZWTkpKSk5OTk5WVlZWVk5WVlZWWhJCTfomVk5aVlZOTk5KQo5CQkpKSkpKSk5OTlZWTkpKSk5OTk5WVlZWVlZWVlZWWgpKTgYmVlZaVlZOSkpCNmY+Sk5OTkpKqhZ2VlZWVk5OTk5OWk5WVlZWVlZWVlZWVfpKVgYyVk5WVk5KQjYmFo5CSk5OTkpJxAK+VlZWTk5OTkpOWkpOVlZWVlZWVlZWVf5CVgoyVk5WTj42IhY2NlpCSk5OTkpNSALGVlZOTk5OTk5aTk5aWnaimlZWVlZWVf4+VhIyVk5OPiYaEgmROkJKSk5OTk5OVAKqVk5OTk5OTk5OWpqiXqACMlZWVlZWVf42VhIuVlZKPi4aGhDcok5KSk5OTlZOrAa6Wk5OTk5OTk5OVewSokwBPr5WVlZWWgoyVhImVlZCNiYV/lwp6kpKTlZWVlZWvAJOTk5OTk5OTk5OTWAOvdAAAKp6VlZWWhIyVhoaVk4+MiTA+TxKhkpKTlZWVlZWtAGOTk5OTk5OTk5OVfRunAIktAK2VlZWWgoKWiYSVk4+MhkFMFTJzkpKTlZWVlZOrAH2Tk5OTk5OTk5OVpChxALQsG56VlZaXdWd9jYKTk5CMiWZdZgAAkpKTlZWVk5Ock6uSlZOTk5OTk5WVoQCNIaEAzKeVlpyTbmOXmX6Sk5CMjF1Li0gAkpKSk5OTlZWWlpWTlZOTk5OTk5aViwCctRIscDmZp1myQFlPOn+Tk4+Ni0QjhnMskpKSk5OTlZWVlZWVk5OTk5OTk5aVngihoAdjKSimiQCXAJIzL4KQk4+NiVs+VnF9kpKSk5OTlZWVlZWVk5OTk5OTk5aacK+dnaTPAJpHlgCSAJMRjH+PlY+Wend7AGZwkpKSk5OTlZWVlZWVk5OTk5OTk5VPBKakAJVTJcIAfyy0IkRZo4KWqpqZAGxZACpzkpKSk5OTlZWVlZWVlZWVk5OTlZY6G7i0AJoAUqMAmg2kl1NmpoaeAJ6XAH0LOgAzkpKSk5OTk5OTlZWVlZWVlZWVla8ArShwBrUAACUQwACXiXGZHo91AHqkEngAews6kpKSk5OTk5OTlZWVlZWVlZWVmUAssgdfOaaaAACtoQCme4FxAJBRAACTGWQAfgCNkpKSk5OTk5OTlaaXlZWVlZWVnCYotQCgKGOeQAC/p6RfN32PAJVMrgBKAFtzAEgAkpKSk5OTk5OTpymhlZWVlZWVllgADU6qJVKoi1VEW5pMIn+dGZZCxgB+AFV6AFIAkpKSk5OTk5OTggCCk5WVlZWVlqR4AIaeUoQbsqssTqYhWRmdAH2MTjCPkHiITnAAmpOao5OTk5OTkgCelZWVlZWVlpeeAKR0o50AdaBWY0dLkyiSAIKWAHsAW30AdwBTnpN0LZ2Tk5OToASulZWVlZWVl66mpGAZo4sAAGl9TjZcbj6gLaSNAKYAY4IAQQBmoZ4tAaOTk5OTlyyEk5WVlZWVpweJlVsiuw2SAABqFHGGDWJksZ5VWWNBUjAAcAAAmlxILJyTk5OSnB5OlpWVlZWVqABfqpItbgC3HxdbF6NxH4QygUVki4yBHyIjdHUAMACeKJ2Tk5OQmhVOlZWVlpaXmgAAPqoETg2xAKevjJWZakg9cHWLeIKCAG0UOWMOHBeoAKOTk5OXnYWhlZWVlparGH1TAJoAnJUDMF1flYxiUXuCcGeMgXFHHIQKPmRp
+        light:
+          # Clear of the lamp's reflection lower on the face (17 Dec 17:06 on).
+          led_roi: [1212, 345, 1215, 350]
+          dark_ref: [1204, 343, 1210, 354]
+          glow_min: 1.085     # lit 1.11 at least, dark 1.06 at most
         measured:
-          on_std: 40.0
-          off_std: 21.6
-          taken: 2026-12-15T16:00+0500
+          on_std: 51.3
+          off_std: 30.2
+          taken: "2026-12-21T14:30+0500"
       - label: tower unit 5, on the end wall, its louvre
-        led_roi: [495, 150, 503, 159]
-        led_std_threshold: 6.0
-        # Small and far. Not run since the camera was turned: open measured as
-        # unit 2's, on 12 frames of 7-11 Dec: 0.16-0.61 dark, contrast 7.9+; shut
-        # (the new view, 227 frames) 0.97+ and 4.1 at most.
-        dark_max: 0.79
-        min_std: 6.0
-        anchor_roi: [165, 170, 255, 260]
-        anchor: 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
+        # Open 46.9+ and 0.03 at most, 4 slats (ran 19 Dec 11:10-12:40); shut 5.2 at most, 0.95+.
+        led_roi: [1350, 281, 1372, 298]
+        led_std_threshold: 25.0
+        dark_max: 0.50
+        slats_min: 3
+        anchor_roi: [450, 319, 695, 488]
+        anchor: mY2MjI2PkJCPkJCQj4+Pj4+Pj5CQkJCQkJCQj5CQkHqZHIF0j5WVlZOTk5OVlZaXjY2Nj4+Qj4+PjY+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoSVMIRtkJWVlZWVk5KVlZaXj42Nj4+Qj4+PjY+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoSMSppuj5WVlZWTk5WVlZaXjY2Nj5CSj4+Pj4+Pj4+Pj4+PkJCQkJCQkJCQkJKSkoiLSH9zj5WVlZWTk5ejlZWWjY+QkJKSj4+Pj4+co5KPj4+PkJCQkJCQkJCQkJKSkImNN3F1j5WVlZOTlaE5p5OWjY+QkpKSkJCQj5CBFZyQkJCQkJKSkpKSkpKSkpKSkIyJWJJ4j5WVlZWWk1YAqJmWjY+QkpKSkJCQkJBPAKSQkJCQkJKSkpKSkpKSkpKSko2IlZd4j5OVlZaVqDMAAJyWjY+QkpKSkJCQj6ccUaCZkJCQkJCSkpKSkpKSkpKSlqiJjZJ+jZWVlZWVhAB/AEiXjY+QkpKSkJCQlWADuxxFk5CQkJKSkpKSkpKSkpKSpgBui5OCjJWVlZWXMADNAFWXj5CQkJCQkJCQoABSrgBEk5KSkpKSkpOTk5OTk5KSlQBOj5KFi5WWlpaZJTdRAKuXj5CQkJCQkJCQngcHcQCck5CSkpKSkpOTk5OTk5OTkAAsi5KIi5WWlpaVmX8AapqXj5CQkJCQkJKSlZ0cAGaWkpKSkpKSkpOTk5OTk5KqBJxOcZeLi5OWlpaVlnMAmpeWj5CQkJCQkpKSkpJ0AHqTlZOSkpKSkpOTk5OTk5NqAK9MgZmMiJOWlpaWlqpPqJaWj5CQkJCQkpKSkpOcKaSTlZOSkpKSkpOTk5OTk5WEEJ0Ao5CPgpKWl5aWlpajl5aWj4+PkJCQkJCQk5KXoZOSkpKSk5OTk5KTlZOTk5WeuRQjlZOSf5KWmZWWlpWVlpaWjY+PkJCQkJCQkpCQk4+QkpKSk5OTk5KTlZOTk5WVowdLi5OTfY+Wl5WWlpaWlpaWjY+PkJCQkJCQkpKSkpKSkpKSk5OTk5KTlZOTk5WTl3GZjJKVfo2Wl5aWlpaWlpaVjY+PkJCQkJCQkpKSkpKSkpKSk5OTk5OTlZOTk5OTk5yPiJKWfoyVlpeWlpaWlpaTj4+PkJKSkpKSkpKTk5OTkpKSk5OTk5WVlZOTk5OTlZWQhpKWf4yTlZeWlpaWlZWVkJCQkpKSkpKSk5OTlZOTkpKSk5OTk5WVlZWTk5OVlZWThZKVfouTk5aVlpaVlZWVkI+QkpKSkpKSk5OTlZOTkpKSk5OTk5WVlZWTk5OVlZWVhJCSfYmVlZaVlZWVlZWTkpCQkpKSkpKSk5OTlZWTkpKSk5OTk5WVlZWVk5WVlZWWhJCTfomVk5aVlZOTk5KQo5CQkpKSkpKSk5OTlZWTkpKSk5OTk5WVlZWVlZWVlZWWgpKTgYmVlZaVlZOSkpCNmY+Sk5OTkpKqhZ2VlZWVk5OTk5OWk5WVlZWVlZWVlZWVfpKVgYyVk5WVk5KQjYmFo5CSk5OTkpJxAK+VlZWTk5OTkpOWkpOVlZWVlZWVlZWVf5CVgoyVk5WTj42IhY2NlpCSk5OTkpNSALGVlZOTk5OTk5aTk5aWnaimlZWVlZWVf4+VhIyVk5OPiYaEgmROkJKSk5OTk5OVAKqVk5OTk5OTk5OWpqiXqACMlZWVlZWVf42VhIuVlZKPi4aGhDcok5KSk5OTlZOrAa6Wk5OTk5OTk5OVewSokwBPr5WVlZWWgoyVhImVlZCNiYV/lwp6kpKTlZWVlZWvAJOTk5OTk5OTk5OTWAOvdAAAKp6VlZWWhIyVhoaVk4+MiTA+TxKhkpKTlZWVlZWtAGOTk5OTk5OTk5OVfRunAIktAK2VlZWWgoKWiYSVk4+MhkFMFTJzkpKTlZWVlZOrAH2Tk5OTk5OTk5OVpChxALQsG56VlZaXdWd9jYKTk5CMiWZdZgAAkpKTlZWVk5Ock6uSlZOTk5OTk5WVoQCNIaEAzKeVlpyTbmOXmX6Sk5CMjF1Li0gAkpKSk5OTlZWWlpWTlZOTk5OTk5aViwCctRIscDmZp1myQFlPOn+Tk4+Ni0QjhnMskpKSk5OTlZWVlZWVk5OTk5OTk5aVngihoAdjKSimiQCXAJIzL4KQk4+NiVs+VnF9kpKSk5OTlZWVlZWVk5OTk5OTk5aacK+dnaTPAJpHlgCSAJMRjH+PlY+Wend7AGZwkpKSk5OTlZWVlZWVk5OTk5OTk5VPBKakAJVTJcIAfyy0IkRZo4KWqpqZAGxZACpzkpKSk5OTlZWVlZWVlZWVk5OTlZY6G7i0AJoAUqMAmg2kl1NmpoaeAJ6XAH0LOgAzkpKSk5OTk5OTlZWVlZWVlZWVla8ArShwBrUAACUQwACXiXGZHo91AHqkEngAews6kpKSk5OTk5OTlZWVlZWVlZWVmUAssgdfOaaaAACtoQCme4FxAJBRAACTGWQAfgCNkpKSk5OTk5OTlaaXlZWVlZWVnCYotQCgKGOeQAC/p6RfN32PAJVMrgBKAFtzAEgAkpKSk5OTk5OTpymhlZWVlZWVllgADU6qJVKoi1VEW5pMIn+dGZZCxgB+AFV6AFIAkpKSk5OTk5OTggCCk5WVlZWVlqR4AIaeUoQbsqssTqYhWRmdAH2MTjCPkHiITnAAmpOao5OTk5OTkgCelZWVlZWVlpeeAKR0o50AdaBWY0dLkyiSAIKWAHsAW30AdwBTnpN0LZ2Tk5OToASulZWVlZWVl66mpGAZo4sAAGl9TjZcbj6gLaSNAKYAY4IAQQBmoZ4tAaOTk5OTlyyEk5WVlZWVpweJlVsiuw2SAABqFHGGDWJksZ5VWWNBUjAAcAAAmlxILJyTk5OSnB5OlpWVlZWVqABfqpItbgC3HxdbF6NxH4QygUVki4yBHyIjdHUAMACeKJ2Tk5OQmhVOlZWVlpaXmgAAPqoETg2xAKevjJWZakg9cHWLeIKCAG0UOWMOHBeoAKOTk5OXnYWhlZWVlparGH1TAJoAnJUDMF1flYxiUXuCcGeMgXFHHIQKPmRp
+        light:
+          led_roi: [1357, 308, 1360, 313]
+          dark_ref: [1350, 316, 1356, 326]
+          glow_min: 1.110     # lit 1.18 at least, dark 1.04 at most
         measured:
-          on_std: 7.9
-          off_std: 4.1
-          taken: 2026-12-10T14:00+0500
+          on_std: 46.9
+          off_std: 5.2
+          taken: "2026-12-21T14:30+0500"
 
     also:
-      # Tower 6, at the back of the cafe by the coffee machine, face on to
-      # ch 2 (sub stream, 720x576). Its louvre's slats show dark when it
-      # runs. Measured 13 Nov: on 41.5-54 (09:31-10:51, and 37-38 on the
-      # evening of 12 Nov under the lamps, slats plainly open in the
-      # picture), off 9-24 (08:21-09:26, and from 10:53 when Shamroze had it
-      # switched off). The threshold sits between the lowest on and the
-      # highest off. The anchor is the tower top and the wall above it --
-      # not the default, which took in the table beside it, where people
-      # sit, and the doorway's daylight.
+      # Tower 6, face on to camera 2.
       - recorder: cd_nvr1
         channel: 2
         expect: colour
-        frame_size: [720, 576]
+        frame_size: [1920, 1080]
         units:
           - label: tower unit 6, at the back by the coffee machine, its louvre
-            # 25 Nov (Shamroze: "141-C cafe AC raat 1:30 on dikhata tha, boys
-            # bata rahe the off tha"): the old box [392, 30, 401, 51] had come
-            # to take in the tower's top edge and the black panel behind it,
-            # so a shut louvre read dark -- "running" every frame of 24 Nov,
-            # day and night. By eye the louvre ran 23 Nov 09:41-11:55 and
-            # 19:04-00:11, 24 Nov 21:01-21:56, and was shut the rest (last
-            # night 22:09 on). This box sits inside the louvre only.
-            led_roi: [394, 34, 399, 50]
-            # Over the 236 kept frames (23-25 Nov) in this box: open, the
-            # contrast 34-61 and the darkness 0.15-0.50; shut, the contrast
-            # 4-11 (13-15 in infrared) -- the darkness alone swings with the
-            # light (shut 0.35-1.2), so both are asked: dark AND contrasty
-            # (at least half of this threshold).
-            led_std_threshold: 40.0
-            # Someone's head in front of the tower (24 Nov 12:34, 18:07,
-            # 20:44: contrast 30-37, darkness 0.64-0.70, the louvre shut
-            # behind) stays under the line; open is 0.50 at most.
-            # 17 Dec: raised from 0.57. On 16 Dec 10:10-10:47 the louvre stood
-            # open in strong daylight at 0.60-0.62 (contrast 43-45, 4 slats)
-            # and read off. The slats below keep a head out (0 counted); shut
-            # is 0.75+ with none.
+            # Open 35.0+, 0.52 at most against its own white face (`dark_ref`: the
+            # doorway behind it swings the ring), 5 slats; shut 12.2 at most, none.
+            led_roi: [1053, 66, 1063, 96]
+            led_std_threshold: 24.0
             dark_max: 0.70
-            # 26 Nov: not every head. 25 Nov 23:48 one covered the louvre's
-            # lower half (frames/ac_keep/2026-11-25/2348/141_C_Cafe__cd_nvr1_
-            # ch02.jpg): darkness 0.45, contrast 51, shut behind -- read
-            # "running", a five-minute "on" on the page. An open louvre is
-            # a ladder of slats: 4-5 counted on every open frame 24-26 Nov
-            # (by eye 24 Nov 00:11, 21:01-21:56; 25 Nov 09:27-16:28,
-            # 21:58-23:07), that head 0 (ac_detect.slats).
+            min_std: 24.0
             slats_min: 3
-            # 23 Nov: darkness against the tower's own white face, left of
-            # the louvre, not the ring round the box. The box sits at the
-            # tower's right edge, so half the ring was the doorway behind
-            # it: dark at night (the tower ran all evening and read "off"
-            # 19:17-19:44, 0.71-0.76), bright by day (shut down to 0.62).
-            # Every colour frame kept 21-23 Nov against this face: open
-            # 0.29-0.53, shut 0.67-1.04; the ring had given open up to 0.76
-            # and shut from 0.62 -- no gap at all.
-            dark_ref: [383, 34, 390, 56]
-            # 17 Nov: view check moved to the left wall below the window; the old one failed on two frames in three by day.
-            # Every kept frame 0.89+ (the old view check failed 182); a 50 px nudge 0.07.
-            # 17 Dec audit: the view check moved to the blue-patterned wall on the right.
-            # A folded table-tennis table was stood in the old one (the left wall) on
-            # 17 Dec, and from 15:39 tower 6 went unread for an hour (0.06 at most).
-            # Kept frames 15-17 Dec: 301 of 303 match (mean 0.87; the two that fail,
-            # 17:30 and 20:57, fail every region -- whole-frame glitches); the picture
-            # shifted 15-30 px 0.49 at most.
-            anchor_roi: [630, 120, 715, 330]
-            anchor: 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
+            dark_ref: [1032, 64, 1048, 105]
+            anchor_roi: [1680, 225, 1907, 619]
+            anchor: XHSsqamnp6SkpKCgnZ2bm5ubm5iYmI8WLpGMjIqKh4eFhYWDgIB+eXl3d3RycnJvd2+dqampp6SkpKKioKCbmJubm5iYmD0YKZSMjIqKioeHg4WDgIB+e3l3dHRycnJyjFysiq6pp6SkpKSgoJ2YlJ2bm5iYmCxeFpaMjIqKioeHg4WDg4B+eXl3d3RydDoAjHKzdK6pp6SkpKKgoJ2blJ2bm5iYmDhvJGGMjIyKioqFhYeDg4B7eXl3d3RydwAAfnmzhbGpp6SkpKSgoKCdm52bm5uYmIWdFE2MjIyKioqDhYeFg4B7e3l5d3RyewAAPV6uj7Gpp6SkpKSgoKCdnZ2dm5ubmJtNAGOPjIyKioqFhYWFg4B7e3t5d3dyfgAAd1yxdLGpp6enp6SioKCdm52dnZubmKQAG5aPjIyKioqHh4eFg4N+e3t5d3d0dwUAd1e9Y6ypp6enp6SioJ2bm52dnZubmKQAioyMjIyMioqHh4WDg4N+e3t5eXd3ck0AeYOxZqynp6enp6SioJ2bm52dnZubmJ0MnY+PjIyMioqHh4eFg4OAg1yAeXd3cnkWbYWnUrinp6enp6SioJ2nZqCdnZubmJiYlpSRjIyKioqKh4eFg4OAjAB5eXd3dG9yOpunQaynp6enp6SgoJ21IqSdnZubmJiYlJSUj4+MioqKh4eFg4OAbwBBeXl3d3KAe3ekd5app6enp6SgoKRBNaCdnZubmJiYlJSUkY+MjIqKioeFg4ODaABBeXl3d3SAikuzXLOsfqenp6SioLEMbaCdnZuYmJiWlpSRj4yMjIqKioeFhYODbwBteXd3d3SDhYWzb6ysd4ynp6SUmLFJP6ydnZuYmJiWkY+RkY+MjIqKioeHhYODdwCUe3d0dHSFZo+naK6nfoenpLFVWqmpAK6dnZuYmJiWkZGRj4+MioqKioeHg4ODcgCDeXd0dHR5RoenTb2bOp2npLVaOKljAK6dnZuYmJiYlJSUkY+MjIqKioeHh4ODPwV7eXd0dHR0aJGieZSMaIqkp6xcP64Wp52dm6JSoJiYlpSUkYyMjIyKioeHh4WMACJ5eXd3dHR0QWqHgF5tm2ikp5RVkZEztZ2dmK4ArpiYlJGUkY+KjIqMioqHh4WYABR7eXd3d3R0dH57PYNhY4enqWp5dCysnZ2dmLEArpiYlJSWkZGMioqKioeHhYV0ACR7eXd0d3R0j4V7hVqsYa6pik2iJzG9naKgm7EnnZiYlpSWlI+Rj4eKioqHhYVjAD9+fnd3d3R0kVJXs15cbaSpcpSMLHSkoqSinaBjmJiYlpaWlI+Pj4yHh4eHh4V5AIeAfnl3d3d3h4VSaookb6mse5henWqioqKgm1d7mJiYlJaWlJGRj4yKioeHh4WPVYqAfnl5eXd3SZR+gFqFFr2pgEuWrkGioKKgoC6PmJiYlpaWlJGRj4yMioeFhYWFg4OAe3t5eXd3loVLh2F+b6SxYwCxeVqkoKKnNSenmJiYlpiWlpSRj4+MjIqHhYODg4CAe3t7eXd3gJGKGJF5VaSzYVWAbZinoqS6AIynmJiYlpaUlpSUj4+MjIqHg4ODg4CAe3l5eXd3okFtd1qzALqponlXj4+norUDCqebm5ubmJaWlpSUj4+MjIqKhYODg4CAe3l5eXd3lIw/e3uMWq6sswB5vUanorMAhaCbm5ubmJiWlpaRj4+MjIqKh4ODg4OAfnl5eXd3eX6RUJRXlqentTFySVKnpKIuhaKdm5ubmJiWlpaRj4+PjIyKh4ODg4OAgHt5eXl3g4c4lDiDb6exUopaD4Nms6ljB7idnZubmJiWlpaRj4+MjIyKh4ODg4ODgHt7eXl3Va4FeX6MYae1Wld+V3QztbFeALWdnZubmJiWlpSRj4+PjIyKh4ODg4OAfn57e3l3kVKkP7FJhaKkWgexrEZXp7MAFqmdnZubmJiWlpaUkY+PjIyKh4ODg4ODgIB7e3l5Zn5th1xmpKCHGFy1JG1+OpgHqaCgnZ2bm5iYmJaWlJGPjIyKioWFhYWDgH57e3l5g2iKXmZ0qZhjP7G1D4ynAJtaoKCgoJ2dm5iYmJiWlpGPjIyKh4eHhYWDgIB7e3t5uGqpLI93p2h5fkZhb1IKAK6noqCgoJ2dm5ubmJiWlpGUj4yKh4eHhYWDg4B7e3t7b49apCS4qWi1NSRcS1cAg8FVoqCgoJ2dm5ubmJiYlpGUj4yKh4eHhYWDg4CAfnt7ojiUj3mxsYCMGG+kAMYkZr8kp6CgoJ2dm5ubmJiYlpGUj4+MioeHhYWFhYCAfnt7g3d0lGOYrm1EYYMbAL2xFKJBp6CgoJ2dnZibm5iYlpGUj4+DkYeHh4WHhYCAfoB+eZRcwSKFhS5vtWoHsbERAIyUe6SgoJ2dnZaYm5iYlpSUkZsAg4qHh4WFg4OAgIB+p1qbY3KMXHegcmpGgMYAXl69AKKkoJ2dmJudm5iYlpaUkWoAeYqHh4WFhYOAgIB+YZE6S5Quj8FoXJSDD2YnyT1tALOkpKCgnZudm5iYlpaUlDoAioyHh4WFg4OAgH57d35JinR+uEtekb0AHVCdikEAAL2koqCgnZ2dm5iYlpaWliIAooqKioeHhYWDgIB7SVCgRJSHfkF5vXIAj35aZm0KUK6koqCgoJ2dmJiYmJaWnQAdlIqAkYeFhYWDgH57FK4dd78RXp1oFo9veWYAwY97LrOkoqCgoJ2dm5ubmJiWmwCWjJgAV4qFhYWDg4N+IF5BkWpab1xjJ6K/VRZavae/ALqkpKSioKCdm5uYmJibEQqYjGEAM4qHh4eFgIB5ADqAGFyYTQCdfqdoSTW9qawnALikpKSioKCdm5uYmJigAEZ5XAAATYWHh4eFg4N5V2pNRINmIoqpb3J0fmpGv2MAKaSkpKSioKCdm5iYm5hmAIMAAAAAh4eHh4eFg4B5hTVqgzpVV5h5AGq1uHkHXCCHpKSkpKSioKCgnZiYm5s1AJsAAAAAm4eHh4eFhX53RF6WBUugeSQzh3ungAAuGFK4oqSkpKSkoqCgnZubm50uA28AD5sAm4eHh4eHhXt3
+            light:
+              # A dot in the display. 18 of the 23 running frames 1.10+; on five, in
+              # strong daylight or haze, it cannot be told from the face (1.03-1.06):
+              # unread then, never a wrong "on".
+              led_roi: [1059, 106, 1062, 109]
+              dark_ref: [1054, 113, 1064, 123]
+              glow_min: 1.080     # lit 1.10 at least, dark 1.04 at most
             measured:
-              on_std: 34.0           # the lowest open seen, 23-25 Nov
-              off_std: 15.0          # the highest shut seen (infrared)
-              on_peak: 232
-              off_peak: 234
-              taken: 2026-11-25T08:25+0500
-              # Measured again on 25 Nov in the new box over every kept
-              # frame (the 13 Nov pair, 37.3 / 23.6, was the old box's).
+              on_std: 35.0
+              off_std: 12.2
+              taken: "2026-12-21T14:30+0500"
+
 
   141 Room 27 (2nd floor):
     recorder: cd_xvr1

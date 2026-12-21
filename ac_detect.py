@@ -393,6 +393,10 @@ def _read_unit(frame, unit, width, height):
 FLAP_ALONE_RUNS = False
 
 
+# How far over the unit's face a lit display can stand (`glow_min`).
+GLOW_MAX = 2.0
+
+
 def with_light(frame, unit, got, width, height):
     """A flap-read unit's reading with its light (21 Dec, Shamroze: "srf
     flap open na dekha kro, led + flap open dekha kro please"). A flap,
@@ -429,7 +433,7 @@ def _read_unit_raw(frame, unit, width, height):
     """_read_unit before `needs_light`: what the box itself shows."""
     box = unit.get("led_roi")
     threshold = unit.get("led_std_threshold")
-    if not box or threshold is None:
+    if not box or (threshold is None and unit.get("glow_min") is None):
         return "none", None
     x1, y1, x2, y2 = box
     if x2 > width or y2 > height or x1 < 0 or y1 < 0:
@@ -473,6 +477,25 @@ def _read_unit_raw(frame, unit, width, height):
     colour_max = unit.get("colour_max")
     if colour_max is not None and colour_share(frame, box) > float(colour_max):
         return "lit", None
+    # A small display that glows on a face with its own dark window line
+    # (`glow_min`, 21 Dec: 141-C Cafe's towers 3-6 in the full-size
+    # picture): the box's brightest tenth over the median of the unit's own
+    # face (`dark_ref`, else the ring round it). Lit is brighter than the
+    # face, dark is the face or darker -- contrast alone rises for both.
+    # Far over the line (GLOW_MAX) somebody's head has covered the face it
+    # is measured against: unread.
+    glow_min = unit.get("glow_min")
+    if glow_min is not None:
+        ref = unit.get("dark_ref")
+        if ref is not None and (ref[2] > width or ref[3] > height
+                                or ref[0] < 0 or ref[1] < 0):
+            return "bad", "a box falls outside the frame"
+        glow = darkness(frame, box, ref=ref, pct=90)
+        if glow is None:
+            return "bad", "a box is empty"
+        if glow > GLOW_MAX:
+            return "lit", None
+        return "lit", glow >= float(glow_min)
     value = contrast(frame, box)
     if value is None:
         return "bad", "a box is empty"

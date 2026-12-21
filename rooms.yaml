@@ -2427,6 +2427,11 @@ rooms:
     zone: Cafe & common
     recorder: cd_nvr1
     channels: [2, 14]
+    # 21 Dec: read at full size (1920x1080). A tower is "on" only with its
+    # display lit too, and the displays are lost in the small picture. The
+    # people count is the same: 118 small / 120 full over 20 frames of ch 14,
+    # 62 / 58 over 21 of ch 2. ac_units.yaml's boxes are in these pixels.
+    stream: main
     ac: visible
     in_view: 6              # units a camera shows, read or not (audit 19 Nov)
     # Six tower units, 2 ton each -- 12 ton in all -- counted on site by
@@ -2449,10 +2454,11 @@ rooms:
     # the black bin bags piled on the counter at the back, 24x46 at x 562,
     # y 96, 0.25-0.43 -- staff could stand there by day, so a bar at night
     # only, not a zone. Both seen too seldom in a row for the movement
-    # check to take them. In the loop's own 704x576 / 720x576 frames.
+    # check to take them. The box in full-size pixels since 21 Dec (it was
+    # [440, 370, 476, 412] at 704x576).
     ignore:
       14:
-        - [440, 370, 476, 412]   # a bag left on a table, 0.25-0.47
+        - [1200, 694, 1298, 772]   # a bag left on a table, 0.25-0.47
     conf_after_hours:
       2: 0.45
 

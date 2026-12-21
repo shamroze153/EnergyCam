@@ -1223,6 +1223,36 @@ def main():
        and len(ac_detect.all_units(cafe)) == 6
        and [k[1] for k, _ in ac_detect.blocks(cafe)] == [14, 2]
        and not cafe.get("unseen_units"))
+    ok("  each running only with its display lit too, on the full-size picture",
+       all((u.get("light") or {}).get("led_roi")
+           for _, b in ac_detect.blocks(cafe) for u in b["units"])
+       and all(b["frame_size"] == [1920, 1080]
+               for _, b in ac_detect.blocks(cafe)))
+
+    print("-- a small display that glows on its unit's face (glow_min)")
+    face = np.full((60, 60, 3), 150, np.uint8)
+    glows = {"label": "tower, its louvre", "led_roi": [10, 10, 30, 20],
+             "led_std_threshold": 20.0,
+             "light": {"led_roi": [40, 40, 43, 45], "glow_min": 1.1,
+                       "dark_ref": [30, 40, 37, 50]}}
+    louvre = face.copy()
+    louvre[10:20:4, 10:30] = 10             # its slats show dark: open
+    lit = louvre.copy()
+    lit[40:45, 40:43] = 190                 # and the display is lit
+    window = louvre.copy()
+    window[40:45, 40:43] = 110              # the display's own dark window
+    head = lit.copy()
+    head[36:56, 26:39] = 20                 # a head over the face beside it
+    shut = face.copy()
+    shut[40:45, 40:43] = 190
+    says = lambda f: ac_detect._read_unit(f, glows, 60, 60)
+    ok("louvre open, display lit: running", says(lit) == ("lit", True))
+    ok("louvre open, display dark (contrasty all the same): unread",
+       says(window) == ("lit", None))
+    ok("the face it is measured against covered: unread",
+       says(head) == ("lit", None))
+    ok("louvre shut: off, whatever the display's box shows",
+       says(shut) == ("lit", False))
 
     print()
     if FAILED:

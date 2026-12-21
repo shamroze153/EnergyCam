@@ -7,7 +7,8 @@ standing open is "running" only when the unit's own display or light, in the
 same camera, is lit too (`light:` in ac_units.yaml, `ac_detect.with_light`).
 Shut = off. Open with the light dark, washed out or not in view = unread.
 
-Of the 39 flap-read units, 9 have their light in view and now read on it.
+Of the 39 flap-read units, 15 have their light in view and now read on it
+(the cafe's six since both its cameras are read at full size).
 Each was measured on the frames kept 19-21 Dec and the recorders' playback
 (5-18 Dec), its edge frames looked at by eye, and replayed: with the display
 dark, not one frame reads running.
@@ -24,6 +25,24 @@ dark, not one frame reads running.
 | Marketing M1 | dvr2 ch3 | 35.1+ | 24.1 (lamp's glare) | 30 |
 | Marketing M2 | dvr2 ch3 | 15.3+ (washed out from ~16:30) | 4.5 | 9 |
 | Prompt Cafe, Kenwood on ch20 | nvr4 ch20 | 14.4+ | 12.8 | 14 |
+| 141-C Cafe, tower 1 | cd_nvr1 ch14, full size | 21.5+ | 6.4 | 14 |
+| -- tower 2 | ch14 | 30.7+ | 10.2 | 20 |
+| -- tower 3, glow over its face | ch14 | 1.28+ | 1.02 | 1.15 |
+| -- tower 4, glow | ch14 | 1.11+ | 1.06 | 1.085 |
+| -- tower 5, glow (ran only on 19 Dec) | ch14 | 1.18+ | 1.04 | 1.11 |
+| -- tower 6, glow | cd_nvr1 ch2, full size | 1.10+ (in 33 of 43 running frames) | 1.04 | 1.08 |
+
+**The cafe (both cameras at 1920x1080 since 21 Dec, `stream: main`).** The
+displays are lost in the small picture. A display far off is a few pixels on
+a face with a dark window line, so contrast cannot tell lit from dark there:
+`glow_min` (ac_detect) asks for the box's brightest tenth over the unit's own
+face, and leaves it unread when somebody's head covers that face. Measured on
+209 frames of the recorder, 11-21 Dec, then tried on 52 frames the measuring
+never saw: 160 readings, none wrong by eye (53 on, 102 off, 5 unread). Tower
+6's dot cannot be told in strong daylight or haze: unread then. Tower 2 with
+its vanes a little apart and its display dark (17 Dec 16:30 to 18 Dec 11:00)
+stays unread. The people count is the same at both sizes (118 / 120 and
+62 / 58).
 
 What it caught:
 
@@ -36,7 +55,7 @@ What it caught:
   10:00-15:00, green carpet and Marketing M2 on 21 Dec. The old rule read
   them running.
 
-**No light in view (30 units, unread when open):**
+**No light in view (24 units, unread when open):**
 
 * Its front was seen while its flap was open, and shows no light: 140-H Reception split (nvr1 ch11);
   Marketing M3 and M4 (M4's white spot is a lamp's reflection, there when
@@ -48,12 +67,6 @@ What it caught:
   Meeting Room, 141-D MR01 and MR02.
 * Not seen running, so not proven: 140-H Reception's tower (nvr1 ch16);
   green carpet's left split (a red light, lit whether it runs or not).
-* **141-C Cafe's six towers: the light IS there, in the full-size picture.**
-  The loop reads ch14 at 704x576, where it is lost. At 1920x1080 (playback,
-  17 Dec 16:30-20:30) tower 4's display is lit under its open louvre and
-  dark at 14:30 with it shut; tower 2's louvre stood open all that evening
-  with its display dark. Reading ch14's main stream and measuring the
-  towers again on it would bring the cafe's "on" back.
 
 ## 20 Dec 2026 audit -- stricter: a wrong "running" or "off" is worse than unknown
 
