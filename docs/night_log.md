@@ -1974,3 +1974,8 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
 * The laptop ran on its battery 18:52-19:30 and 19:31-19:37 (the charger was
   out): passes went from ~430 s to 639-657 s. Charging again since 19:37. A
   slow pass: look at the charger first.
+* 21 Dec 21:16 round: 125 rooms, 102 MATCH, MISSED 0, GHOST 9 (people passing).
+  One "ghost" was a real person: DL Department, somebody at the right-hand desk
+  behind a high chair back, 0.36-0.48 against the room's night bar of 0.55 (12
+  Nov, before still chairs were left out). Its empty chairs never passed 0.30 on
+  94 night frames: bar now 0.35. Loop restarted.

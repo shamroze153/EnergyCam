@@ -572,7 +572,11 @@ rooms:
     # a stricter bar at night only. People here at night score 0.7+.
     # 02:15 round: still flickering, now on one chair at 0.47-0.49 (01:43,
     # 02:26); a real person at 01:04 scored 0.79-0.85. Raised to 0.55.
-    conf_after_hours: 0.55
+    # 21 Dec 21:20: somebody working behind a high chair back scored 0.36 and
+    # 0.48 and was not counted. Since 14 Nov a chair that never moves is left
+    # out at night anyway (drop_still), and on 94 kept night frames of 19-21
+    # Dec the empty chairs never passed 0.30.
+    conf_after_hours: 0.35
 
   - name: HR Room
     floor: Ground floor
