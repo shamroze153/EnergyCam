@@ -2041,3 +2041,7 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   day whom the camera sees only from the side, so no photo matches. For each, the
   five likeliest people (by that face and the room) on one sheet for Shamroze to
   pick from; the right one was among the five on 47 of 52 desks already known.
+* 22 Dec 01:52 round: of 116 rooms 111 the same, none MISSED, 4 GHOST, all outside
+  at night: a guard sitting by 140-H's turnstile (the page was right, the check
+  missed him), and three streets where the page was a pass behind. Nothing changed.
+  141 Presence after the new desk names: hours known 49 -> 53 of 184.
