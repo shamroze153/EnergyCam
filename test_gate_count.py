@@ -194,11 +194,25 @@ def main():
 
     def no_look(*a):
         raise AssertionError("looked at a still picture")
+    # nothing of the tests' goes into the real people/gate
+    real, told = g.started, []
+    g.started = lambda d, c, s: told.append((d[-2:], s))
     w = g.Watch(GATE, "", no_look,
                 clock=lambda: datetime.datetime(2026, 12, 21))
     w.still.moved(empty)
     w.look(empty)
     check("a still picture is not sent to the detector", w.crossings == 0)
+    clock, told[:] = [None], []
+    w = g.Watch(GATE, "", no_look, clock=lambda: clock[0])
+    w.still.moved(empty)
+    for at in ((21, 15, 15), (21, 23, 59), (22, 0, 1), (22, 9, 0),
+               (23, 7, 30)):
+        clock[0] = datetime.datetime(2026, 12, *at)
+        w.look(empty)
+    g.started = real
+    check("a new day is counted from midnight, or from when the camera came "
+          "back", told == [("21", "15:15"), ("22", "00:00"), ("23", "07:30")],
+          told)
     k = g.Keeper({}, None)
     check("the cameras' addresses are not on the watcher's command line",
           "stdin.write" in open(g.__file__, encoding="utf-8").read()
@@ -216,23 +230,6 @@ def main():
               (got["in"], got["out"], got["last"], got["since"],
                got["hours"]) == (2, 1, "14:05:09", "13:00",
                                  {"13": [2, 0], "14": [0, 1]}), got)
-        keep, g.OUT = g.OUT, folder
-        real = g.started
-        try:
-            told = []
-            g.started = lambda d, c, s: told.append((d[-2:], s))
-            clock = [datetime.datetime(2026, 12, 21, 15, 15)]
-            w = g.Watch(GATE, "", no_look, clock=lambda: clock[0])
-            w.still.moved(empty)
-            for at in ((21, 15, 15), (21, 23, 59), (22, 0, 1), (22, 9, 0),
-                       (23, 7, 30)):
-                clock[0] = datetime.datetime(2026, 12, *at)
-                w.look(empty)
-            check("a new day is counted from midnight, or from when the "
-                  "camera came back", told == [("21", "15:15"), ("22", "00:00"),
-                                               ("23", "07:30")], told)
-        finally:
-            g.OUT, g.started = keep, real
         check("a day nobody has started: nothing",
               g.totals("2026-12-20", folder) == {})
         sent = []
