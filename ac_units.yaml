@@ -1013,11 +1013,11 @@ rooms:
         light:
           led_roi: [407, 596, 412, 602]
           led_std_threshold: 14.0
-          measured: {on_std: 21.5, off_std: 6.3, taken: "2026-12-21T14:30+0500"}
+          measured: {on_std: 21.5, off_std: 6.3, taken: "2026-12-21T13:55+0500"}
         measured:
           on_std: 62.2
           off_std: 20.0
-          taken: "2026-12-21T14:30+0500"
+          taken: "2026-12-21T13:55+0500"
       - label: tower unit 2, its louvre
         # Open 70.4+ and 0.02 at most; shut 20.6 at most and 0.76+. Its vanes a
         # little apart, display dark (17 Dec 16:30-20:30), 39.9-47.1 and 0.46+:
@@ -1031,11 +1031,11 @@ rooms:
         light:
           led_roi: [786, 471, 792, 477]
           led_std_threshold: 20.0
-          measured: {on_std: 30.7, off_std: 10.2, taken: "2026-12-21T14:30+0500"}
+          measured: {on_std: 30.7, off_std: 10.2, taken: "2026-12-21T13:55+0500"}
         measured:
           on_std: 70.4
           off_std: 20.6
-          taken: "2026-12-21T14:30+0500"
+          taken: "2026-12-21T13:55+0500"
       - label: tower unit 3, its louvre
         # Open 64.8+, 0.03 at most, 4-6 slats; shut 18.0 at most, 0.93+, none.
         led_roi: [1034, 341, 1058, 377]
@@ -1051,7 +1051,7 @@ rooms:
         measured:
           on_std: 64.8
           off_std: 18.0
-          taken: "2026-12-21T14:30+0500"
+          taken: "2026-12-21T13:55+0500"
       - label: tower unit 4, its louvre
         # Open 51.3+, 0.05 at most, 4 slats; shut 30.2 at most, 0.80+.
         led_roi: [1203, 306, 1219, 330]
@@ -1068,7 +1068,7 @@ rooms:
         measured:
           on_std: 51.3
           off_std: 30.2
-          taken: "2026-12-21T14:30+0500"
+          taken: "2026-12-21T13:55+0500"
       - label: tower unit 5, on the end wall, its louvre
         # Open 46.9+ and 0.03 at most, 4 slats (ran 19 Dec 11:10-12:40); shut 5.2 at most, 0.95+.
         led_roi: [1350, 281, 1372, 298]
@@ -1084,7 +1084,7 @@ rooms:
         measured:
           on_std: 46.9
           off_std: 5.2
-          taken: "2026-12-21T14:30+0500"
+          taken: "2026-12-21T13:55+0500"
 
     also:
       # Tower 6, face on to camera 2.
@@ -1114,7 +1114,7 @@ rooms:
             measured:
               on_std: 35.0
               off_std: 12.2
-              taken: "2026-12-21T14:30+0500"
+              taken: "2026-12-21T13:55+0500"
 
 
   141 Room 27 (2nd floor):
