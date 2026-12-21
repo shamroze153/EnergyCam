@@ -173,6 +173,16 @@ rooms:
     frame_size: [1920, 1080]
     units:
       - label: floor-standing unit, right, its louvres
+        # 21 Dec (Shamroze: "led + flap open dekha kro"): running only with
+        # its display ("24") lit too. Recorder 6, 9 and 14-17 Dec (50 frames)
+        # and every frame kept 19-21 Dec, by eye: lit 12.2-19.8, dark 7.3 at
+        # most. In the room's bright light the digits cannot be seen though
+        # it runs (15 Dec 17:00-20:00, 16 Dec 16:30-17:10): unread then.
+        light:
+          led_roi: [1679, 690, 1695, 714]
+          led_std_threshold: 10.0
+          measured: {on_std: 12.2, off_std: 7.3,
+                     taken: "2026-12-21T13:29+0500"}
         led_roi: [1700, 590, 1755, 690]
         # 15 Nov, from every colour frame kept 13-15 Nov: with the louvres
         # shut (a flat panel, display dark) this reads 12-23.0; open
@@ -277,6 +287,17 @@ rooms:
         frame_size: [1920, 1080]
         units:
           - label: Split on the near wall, through the lobby's glass, its flap
+            # 21 Dec: running only with its display lit too, a white bar on its
+            # front. Recorder 5-18 Dec and kept 19-21 Dec, by eye: lit 15.5 at
+            # least once the daylight goes, dark 6.5 at most. By day the bar
+            # cannot be seen through the glass, so an open flap is unread. From
+            # 19 Dec evening the flap was out with the display dark and the far
+            # split off: it may run with its display switched off -- unread.
+            light:
+              led_roi: [1866, 110, 1872, 124]
+              led_std_threshold: 11.0
+              measured: {on_std: 15.5, off_std: 6.5,
+                         taken: "2026-12-21T13:29+0500"}
             # 98 running and 112 shut frames, none wrong.
             led_roi: [1869, 171, 1879, 181]
             led_std_threshold: 10.0    # flap out 20 at least, in 3.4 at most
@@ -294,16 +315,33 @@ rooms:
               taken: 2026-12-10T14:30+0500
         infrared:
           units:
-            - label: Split on the near wall, the lit tip of its flap
-              led_roi: [1873, 181, 1881, 191]
-              led_std_threshold: 5.0   # 11.3 at least, 1.0 at most (17 and 16)
+            # 21 Dec: by its display, no longer by its flap's tip: the tip shows
+            # lower when the flap stands lower, and on the nights of 18 and 19
+            # Dec it was read "off" (0.8-3.6) all night with its display lit.
+            # Display lit 37.5-56.4 (50 frames, 15-19 Dec), dark 3.4 at most (136,
+            # 8 and 19-21 Dec). `or_at` with needs_light: the display dark but
+            # the tip out in either place is unread (it may run with its display
+            # switched off); no tip is off. Tip, upper: shut 1.4 at most (8 Dec),
+            # out 6.1 and up; lower: shut 1.8 at most, out 27 and up by night.
+            - label: Split on the near wall, its display
+              needs_light: true
+              led_roi: [1864, 108, 1875, 127]
+              led_std_threshold: 20.0
+              light:
+                led_roi: [1864, 108, 1875, 127]
+                led_std_threshold: 20.0
+                measured: {on_std: 37.5, off_std: 3.4,
+                           taken: "2026-12-21T13:29+0500"}
+              or_at:
+                - {led_roi: [1876, 171, 1880, 179], led_std_threshold: 3.5}
+                - {led_roi: [1880, 188, 1885, 194], led_std_threshold: 4.0}
               anchor_roi: [1876, 140, 1920, 200]
               anchor: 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
               anchor_also: ["LiAtUHqns6OenJ2jf6Tc3NnRycrS2NzZ49nc4N7f6fj+8/PGmnhtd3t6enh6enp6LSEvUXiluKqcmp2ci7PO3NnY3N/g5d/g3t/g29nY3uPn7OfJlmxtd3t6enp6enp6LSM0VXqku7GgoJ2VmaOxwMrX4Obt7ePi2+Df3t7b3ODg5ue8kHRwd3p6e3t7enp6KiQvUXujubOkoZ2XnZeco667y9fX4ufx7fHq5+Pe3Nze5dmvlWpwd3p9fn17e3p6LicrVYKksqyjpKOeo52Xh4WMl6Sxu8rL5eXz8ezm4+Lg4NevlWxtdnp9fn59e3t6OSEoWouqsqukpKGenpyXmY+HiIuLj5m1vMPH1+Dj4+fp4MeojH9zdnt9fn5+fXt6NCEkWoyuuLGooaGgnp2ZnJyXk46IgnZ/kJelr73N2N7eyZN4h4h4eHt+f39+fXp4KyMnWomsubGnoKChoaCenpqZlY+Pi4+Oi4iIlqOsucTDr2hYh4V9e31+fn5+fXt4KiQxWIesuK6qpaGeo6WgnIR7hIuMkJKdmZKJfoGLiYJ/e4KHiIJ+fX1+fn5+fXt6ISc2WIers6uqqqeho6SMeGxpc4GLjo6VmpOOi4iFe3Z+foWEh399fX1+f39+fn17HSY4WIeor6Wkpaejo6CMdF9JTmx7iJCSlZOOjIuLiIeFhISFhH9+fn+BgYGBf39/ISE2Woeqr6ejo6SjpaSZeFFCQlV9j5CQkpKPjIyMjIyJh4eFgoF/gYGBgYGBgYGCJhkyW4ussqeko6SjqK+SdFRHRleBnZOSkpOPjo6OjIyLiYiFhIKCgoGBgX9/gYGCJxMnWIyusaWjo6OgpKqQcVhKRFyIk5aVlZaTkpCQj46Mi4mHhISEgoGBgYGBgYF/JxUfUImsrqOhoaOgo6OXf3hsY3aVnJWTlZeVkpKSkI+OjIuIhYSEgoGBgYGBgYF/KBodSoerrKOhoaOhpKihlY+Mh4iSlZWSk5aTkJCQkI+OjImIhYSEgX9+fn9/gYGBKiAdRHiZnp6jo6Cko6OhoaGclZOWmZaTkpOSkI6PkI+OjouFhISBfn19fn5+f4GCKB0aOWiPoaOhoJ6go6SjoaCdmpmXlpaVlZWVkpCQkI+Ojo6Jh4SCgX9/f4F/f39/JhoTIVGCo6ugpJ2go6OjoZ6al5eZlpKQkJKTk5OSkpCPj5COiYeFhYWFhYSBf39+KB8WFTlokq+1q6ejpaOjo6CcmZeVkI6MjI6QkpKSkpCPj4yLjIuFhYWFhISEhIKEKCQfExxEgaeqsbGepaOjpKGclpWWlZCPjo6Pj4+Qj4+PjouJjIyHhYWFhISEhYWFJCYmGBAxb5ylqrOkpaOjpKGclZOWlo+Qj46Oj4+Pj46OjoyJi4uHh4eFhYWEhISCIyQmHw4gWImepcCrq6OhoaCcl5OVlY+Ojo+Pjo6Pj46Mi4uJiYiHh4WEhYWEhIJ+IyMjIQ4cTHaQmqq1pKSjo6GemZaWl5CPj4+Oi4uMjIyMi4uLiYiIiIWFhYWFhIJ/IyMjIRkZL1yFlajEpKShoaGenJeXl5eWk4+MjIyMi4uLiYmIiIeHhYeFhYWHhYSEIyMjIyMaHT9tiaXHqqWhnp6dnJeWlpeWkomHiImIiImJiIeHhISCgoWFhISFhIKFIyMjIyYgFSNYgaDHsaijoJ6enJmXlpOVj4eEhYeFhYeHh4eHhYSEgoSEhISFhISHIyMjIyEgExU/bJ3E0qykoKCenZmWlZWVkImIiIiHhISFh4eHh4eHhIKChIWFhYeFIyMjIyMjGRUuX4ertqulo6OhnpmWk5KSjomIiIWCgYSFhYWFhISEhISEhYWEhYWCISEhISMhHRkhTXGdsaqlpaeknpmWlpWQi4WEhIJ+f4KEhYWFhISEgoSHh4WFh4WCISEhISEhIRwZNmKFqqelp6WhnJmWk5WSjISEhH9+gYKFh4eHhYSEhISFhYWFhYWCISEhISEhJCAaK01pnaiop6WhoJ6dnJqakoiEhISBgYSFh4iIh4WEhIWFhYWFhYWFNjY2NjUqISEgIytQlaSkpaekoaCgnp2SiIyFf4WHgoSFh4mJiYeFhYWFhYWFhYWFiYmJiYlRISEgHRg8hZKXoKWkoJ6enZmSi4yIgoWHhYWHiImLi4mHh4WFhYWFhIWHiYmJiYlQISMhHRInaISToaWhnZ2enp6XlpKQiH1/h4eIiYyOjImIiIeFhYWFhIWIiYmJiYlRIyMjHxoTNGyVp7GnmpygnZyZlpWSjoeFh4iJi4yMjIuIiIiHhYWFhYWFiYmJiYlQICEkIR8MFj10nquvpZqdnJmZl5aVko+Mi4uLjIyMjImIiIiHh4eFhYWFiYmJiYlQICEjISEPCyNRfZelp6OenZmZl5eXlZKPj46OjoyMi4mIiIiIiIeHhYWFiYmJiYlQICAgHyMaEA8xXH+XpKehoJmZmZmXlZKQj4+Pj46MjImIiIiIiIeHhYWEiYmJiYlQICAgHyEfGhYkSW2InKeknZeXl5mXlZKQj4+PjoyMjIuJiIiIh4eHhYWFdHR0dHRGIB8gICAgIB8fJENliKOsqpmXlpaVk5KPj46OjoyMjoyLiYiIh4eFhYWFISEgICAgHx8gIyEhISAYGCZGaomkrKGcl5aWlZOSkJCPj4+Pj4+OjIuIh4eFhYWFISEhICAgICEhIyMjISEVDxUnSXGSpaynnJqZl5eXlpOSkpCQkI+Pj4yJiIeHh4WFISEhISAgICEhISMjIyMhFg4PJk1xkKeupZyZl5eWlZWVk5OSkJCQj4yLiIiHh4WFISEhISAgICEhISEjIyAhJBYPDx1AaIylrqSdmZeXlpaWlZOSkJCQj46Mi4mIh4eHISEhISAgISEhISEjIyEjISMcEAwaP2WOqqyjmpeXl5aVk5KQkJCPj46MjIuJiIeHISEhISEhISAgISEhISQhIyEjHA8OHThij6irpZ6ZlpaVk5KQkJCQj46OjIuJiIeHISEhISEgICAgISEhISAkIyEhIxwQDhMtWoWhq6uhmZaWlZOSkJCQj46OjoyLiYiI"]
               measured:
-                on_std: 14.0
-                off_std: 0.6
-                taken: 2026-12-15T06:30+0500
+                on_std: 37.5
+                off_std: 3.4
+                taken: 2026-12-21T13:29+0500
 
   141 Room 32 (2nd floor):
     recorder: cd_nvr1
@@ -409,7 +447,7 @@ rooms:
           led_std_threshold: 32.0
           bright_max: 170
           measured: {on_std: 46.0, off_std: 18.6,
-                     taken: "2026-12-21T13:20+0500"}
+                     taken: "2026-12-21T12:50+0500"}
         led_roi: [455, 13, 461, 16]
         led_std_threshold: 22.5
         # 17 Dec: measured again over 350 frames of 3-17 Dec, each looked at: running
@@ -752,7 +790,7 @@ rooms:
               led_roi: [1647, 10, 1662, 21]
               led_std_threshold: 18.0
               measured: {on_std: 26.3, off_std: 10.0,
-                         taken: "2026-12-21T13:20+0500"}
+                         taken: "2026-12-21T12:50+0500"}
             led_roi: [1569, 27, 1583, 39]
             led_std_threshold: 8.5     # open 13.7 at least, shut 4.3 at most
             # 17 Dec: above the clock, and by day, in the dark and with the front open:
@@ -1282,7 +1320,7 @@ rooms:
               led_roi: [1771, 99, 1780, 112]
               led_std_threshold: 14.0
               measured: {on_std: 14.4, off_std: 12.8,
-                         taken: "2026-12-21T13:20+0500"}
+                         taken: "2026-12-21T12:50+0500"}
             led_roi: [1784, 185, 1796, 195]
             # 16 Dec: measured again from three days of kept frames, the box
             # moved off the case's lower edge (which the evening's lamps
@@ -1720,7 +1758,7 @@ rooms:
           led_roi: [412, 100, 436, 120]
           led_std_threshold: 30.0
           measured: {on_std: 35.1, off_std: 24.1,
-                     taken: "2026-12-21T13:20+0500"}
+                     taken: "2026-12-21T12:50+0500"}
         led_roi: [470, 137, 510, 149]
         led_std_threshold: 16.0
         min_std: 8.0
@@ -1752,7 +1790,7 @@ rooms:
           led_std_threshold: 9.0
           bright_max: 185
           measured: {on_std: 15.3, off_std: 4.5,
-                     taken: "2026-12-21T13:20+0500"}
+                     taken: "2026-12-21T12:50+0500"}
         led_roi: [1070, 69, 1160, 77]
         led_std_threshold: 22.4
         min_std: 5.0
