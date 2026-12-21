@@ -7349,7 +7349,7 @@ def cached_progress_cloud_days(bucket):
         cur = conn.cursor()
         # (not the 3D's quick look: its row is no day of anybody's)
         cur.execute("SELECT DISTINCT day FROM progress_days"
-                    " WHERE code <> '_twin_live'"
+                    " WHERE code NOT IN ('_twin_live', '_ac_view')"
                     " ORDER BY day DESC LIMIT 30")
         days = [r[0].isoformat() for r in cur.fetchall()]
         cur.close()
@@ -7377,13 +7377,16 @@ def cached_progress_cloud(bucket, day=None):
         # listed under an employee's code, 25 Nov: P13 twice) is older
         # than the day's last send, and from_payloads leaves it out -- the
         # laptop may not delete rows (its grant stays narrow).
+        # (21 Dec: never the act-now pictures, "_ac_view" -- the Today tab
+        # reads those, and they are the day's heaviest row)
         if day:
             cur.execute("SELECT code, payload, updated_at FROM progress_days"
-                        " WHERE day = %s", (day,))
+                        " WHERE day = %s AND code <> '_ac_view'", (day,))
         else:
             cur.execute("SELECT code, payload, updated_at FROM progress_days"
                         " WHERE day = (SELECT max(day) FROM progress_days"
-                        " WHERE code <> '_twin_live')")
+                        " WHERE code NOT IN ('_twin_live', '_ac_view'))"
+                        " AND code <> '_ac_view'")
         rows = cur.fetchall()
         cur.close()
     except psycopg2.Error:
@@ -9306,6 +9309,49 @@ def show_monitor(df, now):
 
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def cached_ac_view(minute):
+    """The act-now rooms' blurred pictures (ac_view.py, 21 Dec): the
+    laptop's own file, else the loop's progress_days row on the hosted
+    page. None when there is nothing to show."""
+    import json as _json
+    import ac_view_data as ac_view
+    try:
+        with open(ac_view.LOCAL, encoding="utf-8") as fh:
+            return _json.load(fh)
+    except (OSError, ValueError):
+        pass
+    try:
+        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
+                                connect_timeout=10)
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT payload FROM progress_days WHERE code = %s"
+                        " ORDER BY day DESC LIMIT 1", (ac_view.CODE,))
+            one = cur.fetchone()
+            cur.close()
+        finally:
+            conn.close()
+    except psycopg2.Error:
+        return None
+    if not one:
+        return None
+    return one[0] if isinstance(one[0], dict) else _json.loads(one[0])
+
+
+def ac_views():
+    """{room: (base64 JPEG, "HH:MM")} fresh enough to show; never in the
+    energy edition (no camera stills there)."""
+    if ENERGY_ONLY:
+        return None
+    try:
+        import ac_view_data
+        return ac_view_data.fresh(cached_ac_view(int(time.time() // 60)),
+                                  time.time())
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
 def show_today(df, now):
     """Today (1 Dec, Shamroze with ChatGPT's brief as the benchmark: "as a
     CEO tum kuch faisle nahi le paoge"): one screen -- people in, empty rooms
@@ -9381,7 +9427,8 @@ def show_today(df, now):
         people_now=figures.get("inside_now"), last_pass_min=beat_age,
         meters_today=meters_today, attendance_h=attendance_h, night=night,
         changed=changed)
-    st.markdown(today_view.page(mode, s, campus, when), unsafe_allow_html=True)
+    st.markdown(today_view.page(mode, s, campus, when, views=ac_views()),
+                unsafe_allow_html=True)
     # 1 Dec (Shamroze: "in 2 floors ne itni bijli chalai ... expected units,
     # previous, 2024 aur 25"): the meters in one small table
     def _power():

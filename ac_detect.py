@@ -381,9 +381,40 @@ def _read_unit(frame, unit, width, height):
     unit switched off with its flap left ajar (141 Room 32 green carpet, 21
     Dec 08:59, after the filters were cleaned: both flaps a little open, the
     line under them darker than a running one's), so it is unread -- None,
-    counted among the unseen -- never a "running" nobody can vouch for."""
-    got = _read_unit_raw(frame, unit, width, height)
-    if got == ("lit", True) and unit.get("needs_light"):
+    counted among the unseen -- never a "running" nobody can vouch for.
+
+    The same day, an hour later, for EVERY unit (Shamroze: "srf flap open na
+    dekha kro, led + flap open dekha kro please"): see with_light."""
+    return with_light(frame, unit, _read_unit_raw(frame, unit, width, height),
+                      width, height)
+
+
+# 21 Dec: False -- an open flap alone is never "running" (with_light)
+FLAP_ALONE_RUNS = False
+
+
+def with_light(frame, unit, got, width, height):
+    """A flap-read unit's reading with its light (21 Dec, Shamroze: "srf
+    flap open na dekha kro, led + flap open dekha kro please"). A flap,
+    louvre or slot (read_by "flap") open is the unit running only when its
+    own light is lit too:
+      * flap shut: off (a running unit always opens it);
+      * flap open, `light:` lit: running;
+      * flap open, `light:` dark: off -- switched off, its flap left open;
+      * flap open, the light unread or no `light:` box: unread (None).
+    `light:` is a box like the unit's own (led_roi, led_std_threshold,
+    anchor...), measured on the unit's display or its indicator light in
+    the same camera. A display-read unit is its light already."""
+    if got != ("lit", True) or (read_by(unit) != "flap"
+                                and not unit.get("needs_light")):
+        return got
+    light = unit.get("light")
+    if light:
+        how, value = _read_unit_raw(frame, light, width, height)
+        if how == "lit" and value is not None:
+            return "lit", bool(value)
+        return "lit", None
+    if unit.get("needs_light") or not FLAP_ALONE_RUNS:
         return "lit", None
     return got
 
@@ -578,12 +609,16 @@ def _read_block(frame, config, each=None):
         # them is the unit running. The unit's own view check stands for all.
         if how == "lit" and value is not None and not value:
             for spot in unit.get("or_at") or []:
-                spot_how, spot_value = _read_unit(frame, spot, width, height)
+                spot_how, spot_value = _read_unit_raw(frame, spot, width,
+                                                      height)
                 if spot_how == "bad":
                     how, value = spot_how, spot_value
                     break
                 if spot_how == "lit" and spot_value:
-                    value = True
+                    # the tip open elsewhere: still the flap, so its light
+                    # decides too (21 Dec)
+                    how, value = with_light(frame, unit, ("lit", True),
+                                            width, height)
                     break
         if each is not None:
             each.append((index, how, value, unit))
@@ -608,15 +643,17 @@ def _verdict(lit, astray, unseen):
                           " matches the calibrated one only %.2f"
                           % max(astray)), None
         if blind:
-            return None, ("the light washes the unit out; unread"
-                          if blind == 1 else "the light washes the units out;"
-                          " unread"), None
+            return None, ("the light washes the unit out, or its flap is open"
+                          " with no light read; unread" if blind == 1 else
+                          "the light washes the units out, or their flaps are"
+                          " open with no light read; unread"), None
         return None, "no usable boxes", None
     skipped = ("; %d left unread, the view round %s not as calibrated (%s)"
                % (len(astray), "it" if len(astray) == 1 else "them",
                   ", ".join("%.2f" % s for s in astray)) if astray else "")
     if blind:
-        skipped += "; %d washed out by the light, unread" % blind
+        skipped += ("; %d unread (washed out, or a flap open with no light"
+                    " read)" % blind)
     unseen += blind
     running = sum(1 for x in lit if x)
     # Any unit running means the room is being cooled. A room with two units

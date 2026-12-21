@@ -188,7 +188,7 @@ def check_washed_out(ok):
         0, 255, (30, 30, 3), dtype=np.uint8)
     state, why, running = ac_detect.read_units(both, "R", two)
     ok("another unit running beside it still makes the room on, one of one",
-       state == "on" and running == 1 and "1 washed out" in why)
+       state == "on" and running == 1 and "1 unread (washed out" in why)
     state, why, running = ac_detect.read_units(washed, "R", two)
     ok("the other off and this one washed out: the room unknown, not off",
        state is None and running == 0 and "not read this time" in why
@@ -526,6 +526,52 @@ def check_lamps_off(ok):
     ok("(without it the dark room was not read)", read(running, old)[0] is None)
 
 
+def check_light_and_flap(ok):
+    """21 Dec (Shamroze: "srf flap open na dekha kro, led + flap open dekha
+    kro please"): an open flap is running only with its light lit."""
+    print("-- an open flap runs only with its light")
+    frame = np.full((200, 300, 3), 60, dtype=np.uint8)
+    frame[50:60, 50:60:2] = 220                    # the flap open
+    lit = frame.copy()
+    lit[20:26, 200:212:2] = 240                    # its light on
+    light = {"led_roi": [198, 18, 214, 28], "led_std_threshold": 20.0}
+    flap = {"label": "the split's flap", "led_roi": [48, 48, 62, 62],
+            "led_std_threshold": 20.0}
+    room = {"R": {"frame_size": [300, 200], "units": [flap]}}
+    keep = ac_detect.FLAP_ALONE_RUNS
+    ac_detect.FLAP_ALONE_RUNS = False
+    try:
+        ok("flap open, no light box: unknown, never on",
+           ac_detect.read_units(lit, "R", room)[0] is None)
+        withl = {"R": {"frame_size": [300, 200],
+                       "units": [dict(flap, light=light)]}}
+        ok("flap open and its light lit: on",
+           ac_detect.read_units(lit, "R", withl)[0] == "on")
+        ok("flap open, its light dark: off (switched off, flap left open)",
+           ac_detect.read_units(frame, "R", withl)[0] == "off")
+        shut = np.full((200, 300, 3), 60, dtype=np.uint8)
+        shut[20:26, 200:212:2] = 240
+        ok("flap shut, light lit: off (a running unit opens its flap)",
+           ac_detect.read_units(shut, "R", withl)[0] == "off")
+        off_frame = dict(light, led_roi=[290, 18, 310, 28])
+        ok("its light's box off the picture: unknown",
+           ac_detect.read_units(lit, "R", {"R": {
+               "frame_size": [300, 200],
+               "units": [dict(flap, light=off_frame)]}})[0] is None)
+        ok("a display is its own light: on as before",
+           ac_detect.read_units(lit, "R", {"R": {
+               "frame_size": [300, 200],
+               "units": [dict(flap, label="its display")]}})[0] == "on")
+        import night_mail
+        ok("the picture boxes both, flap and light",
+           [k for _, k in night_mail.running_marks(
+               lit, withl["R"])] == ["flap+light", "light"])
+        ok("  and nothing for a flap alone",
+           night_mail.running_marks(lit, room["R"]) == [])
+    finally:
+        ac_detect.FLAP_ALONE_RUNS = keep
+
+
 def check_flap_angles(ok):
     """17 Dec: 141 Room 29's flap stops at three angles, its tip in another
     place at each; `or_at:` reads the other places."""
@@ -690,11 +736,91 @@ def check_night_picture(ok):
                                          "led_std_threshold": 20.0}]}}
         ok("  an infrared frame is boxed by the night's own block",
            night_mail.running_marks(ir, night) == [(box, "flap")])
+        check_ac_view(ok, room, units, setup, keep, now, lit)
     finally:
         shutil.rmtree(keep, ignore_errors=True)
 
 
+def check_ac_view(ok, room, units, setup, keep, now, lit):
+    """21 Dec (Shamroze: "view ... to verify", "phone par bhi (blur)"): the
+    act-now room's blurred picture for the Today tab -- only blurred, only
+    a frame that shows the unit running, never an old one."""
+    print("-- ac_view: the Today tab's picture")
+    import base64
+    import json
+    import tempfile
+    from datetime import timedelta
+    from types import SimpleNamespace
+    import ac_view
+    import today_view
+    blurred = []
+    room.status = "empty"
+    busy = SimpleNamespace(name="Room 8", status="occupied", ac_state="on")
+    ok("due: empty with a unit seen running, nothing else",
+       [r.name for r in ac_view.due([room, busy, SimpleNamespace(
+           name="Off", status="empty", ac_state="off")])] == ["Room 9"])
+    data = ac_view.build([room], now, units, setup,
+                         lambda f: blurred.append(1) or f, folder=keep)
+    pic = data["rooms"].get("Room 9") or {}
+    ok("one picture, blurred first, JPEG, the frame's own time (21:25)",
+       blurred and base64.b64decode(pic.get("jpg", ""))[:2] == b"\xff\xd8"
+       and pic.get("at", "").startswith("2026-12-17T21:25"))
+    ok("  a blur that fails keeps no picture, never an unblurred one",
+       ac_view.build([room], now, units, setup, lambda f: 1 / 0,
+                     folder=keep)["rooms"] == {})
+    shut = np.zeros((300, 300, 3), np.uint8)
+    shut[:, :, 2] = 150
+    off_units = {"Room 9": dict(units["Room 9"], units=[dict(
+        units["Room 9"]["units"][0], led_roi=[10, 10, 22, 25])])}
+    ok("  a frame that does not show the unit running is not shown",
+       ac_view.build([room], now, off_units, setup, lambda f: f,
+                     folder=keep)["rooms"] == {})
+    ok("  the words: no 'saved by 10:00' by day, the rupees an estimate",
+       ac_view.words(night_mail_facts(room, now, setup), now)[-1]
+       .endswith("an hour (an estimate)"))
+    t = now.timestamp()
+    ok("fresh: within 30 min shown with its time, older not",
+       (list(ac_view.fresh(data, t)), ac_view.fresh(data, t)["Room 9"][1],
+        ac_view.fresh(data, t + 3600)) == (["Room 9"], "21:25", {}))
+    path = os.path.join(tempfile.mkdtemp(), "ac_view.json")
+    step = ac_view.Step()
+    calls = []
+    first = step([room], now, units, setup, lambda f: f, folder=keep,
+                 path=path, connect=lambda: calls.append(1) or 1 / 0)
+    ok("step: written on a change; a failed send is tried again next pass",
+       first and json.load(open(path))["rooms"].keys() == {"Room 9"}
+       and step.last is None)
+    step([room], now, units, setup, lambda f: f, folder=keep, path=path)
+    ok("  and not rewritten when nothing changed",
+       step([room], now, units, setup, lambda f: f, folder=keep,
+            path=path) is False)
+    s = today_view.summary([{"room": "Room 9", "level": "Red",
+                             "has_unit": True, "ac_state": "on",
+                             "status": "empty"}], 67)
+    views = ac_view.fresh(data, t)
+    html_ = today_view.page("light", s, "141-C/D", "now", views=views)
+    ok("Today: the act-now room opens its picture; none without one",
+       "View camera (blurred) &middot; 21:25" in html_
+       and "data:image/jpeg;base64," in html_
+       and "View camera" not in today_view.page("light", s, "141-C/D",
+                                                 "now"))
+    src = open("room_loop.py", encoding="utf-8").read()
+    ok("the loop blurs with its own model, guarded",
+       "lambda f: anonymize(f, model)," in src and "ac_view_step(" in src
+       and ">> AC view pictures:" in src)
+
+
+def night_mail_facts(room, now, setup):
+    import night_mail
+    return night_mail.facts(room, now, {"ac_count": 1}, setup["assumptions"])
+
+
 def main():
+    # The checks below measure the flap itself (open / shut, angles,
+    # darkness) as before 21 Dec; check_light_and_flap checks the rule that
+    # an open flap alone is never running.
+    ac_detect.FLAP_ALONE_RUNS = True
+    check_light_and_flap(ok)
     check_night_picture(ok)
     check_trust(ok)
     check_louvre_darkness(ok)

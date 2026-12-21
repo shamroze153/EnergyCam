@@ -2518,6 +2518,8 @@ def main():
     except Exception as e:                                  # noqa: BLE001
         night_setup = None
         print(">> night picture mail off: %s" % safe_error(e))
+    import ac_view
+    ac_view_step = ac_view.Step()
 
     snapshots = bool(yaml.safe_load(open(args.config))
                      .get("snapshots", {}).get("enabled", False))
@@ -2704,6 +2706,16 @@ def main():
             log_cycle(rooms, now, cycle, elapsed)
             save_state(rooms, args.state, now)
             save_still_state(rooms, now=now)
+            # 21 Dec (Shamroze: "view ... to verify", "phone par bhi
+            # (blur)"): each act-now room's blurred picture for the Today
+            # tab; guarded, it can never stop a pass
+            if night_setup:
+                try:
+                    ac_view_step(rooms, now, ac_units, night_setup,
+                                 lambda f: anonymize(f, model),
+                                 None if args.no_db else connect)
+                except Exception as e:                      # noqa: BLE001
+                    print(">> AC view pictures: %s" % safe_error(e))
 
             if not args.no_db:
                 changed = [r for r in rooms if r.state() != r.recorded]

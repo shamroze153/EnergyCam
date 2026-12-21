@@ -107,6 +107,23 @@ saving bhi ... peak time to must"): `night_mail.py`.
   address lives only in .env.
 * Restart the loop for it.
 
+Act-now picture (21 Dec, Shamroze: "view ... to verify", then "phone par
+bhi (blur)"): `ac_view.py`, from the loop every pass. Each room that is
+empty with a unit seen running gets its kept AC frame, blurred by the
+loop's model and with the units zoomed. If the blur fails, no picture.
+It is written to progress/ac_view.json and the `_ac_view` progress_days
+row. The Today tab's "Do now" opens it under the act-now room as "View
+camera (blurred)", ≤30 min old (`ac_view_data`, pure). It is never live
+video, and never shown in the energy edition.
+
+AC on = light AND flap, every unit (21 Dec, Shamroze: "srf flap open na
+dekha kro, led + flap open dekha kro please"): `ac_detect.with_light`.
+* A flap / louvre / slot unit that is open counts as running only when
+  its `light:` box (same camera, measured on its display or indicator
+  light) is lit.
+* Open with the light dark = off. Open with no light read = unread.
+* The flap-only units read unknown when open until each gets a `light:`.
+
 C: kept clear (17 Dec, Shamroze: "khali krdia kro c ki jaga bekar
 chezen khudi hatadia kro"; C: had filled to 0 MB unnoticed): the loop's
 `disk_guard.step()` runs every pass.

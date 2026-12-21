@@ -2114,6 +2114,8 @@ def from_payloads(rows):
                 and at < sent - timedelta(minutes=STALE_ROW_MIN)):
             continue
         stamp[str(code)] = at
+        if code in ("_twin_live", "_ac_view"):
+            continue                    # nobody's day (pictures: not read)
         data = payload if isinstance(payload, dict) else json.loads(payload)
         data = _restore(data)
         if code == "_project":

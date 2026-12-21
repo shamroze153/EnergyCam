@@ -1133,7 +1133,23 @@ def _pill(t, kind, text):
         t, kind, text)
 
 
-def page(mode, s, campus, when):
+def view_html(t, b64, at):
+    """21 Dec (Shamroze: "view ... to verify", "phone par bhi (blur)"):
+    under an act-now room, its blurred camera picture one tap away
+    (ac_view.py; blurred on the laptop before it is kept or sent)."""
+    return (
+        '<details style="margin-top:6px;min-width:0"><summary style="cursor:'
+        'pointer;font-size:13px;font-weight:600;color:%s">View camera '
+        '(blurred) &middot; %s</summary><img src="data:image/jpeg;base64,%s"'
+        ' alt="The room\'s camera at %s, people blurred, the running unit '
+        'boxed" style="display:block;width:100%%;max-width:720px;height:auto;'
+        'border-radius:10px;margin-top:8px"><div style="font-size:12px;'
+        'color:%s;margin-top:4px">The camera\'s picture at %s, people '
+        'blurred. The box is the unit read running.</div></details>' % (
+            t["accent"], esc(at), b64, esc(at), t["muted"], esc(at)))
+
+
+def page(mode, s, campus, when, views=None):
     """The page: the headline, the data's health, four figures, since
     yesterday, what to do now."""
     t = _t(mode)
@@ -1225,6 +1241,7 @@ def page(mode, s, campus, when):
     def row(tone, where, what, how):
         k, w = SEV.get(tone, SEV["low"])
         fg = t[k][0]
+        pic = (views or {}).get(where) if tone == "high" else None
         return (
             '<div style="display:flex;flex-direction:column;gap:2px;padding:'
             '12px 0 12px 10px;border-top:1px solid %s;border-left:3px solid %s;'
@@ -1233,9 +1250,10 @@ def page(mode, s, campus, when):
             '<span style="font-size:12px;font-weight:600;text-transform:'
             'uppercase;letter-spacing:.04em;color:%s;min-width:0">%s</span><b '
             'style="font-size:15px;min-width:0">%s</b></div><div style="font-'
-            'size:14px;color:%s;min-width:0">%s</div>%s</div>' % (
+            'size:14px;color:%s;min-width:0">%s</div>%s%s</div>' % (
                 line, fg, _icon(k, t), fg, esc(w), esc(where), t["t1"],
-                esc(what), _sub(t, esc(how)) if how else ""))
+                esc(what), _sub(t, esc(how)) if how else "",
+                view_html(t, pic[0], pic[1]) if pic else ""))
     shown = todo[:12]
     loud = [x for x in shown if x[0] in ("high", "mid")]
     quiet = [x for x in shown if x[0] not in ("high", "mid")]

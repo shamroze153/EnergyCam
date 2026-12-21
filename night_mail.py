@@ -139,6 +139,23 @@ def latest_frame(room_name, keys, now, folder=KEEP, within=WITHIN):
     return (got[0][0], got[0][1]) if got else (None, None)
 
 
+def best_frame(room_name, blocks, now, folder=KEEP, within=WITHIN):
+    """(frame, [(box, kind)], when) -- the room's newest kept AC frame
+    that shows the most units running (141 Room 20: the running split is
+    on ch 1, the one on ch 29 is off), else the newest; (None, [], None)."""
+    import cv2
+    frame, boxes, at = None, [], None
+    for path, key, when in latest_frames(room_name, [k for k, _ in blocks],
+                                         now, folder, within):
+        img = cv2.imread(path)
+        if img is None:
+            continue
+        here = running_marks(img, dict(blocks).get(key) or {})
+        if frame is None or len(here) > len(boxes):
+            frame, boxes, at = img, here, when
+    return frame, boxes, at
+
+
 def running_boxes(frame, block):
     """The boxes of the block's units read running on this frame (only to
     draw them: the verdict is the loop's)."""
@@ -172,7 +189,14 @@ def running_marks(frame, block):
         except Exception:                                   # noqa: BLE001
             continue
         if how == "lit" and val:
-            out.append((list(u["led_roi"]), ad.read_by(u)))
+            kind = ad.read_by(u)
+            light = u.get("light") if kind == "flap" else None
+            if light and light.get("led_roi"):
+                # 21 Dec: read by its flap AND its light -- both boxed
+                out.append((list(u["led_roi"]), "flap+light"))
+                out.append((list(light["led_roi"]), "light"))
+            else:
+                out.append((list(u["led_roi"]), kind))
     return out
 
 
@@ -253,9 +277,10 @@ def _span(minutes):
     return "%d min" % m if m < 60 else "%dh %02dm" % divmod(m, 60)
 
 
-def picture(frame, f, now, assumptions=None, boxes=(), width=WIDTH):
+def picture(frame, f, now, assumptions=None, boxes=(), width=WIDTH,
+            words=None, quality=82):
     """The frame with the running units boxed and a band of words: JPEG
-    bytes."""
+    bytes. `words`: the band's lines (default picture_lines)."""
     import cv2
     import numpy as np
     h, w = frame.shape[:2]
@@ -274,7 +299,8 @@ def picture(frame, f, now, assumptions=None, boxes=(), width=WIDTH):
         a, b = (max(0, x1 - pad), max(0, y1 - pad))
         c, d = (min(width - 1, x2 + pad), min(img.shape[0] - 1, y2 + pad))
         cv2.rectangle(img, (a, b), (c, d), (0, 0, 255), 3)
-        label = "FLAP OPEN" if kind == "flap" else "AC ON"
+        label = {"flap": "FLAP OPEN", "flap+light": "FLAP OPEN",
+                 "light": "LIGHT ON"}.get(kind, "AC ON")
         (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2)
         lx = min(max(0, a), width - tw - 8)
         ly = b - 8 if b - th - 12 > 0 else d + th + 10
@@ -282,7 +308,7 @@ def picture(frame, f, now, assumptions=None, boxes=(), width=WIDTH):
                       (0, 0, 255), -1)
         cv2.putText(img, label, (lx + 4, ly), cv2.FONT_HERSHEY_SIMPLEX, 0.7,
                     (255, 255, 255), 2, cv2.LINE_AA)
-    words = picture_lines(f, now)
+    words = list(words) if words else picture_lines(f, now)
     top = np.zeros((64, width, 3), np.uint8)
     top[:] = (30, 30, 190)                      # red, in BGR
     cv2.putText(top, "AC ON - ROOM EMPTY", (18, 44), cv2.FONT_HERSHEY_DUPLEX,
@@ -317,7 +343,7 @@ def picture(frame, f, now, assumptions=None, boxes=(), width=WIDTH):
                     cv2.FONT_HERSHEY_SIMPLEX, size, (120, 200, 255), 1,
                     cv2.LINE_AA)
     out = np.vstack([top, img, band])
-    ok, data = cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, 82])
+    ok, data = cv2.imencode(".jpg", out, [cv2.IMWRITE_JPEG_QUALITY, quality])
     return data.tobytes() if ok else None
 
 
@@ -358,17 +384,8 @@ def compose(worth, now, ac_units, setup, folder=KEEP, blur=None):
             total_save += f["save"]
         cfg = (ac_units or {}).get(room.name)
         blocks = ad.blocks(cfg, room.recorder) if cfg else []
-        # the camera that shows a unit running (141 Room 20: the running
-        # split is on ch 1, the one on ch 29 is off), else the newest
-        frame, boxes = None, []
-        for path, key, _ in latest_frames(room.name, [k for k, _ in blocks],
-                                          now, folder):
-            img = cv2.imread(path)
-            if img is None:
-                continue
-            here = running_marks(img, dict(blocks).get(key) or {})
-            if frame is None or len(here) > len(boxes):
-                frame, boxes = img, here
+        # the camera that shows a unit running, else the newest
+        frame, boxes, _ = best_frame(room.name, blocks, now, folder)
         if boxes and all(kind == "flap" for _, kind in boxes):
             # 20 Dec (Shamroze: "flap khule reh jaye"): said in words too
             words.append("Seen by an open flap only, no display in view: an "
