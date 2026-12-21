@@ -2062,3 +2062,9 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   the lamps on (meant) and its back unit's open louvre has no light in view, so neither answered.
   A unit whose own view matches now makes the picture 'unread', never 'moved'. 21 Dec again:
   only 141 Room 27 (camera swapped) left.
+* 22 Dec 02:45 141's 71 'not seen by any camera': 61 punched on most of the machines' last ten
+  working days (to 2 Dec), and all but four have a photo and a reference -- yet December's 2,663
+  unknown faces at 141's turnstile put them first hardly ever (21 of them ever, mostly far under the
+  bar). The turnstile keeps ~140 faces a day for ~230 people: their faces are not caught, not
+  missed by the match. The page now says so ('came daily to the machines' last day, no face caught
+  since': 58) apart from those HR must account for (13). The lever: a face-height camera there.

@@ -143,6 +143,20 @@ check("  under their own department", got["7"]["dept"], "Design")
 check("  and the hours are known", pp.stats([got["7"]], TODAY)[0]["7"][
     "level"] in ("hours", "full"))
 
+print("-- who waits for what")
+nov = [d.strftime("%Y-%m-%d") for d in pd.date_range("2026-11-19",
+                                                     "2026-12-02")
+       if d.dayofweek < 5]
+mach = {d: {"first_in": datetime.strptime(d, "%Y-%m-%d"), "source": "x"}
+        for d in nov}
+came = person("5", dict(mach))
+gone = person("6", {d: mach[d] for d in nov[:3]})
+wst, _ = pp.stats([a, came, gone], TODAY)
+ws = dict((w[0][:10], ns) for w, ns in pp.waiting([a, came, gone], wst))
+check("one who came daily to the machines' end is not sent to HR",
+      (ws.get("Came daily"), ws.get("Not seen b")),
+      (["Name 5"], ["Name 6"]))
+
 print("-- when each team is in")
 wk = [d for d in DAYS]                      # Mon 7 .. Fri 18 Dec, 10 days
 tg = pp.together([person(str(i), dept="Tech", seen=[d for d in wk if

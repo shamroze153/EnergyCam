@@ -540,15 +540,37 @@ def heading(mode, title, note=""):
             '</div>' % (_cls(mode), esc(title), note))
 
 
+CAME_LEAST = 5           # machine days of the export's last ten: still came
+
+
+def _machine_days(e):
+    return {d for d, s in (e.get("days") or {}).items()
+            if (s or {}).get("source") != "camera"}
+
+
 def waiting(emps, st):
     """[(why, [names])]: everybody whose hours are not known yet, by what it
-    would take -- the list that brings the page to 100%."""
+    would take -- the list that brings the page to 100%.
+    22 Dec: of 141's 71 "not seen", 61 punched on most of the machines' last
+    ten working days (to 2 Dec) -- they come; no camera catches their face
+    (141's turnstile kept ~140 faces a day for ~230 people, and these were
+    hardly ever even the nearest match). They are told apart from those the
+    machines had stopped seeing too, whom HR can account for."""
+    ends = sorted({d for e in emps for d in _machine_days(e)
+                   if _wk(d).weekday() < 5})[-10:]
     out = {}
     for e in order(emps, st):
         s = st[e["eid"]]
         if s["level"] in ("full", "hours"):
             continue
-        if s["level"] == "none":
+        if s["level"] == "none" and ends and \
+                len(_machine_days(e) & set(ends)) >= CAME_LEAST:
+            why = ("Came daily to the machines' last day (%s), no face "
+                   "caught since" % _wk(ends[-1]).strftime("%d %b"),
+                   "they still come, most likely: the gate's camera does not "
+                   "catch their faces. A camera at face height at the "
+                   "turnstile would name them")
+        elif s["level"] == "none":
             why = ("Not seen by any camera on these days",
                    "HR can say who is on leave, has left, or sits at the "
                    "other campus")
