@@ -2072,3 +2072,5 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   tower 3's lone 'running' at 19:46 and 19:56 is real (its louvre open, shut at 19:31 and 20:12);
   tower 4 open 14:23-17:03 read 'running' or unread, its 3x5-px light at the line on two frames --
   never an off it did not see. Nothing changed. Now only 141 Room 20 has an AC running (by eye, yes).
+* 22 Dec 03:46 round: of 123 rooms 112 the same, none MISSED, none GHOST; 8 FOLLOWING and 1
+  PASSING (the page a pass behind somebody walking), 2 FAINT. Nothing changed.
