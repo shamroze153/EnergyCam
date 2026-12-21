@@ -155,6 +155,16 @@ Added 21 Dec 21:50 (Shamroze: "kch or kaam jo tm raat bhar krna chaho?"), in thi
     3, 5" for the first -> `python desk_face_name.py --answer 3,5`. Tried and dropped the same night: the
     gate's named exits against the desks emptying (a person's own desk was taken only 24% of the time just
     before; own desk first for 15 of 98).
+18h. [x] 22 Dec 02:00-02:50 (cron turns): aa29462 Presence "When each team is in" (weekday shares, busiest
+    ringed); 096f0de doctor counts ac_from (141 Room 20 is not "will stop the loop"); 8fa8eb7 ac_trust: a
+    picture where a unit's own view matches is "unread", not "camera moved" (AutoOS's afternoons would have
+    raised a false FM "AC camera stopped reading"); 5b2a7f8 the "not fully known" list tells apart 141's 58
+    who punched daily to 2 Dec and no camera catches (faces not caught at the turnstile -- not a match
+    problem: they were hardly ever even the nearest among its unknown faces) from the 13 HR can account
+    for. Field audit 02:02 + night check: nothing to fix (night_log). Dropped by measurement: counting a
+    named desk no longer read as an empty home (39 of those 63 still sit there by the seat notes).
+18i. [ ] Next: camera round ~04:00 (verify_live --rounds 2); ~06:30 after places_replay of 21 Dec, the
+    141 and 140-H levels again (stars); 09:00 morning report with people/desk_pick.pdf (18g).
 19. [ ] Gate: check 22 Dec's first whole day (it must say "all day"), and the sum in against out.
    A chart of in / out by the hour on the front door only after his OK (front page).
 
