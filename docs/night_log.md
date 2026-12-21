@@ -2068,3 +2068,7 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   bar). The turnstile keeps ~140 faces a day for ~230 people: their faces are not caught, not
   missed by the match. The page now says so ('came daily to the machines' last day, no face caught
   since': 58) apart from those HR must account for (13). The lever: a face-height camera there.
+* 22 Dec 02:55 141-C Cafe at full size (since 21 Dec afternoon), its kept frames 14:23-23:47 by eye:
+  tower 3's lone 'running' at 19:46 and 19:56 is real (its louvre open, shut at 19:31 and 20:12);
+  tower 4 open 14:23-17:03 read 'running' or unread, its 3x5-px light at the line on two frames --
+  never an off it did not see. Nothing changed. Now only 141 Room 20 has an AC running (by eye, yes).
