@@ -125,7 +125,7 @@ Added 21 Dec 21:50 (Shamroze: "kch or kaam jo tm raat bhar krna chaho?"), in thi
 18c. [x] Desk names (21 Dec, 23:41-23:51): people who changed seats are found again, wrong names of
     the machines' taken back, faces of the cafes and halls learnt from (desk_face_name.py, desk_ada.py):
     11 more desks named. IN THE MORNING, after 08:30 when the night's work is done and before 09:30:
-    (a) restart the loop (Terminal panel) -- `room_loop.gate_names_today` is not in the running one;
+    (a) DONE 00:44, the loop restarted with all of the night's code (the night's work ran on beside it);
     (b) `python desk_face_name.py --review`, then `python people/session_handoff/review_pdf_face.py
     review_22Dec.pdf "Desk names to check - 22 Dec"`, look at it, send it to him; his "wrong: 3, 5" ->
     `python desk_face_name.py --answer 3,5`; (c) ask him whether Soft FM filled the seating register of
@@ -135,12 +135,15 @@ Added 21 Dec 21:50 (Shamroze: "kch or kaam jo tm raat bhar krna chaho?"), in thi
     (`desk_ada.agreed` / `denied`), a desk somebody else keeps is asked about in the review PDF, second
     places (`desk_face_name.second_desks`), and 339 names of 14-21 Dec's cafe / hall sightings taken out:
     given by the spoiled references, no face in their picture is that person's (the old files are in
-    people/sightings_before_2026-12-22/, local). THE RUNNING LOOP HAS THE OLD CODE: the board shows the
-    new hours only after the restart of 18c (a). Tried and not built: naming a desk among its room's own
+    people/sightings_before_2026-12-22/, local). In the running loop since 00:44. Tried and not built: naming a desk among its room's own
     teams at a lower bar (97% right on known desks, but only 6 new desks and 2 of those not sure by eye).
     What is left is not the software's: 141 Room 26 (22 desks, nobody named), Creative Room and 141 Room 6
     are seen from above or behind -- the seating register of 3 Dec, or a face-height camera at 141's
     turnstile, is what would name them.
+18e. [x] Things that never move, counted as people (00:40): `fixed_things.py` finds them each night and
+    `room_loop.detect` leaves out exactly those boxes; 51 known (test_fixed_things.py). Admin Room's
+    named desk dvr2.9-9 is a fire extinguisher: ask Shamroze who sits at the small table beside it.
+    Presence opens on the last working day until the first person is seen (ddf0f1c).
 19. [ ] Gate: check 22 Dec's first whole day (it must say "all day"), and the sum in against out.
    A chart of in / out by the hour on the front door only after his OK (front page).
 

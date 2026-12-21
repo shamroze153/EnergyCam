@@ -2027,3 +2027,6 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   `fixed_things.py` leaves out exactly those boxes from the loop's next start.
   Also looked at: 478 kept pictures of desks the notes call empty; somebody was
   there in about 3 of 100. People are away from their desks; the cameras are right.
+* 22 Dec 00:44: loop restarted (one loop, one gate watcher; the night's work went
+  on beside it). First pass 00:48: 125 rooms read, 0 unknown. Presence no longer
+  opens on "0 seen today" after midnight.
