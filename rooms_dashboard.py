@@ -8355,9 +8355,12 @@ CREW = "Workforce staff"       # their own section (26 Nov), not a department
 
 def _nav(dept=None, emp=None):
     """Where the Productivity page stands: a department open, and in it an
-    employee's report card."""
+    employee's report card. The page is brought back to the section's top
+    (21 Dec: a card low on the page opened a short department above the
+    screen, and it looked as if nothing had come)."""
     st.session_state["prod_open"] = dept
     st.session_state["prod_emp"] = emp
+    st.session_state["prod_jump"] = True
 
 
 def _found():
@@ -8371,8 +8374,18 @@ def _found():
     st.session_state["prod_find"] = FIND_HINT
 
 
-def productivity_section(mode, emps, days, made, visitors=0, now=None,
-                         hours=(10.0, 20.0), campus="140-H", other="141-D"):
+def _productivity_part(*args, **kwargs):
+    """The section as a fragment (21 Dec, Shamroze: "open button dabao to
+    kuch nahi araha"): a click on Open, Report card or a back button
+    reruns only this section, not the whole page -- the whole page took
+    8-12 s here and longer on the host, with the old cards left standing
+    all that while. Guarded on its own: a fragment's rerun runs outside
+    the page's guarded()."""
+    guarded("Presence", _productivity_section, *args, **kwargs)
+
+
+def _productivity_section(mode, emps, days, made, visitors=0, now=None,
+                          hours=(10.0, 20.0), campus="140-H", other="141-D"):
     """Progress (Shamroze and the CEO, 25 Nov: "CEO dekhe to usko acha lage
     ... 100% employees"; that night: one way in, not three tabs -- "ek naya
     banda bhi samajh jaaye"): the campus in four figures and a card per
@@ -8392,6 +8405,15 @@ def productivity_section(mode, emps, days, made, visitors=0, now=None,
         [e for e in emps if e.get("staff") == "workforce"],
         cut=office[0].get("_cut") if office else None)
     last_day = days[-1] if days else None
+    st.markdown('<div id="prod-top"></div>', unsafe_allow_html=True)
+    if st.session_state.pop("prod_jump", False):
+        import streamlit.components.v1 as components
+        # a fresh script each time (the time in it), so it runs again
+        components.html(
+            "<script>/*%f*/(function(){var d=window.parent.document;"
+            "function go(){var a=d.getElementById('prod-top');if(a)"
+            "a.scrollIntoView({block:'start'});}setTimeout(go,60);"
+            "setTimeout(go,400);})();</script>" % time.time(), height=0)
     st.markdown(employee_report.styles(mode), unsafe_allow_html=True)
     bus = sorted({e["bu"] for e in office})
     c1, c2 = st.columns([1, 1.4])
@@ -8525,6 +8547,10 @@ def productivity_section(mode, emps, days, made, visitors=0, now=None,
             campus.replace("/", ""), days[0], days[-1])
         if days else "%s_productivity.csv" % campus.replace("/", ""),
         mime="text/csv", key="productivity_csv")
+
+
+productivity_section = (st.fragment(_productivity_part)
+                        if hasattr(st, "fragment") else _productivity_part)
 
 
 def show_productivity(mode, people, hours, now, campus="140-H"):
