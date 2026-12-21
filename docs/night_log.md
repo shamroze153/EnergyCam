@@ -2037,3 +2037,7 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   above says nothing among 184 people; among the few of its own room it does. The
   room comes from the attendance machines' punches of November beside what the
   room cameras counted those minutes. Right on 31 of 32 desks already known.
+* 22 Dec 01:50: about 60 desks in use have one person sitting at them day after
+  day whom the camera sees only from the side, so no photo matches. For each, the
+  five likeliest people (by that face and the room) on one sheet for Shamroze to
+  pick from; the right one was among the five on 47 of 52 desks already known.

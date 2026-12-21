@@ -3568,6 +3568,69 @@ def check_night_jobs():
     check("  one row a desk and a person, a name before a doubt",
           [(o["code"], o["eid"]) for o in dfn.together(one_, two_)],
           [("a.1-1", "e1"), ("a.1-4", "e4"), ("a.1-3", "e2")])
+    # ... a desk seen from the side only: five for a person to pick from
+    import tempfile as _tf
+    import desk_pick as dpk
+    r_ = _np1.random.default_rng(1)
+
+    def like(v, n, noise=0.25):
+        return [v + noise * r_.normal(size=6) / 2.4 for _ in range(n)]
+    sit = dpk.main_sitter({"d1": like(ax[0], 4), "d2": like(ax[0], 4),
+                           "d3": like(ax[0], 3) + like(ax[2], 2)})
+    check("desks to pick: the main sitter is who is there on the most days",
+          (sit["days"], round(sit["share"], 2),
+           int(sit["faces"].mean(0).argmax())), (3, 0.85, 0))
+    check("  two days, or a few faces, are nobody's desk",
+          (dpk.main_sitter({"d1": like(ax[0], 4), "d2": like(ax[0], 4)}),
+           dpk.main_sitter({"d1": like(ax[0], 2)})), (None, None))
+    lk = dpk.scores({"c1": sit, "c2": dict(sit, faces=_np1.stack(
+        [ax[1]] * len(sit["day"])))}, who, mats)
+    check("  the likeliest by face and by room, never one with a desk",
+          (dpk.options(lk["c1"], who, {}, "R", {"e1", "e2", "e3"})[0][0],
+           dpk.options(_np1.zeros(4), who, {"e3": {"R": 0.5}}, "R",
+                       {"e1", "e2", "e3"}, 2)[0],
+           "e1" in dpk.options(lk["c1"], who, {}, "R", {"e2", "e3"})[0]),
+          ("e1", ["e3", "e1"], False))
+    check("  the reply is a number and a letter",
+          (dpk.parse("21B, 24 a; 30:E 31C"), dpk.parse("")),
+          ({21: "B", 24: "A", 30: "E", 31: "C"}, {}))
+    try:
+        dpk.parse("21B, 24")
+        bad = ""
+    except ValueError as e_:
+        bad = str(e_)
+    check("  anything else is refused, not guessed", "24" in bad, True)
+    import attendance as _att
+    import desks_data as _dd
+    kept_ = (_dd.load_roster, _dd.load_desk_names, _dd.save_desk_name)
+    saved = []
+    with _tf.TemporaryDirectory() as tmp_:
+        path_ = os.path.join(tmp_, "p.json")
+        ids3 = [_att.code(x) for x in ("00011", "00012", "00013")]
+        with open(path_, "w", encoding="utf-8") as fh_:
+            __import__("json").dump([{"n": 21, "code": "a.1-1", "options": ids3},
+                       {"n": 22, "code": "a.1-2", "options": ids3},
+                       {"n": 23, "code": "a.1-3", "options": ids3}], fh_)
+        try:
+            _dd.load_roster = lambda *a: [
+                {"employee_id": x, "name": "N" + x}
+                for x in ("00011", "00012", "00013")]
+            _dd.load_desk_names = lambda *a: {"a.1-9": ("00013", "N")}
+            _dd.save_desk_name = lambda c, e, n: saved.append((c, e))
+            got_ = dpk.answer("21A, 22A, 23C, 40B", path_)
+        finally:
+            (_dd.load_roster, _dd.load_desk_names, _dd.save_desk_name) = kept_
+    check("  a pick names the desk; nobody twice, nobody with a desk, no row "
+          "that was not asked", (got_, saved),
+          ((["a.1-1"], ["a.1-2", "a.1-3", "40"]), [("a.1-1", "00011")]))
+    import numpy as _np2
+    pic_ = _np2.zeros((200, 200, 3), _np2.uint8)
+    pic_[80:82, 90:130] = pic_[130:132, 90:130] = (0, 255, 255)
+    pic_[80:132, 90:92] = pic_[80:132, 128:130] = (0, 255, 255)
+    check("  the picture is shown closer round the sitter's box",
+          (int((dpk.closer(pic_)[:, :, 1] > 170).sum())
+           > 3 * int((pic_[:, :, 1] > 170).sum()),
+           dpk.closer(pic_ * 0).shape), (True, (200, 200, 3)))
     # ... which room somebody works in, from their punches (room_odds)
     import room_odds as rodds
     mins = _np1.full((3, 5, 1440), 4.0)

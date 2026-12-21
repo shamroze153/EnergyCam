@@ -149,6 +149,12 @@ Added 21 Dec 21:50 (Shamroze: "kch or kaam jo tm raat bhar krna chaho?"), in thi
     5 people of 141 named by it (looked at one by one), 11 more and one wrongly named desk (cd_xvr1.1-1)
     in the review PDF. Runs every night with "desks by face alone". This is instead of what 18d says
     could not be done; the seating register would still settle the rest.
+18g. [ ] Desks seen only from the side, 01:50: `desk_pick.py --make "Whose desk is it? - 22 Dec" --from 21`
+    -> people/desk_pick.pdf (24 desks, five photos each). Send it to him with the morning report (the review
+    PDF of 19 rows went at 01:37); his "21B, 24A" -> `python desk_pick.py --answer 21B,24A`; his "wrong:
+    3, 5" for the first -> `python desk_face_name.py --answer 3,5`. Tried and dropped the same night: the
+    gate's named exits against the desks emptying (a person's own desk was taken only 24% of the time just
+    before; own desk first for 15 of 98).
 19. [ ] Gate: check 22 Dec's first whole day (it must say "all day"), and the sum in against out.
    A chart of in / out by the hour on the front door only after his OK (front page).
 

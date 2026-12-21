@@ -495,6 +495,13 @@ the same job now also
   whose old name is itself wrong by eye. Three days, face 0.35, room 0.30 and a
   desk in use now = named; two days = the review PDF. A named desk whose days
   say somebody else is asked about there too. First night: 5 of 141 named.
+* Desks seen only from the side (22 Dec, `desk_pick.py`): ~60 desks in use have
+  one steady sitter (half the faces or more, 3+ days) who is like nobody's
+  photo. Five likely people each, by that sitter's faces and the room's odds
+  (the owner among the five on 47 of 52 known desks held out), drawn into
+  people/desk_pick.pdf, numbered on from the review PDF; his reply "21B, 24A"
+  -> `python desk_pick.py --answer 21B,24A`. Never named by the machine: by eye
+  2 of 7 such "sure" ones were wrong (the sitter may be in no list).
 * `python test_progress.py 2/4`: a quarter of that test, the four side by side.
 Tried and not built the same night: 141's turnstile faces under today's size
 (24 minutes at full size: 7 people named, 6 of them already known that day,
