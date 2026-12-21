@@ -931,7 +931,7 @@ def gate_block(g):
     return (
         '<div style="margin:10px 0 6px;padding:12px 12px 9px;border-radius:'
         '16px;border:1px solid var(--line);box-shadow:0 1px 0 rgba(0,0,0,'
-        '.03)"><div style="display:flex;justify-content:space-between;'
+        '.03)"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;'
         'align-items:baseline;gap:8px;margin-bottom:8px"><span style="'
         'font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:'
         'uppercase;color:var(--t2);white-space:nowrap">&#128682; Through the '
