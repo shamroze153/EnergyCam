@@ -654,6 +654,8 @@ text-align:right;white-space:nowrap}
 .pr .pair td.w b{color:var(--t1)}
 .pr .pair td.a{font-weight:700}
 .pr .pair .up{color:var(--good)}
+@media(max-width:760px){.pr .pair td.w{white-space:normal}
+.pr .pair th,.pr .pair td{padding:6px 5px}}
 .pr .pair .dn{color:var(--crit)}
 .pr .rc-vs{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .pr .rc-vs img,.pr .rc-vs .nop{width:40px;height:40px;border-radius:50%;
@@ -2000,8 +2002,8 @@ def pair(a, b):
         d = (va - vb) * better
         who = "" if abs(va - vb) < MARGIN[key] / 2.0 else (
             "a" if d > 0 else "b")
-        if key == "hours" and max(va, vb) > LONG_DAY_H:
-            who = ""         # a long day is no credit (wellbeing, Microsoft)
+        if key == "hours":
+            who = ""         # more hours are no credit (wellbeing, Microsoft)
         rows.append((key, va, vb, who))
     pa, pb = _points_of(a), _points_of(b)
     gap = [(k, pa[k] - pb[k]) for k in pa if k in pb]
@@ -2071,6 +2073,8 @@ def pair_html(a, b):
            if w else ("%s &middot; past 10&frac12; h a day is no credit"
                       % _diff_words(k, va, vb)
                       if k == "hours" and max(va, vb) > LONG_DAY_H
+                      else _diff_words(k, va, vb)
+                      if k == "hours" and abs(va - vb) >= MARGIN[k] / 2.0
                       else "about the same"))
         for k, va, vb, w in rows)
     return ('<div class="ec-card rc-box"><h4>Compared with a colleague</h4>'

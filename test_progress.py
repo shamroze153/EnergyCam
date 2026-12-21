@@ -3180,6 +3180,12 @@ def check_report_card():
            "30 points</b> ahead" in vs_,
            "comes in 2 h 30 min earlier" in vs_, "is no credit" in vs_),
           (["arrival", "talking"], True, True, True, True))
+    a_, b_ = ({"eid": x, "name": n, "role": "", "productivity": 60,
+               "f": {"hours": h, "arrival": 11.0}}
+              for x, n, h in (("a", "One Test", 9.9), ("b", "Two Test", 8.4)))
+    check("  more hours in the building are a difference, never 'better'",
+          (er.pair(a_, b_)[0][0][3], "+1.5 h" in er.pair_html(a_, b_),
+           "better</b>" in er.pair_html(a_, b_)), ("", True, False))
     check("  the team's usual stands in for a colleague",
           er.team_usual(by["5"], emps)["name"], "Testing's usual")
     wl_ = er.workload(emps)
