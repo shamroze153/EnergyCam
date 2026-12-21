@@ -93,6 +93,9 @@ hours). Counts only, so it is in the energy edition too.
   (21 Dec: 140-H 7%, 141-C/D 3%).
 * After hours: how many rooms how few people keep open, and the AC rooms most
   often open for one or two.
+* Cleaning by use (22 Dec, `cleaning`): from the last finished working day, the
+  rooms that hold half of its hours of people, those busier than their usual
+  day, and those hardly anybody was in. Rooms only, never a cleaner or a name.
 * A half hour counts only with 80% of the rooms read: 23 Nov and 2-4 Dec
   (recorders moved) are left out by it, never by hand.
 

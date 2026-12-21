@@ -4794,7 +4794,8 @@ def er_totals(rows):
 def cached_office_days(day_iso, names):
     """{day: office_use.day_slots} over the last four weeks' working days,
     for the rooms in `names` (a campus's, indoors). Six hours, keyed by the
-    day: finished days do not move."""
+    day: finished days do not move. Each room's own use is in it since 22
+    Dec (the cleaning list)."""
     import day_story as ds
     import office_use
     month = load_history(days=28)
@@ -4830,7 +4831,9 @@ def show_office_use(mode, df, now):
                     if s["campus"] == here and s["rooms"])
         f = office_use.figures(days, desks, today,
                                set(inside[inside["has_unit"]]["room"]))
-    st.markdown(office_use.page(mode, f, here), unsafe_allow_html=True)
+        clean = office_use.cleaning(days, today, set(
+            inside[inside["zone"] == "Server rooms"]["room"]))
+    st.markdown(office_use.page(mode, f, here, clean), unsafe_allow_html=True)
 
 
 def show_seating(mode, today, campus=None):

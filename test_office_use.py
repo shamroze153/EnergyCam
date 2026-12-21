@@ -30,6 +30,33 @@ check("an unwatched room is not read as empty", d["read"][24], 2)
 check("rooms with somebody in", (d["open"][24], d["open"][44]), (2, 1))
 check("the evening's one-person room, by half hours", d["few"], {"Late": 6})
 
+check("each room's hours of people, and how long it was read",
+      d["used"], {"Big": (60.0, 24.0), "Late": (13.0, 24.0),
+                  "Dark": (0.0, 0.0)})
+
+print("-- cleaning by use")
+week = {}
+for k in range(14, 19):
+    week["2026-12-%d" % k] = {"used": {
+        "Big": (60.0, 24.0), "Mid": (30.0, 24.0), "Meet": (6.0, 24.0),
+        "Store": (1.0, 24.0), "Racks": (9.0, 24.0), "Gone": (5.0, 24.0)}}
+week["2026-12-21"] = {"used": {
+    "Big": (55.0, 24.0), "Mid": (30.0, 24.0), "Meet": (20.0, 24.0),
+    "Store": (0.0, 24.0), "Racks": (30.0, 24.0), "Gone": (0.0, 2.0)}}
+week["2026-12-22"] = {"used": {"Big": (1.0, 24.0)}}        # today: not over
+c = ou.cleaning(week, "2026-12-22", {"Racks"})
+check("the rooms that hold half of the day come first", c["first"],
+      [("Big", 55.0)])
+check("  busier than its usual day is said, with the usual", c["more"],
+      [("Meet", 20.0, 6.0)])
+check("  hardly used: a look; one not read is not called unused",
+      (c["look"], c["rooms"], c["day"]), (["Store"], 4, "2026-12-21"))
+check("  half the cameras off: no list", ou.cleaning(dict(
+    week, **{"2026-12-21": {"used": {"Big": (5.0, 24.0)}}}),
+    "2026-12-22", {"Racks"}), None)
+check("  days kept before this carry no use: no list",
+      ou.cleaning({"2026-12-21": {"heads": []}}, "2026-12-22"), None)
+
 print("-- weeks of days")
 
 
@@ -88,6 +115,10 @@ for mode in ("light", "dark"):
         "beside the world", "Tuesday 22 Dec, foreseen", "After hours",
         "The usual week", "CBRE, 2026")))
     check("  and its divs close", h.count("<div"), h.count("</div>"))
+    h = ou.page(mode, f, "140-H", c)
+    check("  cleaning by use is on it", all(w in h for w in (
+        "Cleaning by use", "1 of 4 rooms", "usually 6",
+        "Hardly used (1)")) and h.count("<div") == h.count("</div>"))
 check("waiting for days, it says so", "Five whole days" in ou.page(
     "light", None, "140-H"))
 check("a room's name is escaped", "<b>x" not in ou._evening_html(

@@ -13,7 +13,9 @@ counts alone (no face, no name):
   * the next working day foreseen, with how far such a forecast has been out
     on the days behind it;
   * people for each desk at the peak (the sharing ratio);
-  * the evening: how few people keep how many rooms open, and which.
+  * the evening: how few people keep how many rooms open, and which;
+  * cleaning by use (22 Dec): the rooms the day was spent in first, a look
+    only where hardly anybody was.
 
 Pure: `day_slots` turns a campus's minutes into half hours, `figures` works
 everything out, `page` draws it. No Streamlit, no database.
@@ -29,6 +31,10 @@ EVENING = (40, 48)       # 20:00 to midnight
 KNOWN_LEAST = 0.80       # of the most rooms ever read at once: a slot is known
 DAY_LEAST = 0.80         # of the office hours known: a day counts
 FEW = 2                  # people: a room kept open for this many or fewer
+READ_H = 14              # hours a room must be read for its day's use to count
+HARDLY = 1.5             # hours of people in a whole day: hardly used
+MORE = 1.5               # times its usual day, and MORE_H hours over it: busier
+MORE_H = 5.0
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri")
 FULL = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday")
 # CBRE's 2026 workplace data, all sectors: the average use of a building and
@@ -40,9 +46,12 @@ def day_slots(rooms):
     """One campus's day in half hours, from {room: 1440 people a minute, None
     where unwatched}: {"heads": [48], "read": [48: rooms read], "open": [48:
     rooms with somebody in], "few": {room: evening half hours with 1 to FEW
-    people}}."""
+    people}, "used": {room: (hours of people in it, hours read)}}."""
     heads, read, open_, few = [0.0] * SLOTS, [0] * SLOTS, [0] * SLOTS, {}
+    used = {}
     for name, mins in rooms.items():
+        seen = [x for x in mins if x is not None]
+        used[name] = (round(sum(seen) / 60.0, 1), round(len(seen) / 60.0, 1))
         for s in range(SLOTS):
             v = [x for x in mins[s * 30:s * 30 + 30] if x is not None]
             if len(v) < 10:
@@ -55,7 +64,41 @@ def day_slots(rooms):
                 if EVENING[0] <= s < EVENING[1] and m <= FEW:
                     few[name] = few.get(name, 0) + 1
     return {"heads": [round(h, 1) for h in heads], "read": read,
-            "open": open_, "few": few}
+            "open": open_, "few": few, "used": used}
+
+
+def cleaning(days, today, skip=()):
+    """Cleaning by use, as large facilities teams do it: from the last
+    finished working day, {"day", "rooms" (how many were read), "first": the
+    rooms that hold half of the day's hours of people [(room, hours)],
+    "more": [(room, hours, its usual)] busier than their usual day, "look":
+    [rooms] hardly anybody was in}. None with no day to go by. `skip`: rooms
+    no cleaner goes to on a round (server rooms)."""
+    past = {d: v.get("used") or {} for d, v in days.items() if d < today}
+    past = {d: {r: h for r, (h, read) in v.items()
+                if read >= READ_H and r not in skip} for d, v in past.items()}
+    past = {d: v for d, v in past.items() if v}
+    if not past:
+        return None
+    day = max(past)
+    use = past[day]
+    if max(len(v) for v in past.values()) * KNOWN_LEAST > len(use):
+        return None                       # half the cameras off: no list
+    order = sorted(use.items(), key=lambda t: (-t[1], t[0]))
+    whole, got, first = sum(use.values()), 0.0, []
+    for r, h in order:
+        if got >= 0.5 * whole or h <= HARDLY:
+            break
+        first.append((r, h))
+        got += h
+    more = []
+    for r, h in order:
+        was = [v[r] for d, v in past.items() if d != day and r in v]
+        if len(was) >= 5 and h >= MORE * median(was) \
+                and h - median(was) >= MORE_H:
+            more.append((r, h, round(median(was), 1)))
+    return {"day": day, "rooms": len(use), "first": first, "more": more,
+            "look": [r for r, h in order if h < HARDLY]}
 
 
 def _date(d):
@@ -247,7 +290,14 @@ CSS = """
 .ou-l div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;
  border-top:1px solid var(--line)}
 .ou-l div span{color:var(--t3);white-space:nowrap}
-@media(max-width:760px){.ou-2{grid-template-columns:1fr;gap:0}
+.ou-c{display:grid;grid-template-columns:minmax(0,230px) 1fr 44px;gap:12px;
+ align-items:center;margin-top:9px;font-size:.9rem}
+.ou-c b{font-weight:500;color:var(--t1)}
+.ou-c .bar{height:10px;border-radius:5px;background:var(--o1)}
+.ou-c .bar i{display:block;height:10px;border-radius:5px;background:var(--o4)}
+.ou-c span:last-child{color:var(--t2);text-align:right;white-space:nowrap}
+@media(max-width:760px){.ou-c{grid-template-columns:minmax(0,1fr) 84px 40px;
+ gap:9px;font-size:.85rem}.ou-2{grid-template-columns:1fr;gap:0}
  .ou .box{padding:16px}.ou-g{grid-template-columns:28px repeat(14,1fr);
  font-size:.62rem;gap:1px}.ou-g .av{display:none}.ou-g i{height:28px}}
 """
@@ -356,7 +406,37 @@ def _evening_html(e):
             if few else ""))
 
 
-def page(mode, f, campus):
+def _cleaning_html(c):
+    n = len(c["first"])
+    top = max([h for _, h in c["first"]] + [1.0])
+    # what each room holds as a bar: the order says where to begin
+    first = "".join(
+        '<div class="ou-c"><b>%s</b><span class="bar"><i style="width:%.0f%%">'
+        '</i></span><span>%d h</span></div>' % (esc(r), 100.0 * h / top,
+                                               round(h))
+        for r, h in c["first"])
+    more = "".join("<div>%s<span>%d h &middot; usually %d</span></div>" % (
+        esc(r), round(h), round(u)) for r, h, u in c["more"][:6])
+    look = ", ".join(esc(r) for r in c["look"])
+    sub = ('<div style="border:0;color:var(--t3);font-size:.8rem;'
+           'padding-bottom:3px">%s</div>')
+    return (
+        '<div class="box"><div class="lab">Cleaning by use</div><p class="say">'
+        'On %s, <b>%d of %d rooms</b> held half of all the time people spent '
+        'here. Begin with them.</p>%s%s%s<p class="say" style="font-size:'
+        '.76rem;color:var(--t3);margin-top:12px">An hour is one person for one '
+        'hour. The cameras look every few minutes, so a short visit can be '
+        'missed; washrooms and rooms without a camera are not here.</p></div>'
+        % (_date(c["day"]).strftime("%A %d %b"), n, c["rooms"], first,
+           '<div class="ou-l">%s%s</div>' % (
+               sub % "Busier than their usual day: more than the usual round",
+               more) if more else "",
+           '<div class="ou-l">%s<p class="say">%s</p></div>' % (
+               sub % ("Hardly used (%d): a look is enough" % len(c["look"])),
+               look) if look else ""))
+
+
+def page(mode, f, campus, clean=None):
     """The campus's page, or a line saying what it waits for."""
     cls = "ec ou dk" if mode == "dark" else "ec ou"
     if not f:
@@ -393,6 +473,8 @@ def page(mode, f, campus):
         parts.append('<div class="ou-2">%s%s</div>' % (left, right))
     if f.get("next"):
         parts.append(_next_html(f["next"]))
+    if clean and clean["first"]:
+        parts.append(_cleaning_html(clean))
     b, q = f.get("busiest"), f.get("quietest")
     gap = (1.0 - f["week"][q] / f["week"][b]) if b is not None and \
         f["week"][b] else 0

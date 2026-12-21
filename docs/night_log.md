@@ -2030,3 +2030,6 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
 * 22 Dec 00:44: loop restarted (one loop, one gate watcher; the night's work went
   on beside it). First pass 00:48: 125 rooms read, 0 unknown. Presence no longer
   opens on "0 seen today" after midnight.
+* 22 Dec 01:15: every tab of both campuses opened at a phone's width (375 px): no
+  error, two tables too wide (a colleague's comparison, the KE meters), both
+  put right. New on Office use: "Cleaning by use".
