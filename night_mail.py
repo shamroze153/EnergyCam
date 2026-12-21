@@ -299,8 +299,10 @@ def picture(frame, f, now, assumptions=None, boxes=(), width=WIDTH,
         a, b = (max(0, x1 - pad), max(0, y1 - pad))
         c, d = (min(width - 1, x2 + pad), min(img.shape[0] - 1, y2 + pad))
         cv2.rectangle(img, (a, b), (c, d), (0, 0, 255), 3)
-        label = {"flap": "FLAP OPEN", "flap+light": "FLAP OPEN",
-                 "light": "LIGHT ON"}.get(kind, "AC ON")
+        if kind == "flap+light":
+            continue                 # its light's box, beside it, names both
+        label = {"flap": "FLAP OPEN",
+                 "light": "AC ON: LIGHT + FLAP"}.get(kind, "AC ON")
         (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.7, 2)
         lx = min(max(0, a), width - tw - 8)
         ly = b - 8 if b - th - 12 > 0 else d + th + 10

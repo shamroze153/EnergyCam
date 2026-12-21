@@ -884,6 +884,67 @@ def faces_block(p, most=6):
 IO_IN, IO_OUT, IO_QUIET = "#16a34a", "#ea7a12", "#8a94a6"
 
 
+def gate_block(g):
+    """Everybody through the campus's gate today, counted at a line across
+    the turnstile (gate_count.py; 21 Dec, Shamroze: "na pehchano, in out to
+    theek batao ... entrance pe line draw karo, gate se bahar out, andar
+    in"). No name and no face: the one figure that adds up. "" without it."""
+    if not g:
+        return ""
+    came, went = int(g.get("in") or 0), int(g.get("out") or 0)
+    since = str(g.get("since") or "")[:5]
+    # counted from the early hours it is the day's; from later, say so
+    whole = bool(since) and since <= "06:00"
+    last = str(g.get("last") or "")[:5]
+
+    def big(n, label, sub, col):
+        return ('<div style="flex:1 1 0;min-width:0;padding:10px 12px 9px;'
+                'border-radius:16px;background:%s1a;border:1px solid %s55">'
+                '<div style="font-size:11px;font-weight:700;letter-spacing:'
+                '.08em;color:%s">%s</div><div style="font-size:44px;'
+                'font-weight:600;line-height:1.05;letter-spacing:-.03em;'
+                'color:var(--t1);font-variant-numeric:tabular-nums">%d</div>'
+                '<div style="font-size:11px;color:var(--t3)">%s</div></div>'
+                % (col, col, col, label, n, sub))
+    hours = {int(k): v for k, v in (g.get("hours") or {}).items()}
+    bars = ""
+    if hours:
+        lo, hi = min(hours), max(hours)
+        top = max(max(v) for v in hours.values()) or 1
+        cols = []
+        for h in range(lo, hi + 1):
+            i, o = hours.get(h, [0, 0])
+            cols.append(
+                '<div style="flex:1 1 0;min-width:0;text-align:center"><div '
+                'style="display:flex;gap:1px;align-items:flex-end;height:30px;'
+                'justify-content:center"><i style="width:40%%;height:%.0f%%;'
+                'min-height:1px;background:%s;border-radius:2px 2px 0 0">'
+                '</i><i style="width:40%%;height:%.0f%%;min-height:1px;'
+                'background:%s;border-radius:2px 2px 0 0"></i></div><div '
+                'style="font-size:9px;color:var(--t3)">%d</div></div>'
+                % (100.0 * i / top, IO_IN, 100.0 * o / top, IO_OUT, h))
+        bars = ('<div style="display:flex;gap:3px;margin-top:9px" title="In '
+                'and out each hour">%s</div>' % "".join(cols))
+    return (
+        '<div style="margin:10px 0 6px;padding:12px 12px 9px;border-radius:'
+        '16px;border:1px solid var(--line);box-shadow:0 1px 0 rgba(0,0,0,'
+        '.03)"><div style="display:flex;justify-content:space-between;'
+        'align-items:baseline;gap:8px;margin-bottom:8px"><span style="'
+        'font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:'
+        'uppercase;color:var(--t2);white-space:nowrap">&#128682; Through the '
+        'gate today</span><span style="font-size:10.5px;color:var(--t3);'
+        'white-space:nowrap">%s%s</span></div><div style="display:flex;gap:'
+        '8px">%s%s</div>%s<div style="font-size:10.5px;color:var(--t3);'
+        'margin-top:7px;line-height:1.35">Every person over the turnstile, '
+        'counted at a line by its camera: in through the gate, or out. No '
+        'names. Not counted: any other door%s.</div></div>'
+        % ("all day" if whole else "since %s" % esc(since) if since else "",
+           " &middot; last %s" % esc(last) if last else "",
+           big(came, "IN", "came in through the gate", IO_IN),
+           big(went, "OUT", "went out through the gate", IO_OUT), bars,
+           "" if whole else ", and before %s" % esc(since) if since else ""))
+
+
 def io_block(p, most=6):
     """The campus's IN / OUT today, for security (17 Dec, Shamroze: "security
     ke head ne kaha hai ... kitne log in hain, kitne log out hain,
@@ -893,8 +954,14 @@ def io_block(p, most=6):
     through the turnstile (the turnstile cameras see faces only on the way
     out); NOT SEEN = came today, not seen for a while, may have left unseen.
     Counts only, teams under three folded (productivity_view.seen_today)."""
+    # 21 Dec: the gate's own count, where there is one, is the big figure;
+    # the faces below it are who, never how many
+    gate = gate_block(p.get("gate_line"))
+    size = 22 if gate else 34
     inside, left = int(p.get("inside") or 0), int(p.get("left") or 0)
     quiet = int(p.get("quiet") or 0)
+    if gate and not (inside or left or quiet):
+        return gate                      # nobody known by face yet
     came = inside + left + quiet or 1
     hours = "%g h" % (p.get("recent_h") or 3)
     when = (" &middot; last face %s" % esc(p["as_of"])) if p.get("as_of") \
@@ -905,12 +972,12 @@ def io_block(p, most=6):
                 'border-radius:14px;background:%s1a;border:1px solid %s55">'
                 '<div style="font-size:10.5px;font-weight:700;letter-spacing:'
                 '.08em;color:%s;white-space:nowrap">%s</div><div style="'
-                'font-size:34px;font-weight:600;line-height:1.05;letter-spacing:'
-                '-.03em;color:var(--t1);font-variant-numeric:tabular-nums">%d'
-                '</div><div '
+                'font-size:%dpx;font-weight:600;line-height:1.05;'
+                'letter-spacing:-.03em;color:var(--t1);font-variant-numeric:'
+                'tabular-nums">%d</div><div '
                 'style="font-size:10.5px;color:var(--t3);white-space:nowrap;'
                 'overflow:hidden;text-overflow:ellipsis">%s</div></div>'
-                % (col, col, col, label, n, sub))
+                % (col, col, col, label, size, n, sub))
     rows = p.get("dept_io") or []
     crew = [r for r in rows if r[0] == "Support staff"]   # always its own
     rows = [r for r in rows if r[0] != "Support staff"]
@@ -948,16 +1015,18 @@ def io_block(p, most=6):
             'style="text-align:right">In</span><span style="text-align:right">'
             'Out</span><span style="text-align:right">Not<br>seen</span>'
             '<span></span></div>' % cols if trs else "")
-    return (
+    return gate + (
         '<div style="margin:10px 0 6px;padding:11px 12px 8px;border-radius:'
         '16px;border:1px solid var(--line);box-shadow:0 1px 0 '
         'rgba(0,0,0,.03)">'
         '<div style="display:flex;justify-content:space-between;align-items:'
         'baseline;gap:8px;margin-bottom:8px"><span style="font-size:11px;'
         'font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:'
-        'var(--t2);white-space:nowrap">&#128737;&#65039; In / Out today'
+        'var(--t2);white-space:nowrap">&#128737;&#65039; ' +
+        ("Who, by face" if gate else "In / Out today") +
         '</span><span style="font-size:10.5px;color:var(--t3);white-space:'
-        'nowrap">by face%s</span></div>'
+        'nowrap">' + ("the few a camera knew" if gate else "by face") +
+        '%s</span></div>'
         '<div style="display:flex;gap:6px">%s%s%s</div>'
         '<div style="display:flex;height:8px;border-radius:4px;overflow:'
         'hidden;margin:9px 0 4px;background:var(--s2)"><span style="width:'
@@ -1245,6 +1314,9 @@ def presence_line(p, most=6):
         return io_block(p, most)            # 17 Dec: the security head's
     if p.get("how") == "faces":
         return faces_block(p, most)
+    if p.get("gate_line"):
+        return gate_block(p["gate_line"]) + presence_line(
+            dict(p, gate_line=None), most)
     depts = p.get("depts") or []
     shown = ["%s <b>%d</b>" % (esc(d), k) for d, k in depts[:most]]
     if len(depts) > most:

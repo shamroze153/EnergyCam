@@ -79,7 +79,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_simulator.py`, `test_reports.py`, `test_chatbot.py`, `test_twin_watch.py`,
 `test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`,
 `test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
-`test_disk_guard.py`.
+`test_disk_guard.py`, `test_gate_count.py`.
 
 Night alert with pictures (17 Dec, Shamroze: "rat 7 baje ke baad ... AC
 on hai room me koi na ho ... email kar diya karo ... tasveer ke saath ...
@@ -123,6 +123,24 @@ dekha kro, led + flap open dekha kro please"): `ac_detect.with_light`.
   light) is lit.
 * Open with the light dark = off. Open with no light read = unread.
 * The flap-only units read unknown when open until each gets a `light:`.
+
+Gate count (21 Dec, Shamroze: "count does not match ... entrance pe line
+draw karo, gate se bahar out hai, gate ke andar in hai", "na pehchano, in
+out to theek batao"): `gate_count.py`, threads the loop starts, one per
+turnstile camera's small stream (~6 looks a second, YOLO nano).
+* Counted on the clear way just inside the turnstile (a guard stands at
+  the turnstile itself): walking its length away from the gate = IN,
+  towards it = OUT. Standing there is none. No face, no name.
+* `READY = False` keeps it off: turn it on only once every crossing on a
+  recording is right by eye (HANDOFF, 20 DEC RAAT 2, item 16).
+* Rows in `people/gate/<date>.csv` and a small picture per crossing (local,
+  3 days) for checking by eye; totals to the `_gate` progress_days row.
+* The front door's card shows it first ("Through the gate today", all day
+  or "since HH:MM"), the faces below as "Who, by face"
+  (`overview.gate_block`, `rooms_dashboard.with_gate`).
+* The zones are fractions of the picture in `gate_count.GATES`; a camera
+  moved means choosing them again (test_gate_count.py checks they are two
+  separate places).
 
 C: kept clear (17 Dec, Shamroze: "khali krdia kro c ki jaga bekar
 chezen khudi hatadia kro"; C: had filled to 0 MB unnoticed): the loop's

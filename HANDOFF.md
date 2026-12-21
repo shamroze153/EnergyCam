@@ -81,6 +81,27 @@ Added 21 Dec ~01:00 (a comment: "over crowded"; Shamroze: AC calibration + prese
    is now an st.fragment (Open / Report card / back 0.3-0.4 s) and scrolls to the section's top.
    Tested on the hosted path locally (progress.yaml hidden); his look on the phone page pending.
    He says Presence "needs more work" -- asked what; nothing started yet.
+15. [x] 07e5e7a, 45f54ff Today's "ACT NOW" opens "View camera (blurred)" (his choice "phone par bhi
+   (blur)"): ac_view.py, blurred by the loop, <= 30 min old, never live, not in the energy edition.
+   Same hour, his rule for EVERY unit: "srf flap open na dekha kro, led + flap open" --
+   ac_detect.with_light: open flap = on only with its `light:` lit; dark or none = unread. 39
+   flap-only units in 21 rooms; Room 20 far split's display done (>= 46 lit, <= 33 dark). The rest
+   (a `light:` each, or "no light in view"): its own session, "Light boxes for the flap-only AC units".
+16. [ ] Gate count (his "count does not match ... entrance pe line draw karo, gate se bahar out, andar
+   in"): gate_count.py, a line across each turnstile -- 140-H: the camera by the cabinets
+   (nvr1 ch17; ch5 sees the same turnstile, for checking), 141: cd_nvr2 ch6 (the only turnstile
+   in a 141 camera). Card "Through the gate today" above the faces. Pushed but OFF:
+   gate_count.READY = False, so nothing is counted or shown yet. Counts on the clear way just inside
+   the turnstile (a guard stands in the lane). NEXT, in order:
+   a. scratchpad gate_grab.py wrote 21 Dec 09:45-10:10 of both (gatev_nvr1_17.mp4 / gatev_cd_nvr2_6
+      .mp4; lost if the scratchpad is cleared: run it again). `gate_eval.py nvr1_17`, then
+      `cd_nvr2_6`: look at evs_* (each crossing), evm_* (moved, not counted), evp_* (feet, way).
+      141's way / lane are a first guess: fit them on evp_cd_nvr2_6.jpg.
+   b. When every crossing is right by eye: READY = True, tests, push, restart the loop.
+   c. CPU: live looks fell to 0.5-1.4 a second with the pass running; it needs ~5. Skip still
+      pictures (frame difference) and check the rate live, or the count will miss people.
+   d. Check a live half hour against the pictures in people/gate/<date>/. Asked him about other
+      doors (basement parking, 141-C): no answer yet.
 
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
 

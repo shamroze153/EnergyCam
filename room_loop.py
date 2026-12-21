@@ -2448,6 +2448,18 @@ def main():
         if started:
             print(">> watching %d turnstile camera(s) for faces (people/"
                   "entrance/)" % started)
+    # everybody over each gate's line, no names (gate_count.py, 21 Dec);
+    # threads of their own, guarded: they can never stop a pass
+    if not args.once:
+        try:
+            import gate_count
+            started = gate_count.start(recorders, build_url,
+                                       None if args.no_db else connect)
+            if started:
+                print(">> counting people in and out at %d gate(s) (people/"
+                      "gate/)" % started)
+        except Exception as e:                              # noqa: BLE001
+            print(">> gate counter: %s" % safe_error(e))
 
     ac_units = load_units()
     calibrated = check_ac_units(ac_units, rooms)

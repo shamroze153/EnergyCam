@@ -6708,8 +6708,8 @@ def cached_presence(bucket, day):
         try:
             cur = conn.cursor()
             cur.execute("SELECT code, payload FROM progress_days WHERE day ="
-                        " (SELECT max(day) FROM progress_days WHERE code <>"
-                        " '_twin_live') AND code IN"
+                        " (SELECT max(day) FROM progress_days WHERE code NOT"
+                        " IN ('_twin_live', '_ac_view', '_gate')) AND code IN"
                         " ('_attendance', '_attendance_141')")
             got = dict(cur.fetchall())
             cur.close()
@@ -6729,6 +6729,50 @@ def cached_presence(bucket, day):
         return out
     except Exception:                                       # noqa: BLE001
         return {}
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def cached_gate(minute, day):
+    """{campus: gate_count.totals(...)} today, from the loop's "_gate" row
+    (21 Dec: everybody over each turnstile's line, no names). {} without."""
+    import json as _json
+    try:
+        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
+                                connect_timeout=10)
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT payload FROM progress_days WHERE code ="
+                        " '_gate' AND day = %s", (day,))
+            one = cur.fetchone()
+            cur.close()
+        finally:
+            conn.close()
+    except psycopg2.Error:
+        return {}
+    if not one:
+        return {}
+    p = one[0] if isinstance(one[0], dict) else _json.loads(one[0])
+    return p.get("campus") or {}
+
+
+def with_gate(presence, pk):
+    """The front door's presence with each campus's gate count on it. A
+    campus with a gate and no faces yet still gets its card."""
+    try:
+        gate = cached_gate(int(time.time() // 60), pk.strftime("%Y-%m-%d"))
+    except Exception:                                       # noqa: BLE001
+        gate = {}
+    out = dict(presence or {})
+    for name, g in gate.items():
+        p = dict(out.get(name) or {})
+        if p.get("how") == "faces" or not p:
+            p.setdefault("how", "faces")
+            p.setdefault("left", 0)
+            p["gate_line"] = g
+            out[name] = p
+        else:
+            out[name] = dict(p, gate_line=g)
+    return out
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -6766,8 +6810,8 @@ def cached_dept_hours(bucket, what="hours"):
         try:
             cur = conn.cursor()
             cur.execute("SELECT code, payload FROM progress_days WHERE day ="
-                        " (SELECT max(day) FROM progress_days WHERE code <>"
-                        " '_twin_live') AND code IN"
+                        " (SELECT max(day) FROM progress_days WHERE code NOT"
+                        " IN ('_twin_live', '_ac_view', '_gate')) AND code IN"
                         " ('_attendance', '_attendance_141')")
             got = dict(cur.fetchall())
             cur.close()
@@ -7290,10 +7334,10 @@ if campus is None:
     st.markdown(overview.welcome([front_figures(c) for c in campuses], mode,
                                  wordmark(mode), live_text, healthy, when,
                                  dict(LINK_BASE, campus=None),
-                                 presence=cached_presence(
+                                 presence=with_gate(cached_presence(
                                      _pk.strftime("%Y-%m-%d %H:")
                                      + "%02d" % (_pk.minute // 5 * 5),
-                                     _pk.strftime("%Y-%m-%d")),
+                                     _pk.strftime("%Y-%m-%d")), _pk),
                                  # "|2": people an hour since 18 Dec (a
                                  # new key, not the hour's older figures)
                                  arrivals=cached_dept_hours(
@@ -7349,7 +7393,7 @@ def cached_progress_cloud_days(bucket):
         cur = conn.cursor()
         # (not the 3D's quick look: its row is no day of anybody's)
         cur.execute("SELECT DISTINCT day FROM progress_days"
-                    " WHERE code NOT IN ('_twin_live', '_ac_view')"
+                    " WHERE code NOT IN ('_twin_live', '_ac_view', '_gate')"
                     " ORDER BY day DESC LIMIT 30")
         days = [r[0].isoformat() for r in cur.fetchall()]
         cur.close()
@@ -7385,7 +7429,7 @@ def cached_progress_cloud(bucket, day=None):
         else:
             cur.execute("SELECT code, payload, updated_at FROM progress_days"
                         " WHERE day = (SELECT max(day) FROM progress_days"
-                        " WHERE code NOT IN ('_twin_live', '_ac_view'))"
+                        " WHERE code NOT IN ('_twin_live', '_ac_view', '_gate'))"
                         " AND code <> '_ac_view'")
         rows = cur.fetchall()
         cur.close()

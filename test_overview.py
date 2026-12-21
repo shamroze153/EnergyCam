@@ -696,6 +696,23 @@ def main():
          ("Not a head count" in ib, "count 69 people" in ib,
           "only the 5 a camera knew" in ib, "5 known by face today" in ib),
          (True,) * 4)
+    # 21 Dec (Shamroze: "na pehchano, in out to theek batao ... entrance pe
+    # line draw karo"): the gate's own count, big, above the faces
+    g = {"in": 131, "out": 42, "since": "05:10", "last": "13:07:22",
+         "hours": {"9": [60, 2], "10": [71, 40]}}
+    ib = ov.presence_line(dict(io, counted=69, gate_line=g))
+    same("card: the gate's count first and big, the faces below as who",
+         (ib.index("Through the gate today") < ib.index("Who, by face"),
+          ">131</div>" in ib, ">42</div>" in ib, "44px" in ib,
+          "all day" in ib and "last 13:07" in ib, "In / Out today" in ib),
+         (True,) * 5 + (False,))
+    ib = ov.presence_line(dict(io, gate_line=dict(g, since="12:50")))
+    same("  counted from midday: it says since when",
+         ("since 12:50" in ib, "before 12:50" in ib), (True, True))
+    none = dict(io, inside=0, left=0, quiet=0, gate_line=g)
+    same("  nobody known by face yet: the gate alone",
+         ("Through the gate" in ov.presence_line(none),
+          "Who, by face" in ov.presence_line(none)), (True, False))
 
     # 17 Dec night: who comes when -- the workforce by group (3+), office
     # staff by department, a round-the-clock group set apart
