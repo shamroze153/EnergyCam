@@ -3542,6 +3542,18 @@ def check_night_jobs():
     check("desks by face: a clear best desk is named beside a weaker one",
           {o["code"]: o["status"] for o in dfn.decide(two, set())},
           {"a.1-5": "name", "a.1-6": "doubt"})
+    # ... a sighting is a reference only where photo and gate say the same
+    import desk_ada as dada
+    import numpy as _np
+    axis = _np.eye(4, dtype=_np.float32)
+    mine = dada.own_faces(
+        {"e1": [axis[0] * 3 + axis[3], axis[1]],      # theirs; somebody else's
+         "e2": [axis[1] + axis[0] * 0.95],            # hardly over the next
+         "e9": [axis[2]]},                            # no reference of theirs
+        {"e1": axis[0], "e2": axis[1], "e3": axis[2]})
+    check("desks by face: only a sighting the photo confirms is learnt from",
+          ({e: len(v) for e, v in mine.items()},
+           round(float(_np.linalg.norm(mine["e1"][0])), 3)), ({"e1": 1}, 1.0))
     # ... a desk nobody sat at frees its person to be found elsewhere
     day = lambda m, w=400: {"in_min": m, "watched_min": w}    # noqa: E731
     homes = dfn.empty_homes(

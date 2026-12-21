@@ -216,8 +216,9 @@ def _look():
     names = desks_data.load_desk_names()
     owner = {c: desk_ada.k(e) for c, (e, _) in names.items()}
     board = _board()
-    return {"refs": desk_ada.references(), "vecs": desk_ada.desk_vectors(),
-            "owner": owner, "homes": empty_homes(board, owner),
+    return {"refs": desk_ada.references(sightings=True),
+            "vecs": desk_ada.desk_vectors(), "owner": owner,
+             "homes": empty_homes(board, owner),
             "used": used_days(), "board": board}
 
 

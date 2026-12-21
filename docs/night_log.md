@@ -2004,4 +2004,7 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
 * 21 Dec 23:41, names of desks: 24 people's named desk stood empty all week
   (seats changed; 141 Room 27's camera turned). 7 named where their face is, by
   eye right (6 at 141), 2 wrong names of the machines' taken back; 9 or so left
-  for the review PDF in the morning.
+  for the review PDF in the morning. 23:51: faces from the cafes and halls as
+  references too: 4 more at 141, right by eye, 1 more wrong name taken back (its
+  person found two desks away). 141's office staff whose whole day is known: 13
+  before, 17 after the first seven.

@@ -14,7 +14,9 @@ Code only -- every picture, number and name it reads stays under people/
 and frames/, on this laptop.
 
     python desk_ada.py embed      faces -> numbers (slow part, resumable)
-    python desk_ada.py pics       the hourly desk pictures' sitters
+    python desk_ada.py pics       the hourly desk pictures' sitters, then
+                                  the week's sightings
+    python desk_ada.py sights     the sightings alone
     python desk_ada.py refs       people/ada_refs.npz for the loop
     python desk_ada.py measure    on the named desks
     python desk_ada.py propose    the unnamed desks -> people/desk_ada.json
@@ -36,6 +38,18 @@ GATE_PER_PERSON = 6
 # the day whose seat notes fixed the desks' places until 17 Dec; the desks
 # now come from their codes' register (desk_seats.registered)
 DESK_DAY = "2026-11-27"
+# 21 Dec: the people named by the cafe, hall and meeting-room cameras
+# (cctv_faces' pictures, kept a week) as references of the same kind of
+# camera a desk has. A directory photo is a studio's; at 141 half the staff
+# have no gate face either. Measured on the desks in use named without
+# AdaFace: 14 named before, 18 with these, none of the four new ones wrong
+# -- counting only sightings the photo and the gate alone confirm (OWN_BAR /
+# OWN_GAP), so no desk's own faces can vouch for its name.
+SIGHTS = "sights.npz"
+SIGHT_SCORE, SIGHT_LEAD = 0.52, 0.12
+SIGHT_EACH = 4                  # pictures a person, the surest of the week
+SIGHT_DAYS = 45                 # the numbers kept this long
+OWN_BAR, OWN_GAP = 0.40, 0.10
 
 
 def k(e):
@@ -210,8 +224,68 @@ def embed_desk_pictures():
     print(">> desk pictures done: faces %d" % len(done), flush=True)
 
 
-def references():
-    """{employee code: unit vector} -- the photo and the gate faces."""
+def sighting_pictures(base=os.path.join("people", "sightings")):
+    """The surest SIGHT_EACH pictures of each person among the sightings
+    whose pictures are still kept: [path]."""
+    per = {}
+    for folder in (base, os.path.join(base, "replay")):
+        for f in glob.glob(os.path.join(folder, "20??-??-??.csv")):
+            pics = f[:-4]
+            if not os.path.isdir(pics):
+                continue
+            with open(f, newline="", encoding="utf-8") as fh:
+                for r in csv.DictReader(fh):
+                    try:
+                        s, m = float(r["score"]), float(r["margin"])
+                        name = "%s_%s_%d_%s.jpg" % (
+                            r["time"].replace(":", ""), r["recorder"],
+                            int(r["channel"]), r["employee_id"])
+                    except (KeyError, TypeError, ValueError,
+                            AttributeError):
+                        continue
+                    p = os.path.normpath(os.path.join(pics, name))
+                    if s >= SIGHT_SCORE and m >= SIGHT_LEAD \
+                            and os.path.exists(p):
+                        per.setdefault(k(r["employee_id"]), []).append((s, p))
+    return [p for v in per.values()
+            for _, p in sorted(v, reverse=True)[:SIGHT_EACH]]
+
+
+def embed_sightings():
+    """Those pictures' faces -> people/ada_cache/sights.npz (resumable)."""
+    from datetime import datetime, timedelta
+    since = (datetime.now() - timedelta(days=SIGHT_DAYS)).strftime("%Y-%m-%d")
+    done = {p: v for p, v in _load(SIGHTS).items()
+            if os.path.basename(os.path.dirname(p)) >= since}
+    todo = [p for p in sighting_pictures() if p not in done]
+    if todo:
+        done.update(Embedder().embed(todo, 2.0, log="sightings"))
+    _save(SIGHTS, done)
+    print("sightings' faces kept: %d (%d read now)" % (len(done), len(todo)))
+
+
+def own_faces(faces_of, refs, bar=OWN_BAR, gap=OWN_GAP):
+    """{employee: [unit vector]} -- of faces_of ({employee: [vector]}) only
+    those the references alone give to that very person. Pure."""
+    ids = list(refs)
+    if len(ids) < 2:
+        return {}
+    mat = np.array([refs[i] for i in ids], np.float32)
+    out = {}
+    for e, vs in faces_of.items():
+        for v in vs:
+            u = np.asarray(v, np.float32)
+            u = u / (np.linalg.norm(u) + 1e-9)
+            s = mat @ u
+            o = np.argsort(-s)[:2]
+            if ids[o[0]] == e and s[o[0]] >= bar and s[o[0]] - s[o[1]] >= gap:
+                out.setdefault(e, []).append(u)
+    return out
+
+
+def references(sightings=False):
+    """{employee code: unit vector} -- the photo and the gate faces; with
+    `sightings`, averaged with their confirmed faces in our other cameras."""
     photos, gate = _load("photos.npz"), _load("gate.npz")
     refs = {}
     for p, v in photos.items():
@@ -224,6 +298,14 @@ def references():
     for eid, vs in refs.items():
         m = np.mean(vs, axis=0)
         out[eid] = m / (np.linalg.norm(m) + 1e-9)
+    if sightings:
+        seen = {}
+        for p, v in _load(SIGHTS).items():
+            seen.setdefault(k(os.path.basename(p)[:-4].rsplit("_", 1)[-1]),
+                            []).append(v)
+        for eid, vs in own_faces(seen, out).items():
+            m = np.mean([out[eid]] + vs, axis=0)
+            out[eid] = m / (np.linalg.norm(m) + 1e-9)
     return out
 
 
@@ -361,4 +443,5 @@ if __name__ == "__main__":
     os.chdir(os.path.dirname(os.path.abspath(__file__)))
     what = sys.argv[1] if len(sys.argv) > 1 else "measure"
     {"embed": embed_all, "measure": measure, "propose": propose,
-     "pics": embed_desk_pictures, "refs": write_refs}[what]()
+     "pics": lambda: (embed_desk_pictures(), embed_sightings()),
+     "sights": embed_sightings, "refs": write_refs}[what]()

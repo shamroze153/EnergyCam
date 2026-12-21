@@ -455,7 +455,14 @@ the same job now also
   turned); the old name goes, `people/desk_moves.csv` keeps it;
 * takes back a machine-given name the desk's own 15+ faces deny (the owner
   below the 30th of everybody, somebody else at 0.40 by 0.15); one given by
-  hand is only asked, as "named this now" in the same review PDF.
+  hand is only asked, as "named this now" in the same review PDF;
+* learns each face from our own cameras too: the week's surest sightings
+  (cafe, halls, meeting rooms) that the photo and the gate alone confirm are
+  averaged into a person's reference (`desk_ada.references(sightings=True)`,
+  read after the desk pictures at night). On the known desks 14 named became
+  18, none of the new ones wrong. For desks only: on single looks it names
+  more (5% to 8%) but less rightly (90% to 86%), so the live naming is as it
+  was.
 Tried and not built the same night: 141's turnstile faces under today's size
 (24 minutes at full size: 7 people named, 6 of them already known that day,
 for a whole core of the laptop). A camera at face height there, as at 140-H's

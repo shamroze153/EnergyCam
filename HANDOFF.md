@@ -122,6 +122,15 @@ Added 21 Dec 21:50 (Shamroze: "kch or kaam jo tm raat bhar krna chaho?"), in thi
     busiest camera, because their cameras see the same people or have no clean line: 141 Room 26, Room
     18, 141 Room 32 and its meeting room, Wellows, AutoOS, Gaming Area, 141-C Cafe, 141 Finance Room,
     141 Room 8. `office_use` compares days: these six rooms jump up on 22 Dec, that is the count.
+18c. [x] Desk names (21 Dec, 23:41-23:51): people who changed seats are found again, wrong names of
+    the machines' taken back, faces of the cafes and halls learnt from (desk_face_name.py, desk_ada.py):
+    11 more desks named. IN THE MORNING, after 08:30 when the night's work is done and before 09:30:
+    (a) restart the loop (Terminal panel) -- `room_loop.gate_names_today` is not in the running one;
+    (b) `python desk_face_name.py --review`, then `python people/session_handoff/review_pdf_face.py
+    review_22Dec.pdf "Desk names to check - 22 Dec"`, look at it, send it to him; his "wrong: 3, 5" ->
+    `python desk_face_name.py --answer 3,5`; (c) ask him whether Soft FM filled the seating register of
+    3 Dec (people/Seating_register_2026-12-03.xlsx, plain desk numbers; the map to our codes is beside
+    it): for 141's ~65 people no camera has ever named, that sheet is the strongest thing there is.
 19. [ ] Gate: check 22 Dec's first whole day (it must say "all day"), and the sum in against out.
    A chart of in / out by the hour on the front door only after his OK (front page).
 
