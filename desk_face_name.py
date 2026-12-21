@@ -67,6 +67,7 @@ SWAP_BAR, SWAP_GAP, SWAP_PICS = 0.40, 0.15, 15
 NOT_BAR = 0.10           # the named person's own score there, at most
 ASK_BAR, ASK_RANK = 0.15, 30
 ASK_BEST = 0.30          # nobody nearer than this: faces that say nothing
+OTHER_DAYS = 2             # somebody else at the desk, by the days' faces
 EMPTY_MIN = 60.0         # a desk nobody was at this long on any day ...
 EMPTY_DAYS = 4           # ... of this many watched days stands empty
 USED_DAYS = 2            # a moved person's new desk: in use on this many
@@ -154,6 +155,45 @@ def contradicted(desks, machine):
     return out
 
 
+def kept_by_another(owner, sat, near, least=OTHER_DAYS):
+    """{named desk: (who sits there, on how many days)} -- where somebody
+    else's faces had the desk on `least`+ days (progress_data.seat_days) and
+    its owner's on none. near(a, b): two codes are one place. Pure."""
+    out = {}
+    for c, e in owner.items():
+        who, mine = {}, False
+        for r in sat:
+            if r["code"] != c and not near(r["code"], c):
+                continue
+            if r["employee_id"] == e:
+                mine = True
+                break
+            who.setdefault(r["employee_id"], set()).add(r["day"])
+        if mine or not who:
+            continue
+        o = max(sorted(who), key=lambda x: len(who[x]))
+        if len(who[o]) >= least:
+            out[c] = (o, len(who[o]))
+    return out
+
+
+def _kept(owner):
+    """kept_by_another() over the kept days."""
+    import desk_ada
+    import desks_data
+    import progress_data
+    sat = [dict(r, employee_id=desk_ada.k(r["employee_id"]))
+           for r in progress_data.seat_days()]
+    df = desks_data.load()
+    at = desks_data.named_seats_missing(
+        df.iloc[0:0], {c: None for c in set(owner)
+                       | {r["code"] for r in sat}}) if sat else {}
+    return kept_by_another(
+        {c: e for c, e in owner.items() if c in at}, sat,
+        lambda a, b: a in at and b in at
+        and progress_data._near(at[a], at[b]))
+
+
 def decide(desks, taken, no=()):
     """desks: {code: (pictures, [(employee, score), ...] best first, over
     everybody)}; taken: employees who hold a named desk; no: refused
@@ -218,8 +258,8 @@ def _look():
     board = _board()
     return {"refs": desk_ada.references(sightings=True),
             "vecs": desk_ada.desk_vectors(), "owner": owner,
-             "homes": empty_homes(board, owner),
-            "used": used_days(), "board": board}
+            "homes": empty_homes(board, owner),
+            "used": used_days(), "board": board, "kept": _kept(owner)}
 
 
 def propose(look=None):
@@ -268,12 +308,26 @@ def doubted(look=None):
     checked = _pairs(CHECKED)
     what = contradicted(desks, {c for c, e in w["owner"].items()
                                 if (c, e) in machine})
-    return [{"code": c, "eid": w["owner"][c], "status": st,
+    rows = [{"code": c, "eid": w["owner"][c], "status": st,
              "own": round(desks[c][2], 3), "rank": desks[c][3],
              "pics": int(desks[c][0]), "best": desks[c][1][0][0],
              "score": round(float(desks[c][1][0][1]), 3)}
-            for c, st in sorted(what.items())
-            if (c, w["owner"][c]) not in checked]
+            for c, st in sorted(what.items())]
+    # 22 Dec: and those somebody else kept, day after day
+    for c, (who, n) in sorted((w.get("kept") or {}).items()):
+        if c in what or c not in w["vecs"] or w["owner"][c] not in w["refs"]:
+            continue
+        v, pics = w["vecs"][c]
+        s = mat @ np.asarray(v, np.float32)
+        own = float(w["refs"][w["owner"][c]] @ v)
+        rows.append({"code": c, "eid": w["owner"][c],
+                     "status": "take back" if (c, w["owner"][c]) in machine
+                     and n > OTHER_DAYS else "ask",
+                     "own": round(own, 3), "rank": int((s > own).sum()) + 1,
+                     "pics": int(pics), "best": who,
+                     "score": round(float(w["refs"][who] @ v), 3)
+                     if who in w["refs"] else 0.0})
+    return [o for o in rows if (o["code"], o["eid"]) not in checked]
 
 
 def take_back(rows):

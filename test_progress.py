@@ -3622,6 +3622,16 @@ def check_night_jobs():
            pdx._desk_stretches([], {"d.2-5": {}}, tl_,
                                [("2026-12-18", "d.2-5")])["2026-12-18"]],
           [5, 10])
+    sat__ = [{"day": d, "code": c, "employee_id": e} for d, c, e in (
+        ("1", "a.1-1", "e9"), ("2", "a.1-9", "e9"),    # a.1-9: the same place
+        ("1", "a.1-2", "e9"), ("2", "a.1-2", "e9"), ("3", "a.1-2", "e2"),
+        ("1", "a.1-3", "e9"))]
+    check("desks by face: a desk somebody else keeps, its owner never seen "
+          "there -- not one the owner uses too, not a single day",
+          dfn.kept_by_another({"a.1-1": "e1", "a.1-2": "e2", "a.1-3": "e3"},
+                              sat__, lambda a, b: {a, b} == {"a.1-1",
+                                                             "a.1-9"}),
+          {"a.1-1": ("e9", 2)})
     # ... a desk nobody sat at frees its person to be found elsewhere
     day = lambda m, w=400: {"in_min": m, "watched_min": w}    # noqa: E731
     homes = dfn.empty_homes(
