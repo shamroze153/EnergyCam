@@ -42,7 +42,10 @@ never saw: 160 readings, none wrong by eye (53 on, 102 off, 5 unread). Tower
 6's dot cannot be told in strong daylight or haze: unread then. Tower 2 with
 its vanes a little apart and its display dark (17 Dec 16:30 to 18 Dec 11:00)
 stays unread. The people count is the same at both sizes (118 / 120 and
-62 / 58).
+62 / 58). Live at 14:25 on 21 Dec: towers 1, 2, 4 and 6 running, 3 and 5 off,
+the loop counted the same four. The pictures it keeps (JPEG quality 80) can lose
+the dots of towers 4 and 6 that the live picture shows: a replay of kept frames
+reads them unread more often than the loop does.
 
 What it caught:
 
