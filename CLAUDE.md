@@ -473,6 +473,10 @@ the same job now also
   not known, never the other's hours. 313 desk-days in two weeks; the directory
   photo alone puts the one named first of 445 in 110 of 114. 37 days went from
   1.3 to 3.3 h at the desk, 21 lost hours that were somebody else's.
+* A second place (22 Dec, `desk_face_name.second_desks` ->
+  people/desk_second.csv, read as `also:` on every day): an unnamed desk whose
+  faces are first of everybody a named person's (0.35, lead 0.10), 75% of its
+  clear ones theirs, and never taken at once with their own.
 * The photo has the last word on a reference (22 Dec): a gate face named by an
   OUT punch is whoever walked out just then -- 113 of 901 were not the
   person's, 25 people carried another's face everywhere. `desk_ada.agreed`

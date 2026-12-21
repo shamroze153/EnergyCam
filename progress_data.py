@@ -255,6 +255,7 @@ def at_desk(person, day_notes, min_score=None):
 # name, its people move about. seat_days.csv says which desks' faces were
 # whose on each day; the person's day is then read there.
 SEAT_DAYS = os.path.join("people", "seat_days.csv")     # local, never in git
+SECOND = os.path.join("people", "desk_second.csv")      # desk_face_name
 SAME_SEAT = 60.0                # px: two codes this close are one place
 SLOT = "6min"
 CLASH, CLASH_LEAST = 0.10, 2    # slots both taken by two different people
@@ -276,6 +277,21 @@ def seat_days(path=None):
                 for r in d.to_dict("records")]
     except Exception:                                       # noqa: BLE001
         return []
+
+
+def second_desks(path=None):
+    """{employee code: [second desk code]} (desk_face_name.write_second)."""
+    import attendance
+    path = path or SECOND
+    out = {}
+    if os.path.exists(path):
+        try:
+            for r in pd.read_csv(path, dtype=str).to_dict("records"):
+                out.setdefault(attendance.code(r["employee_id"]),
+                               []).append(r["second"])
+        except Exception:                                   # noqa: BLE001
+            return {}
+    return out
 
 
 def on_day(person, day):
@@ -1887,18 +1903,19 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
     except Exception:                                       # noqa: BLE001
         hand, seats, rooms, roster = {}, {}, {}, {}
     # whose faces were at which desk on each day (21 Dec, seat_days.py)
-    sat, seat_of = [], {}
+    sat, seat_of, second = [], {}, {}
     try:
         import desks_data
-        sat = seat_days()
+        sat, second = seat_days(), second_desks()
         need = {r["code"]: None for r in sat}
+        need.update({c: None for cs in second.values() for c in cs})
         seat_of = {c: tuple(s) + (rooms.get(c, ""),)
                    for c, s in seats.items() if c in need}
         seat_of.update({c: s for c, s in desks_data.named_seats_missing(
             desks_data.load(), {c: None for c in need if c not in seat_of}
-        ).items()} if sat else {})
+        ).items()} if need else {})
     except Exception:                                       # noqa: BLE001
-        sat, seat_of = [], {}
+        sat, seat_of, second = [], {}, {}
 
     def notes_of(d):
         if d not in cache:
@@ -1936,6 +1953,14 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
         # every desk's (desk_watch) for a desk named on the tab
         acts = person.get("activity")
         rows_today = load_activity(focus, acts) if acts else None
+        if second and eid and person.get("seat"):
+            import attendance
+            more = [list(seat_of[c][:4])
+                    for c in second.get(attendance.code(eid), ())
+                    if c in seat_of]
+            if more:
+                person = dict(person,
+                              also=list(person.get("also") or []) + more)
         if sat and eid:
             try:
                 person = with_seat_days(person, eid, sat, seat_of, notes_of)

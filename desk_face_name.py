@@ -67,6 +67,13 @@ SWAP_BAR, SWAP_GAP, SWAP_PICS = 0.40, 0.15, 15
 NOT_BAR = 0.10           # the named person's own score there, at most
 ASK_BAR, ASK_RANK = 0.15, 30
 ASK_BEST = 0.30          # nobody nearer than this: faces that say nothing
+# 22 Dec: a second place of somebody who has a desk -- the desk beside it, or
+# the same one in another camera -- where their face is the first of
+# everybody and the two are never taken at once (second_desks). At 0.30 / 0.10
+# a known desk was the owner's in 31 of 33.
+SECOND_BAR, SECOND_GAP, SECOND_PICS = 0.35, 0.10, 8
+SECOND_SLOTS, SECOND_AT_ONCE = 20, 0.05
+SECOND_SHARE = 0.75        # of the desk's clear faces theirs: no shared table
 OTHER_DAYS = 2             # somebody else at the desk, by the days' faces
 EMPTY_MIN = 60.0         # a desk nobody was at this long on any day ...
 EMPTY_DAYS = 4           # ... of this many watched days stands empty
@@ -175,6 +182,116 @@ def kept_by_another(owner, sat, near, least=OTHER_DAYS):
         if len(who[o]) >= least:
             out[c] = (o, len(who[o]))
     return out
+
+
+def second_desks(desks, owner, at_once, used, theirs=lambda c, e: 1.0):
+    """[(the person's named desk, the second one, employee, score)]. desks:
+    {unnamed code: (pictures, [(employee, score) best first])}; at_once(a,
+    b): (the share of the less used one's time both were taken by two
+    different boxes, that desk's slots); used: {code: days in use};
+    theirs(c, e): the share of the desk's clear faces that are e's. Pure."""
+    home = {}
+    for c, e in sorted(owner.items()):
+        home.setdefault(e, c)
+    out = []
+    for c, (n, top) in sorted(desks.items()):
+        if n < SECOND_PICS or not top or used.get(c, 0) < USED_DAYS:
+            continue
+        e, s = top[0]
+        lead = s - (top[1][1] if len(top) > 1 else 0.0)
+        if e not in home or s < SECOND_BAR or lead < SECOND_GAP - 1e-9:
+            continue
+        share, slots = at_once(home[e], c)
+        if slots >= SECOND_SLOTS and share < SECOND_AT_ONCE \
+                and theirs(c, e) >= SECOND_SHARE:
+            out.append((home[e], c, e, round(float(s), 3)))
+    return out
+
+
+def _at_once(days=5):
+    """at_once() for second_desks over the last working days' seat notes."""
+    import desk_seats
+    import desks_data
+    import pandas as pd
+    import progress_data as pdx
+    reg = {d["code"]: d for d in desk_seats.registered(desks_data.CODES)}
+    last = pdx.working_days(dt.datetime.now().strftime("%Y-%m-%d"), days)
+    n = [pdx.notes(d) for d in last]
+    n = [x for x in n if len(x)]
+    n = pd.concat(n, ignore_index=True) if n else pd.DataFrame()
+    if len(n):
+        n = n[(n["at"].dt.hour >= 9) & (n["at"].dt.hour < 22)]
+    cams = {k: g for k, g in n.groupby(["recorder", "channel"])} \
+        if len(n) else {}
+    seen = {}
+
+    def boxes(c):
+        if c not in seen:
+            d = reg.get(c)
+            g = cams.get((d["recorder"], int(d["channel"]))) if d else None
+            seen[c] = None if g is None else pdx.desk_notes(
+                {"recorder": d["recorder"], "channel": int(d["channel"]),
+                 "seat": d["seat"]}, g)
+        return seen[c]
+
+    def share(a, b):
+        x, y = boxes(a), boxes(b)
+        if x is None or y is None or not len(x) or not len(y):
+            return 1.0, 0
+        both = set(x.index) & set(y.index)
+        slots = [set(z["at"].dt.floor(pdx.SLOT)) for z in (x, y)]
+        alone = [set(z[~z.index.isin(both)]["at"].dt.floor(pdx.SLOT))
+                 for z in (x, y)]
+        m = min(len(s) for s in slots)
+        return len(alone[0] & alone[1]) / m, m
+    return share
+
+
+def _theirs(refs):
+    """theirs() for second_desks: over seat_days' kept days."""
+    import numpy as np
+    import seat_days
+    now = dt.datetime.now()
+    per = {}
+    for (c, _), fs in seat_days.faces_of(
+            [(now - dt.timedelta(days=k)).strftime("%Y-%m-%d")
+             for k in range(seat_days.DAYS)]).items():
+        per.setdefault(c, []).extend(fs)
+    ids = list(refs)
+    mat = np.array([refs[i] for i in ids], np.float32)
+
+    def share(c, e):
+        if not per.get(c):
+            return 0.0
+        s = seat_days.unit(np.array(per[c], np.float32)) @ mat.T
+        clear = s.max(axis=1) >= seat_days.CLEAR
+        if int(clear.sum()) < seat_days.CLEAR_LEAST:
+            return 0.0
+        return float((s[clear].argmax(axis=1) == ids.index(e)).mean())
+    return share
+
+
+def write_second(look=None):
+    """people/desk_second.csv (local): each second place, read beside the
+    named desk by progress_data.build. Written afresh every night."""
+    import desk_ada
+    import progress_data
+    w = look or _look()
+    no = {(c, desk_ada.k(e)) for c, e in refused()}
+    desks = {c: (n, desk_ada.ranked(v, w["refs"]))
+             for c, (v, n) in w["vecs"].items()
+             if c not in w["owner"] and "." in c}
+    got = [g for g in second_desks(
+        desks, {c: e for c, e in w["owner"].items()
+                if c not in (w.get("kept") or {})}, _at_once(), w["used"],
+        _theirs(w["refs"])) if (g[1], g[2]) not in no]
+    path = progress_data.SECOND
+    with open(path + ".tmp", "w", newline="", encoding="utf-8") as fh:
+        c = csv.writer(fh)
+        c.writerow(["code", "second", "employee_id", "score"])
+        c.writerows(got)
+    os.replace(path + ".tmp", path)
+    return got
 
 
 def _kept(owner):
@@ -505,6 +622,9 @@ def main(argv):
     if "--apply" in argv:
         done = apply(got)
         print("named: %d %s" % (len(done), done))
+        # with tonight's names in hand: whose second place is where
+        two = write_second(_look())
+        print("second places: %d %s" % (len(two), [g[1] for g in two]))
     if "--review" in argv:
         print("for review: %d -> %s" % (review(got, named=named), REVIEW))
 

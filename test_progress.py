@@ -3632,6 +3632,21 @@ def check_night_jobs():
                               sat__, lambda a, b: {a, b} == {"a.1-1",
                                                              "a.1-9"}),
           {"a.1-1": ("e9", 2)})
+    top_ = lambda e, s: (9, [(e, s), ("e8", s - 0.2)])
+    share_ = {"b.1-2": (0.02, 40), "b.1-3": (0.30, 40), "b.1-4": (0.0, 6)}
+    check("desks by face: a second place of a person with a desk -- not one "
+          "taken at the same time, nor hardly used, nor a weak face",
+          dfn.second_desks(
+              {"b.1-2": top_("e1", 0.5), "b.1-3": top_("e1", 0.6),
+               "b.1-4": top_("e1", 0.6), "b.1-5": top_("e1", 0.3),
+               "b.1-6": top_("e7", 0.6)}, {"b.1-1": "e1"},
+              lambda a, b: share_.get(b, (0.0, 40)),
+              {"b.1-%d" % i: 3 for i in range(2, 8)}),
+          [("b.1-1", "b.1-2", "e1", 0.5)])
+    check("  nor a table others sit at too",
+          dfn.second_desks({"b.1-7": top_("e1", 0.6)}, {"b.1-1": "e1"},
+                           lambda a, b: (0.0, 40), {"b.1-7": 3},
+                           lambda c, e: 0.6), [])
     # ... a desk nobody sat at frees its person to be found elsewhere
     day = lambda m, w=400: {"in_min": m, "watched_min": w}    # noqa: E731
     homes = dfn.empty_homes(
