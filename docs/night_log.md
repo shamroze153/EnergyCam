@@ -2051,3 +2051,9 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   than at 01:52 (lobbies, cafe stairs, 141-C genset: a guard's round, the page a pass behind),
   nothing repeated. The doctor called 141 Room 20's unit 'never read' (it is read through the
   lobby's glass, ac_from): doctor.py counts ac_from cameras now.
+* 22 Dec 02:11-02:20 check_room --all (23 cameras with a detection): real people at 141 Room 22
+  (at a laptop), 140-H's CCTV room, guards outside; the rest empty chairs in infrared (Marketing
+  ch13, 141 Room 25) and bottles on 141 Room 7's table, which the page had already left out
+  (drop_still): every one of those rooms read empty. No zone added: they are all seats or tables.
+  Looked at and dropped: counting a named desk that is no longer read as an empty home -- 39 of
+  those 63 people still sit at it by the seat notes.
