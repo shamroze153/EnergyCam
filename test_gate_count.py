@@ -104,6 +104,15 @@ def main():
           at_door(peep))
     check("  lost sight of in the room: nothing", at_door([[body(345)]] * 9)
           == [], at_door([[body(345)]] * 9))
+    # 21 Dec 13:58: the guard on the chair beside the door, drawn now to
+    # the lap and now to the feet, was counted in three times
+    c = g.Counter(dict(door, head=0.5))
+    ways = []
+    for n in range(60):
+        lap = n % 7 in (2, 3, 4)
+        ways += [w for w, _, _ in c.look(
+            [(300, 215, 340, 280 if lap else 345)], W, H, n * 0.2)]
+    check("  the guard on the chair beside it: nothing", ways == [], ways)
     halves = []
     for n, y in enumerate(list(range(270, 359, 8)) + [358] * 3):
         x1, y1, x2, y2 = body(y)

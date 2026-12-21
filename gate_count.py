@@ -85,7 +85,7 @@ GATES = [
               (0.55, 1.01), (0.09, 1.01)],
      "crop": (0.0, 0.12, 0.5, 1.0),
      "in_at": 0.85, "in_from": 0.55, "out_at": 0.15, "out_from": 0.85,
-     "far": 0.30, "door": 0.55},
+     "far": 0.30, "door": 0.55, "head": 0.42},
 ]
 IN_AT, IN_FROM = 0.86, 0.62
 OUT_AT, OUT_FROM = 0.30, 0.60
@@ -198,8 +198,7 @@ class Counter:
             used_k.add(j)
             k = self.tracks[j]
             k["box"], k["t"] = boxes[i], t
-            got = self._move(k, along(self._whole(k, boxes[i]), w, h,
-                                      self.gate))
+            got = self._move(k, self._at(k, boxes[i], w, h))
             if got:
                 done.append((got, boxes[i], k))
         for i, b in enumerate(boxes):
@@ -208,9 +207,19 @@ class Counter:
             k = {"id": self.next, "box": b, "t": t, "born": t, "last": None,
                  "lo": None, "hi": None, "hits": 0, "tall": b[3] - b[1]}
             self.next += 1
-            self._move(k, along(b, w, h, self.gate))
+            self._move(k, self._at(k, b, w, h))
             self.tracks.append(k)
         return done
+
+    def _at(self, k, b, w, h):
+        """Where on the way they are. Somebody at the door stands: a box on
+        the sill with its head low ("head" in the gate) is the guard on the
+        chair beside it, half seen, and tells nothing."""
+        u, g = along(self._whole(k, b), w, h, self.gate), self.gate
+        if ("head" in g and u is not None and b[1] > g["head"] * h
+                and u <= g.get("in_from", IN_FROM)):
+            return None
+        return u
 
     @staticmethod
     def _whole(k, b):
@@ -328,11 +337,16 @@ UPSERT = ("INSERT INTO progress_days (day, code, payload, updated_at)"
           " updated_at = now()")
 
 
+LOOKS = {}               # campus -> looks a second over the last minute: under
+#                          2 or so, somebody quick may go by between looks
+
+
 def publish(connect, now, out=OUT):
     """The day's totals to the page's row; never raises."""
     try:
         day = now.strftime("%Y-%m-%d")
-        j = json.dumps({"at": now.isoformat(), "campus": totals(day, out)})
+        j = json.dumps({"at": now.isoformat(), "campus": totals(day, out),
+                        "looks": dict(LOOKS)})
         conn = connect()
         try:
             cur = conn.cursor()
@@ -426,13 +440,18 @@ class Watch(threading.Thread):
         self.still, self.boxes = Still(gate), []
         self.device = None
         self.stop_flag = False
-        self.crossings = 0
+        self.crossings = self.looks = 0
         self.last_pub = 0.0
 
     def run(self):
         import cv2
+        import numpy as np
         try:
             model, self.device = detector()
+            # made ready before the stream is opened: the first look builds
+            # the network on the graphics (25 s on a busy laptop)
+            find(np.zeros((360, 640, 3), np.uint8), model, self.gate,
+                 device=self.device)
         except Exception:                                   # noqa: BLE001
             return
         wait = 30
@@ -471,6 +490,7 @@ class Watch(threading.Thread):
             cap.release()
 
     def look(self, frame, model):
+        self.looks += 1
         h, w = frame.shape[:2]
         if self.still.moved(frame):
             self.boxes = [tuple(b[:4]) for b in find(
@@ -501,9 +521,12 @@ class Watch(threading.Thread):
             cv2.resize(crop, None, fx=k, fy=k))
 
     def _publish(self):
-        if self.connect is None or time.time() - self.last_pub < PUBLISH:
+        gap = time.time() - self.last_pub
+        if self.connect is None or gap < PUBLISH:
             return
-        self.last_pub = time.time()
+        if self.last_pub:
+            LOOKS[self.gate["campus"]] = round(self.looks / gap, 1)
+        self.last_pub, self.looks = time.time(), 0
         publish(self.connect, self.clock())
         tidy()
 
