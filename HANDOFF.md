@@ -25,7 +25,7 @@ AC counts. A session cron (7,37 every hour) resumes this. Order, tick as done:
 4. [x] verify_live 16:34, 125 rooms: MISSED 0, GHOST 6; the five that repeated show 0 detections in
    check_room -- the page's empty_after hold, not objects. Nothing changed (night_log 17:00).
    adb1a33 gym "private hours"; f39cf9c password door in disrupt.com's touch (live on the phone).
-5. [ ] Morning: short Roman Urdu report.
+5. [x] Morning: short Roman Urdu report (21 Dec ~08:57).
    cd582f5 (19:00, his ask) Energy's solar month by month from the monthly totals.
 Added 23:50 (Shamroze: "haan, high par ... pori raat"), work these through the night:
 6. [x] Infrared. 3c2c4f8 141 Room 21's split read at night (was 9% of night frames, now 100%;
@@ -60,7 +60,7 @@ Added 21 Dec ~01:00 (a comment: "over crowded"; Shamroze: AC calibration + prese
    unread, as it must). Loop restarted ~01:55. Weekend kept frames: every calibrated unit steady but
    Room 21's (on its line 17-18%: the flap-open case). Basement ch23 has TURNED -- no AC in view now
    (a pendant light and desks): the Kenwood + two splits need the camera re-aimed (camera team).
-12. [ ] Presence (for him to decide): desk camera names 140-H 102/129 (79%), 141-C/D 50/180 (28%).
+12. [x] Presence (for him to decide): desk camera names 140-H 102/129 (79%), 141-C/D 50/180 (28%).
    141's unnamed desks: 254 of 312 have a best face under 0.35 (cameras look down) -- lowering
    desk_face_name's bar names 0 more; gate_ada's gate faces as references, 1-2 more. Not the lever.
    Three named desks a strong face contradicts (someone else 0.43-0.62, owner 0.28-0.38):
@@ -76,6 +76,11 @@ Added 21 Dec ~01:00 (a comment: "over crowded"; Shamroze: AC calibration + prese
    choice: "sirf jahan saboot ho" -- not all ~40 flap units. 19-21 Dec: the only other long "on"
    stretch is Room 20's near split (14.8 h Sat), and its flap's angle changes frame to frame:
    swinging, so running -- left as is. New candidates: FM "a flap open N hours", check by eye.
+14. [x] 32bb3bc Presence "Open does nothing" (his screenshot, 11:10, hosted page): the click worked but
+   reran the whole page (8-12 s here, more hosted) with the old cards standing. productivity_section
+   is now an st.fragment (Open / Report card / back 0.3-0.4 s) and scrolls to the section's top.
+   Tested on the hosted path locally (progress.yaml hidden); his look on the phone page pending.
+   He says Presence "needs more work" -- asked what; nothing started yet.
 
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
 
