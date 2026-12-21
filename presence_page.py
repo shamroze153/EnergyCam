@@ -284,13 +284,20 @@ def top_html(mode, emps, st, days, today, campus, made="", crew=0,
     now = seen_today(emps, today)
     per = [(d, sum(1 for e in emps for b in st[e["eid"]]["bars"]
                    if b[0] == d and b[1] != "no")) for d in days]
-    if _wk(today).weekday() < 5:
+    big, label, tail, mark = now, "Seen today", " so far", today
+    if now and _wk(today).weekday() < 5:
         per = (per + [(today, now)])[-DAYS:]
+    elif not now and per:
+        # nobody yet (the night, the early morning, a weekend): the last
+        # working day, never a page that opens on 0
+        mark, big = per[-1]
+        label = "Seen on %s" % _wk(mark).strftime("%A, %d %b")
+        tail = ""
     hi = max([k for _, k in per] + [1])
     cols = "".join(
         '<div%s title="%s: %d of %d seen"><b>%d</b><div class="c"><i style="'
         'height:%.0f%%"></i></div>%s<br>%d</div>' % (
-            ' class="now"' if d == today else "", d, k, n, k,
+            ' class="now"' if d == mark else "", d, k, n, k,
             100.0 * k / hi, _wk(d).strftime("%a")[:2 if len(per) > 7 else 3],
             _wk(d).day) for d, k in per)
     lv = levels(emps, st)
@@ -308,7 +315,7 @@ def top_html(mode, emps, st, days, today, campus, made="", crew=0,
     return (
         '<div class="%s"><h2>Presence &middot; %s</h2><p class="sub">Who the '
         'cameras saw, and for how long. Not a judgement of anybody\'s work.'
-        '%s</p><div class="pp-top"><div class="box"><div class="lab">Seen today'
+        '%s</p><div class="pp-top"><div class="box"><div class="lab">%s'
         '</div><div class="pp-big"><b>%d</b><span>of %d office staff%s</span>'
         '</div><div class="pp-days">%s</div></div><div class="box"><div class='
         '"lab">How well each person is known</div><div class="pp-big"><b>%d%%'
@@ -321,7 +328,7 @@ def top_html(mode, emps, st, days, today, campus, made="", crew=0,
         '<div><b>%d</b><span>support staff, in their own section%s</span></div>'
         '</div></div></div>' % (
             _cls(mode), esc(campus), " As of %s." % esc(made) if made else "",
-            now, n, " so far", cols, round(100.0 * known / n), known, n,
+            label, big, n, tail, cols, round(100.0 * known / n), known, n,
             _seg(lv, "pp-seg"), rows,
             ", %s" % span if span else "", _h(_med(hrs)),
             prv._hhmm(_med([s["in"] for s in allst])),

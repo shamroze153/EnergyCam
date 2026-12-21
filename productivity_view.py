@@ -783,7 +783,15 @@ def _day_minutes(e, days=ACT_DAYS):
     # 1 Dec: over the days the places were tracked, where there are any --
     # older desk-only days left "untracked" a fifth of 140-H's time
     tracked = [r for r in hist if placed.get(r.get("day"))]
-    for h in (tracked or hist)[-days:]:
+    use = tracked or hist
+    # 22 Dec, 00:50: the day that had just begun took the place of a whole
+    # one, and six people lost their star until the evening
+    if use:
+        s = (e.get("days") or {}).get(use[-1].get("day")) or {}
+        if not s.get("closed", True) \
+                or float(s.get("inside_min") or 0.0) < DAY_MIN:
+            use = use[:-1] or use
+    for h in use[-days:]:
         day = h.get("day")
         s = (e.get("days") or {}).get(day) or {}
         inside = float(s.get("inside_min") or 0.0)

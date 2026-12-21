@@ -82,6 +82,23 @@ check("how many have known hours, of how many",
       "<b>50%</b>" in top and "2 of 4 with known hours" in top)
 check("  and every level by its count", all(
     "<u>%d</u>" % n in top for n in (2, 1)))
+check("before anybody is in, the last working day -- never a big 0",
+      ("Seen on Friday, 18 Dec" in top, "Seen today" in top, "so far" in top,
+       "<b>1</b><span>of 4" in top), (True, False, False, True))
+early = [dict(e, seen_days=e["seen_days"] + [TODAY]) if e is a else e
+         for e in es]
+now_ = pp.top_html("light", early, st, days, TODAY, "140-H")
+check("  with the first person seen, today",
+      ("Seen today" in now_, "so far" in now_, "<b>1</b><span>of 4" in now_),
+      (True, True, True))
+hist = [{"day": d, "desk_min": 240.0} for d in DAYS]
+desk_ = {"code": "x.1-1", "history": hist,
+         "places_days": {d: {"desk": 240.0} for d in DAYS}}
+morn = dict(desk_, history=hist + [{"day": TODAY, "desk_min": 0.0}],
+            places_days=dict(desk_["places_days"], **{TODAY: {"unknown": 9.0}}))
+check("a day just begun takes no whole day's place",
+      len(pv.day_shares(dict(a, board=morn))),
+      len(pv.day_shares(dict(a, board=desk_))))
 check("no score on the front", "of 100" not in top and "presence</span>"
       not in top)
 row = pp.person_row("light", a, st["1"])
