@@ -66,6 +66,11 @@ Added 21 Dec ~01:00 (a comment: "over crowded"; Shamroze: AC calibration + prese
    Three named desks a strong face contradicts (someone else 0.43-0.62, owner 0.28-0.38):
    cd_nvr1.26-9 (face person has no desk), dvr2.1-10, dvr2.14-3 (face person holds a desk on
    another camera) -- a review PDF if he wants (scratchpad contradicted.py).
+   21 Dec 09:20, his reply to the PDF (people/session_handoff/desk_conflict_2026-12-21.pdf, made by
+   review_pdf_conflict.py there): "1 B, 2 no idea, 3 B" -- cd_nvr1.26-9 and dvr2.14-3 renamed to the
+   face's person (desks_data.save_desk_name), the old pairs in desk_names_rejected.csv; dvr2.1-10
+   unchanged. dvr2.14-3's person also holds dvr2.10-10 (AutoOS ch10/ch14, likely one desk seen twice);
+   the Presence page keeps one card per employee ID.
 
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
 
