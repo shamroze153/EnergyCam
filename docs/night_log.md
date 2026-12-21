@@ -1967,3 +1967,10 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   counts visitors at the reception beyond its glass. In eight days 118 of the
   269 boxes counted on ch 10 were theirs. Zones widened on ch 9 and 10
   (rooms.yaml), loop restarted.
+* 21 Dec 19:30 round: 125 rooms, 87 MATCH, GHOST 7, MISSED 1 (somebody
+  stepping into H Smoking Area). Admin Room, IT Head Room and UPS Room came up
+  in the last rounds too: the seats notes show real people there at different
+  places, not an object. Nothing changed.
+* The laptop ran on its battery 18:52-19:30 and 19:31-19:37 (the charger was
+  out): passes went from ~430 s to 639-657 s. Charging again since 19:37. A
+  slow pass: look at the charger first.
