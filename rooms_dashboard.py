@@ -3746,6 +3746,15 @@ def app_chrome(mode):
         "div[data-testid='stElementContainer']:has(> div[data-testid='stEmpty']),"
         " div[data-testid='stElementContainer']:has(div[data-testid="
         "'stMarkdownContainer'] > style:only-child) { display: none !important; }"
+        # 21 Dec: the same for several <style>s in one block and for an
+        # empty mark to scroll to (Presence began 32 px low by those two);
+        # out of the row, not hidden, or there is nothing to scroll to.
+        " div[data-testid='stElementContainer']:has(div[data-testid="
+        "'stMarkdownContainer'] > style:first-child):not(:has(div[data-testid="
+        "'stMarkdownContainer'] > :not(style))),"
+        " div[data-testid='stElementContainer']:has(div[data-testid="
+        "'stMarkdownContainer'] > div[id]:only-child:empty)"
+        " { position: absolute !important; }"
         ".st-key-rooms_refresh, .st-key-nav_scroll { position: absolute"
         " !important; width: 0 !important; height: 0 !important;"
         " overflow: hidden !important; }"
@@ -3837,7 +3846,8 @@ def app_chrome(mode):
         " -webkit-text-fill-color: %(muted)s !important; }"
         " div[data-baseweb='select'] div, div[data-baseweb='select'] span"
         " { color: %(text)s !important; }"
-        " div[data-baseweb='select'] svg { fill: %(muted)s !important; }"
+        " div[data-baseweb='select'] svg, .stApp [data-testid='stSelectbox'] svg"
+        " { fill: %(muted)s !important; color: %(muted)s !important; }"
         " div[data-baseweb='popover'] ul, div[data-baseweb='popover'] li,"
         " div[data-baseweb='menu'], div[data-baseweb='calendar']"
         " { background: %(surface)s !important; color: %(text)s !important; }"
