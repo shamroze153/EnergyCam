@@ -400,7 +400,11 @@ def with_light(frame, unit, got, width, height):
     own light is lit too:
       * flap shut: off (a running unit always opens it);
       * flap open, `light:` lit: running;
-      * flap open, `light:` dark: off -- switched off, its flap left open;
+      * flap open, `light:` dark: unread -- switched off with its flap
+        left open, or running with its display switched off (141 Room 20's
+        far split, 8-9 Dec): a camera cannot tell which. `dark_is_off:
+        true` in the `light:` makes it "off", only where the display is
+        known never to be switched off;
       * flap open, the light unread or no `light:` box: unread (None).
     `light:` is a box like the unit's own (led_roi, led_std_threshold,
     anchor...), measured on the unit's display or its indicator light in
@@ -411,8 +415,10 @@ def with_light(frame, unit, got, width, height):
     light = unit.get("light")
     if light:
         how, value = _read_unit_raw(frame, light, width, height)
-        if how == "lit" and value is not None:
-            return "lit", bool(value)
+        if how == "lit" and value:
+            return "lit", True
+        if how == "lit" and value is not None and light.get("dark_is_off"):
+            return "lit", False
         return "lit", None
     if unit.get("needs_light") or not FLAP_ALONE_RUNS:
         return "lit", None

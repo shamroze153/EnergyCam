@@ -547,8 +547,13 @@ def check_light_and_flap(ok):
                        "units": [dict(flap, light=light)]}}
         ok("flap open and its light lit: on",
            ac_detect.read_units(lit, "R", withl)[0] == "on")
-        ok("flap open, its light dark: off (switched off, flap left open)",
-           ac_detect.read_units(frame, "R", withl)[0] == "off")
+        ok("flap open, its light dark: unknown (off with the flap left open,"
+           " or running with the display switched off)",
+           ac_detect.read_units(frame, "R", withl)[0] is None)
+        known = {"R": {"frame_size": [300, 200], "units": [dict(
+            flap, light=dict(light, dark_is_off=True))]}}
+        ok("  off where the display is known never to be switched off",
+           ac_detect.read_units(frame, "R", known)[0] == "off")
         shut = np.full((200, 300, 3), 60, dtype=np.uint8)
         shut[20:26, 200:212:2] = 240
         ok("flap shut, light lit: off (a running unit opens its flap)",
