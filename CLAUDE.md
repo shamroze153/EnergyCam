@@ -145,7 +145,8 @@ stream.
 * The gate is the only way in at both (Shamroze, 21 Dec).
 * By eye, every movement on six recordings: 140-H 31 of 31; 141 128 of 135,
   one wrong (missed: somebody hidden behind a guard at the turnstile). No
-  face, no name.
+  face, no name. After dark (Fri 18 Dec, 19:15, still in colour): 141 48 of
+  48; 140-H 33 of 35 (one who turned back at the turnstile: an OUT and an IN).
 * A crossing needs the head to have moved too (`HEAD`), not only the box's
   feet.
 * OpenVINO alone on the Intel graphics (YOLO small, ~57 ms), and only when

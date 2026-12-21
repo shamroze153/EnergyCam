@@ -1946,3 +1946,12 @@ his 3 photos: a little cleaner, still broken -- kept off the 3D until the full p
 Rechecked x3: SoftFM Store PASSING, Room 24 MATCH; Basement Meeting Room (3) and Room 17 (2) missed
 twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass reads them occupied
 (2 and 3): a meeting begun after the 11:38 pass -- the page a pass behind, nothing changed.
+
+* 21 Dec 15:18 round (after the gate count's changes): 125 rooms, 85 MATCH,
+  MISSED 1 (somebody walking 141-C Lobby's passage), GHOST 9. Looked at again
+  at 15:31, by eye: nothing is read as a person anywhere, the page was only
+  holding a room whose people had just left. rooms.yaml unchanged.
+* The loop's pass is back to 470 s (it was 715-1285 s while the gate count was
+  being built beside it).
+* Gate count after dark: 141 48 of 48, 140-H 33 of 35. A new day now counts
+  from midnight.

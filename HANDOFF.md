@@ -97,7 +97,9 @@ Added 21 Dec ~01:00 (a comment: "over crowded"; Shamroze: AC calibration + prese
    the loop. Both gates at the TURNSTILE: 140-H (nvr1 ch17); 141 (cd_nvr2 ch6) at its bar and round
    the low wall. (141's street door was tried first and given up: the guard leans on it.) By eye:
    140-H 31 of 31; 141 128 of 135, one wrong. Card: "Through the gate today" on the front door.
-   LEFT: a. late night / infrared not checked. b. a guard standing right before 141's turnstile hides
+   After dark checked (Fri 18 Dec 19:15-19:35, both cameras still in colour): 141 48 of 48,
+   140-H 33 of 35 (one turned back at the turnstile: an OUT and an IN, the sum right).
+   LEFT: a. the small hours not checked. b. a guard standing right before 141's turnstile hides
    the one passing behind him: he should stand a step aside (tell Shamroze).
 
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
