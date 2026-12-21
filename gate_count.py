@@ -16,7 +16,7 @@ pass the turnstile. Shamroze: the gate is the only way in at both.
 
 Checked by eye, every movement at the gate on five recordings (21 Dec
 09:45-10:10 and 13:52-14:01, Friday 18 Dec 18:00-18:25). 140-H: 31 of 31,
-none wrong. 141: 84 of 93 (in 47 of 53, out 37 of 40) and 7 that were
+none wrong. 141: 84 of 93 (in 47 of 53, out 37 of 40) and 6 that were
 nobody; the last nine minutes, the lunch crowd round the guard, were not
 fitted on: 9 of 11, 4 wrong. The guard counts when he steps out and back,
 not when he sits or stands by the door.
@@ -103,6 +103,9 @@ GATES = [
 IN_AT, IN_FROM = 0.86, 0.62
 OUT_AT, OUT_FROM = 0.30, 0.60
 FAR = 0.25               # and moved at least this much of the way
+FOLLOW = 0.6             # s: one unseen for longer is looked for no further off
+BEHIND = 0.3             # of the way: one lost at the gate is not somebody seen
+#                          this much further in (Counter.look)
 SAT = 8                  # looks on the guard's chair (about 2 s)
 HEAD = 0.115             # and the head too, this much of the picture's height
 
@@ -197,11 +200,17 @@ class Counter:
                 # as tall as a moment ago, or it is somebody else
                 elif max(hb, hk) / size > 1.6 + 0.3 * gap:
                     continue
+                # 21 Dec 14:43: a man lost at the turnstile was found again
+                # as the next one coming up behind him, and counted IN
+                if gap > 0.4 and self._gone(k):
+                    u = along(b, w, h, self.gate)
+                    if u is not None and u - k["u"] > BEHIND:
+                        continue
                 # a person walks at most about their own height a second
                 # (21 Dec's recording: one who had come in and left the
                 # picture was followed onto another standing at the door,
                 # 1.2 of a height away, and counted OUT)
-                reach = size * (0.3 + 0.9 * gap)
+                reach = size * (0.3 + 0.9 * min(gap, FOLLOW))
                 over = iou(b, lb)
                 if far < reach or (over > 0.3 and gap < 0.6):
                     pairs.append((over - far / (2.0 * size), i, j))

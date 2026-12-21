@@ -112,6 +112,13 @@ def main():
         ways += [w for w, _, _ in c.look([], W, H, 6 + n * 0.16)]
     check("two leaving side by side, one hidden at the end: two OUT",
           ways == ["out", "out"], ways)
+    # 21 Dec 14:43: one lost at the gate, the next coming up behind
+    c, ways, t = g.Counter(dict(GATE, door=0.45)), [], 0.0
+    for y in up[:10] + [None] * 7 + [360, 360, 355] + up[4:] + [None] * 16:
+        ways += [w for w, _, _ in c.look([body(y)] if y else [], W, H, t)]
+        t += 0.2
+    check("one lost at the gate, another coming up behind: two OUT, no IN",
+          ways == ["out", "out"], ways)
     peep = [[body(y)] for y in (270, 280, 290, 300, 290, 280, 270)]
     check("  a look round the door: nothing", at_door(peep) == [],
           at_door(peep))

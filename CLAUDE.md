@@ -137,7 +137,7 @@ stream.
   to the sill and gone = OUT. That camera hangs askew: its picture is set
   upright first (`tilt`), or half the people leaving are not found.
 * The gate is the only way in at both (Shamroze, 21 Dec).
-* By eye on five recordings: 140-H 31 of 31; 141 84 of 93 and 7 that were
+* By eye on five recordings: 140-H 31 of 31; 141 84 of 93 and 6 that were
   nobody (its guard stands before the door). No face, no name.
 * A crossing needs the head to have moved too (`HEAD`), not only the box's
   feet: the guard behind his fan. One who sat on the guard's chair (`SAT`)
