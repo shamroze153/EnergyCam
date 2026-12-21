@@ -1795,6 +1795,27 @@ def main():
     check("a room without elsewhere: owned() leaves every box",
           len(room_loop.owned(plain, ("nvr4", 1), [near])), 1)
 
+    # 21 Dec: a beat of its own while the Presence numbers are worked out,
+    # and none from a loop that is stuck
+    want = room_loop.beat_wanted
+    check("a beat is due a minute after the last",
+          [want(1000, 939, 990), want(1000, 960, 990)], [True, False])
+    check("no beat from a loop that has not moved for a quarter of an hour",
+          want(10000, 0, 10000 - room_loop.STUCK_SECONDS - 1), False)
+    kept = room_loop.BEAT_AT[0], room_loop.MOVED_AT[0]
+    try:
+        room_loop.BEAT_AT[0], room_loop.MOVED_AT[0] = 0.0, 1000.0
+        sent = []
+        ok = lambda: sent.append(1) or True               # noqa: E731
+        got = [room_loop.beat_if_due(lambda: 1000.0, ok),
+               room_loop.beat_if_due(lambda: 1030.0, ok),
+               room_loop.beat_if_due(lambda: 1061.0, lambda: False),
+               room_loop.beat_if_due(lambda: 1062.0, ok)]
+        check("one beat a minute whoever asks; a failed one is tried again",
+              (got, len(sent)), ([True, False, False, True], 2))
+    finally:
+        room_loop.BEAT_AT[0], room_loop.MOVED_AT[0] = kept
+
     # 21 Dec: one count for the loop and for verify_live
     a, b = ("nvr4", 14), ("nvr4", 20)
     check("two cameras on one room: the busiest, never the sum",

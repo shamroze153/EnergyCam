@@ -2086,6 +2086,46 @@ def interleaved(rooms):
 
 # When the last heartbeat was written, for pulse() in main().
 BEAT_AT = [0.0]
+# 21 Dec: when the loop last got somewhere (a batch read, a step done). The
+# Presence numbers and the board are worked out between passes, 2 to 11
+# minutes each time, and the page said "silent" in red at every one of them.
+MOVED_AT = [0.0]
+# ... so a thread beats meanwhile, and only while the loop has moved within
+# this long: a loop really stuck still falls silent on the page.
+STUCK_SECONDS = 15 * 60
+_beat_lock = threading.Lock()
+
+
+def beat_wanted(now, beat_at, moved_at, every=HEARTBEAT_SECONDS,
+                stuck=STUCK_SECONDS):
+    """Whether a heartbeat is due: the last one is old enough, and the loop
+    has moved lately. Pure."""
+    return now - beat_at >= every and now - moved_at <= stuck
+
+
+def beat_if_due(clock=time.time, send=None):
+    """One heartbeat when one is due, from the loop or from its thread, never
+    both at once. True when one was written."""
+    with _beat_lock:
+        if not beat_wanted(clock(), BEAT_AT[0], MOVED_AT[0]) \
+                or not (send or beat)():
+            return False
+        BEAT_AT[0] = clock()
+        return True
+
+
+def beat_on_the_side():
+    """The heartbeat's own thread (a daemon: it ends with the loop)."""
+    def run():
+        while True:
+            time.sleep(20)
+            try:
+                beat_if_due()
+            except Exception as e:                          # noqa: BLE001
+                print(">> heartbeat: %s" % safe_error(e))
+    t = threading.Thread(target=run, daemon=True, name="heartbeat")
+    t.start()
+    return t
 
 # Where the last pass's time went: seconds spent waiting on cameras that the
 # counting could not hide, and seconds counting. Written to cycles.csv.
@@ -2726,10 +2766,15 @@ def main():
         # The heartbeat, at most once a HEARTBEAT_SECONDS, from inside the
         # pass as well as after it. A pass takes about four minutes, and a
         # beat only at its end had the page saying "silent for 3 min" every
-        # cycle while the loop was hard at work (12 Nov).
-        if not args.no_db and time.time() - BEAT_AT[0] >= HEARTBEAT_SECONDS \
-                and beat():
-            BEAT_AT[0] = time.time()
+        # cycle while the loop was hard at work (12 Nov). Since 21 Dec a
+        # thread beats too (beat_on_the_side), as long as this is called.
+        MOVED_AT[0] = time.time()
+        if not args.no_db:
+            beat_if_due()
+
+    MOVED_AT[0] = time.time()
+    if not args.no_db and not args.once:
+        beat_on_the_side()
 
     def pulse():
         beat_due()
