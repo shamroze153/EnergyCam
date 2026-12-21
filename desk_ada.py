@@ -45,6 +45,17 @@ DESK_DAY = "2026-11-27"
 # AdaFace: 14 named before, 18 with these, none of the four new ones wrong
 # -- counting only sightings the photo and the gate alone confirm (OWN_BAR /
 # OWN_GAP), so no desk's own faces can vouch for its name.
+# 22 Dec: a gate face named by somebody's OUT punch is whoever walked out at
+# that moment. 113 of the 901 kept were not the person's: 25 people of 235
+# had another man's face in their reference, and he was named as them
+# everywhere. The directory photo has the last word: a gate face this unlike
+# it is left out. Single desk looks named 4.9% -> 8.2%, right 90% -> 93%
+# (with the sightings above 14.0%, right 91%).
+PHOTO_BAR = 0.20
+# ... and the faces of the desk named for them (write_refs), where those are
+# plainly somebody else's (DENIED_*); the desks of seat_days first. Learnt to
+# 16 Dec, tried on 17-21 Dec: right 95.9% -> 97.6%, nobody lost.
+DENIED_BY, DENIED_LEAD = 0.35, 0.10
 SIGHTS = "sights.npz"
 SIGHT_SCORE, SIGHT_LEAD = 0.52, 0.12
 SIGHT_EACH = 4                  # pictures a person, the surest of the week
@@ -283,6 +294,28 @@ def own_faces(faces_of, refs, bar=OWN_BAR, gap=OWN_GAP):
     return out
 
 
+def agreed(photo, faces_, bar=PHOTO_BAR):
+    """Of a person's gate faces, those their directory photo agrees with
+    (all, where they have no photo). Pure."""
+    if photo is None:
+        return list(faces_)
+    p = np.asarray(photo, np.float32)
+    p = p / (np.linalg.norm(p) + 1e-9)
+    return [v for v in faces_
+            if float(np.asarray(v) @ p) / (np.linalg.norm(v) + 1e-9) >= bar]
+
+
+def denied(vec, eid, refs, by=DENIED_BY, lead=DENIED_LEAD):
+    """True where a desk's faces (their mean) are plainly not `eid`'s:
+    nothing like their own reference, or clearly somebody else's. Pure."""
+    if eid not in refs:
+        return False
+    own = float(refs[eid] @ vec)
+    other = max((float(r @ vec) for e, r in refs.items() if e != eid),
+                default=-1.0)
+    return own < 0.0 or (other >= by and other >= own + lead)
+
+
 def references(sightings=False):
     """{employee code: unit vector} -- the photo and the gate faces; with
     `sightings`, averaged with their confirmed faces in our other cameras."""
@@ -291,9 +324,10 @@ def references(sightings=False):
     for p, v in photos.items():
         refs.setdefault(k(os.path.basename(p)[:-4]), []).append(v)
     for eid, paths in gate_crops().items():
-        for p in paths:
-            if p in gate:
-                refs.setdefault(eid, []).append(gate[p])
+        faces_ = [gate[p] for p in paths if p in gate]
+        faces_ = agreed((refs.get(eid) or [None])[0], faces_)
+        if faces_:
+            refs.setdefault(eid, []).extend(faces_)
     out = {}
     for eid, vs in refs.items():
         m = np.mean(vs, axis=0)
@@ -350,7 +384,8 @@ def write_refs():
     (directory photo + their gate faces), under the roster's employee_id,
     for the loop's sightings (cctv_faces.ada_refs)."""
     import desks_data
-    refs = references()
+    import seat_days
+    refs = references(sightings=True)
     roster = {k(r["employee_id"]): r["employee_id"]
               for r in desks_data.load_roster()}
     ids = [e for e in refs if e in roster]
@@ -361,21 +396,40 @@ def write_refs():
     # 10%, at the same ~92% precision (scratchpad refs_eval.py);
     # cctv_faces scores a person by the best of their references.
     owner = {d: k(e) for d, (e, _) in desks_data.load_desk_names().items()}
-    per = {}
+    # 22 Dec: first their faces at whatever desk was theirs that day
+    # (seat_days); the named desk's only where its faces do not deny them
+    that_day = {(r["code"], r["day"]): k(r["employee_id"])
+                for r in seat_days.load()}
+    per, sat = {}, {}
     for p, v in _load("desk_pics.npz").items():
-        e = owner.get(os.path.basename(p).rsplit("_", 1)[0])
-        if e in roster:
-            v = np.asarray(v, np.float32)
-            per.setdefault(e, []).append(v / (np.linalg.norm(v) + 1e-9))
-    for e, vs in per.items():
-        if len(vs) >= 3:
+        c = os.path.basename(p).rsplit("_", 1)[0]
+        d = os.path.basename(os.path.dirname(p))
+        v = np.asarray(v, np.float32)
+        v = v / (np.linalg.norm(v) + 1e-9)
+        if owner.get(c) in roster:
+            per.setdefault(owner[c], []).append(v)
+        if that_day.get((c, d)) in roster:
+            sat.setdefault(that_day[(c, d)], []).append(v)
+    not_theirs = 0
+    for e in sorted(set(per) | set(sat)):
+        vs = sat.get(e, [])
+        if len(vs) < 3:
+            vs = per.get(e, [])
+            if len(vs) < 3:
+                continue
             m = np.mean(vs, axis=0)
-            rows.append((roster[e], m / (np.linalg.norm(m) + 1e-9)))
+            if denied(m / (np.linalg.norm(m) + 1e-9), e, refs):
+                not_theirs += 1
+                continue
+        per[e] = vs
+        m = np.mean(vs, axis=0)
+        rows.append((roster[e], m / (np.linalg.norm(m) + 1e-9)))
     np.savez(os.path.join("people", "ada_refs.npz"),
              ids=np.array([i for i, _ in rows]),
              vecs=np.array([v for _, v in rows], np.float32))
-    print("references written: %d people, %d with their desk's faces too"
-          % (len(ids), sum(1 for vs in per.values() if len(vs) >= 3)))
+    print("references written: %d people, %d with their desk's faces too, "
+          "%d desks' faces left out as somebody else's"
+          % (len(ids), len(rows) - len(ids), not_theirs))
 
 
 def ranked(vec, refs):

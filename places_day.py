@@ -1101,7 +1101,7 @@ def for_person(person, day, employee_id=None, notes=None, passes=None,
     if line is None:
         n = pdx.notes(day) if notes is None else notes
         p = pdx.passes(day) if passes is None else passes
-        line = pdx.timeline(person, n, p)
+        line = pdx.timeline(pdx.on_day(person, day), n, p)
     eid = str(employee_id or person.get("employee_id") or "")
     own = person.get("department")
     home = home_of(person)
@@ -1156,7 +1156,7 @@ def board(person, employee_id, days, focus, cache=None, cams=None,
             if day not in cache:
                 cache[day] = (pdx.notes(day), pdx.passes(day))
             n, p = cache[day]
-            line = pdx.timeline(person, n, p)
+            line = pdx.timeline(pdx.on_day(person, day), n, p)
         r = for_person(person, day, employee_id, line=line, cams=cams,
                        plan=plan)
         if r is None or r["span"] is None:

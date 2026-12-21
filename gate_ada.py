@@ -161,6 +161,8 @@ def main(argv):
         i = argv.index("--threads")
         threads = max(1, int(argv[i + 1]))
         argv = argv[:i] + argv[i + 2:]
+    seats = "--seats" in argv     # by day: then whose desk each is today
+    argv = [a for a in argv if a != "--seats"]
     prefixes = ("cd_", "")
     if "--campus" in argv:
         i = argv.index("--campus")
@@ -183,6 +185,9 @@ def main(argv):
             n, k = run_day(day, emb, ids, refs, roster, prefix)
             print("%s %s: faces read %d, named %d (both campuses)"
                   % (day, "141" if prefix else "140-H", n, k))
+    if seats:
+        import seat_days
+        seat_days.run(days)
     print("done")
 
 

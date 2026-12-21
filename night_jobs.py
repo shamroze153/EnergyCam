@@ -58,6 +58,7 @@ def steps(day):
         ("AC cameras still reading", [py, "ac_trust.py", day], 10 * 60),
         ("faces to numbers", [py, "desk_ada.py", "embed"], 2 * 3600),
         ("desk pictures' faces", [py, "desk_ada.py", "pics"], 2 * 3600),
+        ("whose desk each day", [py, "seat_days.py"], 20 * 60),
         ("face references", [py, "desk_ada.py", "refs"], 20 * 60),
         # 2 Dec: the desks first -- on the first night the 140-H replay took
         # its whole four hours (09:30-12:25 of the day by 01:25), and the desk

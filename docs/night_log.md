@@ -2008,3 +2008,8 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   references too: 4 more at 141, right by eye, 1 more wrong name taken back (its
   person found two desks away). 141's office staff whose whole day is known: 13
   before, 17 after the first seven.
+* 22 Dec 00:10: two causes behind "the desk shows them 22% of their day". People
+  sit at another desk (Room 32, Learning Center, HR): each desk's day now has
+  its own name (seat_days.py). And 25 people's face reference held another
+  man's gate pictures: the directory photo now decides (113 of 901 out). Live
+  naming reads the new references at once; the board from the next loop start.

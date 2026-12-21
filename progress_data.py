@@ -251,6 +251,127 @@ def at_desk(person, day_notes, min_score=None):
     return [] if notes_ is None or notes_.empty else sorted(notes_["at"])
 
 
+# ---- the desk they were at THAT day (21 Dec, seat_days.py): a desk has one
+# name, its people move about. seat_days.csv says which desks' faces were
+# whose on each day; the person's day is then read there.
+SEAT_DAYS = os.path.join("people", "seat_days.csv")     # local, never in git
+SAME_SEAT = 60.0                # px: two codes this close are one place
+SLOT = "6min"
+CLASH, CLASH_LEAST = 0.10, 2    # slots both taken by two different people
+TAKEN_SHARE = 0.80              # the owner's desk was somebody else's that day
+
+
+def seat_days(path=None):
+    """[{day, code, employee_id, strength, share}] as seat_days.py wrote
+    them ([] without the file)."""
+    path = path or SEAT_DAYS
+    if not os.path.exists(path):
+        return []
+    try:
+        d = pd.read_csv(path, dtype=str)
+        return [{"day": r["day"], "code": r["code"],
+                 "employee_id": r["employee_id"],
+                 "strength": float(r["score"]) * float(r["pics"]),
+                 "share": float(r["share"])}
+                for r in d.to_dict("records")]
+    except Exception:                                       # noqa: BLE001
+        return []
+
+
+def on_day(person, day):
+    """The person with the desk(s) they were at on `day`, where that was
+    not (only) the desk named for them (with_seat_days). Pure."""
+    s = (person.get("seat_days") or {}).get(str(day))
+    return dict(person, **s) if s else person
+
+
+def _near(a, b):
+    return a[0] == b[0] and int(a[1]) == int(b[1]) and \
+        (float(a[2]) - float(b[2])) ** 2 + (float(a[3]) - float(b[3])) ** 2 \
+        <= SAME_SEAT ** 2
+
+
+def two_people(a, b, day_notes):
+    """True where the desks a and b ((recorder, channel, x, y)) were taken
+    at the same time by two different boxes: not one person's."""
+    got = []
+    for s in (a, b):
+        n = desk_notes({"recorder": s[0], "channel": int(s[1]),
+                        "seat": [s[2], s[3]]}, day_notes)
+        if n is None or not len(n):
+            return False
+        got.append(n)
+    slots = [set(n["at"].dt.floor(SLOT)) for n in got]
+    shared = set(got[0].index) & set(got[1].index)
+    alone = [set(n[~n.index.isin(shared)]["at"].dt.floor(SLOT)) for n in got]
+    both = len(alone[0] & alone[1])
+    return both > max(CLASH_LEAST, CLASH * min(len(s) for s in slots))
+
+
+def with_seat_days(person, employee_id, rows, seat_of, notes_of):
+    """The person with "seat_days": {day: what on_day puts in place of
+    their desk}. rows: seat_days(); seat_of: {code: (recorder, channel, x,
+    y, room)}; notes_of(day): that day's seat notes.
+
+    A day their face was at another desk is read there -- and at their own
+    too, unless the two were taken at the same time (then their own was
+    somebody else's). A day their own desk was surely somebody else's, and
+    they were seen at none, is "unwatched": not known, never away and never
+    the other's hours."""
+    import attendance
+    eid = attendance.code(employee_id)
+    if not eid or not rows or not person.get("seat"):
+        return person
+    own = (person.get("recorder"), int(person.get("channel") or 0),
+           float(person["seat"][0]), float(person["seat"][1]))
+    days = {}
+    for r in rows:
+        s = seat_of.get(r["code"])
+        if s is None:
+            continue
+        mine = attendance.code(r["employee_id"]) == eid
+        if mine:
+            days.setdefault(r["day"], {"at": [], "taken": False})["at"].append(
+                (r["strength"], r["code"], s))
+        elif _near(s, own) and r["share"] >= TAKEN_SHARE \
+                and not person.get("also"):
+            days.setdefault(r["day"], {"at": [], "taken": False})[
+                "taken"] = True
+    out = {}
+    for day, g in days.items():
+        if not g["at"]:
+            if g["taken"]:
+                out[day] = {"unwatched": True}
+            continue
+        at = sorted(g["at"], reverse=True)
+        n = notes_of(day)
+        kept, codes = [], []
+        for _, code, s in at:
+            if not any(two_people(s, k, n) for k in kept):
+                kept.append(s)
+                codes.append(code)
+        home = any(_near(s, own) for s in kept)
+        if not home and not g["taken"] \
+                and not any(two_people(own, k, n) for k in kept):
+            home = True
+            kept.insert(0, own)
+        if home and all(_near(s, own) for s in kept):
+            continue                     # at their own desk: nothing to say
+        first = own if home else kept[0]
+        rest = [list(s[:4]) for s in kept if not _near(s, first)]
+        new = {"recorder": first[0], "channel": int(first[1]),
+               "seat": [first[2], first[3]], "desk_codes": codes,
+               "also": (list(person.get("also") or []) if home else [])
+               + rest}
+        if not home:
+            new["reach"] = None
+            room = first[4] if len(first) > 4 else ""
+            if room:
+                new["department"] = room
+        out[day] = new
+    return dict(person, seat_days=out) if out else person
+
+
 # Passes further apart than this have a hole between them (the loop or the
 # laptop stopped): nothing is filled in across it.
 JOINED = pd.Timedelta(minutes=2)
@@ -282,7 +403,7 @@ def timeline(person, day_notes, day_passes, min_score=None):
     stopped 20:07-20:25, and the pass after the hole made P1's empty chair
     at 20:28 "desk" because the passes either side of the hole were).
     Passes the loop never made are not in the list."""
-    if day_passes is None or day_passes.empty:
+    if day_passes is None or day_passes.empty or person.get("unwatched"):
         return []
     if "camera" in day_passes.columns:
         # the loop's passes look at every camera; a replayed one at its own
@@ -386,7 +507,7 @@ def day_summary(person, day, day_notes=None, day_passes=None,
     """
     day_notes = notes(day) if day_notes is None else day_notes
     day_passes = passes(day) if day_passes is None else day_passes
-    line = timeline(person, day_notes, day_passes)
+    line = timeline(on_day(person, day), day_notes, day_passes)
     base = pd.Timestamp(day)
     lo, hi = base + pd.Timedelta(hours=hours[0]), \
         base + pd.Timedelta(hours=hours[1])
@@ -751,8 +872,15 @@ def day_activity(person, day, rows=None, notes=None, passes=None,
     passes = globals()["passes"](day) if passes is None else passes
     reviews = load_reviews(day) if reviews is None else reviews
     code = person["code"]
+    person = on_day(person, day)
     own = person.get("department")
     mine = rows[rows["code"] == code] if len(rows) else rows
+    if person.get("desk_codes") and len(rows):
+        # at another desk that day: what was read there (their own code's
+        # sightings stand)
+        at_ = person["desk_codes"]
+        mine = rows[((rows["code"] == code) & (rows["kind"] != "desk"))
+                    | (rows["code"].isin(at_) & (rows["kind"] == "desk"))]
     # the campus cameras' faces and the gate's (cctv_rows, gate_rows)
     if extra is not None and len(extra):
         mine = pd.concat([mine, extra], ignore_index=True) if len(mine) \
@@ -1127,12 +1255,14 @@ def desk_face_hits(days, refs=ADA_REFS, pics=DESK_PICS):
     return out
 
 
-def _desk_stretches(hits, seat_of, cache):
+def _desk_stretches(hits, seat_of, cache, whole=()):
     """{day: [(start, end, "desk")]} -- for each picture of somebody, the
     sitting stretch round its moment on that desk's timeline (its desk
-    passes joined where they touch), the stretches of a day merged."""
+    passes joined where they touch), the stretches of a day merged. whole:
+    [(day, desk code)] whose every stretch is theirs (seat_days: the day's
+    faces there were theirs)."""
     by_day = {}
-    for day, code, t in hits:
+    for day, code, t in list(hits) + [(d, c, None) for d, c in whole]:
         d = seat_of.get(code)
         if d is None:
             continue
@@ -1146,6 +1276,9 @@ def _desk_stretches(hits, seat_of, cache):
                 blocks[-1][1] = max(blocks[-1][1], e)
             else:
                 blocks.append([s, e])
+        if t is None:
+            by_day.setdefault(day, []).extend([s, e] for s, e in blocks)
+            continue
         for s, e in blocks:
             if s - PIC_NEAR <= t <= e + PIC_NEAR:
                 by_day.setdefault(day, []).append([s, e])
@@ -1187,8 +1320,13 @@ def nodesk_places(people, day, campus="140-H", count=5, roster=None,
     out = {}
     # at whatever desk they sat (their face in its hourly picture)
     hits = desk_face_hits(set(days) | {day})
+    sat = {}                 # a desk theirs for the day (21 Dec, seat_days)
+    for r in seat_days():
+        if r["day"] in lines:
+            sat.setdefault(attendance.code(r["employee_id"]), []).append(
+                (r["day"], r["code"]))
     seat_of, tl = {}, {}
-    if hits:
+    if hits or sat:
         dd = desks_data.load()
         for c, g in (dd.groupby("code") if len(dd) else []):
             seat_of[c] = {"code": c, "recorder": g["recorder"].iloc[0],
@@ -1196,6 +1334,7 @@ def nodesk_places(people, day, campus="140-H", count=5, roster=None,
                           "seat": [float(g["x"].iloc[0]),
                                    float(g["y"].iloc[0])]}
         need = {c: None for hs in hits.values() for _, c, _ in hs}
+        need.update({c: None for hs in sat.values() for _, c in hs})
         for c, (rec, ch, x, y, _) in desks_data.named_seats_missing(
                 dd, need).items():
             seat_of[c] = {"code": c, "recorder": rec, "channel": ch,
@@ -1211,8 +1350,9 @@ def nodesk_places(people, day, campus="140-H", count=5, roster=None,
                   # desk's recorder: 141-C/D's people are at home there
                   "recorder": "cd_nvr1" if campus == "141" else None}
         mine = dict(lines)
-        if hits.get(code):
-            mine.update(_desk_stretches(hits[code], seat_of, tl))
+        if hits.get(code) or sat.get(code):
+            mine.update(_desk_stretches(hits.get(code, []), seat_of, tl,
+                                        sat.get(code, ())))
         try:
             places, per_day = places_day.board(person, ro["employee_id"],
                                                days, day, cams=cams,
@@ -1746,6 +1886,24 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
             if hand else {}
     except Exception:                                       # noqa: BLE001
         hand, seats, rooms, roster = {}, {}, {}, {}
+    # whose faces were at which desk on each day (21 Dec, seat_days.py)
+    sat, seat_of = [], {}
+    try:
+        import desks_data
+        sat = seat_days()
+        need = {r["code"]: None for r in sat}
+        seat_of = {c: tuple(s) + (rooms.get(c, ""),)
+                   for c, s in seats.items() if c in need}
+        seat_of.update({c: s for c, s in desks_data.named_seats_missing(
+            desks_data.load(), {c: None for c in need if c not in seat_of}
+        ).items()} if sat else {})
+    except Exception:                                       # noqa: BLE001
+        sat, seat_of = [], {}
+
+    def notes_of(d):
+        if d not in cache:
+            cache[d] = (notes(d), passes(d))
+        return cache[d][0]
     gate = gate_passages(focus)
     # each named desk checked against the attendance machines (desk_match,
     # nightly): the share of its desk time while its person was inside
@@ -1778,12 +1936,18 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
         # every desk's (desk_watch) for a desk named on the tab
         acts = person.get("activity")
         rows_today = load_activity(focus, acts) if acts else None
+        if sat and eid:
+            try:
+                person = with_seat_days(person, eid, sat, seat_of, notes_of)
+            except Exception:                               # noqa: BLE001
+                pass
         summaries = week(person, days, hours, cache)
         state = {"state": "out", "label": "Not in today", "since": None,
                  "minutes": None, "place": ""}
-        desk_place = cams.get((person.get("recorder"),
-                               int(person.get("channel") or 0)),
-                              person.get("department", ""))
+        there = on_day(person, focus)
+        desk_place = cams.get((there.get("recorder"),
+                               int(there.get("channel") or 0)),
+                              there.get("department", ""))
         way = []
         try:
             n, p = cache.get(focus) or (notes(focus), passes(focus))

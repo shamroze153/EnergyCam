@@ -2450,7 +2450,7 @@ def gate_names_today(now, state=GATE_NAMES, start=None, clock=time.time):
                       "w") as log:
                 return subprocess.Popen(
                     [sys.executable, "gate_ada.py", now.strftime("%Y-%m-%d"),
-                     "--threads", "3"],
+                     "--threads", "3", "--seats"],
                     cwd=here, stdout=log, stderr=log, creationflags=low)
     try:
         state["proc"] = start()

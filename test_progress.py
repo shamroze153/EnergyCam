@@ -3343,39 +3343,24 @@ def check_report_card():
            "2026-11-25" in s_[0]["days"]), ("2026-11-25", 1, 1, True))
 
 
-def main():
-    check_report_card()
-    check_attendance()
-    check_presence_only()
-    check_board()
-    check_faces()
-    check_building()
-    check_follow()
-    check_route_and_map()
-    check_twin()
-    check_night()
-    check_stretches()
-    check_average()
-    check_cases()
-    check_campus_faces()
-    check_every_desk()
-    check_entrance()
-    check_cctv_faces()
-    check_timeline()
-    check_day()
-    check_passes_and_usual()
-    check_unread_passes()
-    check_page()
-    check_desk_activity()
-    check_tracking()
-    check_presence_rules()
-    check_now_and_history()
-    check_publish()
-    check_kept_local()
-    check_everyone()
-    check_crew_work()
-    check_ceo_brief()
-    check_export_gaps()
+def main(part=""):
+    """Every check; "2/4": the second of four equal parts, for running the
+    four at the same time (they share nothing)."""
+    checks = [
+        check_report_card, check_attendance, check_presence_only,
+        check_board, check_faces, check_building, check_follow,
+        check_route_and_map, check_twin, check_night, check_stretches,
+        check_average, check_cases, check_campus_faces, check_every_desk,
+        check_entrance, check_cctv_faces, check_timeline, check_day,
+        check_passes_and_usual, check_unread_passes, check_page,
+        check_desk_activity, check_tracking, check_presence_rules,
+        check_now_and_history, check_publish, check_kept_local,
+        check_everyone, check_crew_work, check_ceo_brief,
+        check_export_gaps,
+    ]
+    k, _, n = part.partition("/")
+    for check_ in checks[int(k) - 1::int(n)] if n else checks:
+        check_()
     print()
     if FAILURES:
         print("%d failed: %s" % (len(FAILURES), ", ".join(FAILURES)))
@@ -3503,10 +3488,10 @@ def check_night_jobs():
     import night_jobs as nj
     names = [n for n, _, _ in nj.steps("2026-12-01")]
     check("night: the AC cameras' check first (a minute), then the steps",
-          names[:6],                       # 2 Dec: the desks before the replays
+          names[:7],                       # 2 Dec: the desks before the replays
           ["AC cameras still reading", "faces to numbers",
-           "desk pictures' faces", "face references", "desk check",
-           "one-to-one desk names"])
+           "desk pictures' faces", "whose desk each day", "face references",
+           "desk check", "one-to-one desk names"])
     check("night: the AC check reads the night's own day",
           [a[1:3] for _, a, _ in nj.steps("2026-12-01")][0],
           ["ac_trust.py", "2026-12-01"])
@@ -3516,7 +3501,7 @@ def check_night_jobs():
           [["2026-12-01", "09:30"], ["2026-12-01", "09:30", "141"]])
     check("night: desks by face alone right after the one-to-one names, "
           "then the gates' faces",
-          names[6:8], ["desks by face alone", "gate faces read again"])
+          names[7:9], ["desks by face alone", "gate faces read again"])
     check("night: the gate's votes (90 s) before the replays, which run to "
           "the morning",
           names.index("desks by the gate's votes")
@@ -3554,6 +3539,89 @@ def check_night_jobs():
     check("desks by face: only a sighting the photo confirms is learnt from",
           ({e: len(v) for e, v in mine.items()},
            round(float(_np.linalg.norm(mine["e1"][0])), 3)), ({"e1": 1}, 1.0))
+    check("references: a gate face the directory photo denies is left out",
+          (len(dada.agreed(axis[0], [axis[0] + axis[1] * 0.5, axis[2],
+                                     axis[1] + axis[0] * 0.1])),
+           len(dada.agreed(None, [axis[1], axis[2]]))), (1, 2))
+    refs_ = {"e1": axis[0], "e2": axis[1], "e3": axis[2]}
+    check("references: a desk's faces plainly somebody else's are not its "
+          "owner's; weak ones stand",
+          [dada.denied(v / _np.linalg.norm(v), "e1", refs_) for v in (
+              axis[0] + axis[3], axis[1] + axis[3], axis[0] * 0.2 + axis[3],
+              axis[3] - axis[0] * 0.2)], [False, True, False, True])
+    # 21 Dec: whose desk it was THAT day (seat_days.py)
+    import seat_days as sdays
+    ids_, mat_ = ["e1", "e2", "e3"], axis[:3]
+    good = [axis[0] + axis[3] * 0.5] * 4
+    got_ = sdays.name(good, ids_, mat_)
+    check("the desk of the day: named by that day's faces",
+          (got_["employee_id"], got_["pics"], got_["share"]), ("e1", 4, 1.0))
+    check("  not from three, not where half are another's, not a near tie",
+          [sdays.name(f, ids_, mat_) for f in (
+              good[:3], good[:2] + [axis[1]] * 2,
+              [axis[0] + axis[1] * 0.95] * 5)], [None] * 3)
+    tmp_ = tempfile.mkdtemp()
+    try:
+        out_ = os.path.join(tmp_, "s.csv")
+        row_ = dict(got_, day="2026-12-18", code="d.1-1")
+        sdays.save([row_], ["2026-12-18"], out_)
+        sdays.save([dict(row_, day="2026-12-21")], ["2026-12-21"], out_)
+        sdays.save([], ["2026-12-21"], out_)
+        check("  a day read again replaces that day alone",
+              [r["day"] for r in sdays.load(out_)], ["2026-12-18"])
+    finally:
+        shutil.rmtree(tmp_)
+
+    def boxes(ch, x, times):
+        return [{"recorder": "r", "channel": ch, "cx": x, "cy": 100, "w": 60,
+                 "h": 80, "score": 0.9, "frame_w": 1000, "frame_h": 600,
+                 "at": pd.Timestamp("2026-12-18 " + t)} for t in times]
+    morning = ["%02d:%02d:00" % (h, m) for h in (10, 11) for m in (0, 20, 40)]
+    later = ["%02d:%02d:00" % (h, m) for h in (15, 16) for m in (0, 20, 40)]
+    who_ = {"code": "d.1-1", "recorder": "r", "channel": 1,
+            "seat": [100, 140], "department": "Room 1"}
+    seat_of_ = {"d.1-1": ("r", 1, 100.0, 140.0, "Room 1"),
+                "d.2-5": ("r", 2, 500.0, 140.0, "Room 2")}
+    sat_ = [{"day": "2026-12-18", "code": "d.2-5", "employee_id": "7",
+             "strength": 5.0, "share": 1.0}]
+    apart = pd.DataFrame(boxes(1, 100, morning) + boxes(2, 500, later))
+    q_ = pdx.with_seat_days(who_, "7", sat_, seat_of_, lambda d: apart)
+    day_ = pdx.on_day(q_, "2026-12-18")
+    check("the desk of the day: another desk and their own, one after the "
+          "other, are both theirs",
+          (day_["channel"], day_["also"], len(pdx.at_desk(day_, apart))),
+          (1, [["r", 2, 500.0, 140.0]], 12))
+    check("  another day is their own desk's",
+          pdx.on_day(q_, "2026-12-17") is q_, True)
+    same_ = pd.DataFrame(boxes(1, 100, later) + boxes(2, 500, later))
+    q_ = pdx.with_seat_days(who_, "7", sat_, seat_of_, lambda d: same_)
+    day_ = pdx.on_day(q_, "2026-12-18")
+    check("  both taken at once: only where their face was",
+          (day_["channel"], day_["also"], day_["department"]),
+          (2, [], "Room 2"))
+    other_ = [dict(sat_[0], code="d.1-1", employee_id="8")]
+    q_ = pdx.on_day(pdx.with_seat_days(who_, "7", other_, seat_of_,
+                                       lambda d: same_), "2026-12-18")
+    passes_ = pd.DataFrame({"start": [pd.Timestamp("2026-12-18 15:00")],
+                            "end": [pd.Timestamp("2026-12-18 15:05")]})
+    check("  their desk surely somebody else's that day: not known, never "
+          "the other's hours",
+          (q_.get("unwatched"), pdx.timeline(q_, same_, passes_)),
+          (True, []))
+    check("  nobody's name: nothing changes",
+          pdx.with_seat_days(who_, "", sat_, seat_of_, lambda d: same_),
+          who_)
+    tl_ = {("2026-12-18", "d.2-5"): [
+        (pd.Timestamp("2026-12-18 15:00"), pd.Timestamp("2026-12-18 15:05"),
+         "desk"), (pd.Timestamp("2026-12-18 15:05"),
+                   pd.Timestamp("2026-12-18 15:10"), "away"),
+        (pd.Timestamp("2026-12-18 15:10"), pd.Timestamp("2026-12-18 15:20"),
+         "desk")]}
+    check("  somebody with no desk of their own gets every stretch there",
+          [round((e - s).total_seconds() / 60) for s, e, _ in
+           pdx._desk_stretches([], {"d.2-5": {}}, tl_,
+                               [("2026-12-18", "d.2-5")])["2026-12-18"]],
+          [5, 10])
     # ... a desk nobody sat at frees its person to be found elsewhere
     day = lambda m, w=400: {"in_min": m, "watched_min": w}    # noqa: E731
     homes = dfn.empty_homes(
@@ -3614,14 +3682,14 @@ def check_night_jobs():
         nj.os.replace = real_replace
     check("night: a locked record is written in place, the run goes on",
           (wrote, kept), (True, {"state": "running"}))
-    res = night(0.8)                       # 48 min a step: all by 07:30
+    res = night(0.7)                       # 42 min a step: all by 08:00
     check("night: a failed step is logged and the next still runs",
-          (res[4].startswith("failed"), res[5], len(res),
-           sum(1 for r in res if r == "ok")), (True, "ok", 12, 11))
+          (res[5].startswith("failed"), res[6], len(res),
+           sum(1 for r in res if r == "ok")), (True, "ok", 13, 12))
     res = night(2)                         # two hours: the morning comes
     check("night: nothing new starts after the morning",
           (res[5], sum(1 for r in res if r.startswith("left"))),
-          ("left for the next night (morning)", 7))
+          ("left for the next night (morning)", 8))
     check("night: the record says done, and a dead run is no block",
           (_json.load(open(path))["state"],
            nj.already_running(path)), ("done", False))
@@ -3883,4 +3951,4 @@ def check_crew_work():
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:2])

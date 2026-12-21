@@ -463,6 +463,23 @@ the same job now also
   18, none of the new ones wrong. For desks only: on single looks it names
   more (5% to 8%) but less rightly (90% to 86%), so the live naming is as it
   was.
+* The desk of the day (`seat_days.py`, 22 Dec): people do not keep to one
+  desk, so each desk's each day is named by that day's faces (0.45, lead 0.15,
+  4+ pictures, 60% of the clear ones theirs) into people/seat_days.csv; night
+  job before the references, and by day after `gate_ada --seats`.
+  `progress_data.with_seat_days` / `on_day` read a person's day at the desks
+  they were at: their own too unless both were taken at once
+  (`two_people`); their desk surely somebody else's that day = "unwatched",
+  not known, never the other's hours. 313 desk-days in two weeks; the directory
+  photo alone puts the one named first of 445 in 110 of 114. 37 days went from
+  1.3 to 3.3 h at the desk, 21 lost hours that were somebody else's.
+* The photo has the last word on a reference (22 Dec): a gate face named by an
+  OUT punch is whoever walked out just then -- 113 of 901 were not the
+  person's, 25 people carried another's face everywhere. `desk_ada.agreed`
+  (PHOTO_BAR 0.20) and `denied` (a desk's faces plainly somebody else's) keep
+  them out of `references` and people/ada_refs.npz: single looks named 4.9% ->
+  14%, right 90% -> 91%; the live references right 95.9% -> 97.6%.
+* `python test_progress.py 2/4`: a quarter of that test, the four side by side.
 Tried and not built the same night: 141's turnstile faces under today's size
 (24 minutes at full size: 7 people named, 6 of them already known that day,
 for a whole core of the laptop). A camera at face height there, as at 140-H's
