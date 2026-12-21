@@ -71,6 +71,11 @@ Added 21 Dec ~01:00 (a comment: "over crowded"; Shamroze: AC calibration + prese
    face's person (desks_data.save_desk_name), the old pairs in desk_names_rejected.csv; dvr2.1-10
    unchanged. dvr2.14-3's person also holds dvr2.10-10 (AutoOS ch10/ch14, likely one desk seen twice);
    the Presence page keeps one card per employee ID.
+13. [x] d009f5b `needs_light` (21 Dec, his false 09:22 picture of green carpet: "lights or flap dono
+   on hon tab AC on"): shut flap = off, open = unread, on green carpet's two and Room 21's. His
+   choice: "sirf jahan saboot ho" -- not all ~40 flap units. 19-21 Dec: the only other long "on"
+   stretch is Room 20's near split (14.8 h Sat), and its flap's angle changes frame to frame:
+   swinging, so running -- left as is. New candidates: FM "a flap open N hours", check by eye.
 
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
 
