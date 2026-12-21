@@ -2074,3 +2074,8 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   never an off it did not see. Nothing changed. Now only 141 Room 20 has an AC running (by eye, yes).
 * 22 Dec 03:46 round: of 123 rooms 112 the same, none MISSED, none GHOST; 8 FOLLOWING and 1
   PASSING (the page a pass behind somebody walking), 2 FAINT. Nothing changed.
+* 22 Dec 04:30 the night replays stop at their time limit every night (140-H near 16:50 of 21:00 since
+  17 Dec): e60ebdb reads each half hour first, then quarters, then the rest, from the next night.
+  140-H Presence after 21 Dec's replay: whole day 25, hours 98, now and then 13, not seen 3 (of 139).
+  Gate counting since 00:00 for its first whole day. Hosted page health ok. Free memory 0.8 GB with
+  the 141 replay running (2.3 GB): no extra replay started beside it.
