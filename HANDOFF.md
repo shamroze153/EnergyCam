@@ -90,21 +90,15 @@ Added 21 Dec ~01:00 (a comment: "over crowded"; Shamroze: AC calibration + prese
    docs/ac_camera_audit.md. Dark light + open flap = UNREAD (off only with `dark_is_off: true`).
    Needs a loop restart. Next, if he agrees: 141-C Cafe ch14 on its main stream -- the towers'
    displays show there and not in the 704x576 picture; until then the cafe never reads "on".
-16. [ ] Gate count (his "count does not match ... entrance pe line draw karo, gate se bahar out, andar
-   in"): gate_count.py, a line across each turnstile -- 140-H: the camera by the cabinets
-   (nvr1 ch17; ch5 sees the same turnstile, for checking), 141: cd_nvr2 ch6 (the only turnstile
-   in a 141 camera). Card "Through the gate today" above the faces. Pushed but OFF:
-   gate_count.READY = False, so nothing is counted or shown yet. Counts on the clear way just inside
-   the turnstile (a guard stands in the lane). NEXT, in order:
-   a. scratchpad gate_grab.py wrote 21 Dec 09:45-10:10 of both (gatev_nvr1_17.mp4 / gatev_cd_nvr2_6
-      .mp4; lost if the scratchpad is cleared: run it again). `gate_eval.py nvr1_17`, then
-      `cd_nvr2_6`: look at evs_* (each crossing), evm_* (moved, not counted), evp_* (feet, way).
-      141's way / lane are a first guess: fit them on evp_cd_nvr2_6.jpg.
-   b. When every crossing is right by eye: READY = True, tests, push, restart the loop.
-   c. CPU: live looks fell to 0.5-1.4 a second with the pass running; it needs ~5. Skip still
-      pictures (frame difference) and check the rate live, or the count will miss people.
-   d. Check a live half hour against the pictures in people/gate/<date>/. Asked him about other
-      doors (basement parking, 141-C): no answer yet.
+16. [x] Gate count (his "count does not match ... entrance pe line draw karo, gate se bahar out, andar
+   in"; "sirf turnstile hai"): gate_count.py, ON since 21 Dec afternoon. 140-H at the walk inside the
+   turnstile (nvr1 ch17); 141 at the STREET DOOR (cd_nvr2 ch6), because many there go round the low
+   wall. By eye, every movement of 21 Dec 09:45-10:10: 140-H 6 of 6; 141 all ten arrivals, 25/28 in
+   and 17/19 out with the guards. Card: "Through the gate today" on the front door.
+   LEFT: a. evening light and leaving time: scratchpad gatev_*_eve.mp4 (Fri 18 Dec 18:00-18:25):
+   SUF=_eve, gate_eval.py / gate_motion.py / gate_door.py. b. a live half hour against
+   people/gate/<date>/ pictures. c. guards at 141 step out and back all day and each counts: if he
+   wants visitors only, count door-to-inside (lobby_try.py shows how).
 
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
 

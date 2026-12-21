@@ -708,7 +708,10 @@ def main():
          (True,) * 5 + (False,))
     ib = ov.presence_line(dict(io, gate_line=dict(g, since="12:50")))
     same("  counted from midday: it says since when",
-         ("since 12:50" in ib, "before 12:50" in ib), (True, True))
+         ib.count("since 12:50"), 2)
+    same("  what the two come to, in words",
+         ("89 more in than out" in ib, "3 more out than in" in ov.gate_block(
+             {"in": 2, "out": 5, "since": "17:00"})), (True, True))
     none = dict(io, inside=0, left=0, quiet=0, gate_line=g)
     same("  nobody known by face yet: the gate alone",
          ("Through the gate" in ov.presence_line(none),

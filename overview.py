@@ -925,6 +925,9 @@ def gate_block(g):
                 % (100.0 * i / top, IO_IN, 100.0 * o / top, IO_OUT, h))
         bars = ('<div style="display:flex;gap:3px;margin-top:9px" title="In '
                 'and out each hour">%s</div>' % "".join(cols))
+    more = came - went
+    net = ("As many in as out" if not more else "%d more %s"
+           % (abs(more), "in than out" if more > 0 else "out than in"))
     return (
         '<div style="margin:10px 0 6px;padding:12px 12px 9px;border-radius:'
         '16px;border:1px solid var(--line);box-shadow:0 1px 0 rgba(0,0,0,'
@@ -935,14 +938,15 @@ def gate_block(g):
         'gate today</span><span style="font-size:10.5px;color:var(--t3);'
         'white-space:nowrap">%s%s</span></div><div style="display:flex;gap:'
         '8px">%s%s</div>%s<div style="font-size:10.5px;color:var(--t3);'
-        'margin-top:7px;line-height:1.35">Every person over the turnstile, '
-        'counted at a line by its camera: in through the gate, or out. No '
-        'names. Not counted: any other door%s.</div></div>'
+        'margin-top:7px;line-height:1.35"><b style="color:var(--t2)">%s</b>'
+        '%s. Everybody through the gate, counted at a line by its camera, '
+        'guards who step out and back too. No names.</div></div>'
         % ("all day" if whole else "since %s" % esc(since) if since else "",
            " &middot; last %s" % esc(last) if last else "",
            big(came, "IN", "came in through the gate", IO_IN),
            big(went, "OUT", "went out through the gate", IO_OUT), bars,
-           "" if whole else ", and before %s" % esc(since) if since else ""))
+           net, " today" if whole else " since %s" % esc(since) if since
+           else ""))
 
 
 def io_block(p, most=6):

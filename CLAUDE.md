@@ -127,12 +127,22 @@ dekha kro, led + flap open dekha kro please"): `ac_detect.with_light`.
 Gate count (21 Dec, Shamroze: "count does not match ... entrance pe line
 draw karo, gate se bahar out hai, gate ke andar in hai", "na pehchano, in
 out to theek batao"): `gate_count.py`, threads the loop starts, one per
-turnstile camera's small stream (~6 looks a second, YOLO nano).
-* Counted on the clear way just inside the turnstile (a guard stands at
-  the turnstile itself): walking its length away from the gate = IN,
-  towards it = OUT. Standing there is none. No face, no name.
-* `READY = False` keeps it off: turn it on only once every crossing on a
-  recording is right by eye (HANDOFF, 20 DEC RAAT 2, item 16).
+gate camera's small stream (~6 looks a second).
+* 140-H (nvr1 ch17): the clear way just inside the turnstile (a guard
+  stands at the turnstile itself), walked away from the gate = IN, towards
+  it = OUT.
+* 141-C/D (cd_nvr2 ch6): the street door, not the turnstile -- many go
+  round the low wall and never pass it. Sill into the lobby = IN; lobby
+  to the sill and gone = OUT. Guards who step out and back count each time.
+* The gate is the only way in at both (Shamroze, 21 Dec).
+* On by eye, 25 minutes of 21 Dec: 140-H 6 of 6; 141 all ten arrivals,
+  25/28 in and 17/19 out with the guards (2 ins too many). No face, no
+  name.
+* It looks only when something moves (`Still`), YOLO small on the Intel
+  graphics (OpenVINO, <90 ms; nano on the processor 170-250): a new laptop needs
+  `python gate_count.py --export` once (models/gate/, git-ignored).
+* `READY = False` turns it off; do that if a gate camera is moved, until
+  its lines are fitted again.
 * Rows in `people/gate/<date>.csv` and a small picture per crossing (local,
   3 days) for checking by eye; totals to the `_gate` progress_days row.
 * The front door's card shows it first ("Through the gate today", all day

@@ -85,6 +85,52 @@ def main():
           walk(both))
     check("off the lane: not looked at",
           g.along(body(330, 40), W, H, GATE) is None)
+    # a door they cannot be seen beyond (141, 21 Dec's recording)
+    door = dict(GATE, door=0.35, in_at=0.8, in_from=0.35, out_from=0.8,
+                out_at=-0.2)
+
+    def at_door(looks, dt=0.2, after=2.4):
+        c, out = g.Counter(door), []
+        for n, boxes in enumerate(looks + [[]] * int(after / dt)):
+            out += [w for w, _, _ in c.look(boxes, W, H, n * dt)]
+        return out
+    come = [[body(y)] for y in range(270, 351, 10)]
+    check("a door: from the sill into the room = IN", at_door(come) == ["in"],
+          at_door(come))
+    check("  from the room to the sill, and gone = OUT",
+          at_door(come[::-1]) == ["out"], at_door(come[::-1]))
+    peep = [[body(y)] for y in (270, 280, 290, 300, 290, 280, 270)]
+    check("  a look round the door: nothing", at_door(peep) == [],
+          at_door(peep))
+    check("  lost sight of in the room: nothing", at_door([[body(345)]] * 9)
+          == [], at_door([[body(345)]] * 9))
+    halves = []
+    for n, y in enumerate(list(range(270, 359, 8)) + [358] * 3):
+        x1, y1, x2, y2 = body(y)
+        half = (x1 + 6, y1 + 2, x2 - 8, y1 + 0.5 * (y2 - y1))
+        halves.append([half] if n % 3 == 1 else [(x1, y1, x2, y2), half]
+                      if n % 3 == 2 else [(x1, y1, x2, y2)])
+    check("  half a body and all of it: one person, one IN",
+          at_door(halves) == ["in"], at_door(halves))
+
+    import numpy as np
+    still = g.Still(GATE)
+    empty = np.full((H, W, 3), 90, np.uint8)
+    someone = empty.copy()
+    someone[200:320, 300:340] = 200
+    noisy = np.clip(empty.astype(int) + np.random.RandomState(1).randint(
+        -4, 5, empty.shape), 0, 255).astype(np.uint8)
+    got = [still.moved(f) for f in (empty, noisy, someone, someone, empty)]
+    check("a look is asked for only when something moved",
+          got == [True, False, True, False, True], got)
+
+    class NoLook:
+        def predict(self, *a, **k):
+            raise AssertionError("looked at a still picture")
+    w = g.Watch(GATE, "", clock=lambda: datetime.datetime(2026, 12, 21))
+    w.still.moved(empty)
+    w.look(empty, NoLook())
+    check("a still picture is not sent to the detector", w.crossings == 0)
     folder = tempfile.mkdtemp()
     try:
         now = datetime.datetime(2026, 12, 21, 13, 5, 9)
