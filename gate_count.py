@@ -22,6 +22,11 @@ who stands on the sill itself, and one of three abreast.
 
 No face is read here, and it is nobody's identity.
 
+Friday 18 Dec, 18:00-18:25, people leaving, by eye: 140-H 25 of 25; 141
+worse -- a guard stands before the door and its camera hangs askew.
+
+It runs in a process of its own, started and kept by the loop (Keeper).
+
 Writes people/gate/<date>.csv (a row per crossing: time, campus, way) and
 a small picture per crossing under people/gate/<date>/ for checking by
 eye (git-ignored, this laptop only, KEEP_DAYS), and the day's totals to
@@ -66,15 +71,17 @@ READY = True
 #          its own
 # A person's place is the middle of the bottom of their box: their feet.
 # IN:  they got to IN_AT along the way, from IN_FROM or nearer the gate;
-# OUT: they got back to OUT_AT, from OUT_FROM or further in; or, where the
-# gate is a door ("door": the sill), were last seen on it (Counter._gone).
+# OUT: they got back to OUT_AT, from OUT_FROM or further in; or were lost
+# sight of nearer the gate than "door" (141: the sill), behind the door or
+# behind somebody beside them (Counter._gone).
+# And their head went with them (HEAD): see Counter._went.
 GATES = [
     # the clear way just inside the turnstile, not the turnstile itself: a
     # guard stands there, and a passer behind the guard is lost for a moment
     {"campus": "140-H", "recorder": "nvr1", "channel": 17,
      "way": [(0.52, 0.71), (0.45, 1.0)],
      "lane": [(0.25, 0.60), (0.66, 0.60), (0.66, 1.01), (0.15, 1.01)],
-     "crop": (0.15, 0.25, 0.75, 1.0)},
+     "crop": (0.15, 0.25, 0.75, 1.0), "door": 0.45},
     # the street door, not the turnstile: from the door many go round the
     # low wall or to the other building without passing the turnstile
     # (21 Dec's recording). The way crosses the door's sill at a right
@@ -90,6 +97,7 @@ GATES = [
 IN_AT, IN_FROM = 0.86, 0.62
 OUT_AT, OUT_FROM = 0.30, 0.60
 FAR = 0.25               # and moved at least this much of the way
+HEAD = 0.115             # and the head too, this much of the picture's height
 
 
 # ------------------------------------------------------------- the counting
@@ -198,7 +206,7 @@ class Counter:
             used_k.add(j)
             k = self.tracks[j]
             k["box"], k["t"] = boxes[i], t
-            got = self._move(k, self._at(k, boxes[i], w, h))
+            got = self._move(k, self._at(k, boxes[i], w, h), h)
             if got:
                 done.append((got, boxes[i], k))
         for i, b in enumerate(boxes):
@@ -207,7 +215,7 @@ class Counter:
             k = {"id": self.next, "box": b, "t": t, "born": t, "last": None,
                  "lo": None, "hi": None, "hits": 0, "tall": b[3] - b[1]}
             self.next += 1
-            self._move(k, self._at(k, b, w, h))
+            self._move(k, self._at(k, b, w, h), h)
             self.tracks.append(k)
         return done
 
@@ -231,16 +239,19 @@ class Counter:
             return b
         return (b[0], b[1], b[2], b[1] + 0.9 * k["tall"])
 
-    def _move(self, k, u):
+    def _move(self, k, u, h):
         """The track's place on the way after this look; "in" / "out" when
         it has gone the length of it. lo / hi: the nearest to the gate and
         the furthest in since it was first seen, or since it last crossed;
         a crossing needs `sure` looks at its end."""
         if u is None:
             return None
-        k["u"] = u
-        k["lo"] = u if k["lo"] is None else min(k["lo"], u)
-        k["hi"] = u if k["hi"] is None else max(k["hi"], u)
+        k["u"], b = u, k["box"]
+        k["head"] = ((b[0] + b[2]) / 2.0 / h, b[1] / float(h))
+        if k["lo"] is None or u < k["lo"]:
+            k["lo"], k["head_lo"] = u, k["head"]
+        if k["hi"] is None or u > k["hi"]:
+            k["hi"], k["head_hi"] = u, k["head"]
         g, way = self.gate, None
         far = g.get("far", FAR)
         if (u >= g.get("in_at", IN_AT) and u - k["lo"] >= far
@@ -249,6 +260,9 @@ class Counter:
         elif (u <= g.get("out_at", OUT_AT) and k["hi"] - u >= far
                 and k["hi"] >= g.get("out_from", OUT_FROM)):
             way = "out"
+        if way and not self._went(k, k["head_lo" if way == "in"
+                                       else "head_hi"]):
+            way = None
         if way is None:
             k["hits"] = 0
             return None
@@ -256,17 +270,28 @@ class Counter:
         if k["hits"] < self.sure:
             return None
         k["hits"], k["last"], k["lo"], k["hi"] = 0, way, u, u
+        k["head_lo"] = k["head_hi"] = k["head"]
         return way
 
+    @staticmethod
+    def _went(k, at):
+        """Whether the head has gone from where it was. The guard standing
+        by 141's door, behind a fan, is drawn now to the knee and now to
+        the shoe: the feet of the box walk and the man does not (Friday 18
+        Dec's recording: eight such, the head never over 38 of 360 dots;
+        somebody walking, 45 and more)."""
+        x, y = k["head"]
+        return ((x - at[0]) ** 2 + (y - at[1]) ** 2) ** 0.5 >= HEAD
 
     def _gone(self, k):
-        """A person lost sight of. At a door they cannot be seen beyond
-        ("door" in the gate): one who had been inside and was last seen on
-        its sill has gone out."""
+        """A person lost sight of: one who had been inside and was last
+        seen at the gate has gone out. A door hides them, and so does a
+        friend: two left arm in arm on 18 Dec, one box at the turnstile."""
         g = self.gate
         return bool("door" in g and k.get("u") is not None
                     and k["u"] <= g["door"]
-                    and k["hi"] >= g.get("out_from", OUT_FROM))
+                    and k["hi"] >= g.get("out_from", OUT_FROM)
+                    and self._went(k, k["head_hi"]))
 
 
 # --------------------------------------------------------------- the store
@@ -337,8 +362,26 @@ UPSERT = ("INSERT INTO progress_days (day, code, payload, updated_at)"
           " updated_at = now()")
 
 
-LOOKS = {}               # campus -> looks a second over the last minute: under
+RATES = {}               # campus -> looks a second over the last minute: under
 #                          2 or so, somebody quick may go by between looks
+
+
+def save_rates(out=OUT):
+    """The watching process's looks a second, for the loop to publish."""
+    try:
+        os.makedirs(out, exist_ok=True)
+        with open(os.path.join(out, "looks.json"), "w") as fh:
+            json.dump(RATES, fh)
+    except OSError:
+        pass
+
+
+def rates(out=OUT):
+    try:
+        with open(os.path.join(out, "looks.json")) as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
 
 
 def publish(connect, now, out=OUT):
@@ -346,7 +389,7 @@ def publish(connect, now, out=OUT):
     try:
         day = now.strftime("%Y-%m-%d")
         j = json.dumps({"at": now.isoformat(), "campus": totals(day, out),
-                        "looks": dict(LOOKS)})
+                        "looks": rates(out)})
         conn = connect()
         try:
             cur = conn.cursor()
@@ -362,19 +405,68 @@ def publish(connect, now, out=OUT):
 
 # --------------------------------------------------------------- the watch
 
+class Net:
+    """The people finder on the Intel graphics, by OpenVINO alone: without
+    ultralytics and torch round it, a third of the memory."""
+
+    def __init__(self, folder=FAST):
+        import glob
+        import openvino
+        core = openvino.Core()
+        if not any(d.startswith("GPU") for d in core.available_devices):
+            raise RuntimeError("no Intel graphics")
+        self.net = core.compile_model(
+            glob.glob(os.path.join(folder, "*.xml"))[0], "GPU",
+            {"PERFORMANCE_HINT": "LATENCY"})
+        self.device = "intel:gpu"
+        self.local = threading.local()      # a request of its own a thread
+
+    def __call__(self, img, conf):
+        """[(x1, y1, x2, y2, conf)] of the people in a BGR picture."""
+        import cv2
+        import numpy as np
+        h, w = img.shape[:2]
+        k = SIZE / float(max(h, w))
+        nw, nh = int(round(w * k)), int(round(h * k))
+        sheet = np.full((SIZE, SIZE, 3), 114, np.uint8)
+        sheet[:nh, :nw] = cv2.resize(img, (nw, nh))
+        x = sheet[:, :, ::-1].transpose(2, 0, 1)[None].astype(np.float32)
+        if not hasattr(self.local, "req"):
+            self.local.req = self.net.create_infer_request()
+        out = self.local.req.infer({0: x / 255.0})[self.net.output(0)][0]
+        sure = out[4]                       # class 0: a person
+        got = out[:4, sure >= conf].T
+        sure = sure[sure >= conf]
+        boxes = [[float(a - c / 2), float(b - d / 2), float(c), float(d)]
+                 for a, b, c, d in got]
+        keep = cv2.dnn.NMSBoxes(boxes, [float(v) for v in sure], conf, 0.7)
+        res = []
+        for i in np.array(keep).flatten():
+            a, b, c, d = boxes[int(i)]
+            res.append((max(0.0, a / k), max(0.0, b / k),
+                        min(float(w), (a + c) / k), min(float(h), (b + d) / k),
+                        float(sure[int(i)])))
+        return res
+
+
 def detector():
-    """The people finder: on the Intel graphics where there is one and the
-    network has been made for it, else on the processor. (model, device)"""
+    """The people finder, a function (picture, conf) -> boxes: on the Intel
+    graphics where there is one and the network has been made for it, else
+    YOLO on the processor. Its .device says which."""
+    try:
+        return Net()
+    except Exception:                                       # noqa: BLE001
+        pass
     from ultralytics import YOLO
-    if os.path.isdir(FAST):
-        try:
-            import openvino
-            if any(d.startswith("GPU")
-                   for d in openvino.Core().available_devices):
-                return YOLO(FAST, task="detect"), "intel:gpu"
-        except Exception:                                   # noqa: BLE001
-            pass
-    return YOLO(MODEL), None
+    model = YOLO(MODEL)
+
+    def slow(img, conf):
+        res = model.predict(img, classes=[0], conf=conf, imgsz=SIZE,
+                            verbose=False)[0]
+        return [tuple(float(v) for v in r.xyxy[0]) + (float(r.conf[0]),)
+                for r in res.boxes]
+    slow.device = "cpu"
+    return slow
 
 
 def export():
@@ -412,19 +504,43 @@ class Still:
         return True
 
 
-def find(frame, model, gate, conf=CONF, device=None):
-    """The people in the gate's part of the picture: [[x1, y1, x2, y2,
-    conf]] in the whole frame's pixels. Only the crop is searched (CPU)."""
+def upright(part, tilt):
+    """The picture turned by `tilt` degrees (all of it kept), and the way
+    back: a 2x3 matrix from the turned picture's pixels to this one's."""
+    import cv2
+    h, w = part.shape[:2]
+    m = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), tilt, 1.0)
+    c, s = abs(m[0, 0]), abs(m[0, 1])
+    nw, nh = int(h * s + w * c), int(h * c + w * s)
+    m[0, 2] += nw / 2.0 - w / 2.0
+    m[1, 2] += nh / 2.0 - h / 2.0
+    return (cv2.warpAffine(part, m, (nw, nh), borderValue=(114, 114, 114)),
+            cv2.invertAffineTransform(m))
+
+
+def find(frame, net, gate, conf=CONF):
+    """The people in the gate's part of the picture: [(x1, y1, x2, y2,
+    conf)] in the whole frame's pixels. A camera hung askew ("tilt") has its
+    picture set upright first: people leaning over are not found half the
+    time (141, Friday 18 Dec's leaving hour: 38 of 59 pictures as it hangs,
+    50 upright). Their box is then the one that stands on their feet, up to
+    their head's height."""
     h, w = frame.shape[:2]
     a, b, c, d = gate["crop"]
     x0, y0 = int(a * w), int(b * h)
     part = frame[y0:int(d * h), x0:int(c * w)]
-    res = model.predict(part, classes=[0], conf=conf, imgsz=SIZE,
-                        device=device, verbose=False)[0]
+    tilt = gate.get("tilt")
+    if not tilt:
+        return [(x1 + x0, y1 + y0, x2 + x0, y2 + y0, k)
+                for x1, y1, x2, y2, k in net(part, conf)]
+    part, back = upright(part, tilt)
     out = []
-    for r in res.boxes:
-        x1, y1, x2, y2 = (float(v) for v in r.xyxy[0])
-        out.append([x1 + x0, y1 + y0, x2 + x0, y2 + y0, float(r.conf[0])])
+    for x1, y1, x2, y2, k in net(part, conf):
+        mid, half = (x1 + x2) / 2.0, (x2 - x1) / 2.0
+        fx = back[0, 0] * mid + back[0, 1] * y2 + back[0, 2] + x0
+        fy = back[1, 0] * mid + back[1, 1] * y2 + back[1, 2] + y0
+        top = back[1, 0] * mid + back[1, 1] * y1 + back[1, 2] + y0
+        out.append((fx - half, top, fx + half, min(fy, float(h)), k))
     return out
 
 
@@ -432,28 +548,18 @@ class Watch(threading.Thread):
     """One gate's camera, round the clock; the small stream, so the main
     stream and the loop are left alone."""
 
-    def __init__(self, gate, url, connect=None, clock=None):
+    def __init__(self, gate, url, net=None, clock=None):
         super().__init__(daemon=True, name="gate-%s" % gate["campus"])
-        self.gate, self.url, self.connect = gate, url, connect
+        self.gate, self.url, self.net = gate, url, net
         self.clock = clock or (lambda: datetime.now().astimezone())
         self.counter = Counter(gate)
         self.still, self.boxes = Still(gate), []
-        self.device = None
         self.stop_flag = False
         self.crossings = self.looks = 0
-        self.last_pub = 0.0
+        self.last_rate = time.time()
 
     def run(self):
         import cv2
-        import numpy as np
-        try:
-            model, self.device = detector()
-            # made ready before the stream is opened: the first look builds
-            # the network on the graphics (25 s on a busy laptop)
-            find(np.zeros((360, 640, 3), np.uint8), model, self.gate,
-                 device=self.device)
-        except Exception:                                   # noqa: BLE001
-            return
         wait = 30
         while not self.stop_flag:
             cap = cv2.VideoCapture(self.url, cv2.CAP_FFMPEG, [
@@ -483,18 +589,17 @@ class Watch(threading.Thread):
                 if not ok or frame is None:
                     continue
                 try:
-                    self.look(frame, model)
+                    self.look(frame)
                 except Exception:                           # noqa: BLE001
                     pass
-                self._publish()
+                self._rate()
             cap.release()
 
-    def look(self, frame, model):
+    def look(self, frame):
         self.looks += 1
         h, w = frame.shape[:2]
         if self.still.moved(frame):
-            self.boxes = [tuple(b[:4]) for b in find(
-                frame, model, self.gate, device=self.device)]
+            self.boxes = [b[:4] for b in find(frame, self.net, self.gate)]
         # nothing moved: everybody is where they were
         for way, box, _ in self.counter.look(self.boxes, w, h, time.time()):
             now = self.clock()
@@ -520,15 +625,12 @@ class Watch(threading.Thread):
                 c if c.isalnum() else "_" for c in self.gate["campus"]), way)),
             cv2.resize(crop, None, fx=k, fy=k))
 
-    def _publish(self):
-        gap = time.time() - self.last_pub
-        if self.connect is None or gap < PUBLISH:
-            return
-        if self.last_pub:
-            LOOKS[self.gate["campus"]] = round(self.looks / gap, 1)
-        self.last_pub, self.looks = time.time(), 0
-        publish(self.connect, self.clock())
-        tidy()
+    def _rate(self):
+        gap = time.time() - self.last_rate
+        if gap >= PUBLISH:
+            RATES[self.gate["campus"]] = round(self.looks / gap, 1)
+            self.last_rate, self.looks = time.time(), 0
+            save_rates()
 
 
 def tidy(out=OUT, keep=KEEP_DAYS):
@@ -549,31 +651,87 @@ def tidy(out=OUT, keep=KEEP_DAYS):
                     pass
 
 
-def start(recorders, build_url, connect=None, gates=GATES):
-    """A watch per gate (room_loop.main); returns how many started, never
-    raises."""
+def watch_all(urls, gates=GATES):
+    """The watching process: a thread a gate, until the loop is gone."""
+    import numpy as np
+    net = detector()
+    # made ready before a stream is opened: the first look builds the
+    # network on the graphics (25 s on a busy laptop)
+    find(np.zeros((360, 640, 3), np.uint8), net, gates[0])
     n = 0
+    for g in gates:
+        if urls.get(g["campus"]):
+            Watch(g, urls[g["campus"]], net).start()
+            n += 1
+    return n
+
+
+class Keeper(threading.Thread):
+    """In the loop: keeps the watching process alive and publishes its
+    count. A process of its own (21 Dec: as threads of the loop the watch
+    took the loop's own Python, and the pass went from 8 minutes to 21), a
+    step under the loop in priority. The cameras' addresses go to it by its
+    standard input, never on a command line; that pipe closes with the
+    loop, and it stops."""
+
+    def __init__(self, urls, connect=None):
+        super().__init__(daemon=True, name="gate-keeper")
+        self.urls, self.connect, self.child = urls, connect, None
+
+    def spawn(self):
+        import subprocess
+        import sys
+        flags = (getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                 | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0))
+        self.child = subprocess.Popen(
+            [sys.executable, os.path.abspath(__file__), "--watch"],
+            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, creationflags=flags,
+            cwd=os.path.dirname(os.path.abspath(__file__)))
+        self.child.stdin.write((json.dumps(self.urls) + "\n").encode())
+        self.child.stdin.flush()
+
+    def run(self):
+        while True:
+            try:
+                if self.child is None or self.child.poll() is not None:
+                    self.spawn()
+            except Exception:                               # noqa: BLE001
+                self.child = None
+            time.sleep(PUBLISH)
+            if self.connect is not None:
+                publish(self.connect, datetime.now().astimezone())
+            tidy()
+
+
+def start(recorders, build_url, connect=None, gates=GATES):
+    """Start the watching process (room_loop.main); returns how many gates
+    it watches, never raises."""
     if not READY:
         return 0
+    urls = {}
     try:
         for g in gates:
             rec = recorders.get(g["recorder"])
-            if not rec or not rec.get("user"):
-                continue
-            url = build_url(rec["host"], g["channel"], rec["user"],
-                            rec["password"], False,
-                            rec.get("brand", "hikvision"))
-            Watch(g, url, connect).start()
-            n += 1
+            if rec and rec.get("user"):
+                urls[g["campus"]] = build_url(
+                    rec["host"], g["channel"], rec["user"], rec["password"],
+                    False, rec.get("brand", "hikvision"))
+        if urls:
+            Keeper(urls, connect).start()
     except Exception:                                       # noqa: BLE001
-        pass
-    return n
+        return 0
+    return len(urls)
 
 
 if __name__ == "__main__":
     import sys
     if "--export" in sys.argv:
         print(export())
+    elif "--watch" in sys.argv:
+        watch_all(json.loads(sys.stdin.readline()))
+        sys.stdin.read()                    # until the loop is gone
+        os._exit(0)
     else:
         print(json.dumps(totals(datetime.now().strftime("%Y-%m-%d")),
                          indent=1))

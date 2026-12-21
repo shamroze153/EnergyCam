@@ -29,9 +29,10 @@ GATE = {"campus": "Test", "recorder": "r", "channel": 1,
 
 
 def body(foot_y, x=320, tall=None):
-    """A person whose feet are at foot_y, taller nearer the camera."""
-    tall = tall or 60 + 0.7 * (foot_y - 200)
-    return (x - 0.2 * tall, foot_y - tall, x + 0.2 * tall, foot_y)
+    """A person whose feet are at foot_y, taller nearer the camera, the
+    head coming down the picture with them; cut off at its bottom."""
+    tall = tall or 80 + 0.4 * (foot_y - 200)
+    return (x - 0.2 * tall, foot_y - tall, x + 0.2 * tall, min(foot_y, H))
 
 
 def walk(ys, x=320, dt=0.16, skip=(), others=()):
@@ -56,7 +57,7 @@ def main():
     # 21 Dec's recording, 01:17: a guard in the lane, the passer first seen
     # past him, part of the way in
     guard = [body(262, 362)]
-    late = list(range(300, 361, 10)) + [360] * 3
+    late = list(range(300, 421, 10))
     check("first seen past the guard, walking in: one IN",
           walk(late, 325, others=guard) == ["in"], walk(late, 325,
                                                         others=guard))
@@ -99,6 +100,18 @@ def main():
           at_door(come))
     check("  from the room to the sill, and gone = OUT",
           at_door(come[::-1]) == ["out"], at_door(come[::-1]))
+    # two left arm in arm (140-H, 18 Dec 18:18): one box at the turnstile
+    c, ways = g.Counter(dict(GATE, door=0.45)), []
+    for n, y in enumerate(up + [240] * 14):
+        left, right = body(y, 290), body(y, 345)
+        both = [right] if n >= 11 else [left, right]
+        if n > len(up) + 4:
+            both = []
+        ways += [w for w, _, _ in c.look(both, W, H, n * 0.16)]
+    for n in range(20):
+        ways += [w for w, _, _ in c.look([], W, H, 6 + n * 0.16)]
+    check("two leaving side by side, one hidden at the end: two OUT",
+          ways == ["out", "out"], ways)
     peep = [[body(y)] for y in (270, 280, 290, 300, 290, 280, 270)]
     check("  a look round the door: nothing", at_door(peep) == [],
           at_door(peep))
@@ -113,6 +126,11 @@ def main():
         ways += [w for w, _, _ in c.look(
             [(300, 215, 340, 280 if lap else 345)], W, H, n * 0.2)]
     check("  the guard on the chair beside it: nothing", ways == [], ways)
+    # Friday 18 Dec, 18:02: the guard standing there, his feet behind a
+    # fan: the box's bottom walks, the man does not
+    shaky = [[(290, 200, 330, 290 if n % 9 < 4 else 352)] for n in range(60)]
+    check("  the guard standing behind the fan: nothing",
+          at_door(shaky) == [], at_door(shaky))
     halves = []
     for n, y in enumerate(list(range(270, 359, 8)) + [358] * 3):
         x1, y1, x2, y2 = body(y)
@@ -133,13 +151,30 @@ def main():
     check("a look is asked for only when something moved",
           got == [True, False, True, False, True], got)
 
-    class NoLook:
-        def predict(self, *a, **k):
-            raise AssertionError("looked at a still picture")
-    w = g.Watch(GATE, "", clock=lambda: datetime.datetime(2026, 12, 21))
+    def no_look(*a):
+        raise AssertionError("looked at a still picture")
+    w = g.Watch(GATE, "", no_look,
+                clock=lambda: datetime.datetime(2026, 12, 21))
     w.still.moved(empty)
-    w.look(empty, NoLook())
+    w.look(empty)
     check("a still picture is not sent to the detector", w.crossings == 0)
+    # a camera hung askew: the picture upright, the box back on the feet
+    seen = []
+
+    def leaning(img, conf):
+        seen.append(img.shape[:2])
+        h, wd = img.shape[:2]
+        return [(wd / 2 - 10, h / 2 - 60, wd / 2 + 10, h / 2, 0.9)]
+    askew = dict(GATE, tilt=-20)
+    (x1, y1, x2, y2, k), = g.find(empty, leaning, askew)
+    check("a tilted camera: upright for the detector, feet put back",
+          seen[0][0] > H and seen[0][1] > W and abs((x1 + x2) / 2 - 320) < 2
+          and abs(y2 - 180) < 2 and abs(y1 - (180 - 60 * 0.94)) < 3,
+          (seen, x1, y1, x2, y2))
+    k = g.Keeper({}, None)
+    check("the cameras' addresses are not on the watcher's command line",
+          "stdin.write" in open(g.__file__, encoding="utf-8").read()
+          and k.child is None)
     folder = tempfile.mkdtemp()
     try:
         now = datetime.datetime(2026, 12, 21, 13, 5, 9)
