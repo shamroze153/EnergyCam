@@ -382,6 +382,13 @@ rooms:
     frame_size: [720, 576]
     units:
       - label: Right-hand split on the far wall, the dark line under its flap
+        # 21 Dec (Shamroze, with the 09:22 picture: "ye to AC off hai, bas
+        # flap kuch ka open reh jata"): after the filters were cleaned (08:46,
+        # the right unit's cover up) both flaps stood a little open from 08:59,
+        # switched off, and the line under them read 43-54 -- over a running
+        # one's (27+, 16 Dec playback: wide open). No light of its own shows
+        # in this lit room at 720x576, so an open flap is unread; shut = off.
+        needs_light: true
         # By eye: ran 14 Dec 11:38-18:52 and 16 Dec 11:33-19:32, not at all
         # on 15 Dec. 60 running and 102 shut frames, every one read right.
         led_roi: [455, 13, 461, 16]
@@ -402,6 +409,13 @@ rooms:
           off_std: 18.5
           taken: 2026-12-08T10:30+0500
       - label: Left-hand split, by the clock, the dark line under its flap
+        # 21 Dec (Shamroze, with the 09:22 picture: "ye to AC off hai, bas
+        # flap kuch ka open reh jata"): after the filters were cleaned (08:46,
+        # the right unit's cover up) both flaps stood a little open from 08:59,
+        # switched off, and the line under them read 43-54 -- over a running
+        # one's (27+, 16 Dec playback: wide open). No light of its own shows
+        # in this lit room at 720x576, so an open flap is unread; shut = off.
+        needs_light: true
         # It runs seldom: between 3 and 17 Dec only on 3 Dec, 14:20-23:10
         # (the recorder, every 20 minutes). 25 running frames, 270 shut ones,
         # none wrong, all at this camera's own picture size. The red light on
@@ -442,6 +456,13 @@ rooms:
           led_std_threshold: 38.0
           unread: true
         - label: Left-hand split, by the clock, the dark line under its flap
+          # 21 Dec (Shamroze, with the 09:22 picture: "ye to AC off hai, bas
+          # flap kuch ka open reh jata"): after the filters were cleaned (08:46,
+          # the right unit's cover up) both flaps stood a little open from 08:59,
+          # switched off, and the line under them read 43-54 -- over a running
+          # one's (27+, 16 Dec playback: wide open). No light of its own shows
+          # in this lit room at 720x576, so an open flap is unread; shut = off.
+          needs_light: true
           led_roi: [210, 15, 224, 20]
           led_std_threshold: 15.0
           min_std: 10.0
@@ -540,6 +561,10 @@ rooms:
     frame_size: [720, 576]
     units:
       - label: The split at the top right, cut by the frame's edge, the dark slot under its flap
+        # 21 Dec: flap-only, no light in view; its flap stood open 24 h on
+        # both weekend days (19-20 Dec) with the room empty -- an open flap
+        # is no proof it runs (Shamroze: lights and flap both). Shut = off.
+        needs_light: true
         # 17 Dec, three days of kept frames by eye (176 in colour, 15-17 Dec):
         # ran 15 Dec to 02:43 and 07:09-08:59, 16 Dec 08:59, 10:15-10:43 and
         # 18:30-22:51, 17 Dec from 09:46. Running 25.6 at least, shut 14.4 at
@@ -574,6 +599,10 @@ rooms:
       # it matched every night frame 0.81+; a turned camera is caught by day.
       units:
         - label: The split at the top right, cut by the frame's edge, the dark slot under its flap
+          # 21 Dec: flap-only, no light in view; its flap stood open 24 h on
+          # both weekend days (19-20 Dec) with the room empty -- an open flap
+          # is no proof it runs (Shamroze: lights and flap both). Shut = off.
+          needs_light: true
           led_roi: [672, 18, 688, 32]
           led_std_threshold: 7.3
           dark_max: 0.895

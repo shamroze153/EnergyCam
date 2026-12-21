@@ -147,6 +147,16 @@ def check_colour_in_box(ok):
     del plain["colour_max"]
     ok("without colour_max the old reading stands",
        ac_detect._read_unit(balloon, plain, 1920, 1080)[0] == "lit")
+    # 21 Dec: a flap-only unit -- an open flap is not proof it runs
+    flap = dict(unit, needs_light=True)
+    ok("needs_light: an open flap is unread, never running",
+       ac_detect._read_unit(grey, flap, 1920, 1080) == ("lit", None))
+    shut = np.full((1080, 1920, 3), 150, np.uint8)
+    ok("needs_light: a shut flap is still off",
+       ac_detect._read_unit(shut, flap, 1920, 1080) == ("lit", False))
+    room = {"expect": "colour", "frame_size": [1920, 1080], "units": [flap]}
+    ok("needs_light: the room is unknown, not running",
+       ac_detect.read_room(grey, "R", {"R": room})[0] is None)
 
 
 def check_washed_out(ok):

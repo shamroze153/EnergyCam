@@ -372,7 +372,24 @@ def _read_unit(frame, unit, width, height):
     """One unit's box: ("lit", True / False, or None when the light washes it
     out), ("astray", score) when the view round it is not the calibrated one,
     ("bad", why) when nothing in this picture can be read, ("none", None) when
-    the unit has no box."""
+    the unit has no box.
+
+    `needs_light` (21 Dec, Shamroze: "AC ki lights or flap dono on hon tab AC
+    on hota ... ye to AC off hai, bas flap kuch ka open reh jata"): a unit
+    read by its flap alone, with no light of its own in view. A shut flap is
+    still "off" -- a running unit always opens it -- but an open one may be a
+    unit switched off with its flap left ajar (141 Room 32 green carpet, 21
+    Dec 08:59, after the filters were cleaned: both flaps a little open, the
+    line under them darker than a running one's), so it is unread -- None,
+    counted among the unseen -- never a "running" nobody can vouch for."""
+    got = _read_unit_raw(frame, unit, width, height)
+    if got == ("lit", True) and unit.get("needs_light"):
+        return "lit", None
+    return got
+
+
+def _read_unit_raw(frame, unit, width, height):
+    """_read_unit before `needs_light`: what the box itself shows."""
     box = unit.get("led_roi")
     threshold = unit.get("led_std_threshold")
     if not box or threshold is None:
