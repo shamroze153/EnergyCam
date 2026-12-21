@@ -204,6 +204,7 @@ def aggregate(readings, plist, maps, rects, now, stale=KEEP):
             n = (sum if add else max)(r["n"] for _k, r in got)
             if add:   # never fewer than the busiest camera by itself
                 n = max(n, max(r.get("seen", r["n"]) for _k, r in got))
+            n = max(n, 1 if any(r.get("any") for _k, r in got) else 0)
             total += n
             if not n:
                 continue
@@ -410,6 +411,12 @@ class Watch(threading.Thread):
         # 10 Dec: a `count: sum` room (Prompt Cafe) adds its cameras up, each
         # counting only its own part, as room_loop.examine does
         add = bool(getattr(room, "count_sum", False))
+        anybody = bool(boxes)
+        # 21 Dec: whoever another room counts (room_loop.head_count)
+        also = (getattr(room, "also_in", None) or {}).get(key) or []
+        boxes = [b for b in boxes if not any(
+            z[0] <= (float(b[0]) + float(b[2])) / 2.0 <= z[2]
+            and z[1] <= float(b[3]) <= z[3] for z in also)]
         seen = len(boxes)
         if add:
             zones = (getattr(room, "elsewhere", None) or {}).get(key) or []
@@ -418,7 +425,7 @@ class Watch(threading.Thread):
                 and z[1] <= float(b[3]) <= z[3] for z in zones)]
         self.readings[k] = {
             "room": room.name, "t": now, "n": len(boxes), "sum": add,
-            "seen": seen,
+            "seen": seen, "any": anybody,
             "feet": feet(boxes, getattr(frame, "shape", None))}
         if k in self.photos:
             save_photo(frame, self.photos[k])

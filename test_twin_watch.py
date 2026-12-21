@@ -70,6 +70,12 @@ def main():
     agg = tw.aggregate(rd, plist, {}, {}, now)
     check("a room is its busiest camera (as the pass counts it)",
           agg["AutoOS"]["n"], 3)
+    # 21 Dec: only somebody another room counts in sight -- none of this
+    # room's own, and still not an empty room
+    rd2 = dict(rd, **{"dvr2.10": {"t": 990, "n": 0, "feet": [], "any": True},
+                      "dvr2.11": {"t": 995, "n": 0, "feet": []}})
+    check("a room with only its neighbour's people in sight is not empty",
+          tw.aggregate(rd2, plist, {}, {}, now)["AutoOS"]["n"], 1)
     check("an area is its rooms summed (1 + max(4, 1))",
           agg["Entrance"]["n"], 5)
     check("the area's time is its oldest look", agg["Entrance"]["ts"], 980.0)

@@ -1088,6 +1088,21 @@ Fixing:
   15,532): `room_loop.one_each`, inside `detect`, so the loop, verify_live and
   check_room agree. A box must be 95% inside the other; never lower `--iou`
   for it, which joins neighbours.
+* A room of several cameras counts its busiest one (`room_loop.head_count`,
+  used by the loop, verify_live and the 3D's quick look alike). Where the
+  cameras see different desks that is too few: `count: sum` in rooms.yaml, and
+  `elsewhere:` gives each camera the parts another of the room's cameras
+  counts (by the feet; 21 Dec: Basement, Marketing, Room 17, Pantry, 141
+  Rooms 6 and 7; before it, Prompt Cafe). Find the shared desks from the seat
+  notes -- seats of two cameras that come and go together -- and check by eye
+  on recordings of several hours. Never fewer than the busiest camera.
+* One person counted in two rooms: `also_in:` gives a camera the desks another
+  room counts (DL Department and Marketing look at one table). They keep the
+  room in use and are not added to it. Seen through glass into the next room:
+  an `ignore:` zone instead.
+* A camera that was moved makes its old `ignore:` zones wrong: Marketing's
+  doorway zone lay over three people's desks for a month (21 Dec). After a
+  camera moves, look at every zone it has.
 * An AC's view check (`anchor_roi`) goes on something screwed to the wall,
   never on another unit: 141 Finance Room's sat on a floor unit that was taken
   away (21 Dec), and the split beside it went unread.

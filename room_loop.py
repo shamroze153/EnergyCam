@@ -690,6 +690,15 @@ class Room:
         self.elsewhere = {self.camera_key(ch):
                           [[int(v) for v in box[:4]] for box in boxes]
                           for ch, boxes in (cfg.get("elsewhere") or {}).items()}
+        # 21 Dec: the same person counted in two ROOMS. DL Department's
+        # camera and Marketing's ch 3 look at one table of the same open
+        # office. `also_in:` gives a camera the parts of its picture that
+        # another room counts: whoever stands there keeps this room in use
+        # (its air conditioner has somebody to cool) and is not added to its
+        # people. head_count() does it.
+        self.also_in = {self.camera_key(ch):
+                        [[int(v) for v in box[:4]] for box in boxes]
+                        for ch, boxes in (cfg.get("also_in") or {}).items()}
         self.empty_after = cfg.get("empty_after_minutes")
         # Hours in which this room's cameras are never opened: no frame, no
         # count, no picture. 141's gym is ladies-only 15:00-20:00 (Shamroze,
@@ -1366,11 +1375,8 @@ def detect(frame, model, room, key, conf=None, imgsz=None, iou=None,
         frame, regions, model, conf, imgsz, iou, find=find)))
 
 
-def owned(room, key, boxes):
-    """The people this camera counts for a `count: sum` room: all its boxes
-    less those whose feet stand in one of its `elsewhere` parts, which
-    another of the room's cameras counts."""
-    zones = (getattr(room, "elsewhere", None) or {}).get(key)
+def outside(boxes, zones):
+    """The boxes whose feet stand in none of these parts of the picture."""
     if not zones:
         return list(boxes)
     out = []
@@ -1379,6 +1385,32 @@ def owned(room, key, boxes):
         if not any(z[0] <= fx <= z[2] and z[1] <= fy <= z[3] for z in zones):
             out.append(b)
     return out
+
+
+def owned(room, key, boxes):
+    """The people this camera counts for a `count: sum` room: all its boxes
+    less those whose feet stand in one of its `elsewhere` parts, which
+    another of the room's cameras counts."""
+    return outside(boxes, (getattr(room, "elsewhere", None) or {}).get(key))
+
+
+def head_count(room, by_camera):
+    """How many people are in the room, from {camera: its counted boxes}.
+
+    The busiest camera, since two cameras on one room see the same people
+    twice. A `count: sum` room adds its cameras up, each its own part, and is
+    never fewer than the busiest sees by itself (a queue at the counter that
+    one camera's part leaves to another, which misses it). Whoever stands in
+    an `also_in` part is counted by another room: not here, but somebody in
+    sight is never an empty room, so the least is one.
+    """
+    also = getattr(room, "also_in", None) or {}
+    mine = {k: outside(boxes, also.get(k)) for k, boxes in by_camera.items()}
+    people = max([len(b) for b in mine.values()] or [0])
+    if getattr(room, "count_sum", False):
+        people = max(people, sum(len(owned(room, k, b))
+                                 for k, b in mine.items()))
+    return max(people, 1 if any(by_camera.values()) else 0)
 
 
 def ignored(box, zones, keep=None):
@@ -1729,7 +1761,7 @@ def examine(room, frames, model, imgsz, iou, ac_units=None,
     arrives. Its box is a position in one camera's picture, so measuring it
     on another camera's would give a number with nothing behind it.
     """
-    people, answered, keep, busiest = 0, 0, None, 0
+    seen, answered, keep, busiest = {}, 0, None, 0
     ac_config = (ac_units or {}).get(room.name) or {}
     ac_state = None
     ac_detail = "not calibrated"
@@ -1773,14 +1805,8 @@ def examine(room, frames, model, imgsz, iou, ac_units=None,
         if keep is None or here > busiest:
             keep = wide
         busiest = max(busiest, here)
-        if getattr(room, "count_sum", False):
-            people += len(owned(room, key, counted))
-        else:
-            people = max(people, here)
-    # never fewer than the busiest camera sees by itself (a queue at the
-    # counter that one camera's part leaves to another, which misses it)
-    people = max(people, busiest)
-    return people, answered, keep, ac_state, ac_detail
+        seen[key] = counted
+    return head_count(room, seen), answered, keep, ac_state, ac_detail
 
 
 SEATS_DIR = "seats"

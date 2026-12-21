@@ -117,6 +117,11 @@ Added 21 Dec 21:50 (Shamroze: "kch or kaam jo tm raat bhar krna chaho?"), in thi
     **Done, 21 Dec 22:45:** `room_loop.twice` / `one_each`: a box 95% inside another and half of it or
     more (or its top part) is the same person; the surer box stays. 755 of 15,532 boxes that day; 60 of
     60 pairs right by eye. The day's people read ~5% lower from here on, on every page.
+18b. [x] Rooms of several cameras: `count: sum` + `elsewhere:` in six rooms, `also_in:` where two rooms'
+    cameras see one table, zones for the next room behind glass (night_log 21 Dec 23:10). Left at the
+    busiest camera, because their cameras see the same people or have no clean line: 141 Room 26, Room
+    18, 141 Room 32 and its meeting room, Wellows, AutoOS, Gaming Area, 141-C Cafe, 141 Finance Room,
+    141 Room 8. `office_use` compares days: these six rooms jump up on 22 Dec, that is the count.
 19. [ ] Gate: check 22 Dec's first whole day (it must say "all day"), and the sum in against out.
    A chart of in / out by the hour on the front door only after his OK (front page).
 

@@ -555,6 +555,12 @@ rooms:
     zone: Offices
     recorder: dvr2
     channels: [1]
+    # 21 Dec: the desks beyond the first table are Marketing's (dvr2 ch 3 and
+    # ch 13 count them). Somebody there keeps this room in use, and is not
+    # added to its people a second time.
+    also_in:
+      1:
+        - [1056, 0, 1940, 670]
     # 7 Nov: no unit in any of this room's frames, read at full width
     # across the upper part of the picture, where a split unit is
     # mounted. It was labelled visible from the survey contact sheet,
@@ -625,6 +631,21 @@ rooms:
     zone: Offices
     recorder: dvr2
     channels: [3, 13]
+    # 21 Dec: the two cameras look at different desks, and only the busier
+    # one's people were counted. ch 13's middle island is ch 3's table by the
+    # window (seats that come and go together, 14-21 Dec), so ch 13 adds only
+    # its own near desk. By eye on six moments of 21 Dec: 3, 5, 4, 6, 8, 8
+    # people where the page said 3, 4, 3, 4, 7, 5.
+    count: sum
+    elsewhere:
+      13:
+        - [0, 0, 1940, 594]
+    # ch 3's middle table is DL Department's (dvr2 ch 1 looks at it from the
+    # other end): counted there, not twice.
+    also_in:
+      3:
+        - [900, 560, 1940, 870]
+        - [900, 320, 1420, 560]
     # 13 Nov 04:59 night evidence: a small thing on a far desk on ch 3 at
     # 0.39, and a small shape behind a chair on ch 13 at 0.34 -- tiny boxes
     # that kept the room flickering occupied all night. A stricter bar at
@@ -632,17 +653,10 @@ rooms:
     # 12 Nov mostly scored 0.6-0.9, but one at the far right of ch 3 read
     # 0.40-0.43 and one on ch 13 0.41-0.50 (frames/ac_watch/2050-2100).
     conf_after_hours: 0.40
-    # 14 Nov 04:47 audit GHOST: the doorway at the right of ch 13 -- door,
-    # frame and the light above it, one tall 235x750 box at x 1426 -- read
-    # as a person at 0.44-0.64 seven times from 00:53 to 05:02 (and at
-    # 04:33 and 06:35 the night before), the room flickering occupied all
-    # night over the 0.40 bar (frames/Marketing_dvr2_ch13_boxes.jpg).
-    # Nobody sits in a doorway; people by day were boxes further left
-    # (x 1274-1294), mostly outside this, and still counted. Person
-    # detection only: the unit's reading on ch 13 is ac_units.yaml's.
-    ignore:
-      13:
-        - [1300, 40, 1560, 830]   # the doorway, right of ch 13, 0.44-0.64
+    # 21 Dec: ch 13's zone over a doorway (14 Nov) is gone. The camera has
+    # been moved since and the zone lay over desks: three people each at
+    # 12:50 and 16:10 on 21 Dec were dropped by it. On 170 kept night frames
+    # of 19-21 Dec nothing inside it read as a person.
     # 7 Nov: the unit is on ch13, above the green door, top right. ch3
     # sees none of it. Calibrate on ch13. docs/camera_survey.md.
     # 10 Nov: five units in this room, not one -- counted on site while the
@@ -1162,6 +1176,20 @@ rooms:
     zone: H offices
     recorder: xvr3
     channels: [3, 5, 8]
+    # 21 Dec: three cameras, three parts of the room. ch 5's far desks are
+    # ch 8's near ones, and ch 8's far end is ch 3's; only the busiest was
+    # counted. By eye on six moments of 21 Dec.
+    count: sum
+    elsewhere:
+      5:
+        - [0, 0, 1940, 486]
+      8:
+        - [0, 0, 1940, 540]
+    # ch 8 also sees out of the glass door: people on the terrace were
+    # counted in the room.
+    ignore:
+      8:
+        - [700, 0, 1200, 290]     # outdoors, beyond the glass door
     # 7 Nov: no unit seen in the upper part of ch3, ch5 or ch8, but only
     # that part was read. Left as visible pending one look on site.
     ac: visible
@@ -1327,6 +1355,12 @@ rooms:
     zone: H common
     recorder: xvr3
     channels: [10, 14]
+    # 21 Dec: ch 14 looks through a glass wall into Marketing, and its people
+    # were counted in the lobby too (their seats come and go with Marketing
+    # ch 3's). 1280x720.
+    ignore:
+      14:
+        - [450, 0, 640, 240]      # Marketing, behind the glass
     ac: none
     empty_after_minutes: null
 
@@ -1493,6 +1527,23 @@ rooms:
     zone: Basement
     recorder: nvr4
     channels: [21, 23, 24, 25]
+    # 21 Dec: four cameras on a long hall, and only the busiest one's people
+    # were counted: 3, 5, 2, 6, 5, 4 on the page at six moments of 21 Dec
+    # where 5, 7, 4, 8, 9, 5 sat there. Each desk now has one camera; the
+    # parts below are the desks another of the four counts (found from the
+    # seats that come and go together, 14-21 Dec, and checked by eye).
+    count: sum
+    elsewhere:
+      23:
+        - [0, 540, 1940, 1100]
+        - [0, 0, 1940, 130]
+        - [1517, 0, 1940, 540]
+      24:
+        - [634, 994, 960, 1100]
+        - [557, 734, 691, 821]
+      25:
+        - [0, 0, 1940, 670]
+        - [0, 670, 154, 1026]
     # 25 Nov: the far rows are read again, larger, in office hours
     # (room_loop.detect). On 24 Nov's recording a sitter at the window
     # desk on ch 23's far end showed a head over her chair and was in 17
@@ -1601,12 +1652,22 @@ rooms:
     zone: Cafe & common
     recorder: nvr4
     channels: [16, 17, 18]
+    # 21 Dec: the passage (ch 16) and the counter (ch 18) are two places; ch
+    # 17 sees the same people as those two. By eye 3, 5, 1 at 12:50, 16:10
+    # and 17:40 on 21 Dec, the page 2, 5, 1.
+    count: sum
+    elsewhere:
+      17:
+        - [0, 0, 10000, 10000]
     # 11 Nov, from the evidence pack (09:15-09:59, rooms empty): a box
     # in the same place in every picture, looked at by eye, and in a
     # spot nobody sits in or walks through.
     ignore:
       16:
         - [296, 28, 324, 73]     # through the doorway, the cafe beyond
+        # 21 Dec: the cafe's guests beyond the counter, counted here as well
+        # as in Prompt Cafe.
+        - [320, 0, 640, 130]
       # 12 Nov 06:15 night check: the mugs on the counter top at 0.34.
       # Somebody standing at the counter is a bigger box and still counts.
       # 29 Nov 00:47 (GHOST also 28 Nov 01:03 and 22:47): the counter's
@@ -2243,6 +2304,15 @@ rooms:
     recorder: cd_xvr3
     # Three angles on one room (Shamroze).
     channels: [2, 6, 7]
+    # 21 Dec: three angles, each with desks the others do not see; only the
+    # busiest was counted (5 on the page at 14:40 and 4 at 19:00 on 21 Dec,
+    # where 7 and 8 sat). Each camera counts all but what is left out here.
+    count: sum
+    elsewhere:
+      2:
+        - [1517, 0, 1940, 648]
+      6:
+        - [870, 0, 1229, 302]     # this one is 1280x720
     # 13 Nov 06:48 audit GHOST: dark marks on the left wall of ch 7, one
     # shaped like a head and shoulders, read as a person all night (0.26-
     # 0.44, 21 passes at the same 72x90 box; frames/verify/ghost_141_Room
@@ -2268,6 +2338,11 @@ rooms:
     zone: Offices
     recorder: cd_xvr3
     channels: [1, 8]
+    # 21 Dec: ch 1 and ch 8 look at different desks but for one seat.
+    count: sum
+    elsewhere:
+      8:
+        - [480, 0, 730, 454]
     # 19 Nov, all 141 cameras looked at: its unit is in camera --
     # ch 1, one split (asset no. 21) at the top right, close; the other in no camera. Visible so the loop keeps a frame every ten
     # minutes to calibrate it from; unread (unknown) until then.
@@ -2307,6 +2382,11 @@ rooms:
     zone: Cafe & common
     recorder: cd_xvr3
     channels: [10, 14]
+    # 21 Dec: ch 10 looks through the glass wall into Room 8 at its left:
+    # whoever is in there was counted in the lobby as well.
+    ignore:
+      10:
+        - [0, 0, 653, 864]        # Room 8, behind the glass
     ac: none
     empty_after_minutes: null
 
@@ -2373,6 +2453,10 @@ rooms:
     ignore:
       9:
         - [365, 240, 441, 323]   # object on the table, 0.27-0.42
+        # 21 Dec: MR 02 through the glass wall at the top right: a meeting
+        # there made this room read in use. Somebody at this table is a
+        # taller box that reaches below it, and still counts.
+        - [420, 0, 640, 145]
 
   - name: 141 MR 02 (1st floor)
     dept: Meeting rooms

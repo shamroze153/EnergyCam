@@ -54,7 +54,8 @@ from dotenv import load_dotenv
 
 from check_room import OUT_DIR, draw
 from room_loop import (DETECT_IOU, DETECT_SIZE, STILL_FILE, STILL_GAP,
-                       STILL_IOU, box_iou, detect, fetch, ignored, load_rooms,
+                       STILL_IOU, box_iou, detect, fetch, head_count,
+                       ignored, load_rooms,
                        muffled, recorder_login, set_gates)
 from privacy_blur import DETECT_CONF, DETECTOR, people_boxes
 from schedule import PKT
@@ -123,7 +124,7 @@ def count_now(room, recorders, model, timeout):
     # table cannot be read.
     with muffled():
         frames = fetch(room, recorders, timeout)      # already widened
-    most, answered, drawn, best = 0, 0, [], 0.0
+    seen, answered, drawn, best = {}, 0, [], 0.0
     still = loop_still().get(room.name) or {}
     for key, frame in frames.items():
         if frame is None or key in getattr(room, "ac_from", ()):
@@ -143,16 +144,14 @@ def count_now(room, recorders, model, timeout):
         zones = (room.ignore.get(key) or []) + aside
         kept = [b for b in boxes if not ignored(b, zones, getattr(room, "keep", {}).get(key))
                 and not set_aside(b, aside)]
-        # The MAXIMUM across cameras, not the sum -- which is what the loop
-        # does, because two cameras watching one room see the same people
-        # twice and adding them would invent a crowd. Counting differently
-        # from the thing being verified would manufacture disagreements and
-        # prove nothing about either.
-        most = max(most, len(kept))
+        seen[key] = kept
         best = max([best] + [b[4] for b in kept])
         drawn.append((key, draw(frame, boxes, zones),
                       sorted((round(b[4], 2) for b in kept), reverse=True)))
-    return most, answered, len(frames), drawn, best
+    # The loop's own sum over the cameras (the busiest one, or each its own
+    # part). Counting differently from the thing being verified would
+    # manufacture disagreements and prove nothing about either.
+    return head_count(room, seen), answered, len(frames), drawn, best
 
 
 # A count that differs by this much, with both sides agreeing somebody is

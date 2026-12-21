@@ -1987,3 +1987,12 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   running and off frames looked at by eye: right, but for 141 Finance Room. Its
   view check sat on the floor unit (asset 48), which technicians took off the
   wall at 16:03, so the split went unread. Checked on the fire sign now.
+* 21 Dec 23:10, no round: rooms of several cameras. The page showed only the
+  busiest camera, so a room whose cameras see different desks read too few:
+  Basement 3, 5, 2, 6, 5, 4 at six moments where 5, 7, 4, 8, 9, 5 sat. Six
+  rooms now add their cameras up, each its own desks (Basement, Marketing, Room
+  17, Pantry, 141 Rooms 6 and 7). People counted in two rooms at once (through
+  glass, or one table in two pictures) are counted in one: DL Department and
+  Marketing, both ground floor lobbies, 141 MR 01. Marketing's old doorway zone
+  hid three people at their desks since its camera was moved: gone. The days
+  after this read higher in those six rooms than the days before.

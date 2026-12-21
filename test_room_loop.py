@@ -1795,6 +1795,41 @@ def main():
     check("a room without elsewhere: owned() leaves every box",
           len(room_loop.owned(plain, ("nvr4", 1), [near])), 1)
 
+    # 21 Dec: one count for the loop and for verify_live
+    a, b = ("nvr4", 14), ("nvr4", 20)
+    check("two cameras on one room: the busiest, never the sum",
+          room_loop.head_count(plain, {a: [near, far], b: [near]}), 2)
+    check("sum room: each camera's own part added up",
+          room_loop.head_count(cafe, {a: [near, far], b: [near, far]}), 3)
+    check("sum room: never fewer than its busiest camera",
+          room_loop.head_count(cafe, {a: [], b: [far, far, near]}), 3)
+    check("nobody on any camera: nobody",
+          room_loop.head_count(cafe, {a: [], b: []}), 0)
+    next_door = _NS(also_in={a: [[0, 0, 1920, 380]]})
+    check("somebody another room counts is not counted here as well",
+          room_loop.head_count(next_door, {a: [near, far]}), 1)
+    check("... but the room is not empty while they are in sight",
+          room_loop.head_count(next_door, {a: [far, far]}), 1)
+
+    # 21 Dec: the parts in rooms.yaml belong to cameras the room has
+    import contextlib as _cl
+    import io as _io
+    with _cl.redirect_stdout(_io.StringIO()):
+        _recs, _rooms = room_loop.load_rooms("rooms.yaml", None, None)
+    wrong = []
+    for r in _rooms:
+        for what in ("elsewhere", "also_in", "ignore"):
+            for k, zones in (getattr(r, what, None) or {}).items():
+                if k not in r.cameras or any(
+                        z[2] <= z[0] or z[3] <= z[1] for z in zones):
+                    wrong.append((r.name, what, k))
+        if r.elsewhere and not r.count_sum:
+            wrong.append((r.name, "elsewhere without count: sum"))
+        if r.count_sum and not r.elsewhere:
+            wrong.append((r.name, "count: sum with no parts"))
+    check("rooms.yaml: every part is a real box on the room's own camera",
+          wrong, [])
+
     print()
     if FAILURES:
         print("%d FAILURE(S):" % len(FAILURES))
