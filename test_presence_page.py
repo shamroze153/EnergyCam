@@ -143,6 +143,23 @@ check("  under their own department", got["7"]["dept"], "Design")
 check("  and the hours are known", pp.stats([got["7"]], TODAY)[0]["7"][
     "level"] in ("hours", "full"))
 
+print("-- when each team is in")
+wk = [d for d in DAYS]                      # Mon 7 .. Fri 18 Dec, 10 days
+tg = pp.together([person(str(i), dept="Tech", seen=[d for d in wk if
+                  datetime.strptime(d, "%Y-%m-%d").weekday() == 2
+                  or i < 2]) for i in range(4)]
+                 + [person("9", dept="Solo", seen=wk)], TODAY)
+check("the campus first, then teams of four or more",
+      [r[0] for r in tg], ["Whole campus", "Tech"])
+check("  Wednesday is when Tech is in together",
+      (tg[1][3], [round(s, 2) for s in tg[1][2]]),
+      (2, [0.5, 0.5, 1.0, 0.5, 0.5]))
+th = pp.together_html("light", tg)
+check("  its day is ringed, its share written", 'class="b"' in th
+      and "100%" in th and "Wed" in th)
+check("  no days, no table", (pp.together([], TODAY),
+                              pp.together_html("light", tg[:1])), ([], ""))
+
 print("-- the gate, by the hour")
 gh = ov.gate_hours({9: [40, 2], 10: [25, 4], 18: [3, 50]})
 check("the busiest hour each way, named", "09:00" in gh and "18:00" in gh)

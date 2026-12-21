@@ -8689,6 +8689,13 @@ def _productivity_section(mode, emps, days, made, visitors=0, now=None,
             lines.append(("prod_card_crew", "Open support staff",
                           pp.crew_row(mode, crew, known), (CREW, None)))
         tap_list(lines)
+        # 22 Dec: the day each team is in together (teams only, no person)
+        guarded("Teams together", lambda: (
+            lambda rows: rows and (st.markdown(pp.heading(
+                mode, "When each team is in", "busiest weekday ringed"),
+                unsafe_allow_html=True), st.markdown(
+                    pp.together_html(mode, rows), unsafe_allow_html=True)))(
+            pp.together(pool, today)))
         left = pp.waiting(pool, known)
         if left:
             with st.expander("Not fully known yet: %d people, and what each "

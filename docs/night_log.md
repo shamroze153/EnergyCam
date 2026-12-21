@@ -2045,3 +2045,5 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   at night: a guard sitting by 140-H's turnstile (the page was right, the check
   missed him), and three streets where the page was a pass behind. Nothing changed.
   141 Presence after the new desk names: hours known 49 -> 53 of 184.
+* 22 Dec 02:10: Presence shows when each team is in together, weekday by weekday
+  (140-H: Technology most on Mondays, GTM on Thursdays). Teams only, no person.

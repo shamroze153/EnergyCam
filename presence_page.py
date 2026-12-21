@@ -137,6 +137,14 @@ div[data-testid="stMainBlockContainer"] [class*="st-key-ppc_"]
 [class*="st-key-ppc_"]:hover .pp-r{border-color:var(--p-full,#1f6feb)}
 [class*="st-key-ppc_"] button:focus-visible{outline:2px solid #1f6feb
  !important}
+.pp-tg{width:100%;border-collapse:separate;border-spacing:3px;
+ font-size:.84rem;table-layout:fixed}
+.pp-tg th{font-weight:600;color:var(--t3);font-size:.74rem;text-align:center}
+.pp-tg th:first-child,.pp-tg td:first-child{text-align:left;width:38%;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-tg td{text-align:center;border-radius:6px;padding:6px 2px}
+.pp-tg td.b{font-weight:700;box-shadow:inset 0 0 0 2px var(--p-full)}
+.pp-tg small{color:var(--t3);font-size:.72rem}
 @media(max-width:760px){.pp-top{grid-template-columns:1fr}
  .prs .box{padding:16px}.pp-4{grid-template-columns:1fr 1fr}
  .pp-avs{display:none}}
@@ -455,6 +463,75 @@ def crew_row(mode, crew, st):
             "%s %d" % (g, k) for g, k in sorted(groups.items(),
                                                 key=lambda t: -t[1]))),
             _seg(lv, "seg"), len(crew)))
+
+
+WEEK = ("Mon", "Tue", "Wed", "Thu", "Fri")
+TEAM_LEAST = 4           # people in a team before its days are shown
+TOGETHER_DAYS = 20       # working days looked back over
+
+
+def together(emps, today, most=TOGETHER_DAYS, least=TEAM_LEAST):
+    """22 Dec (the big companies' "the day your team is in", Shamroze: "jo
+    internationally bari companies mein hota hai"): for each team, the share
+    of its people a camera saw on each weekday, over the last working days.
+    [(team, people, [share Mon..Fri or None], best weekday index)], the
+    campus first, then the teams by size. Shares are of everybody, also those
+    no camera knows yet, so read the days against each other."""
+    days = page_days(emps, today, most)
+    if not days:
+        return []
+    by = {}
+    for d in days:
+        by.setdefault(_wk(d).weekday(), []).append(d)
+
+    def row(name, es):
+        got = []
+        for w in range(5):
+            ds = by.get(w) or []
+            if not ds:
+                got.append(None)
+                continue
+            n = sum(1 for e in es for d in ds
+                    if d in (e.get("seen_days") or ())
+                    or d in (e.get("days") or {}))
+            got.append(n / float(len(es) * len(ds)))
+        have = [(s, w) for w, s in enumerate(got) if s is not None]
+        return (name, len(es), got, max(have)[1] if have else None)
+    teams = {}
+    for e in emps:
+        teams.setdefault(e.get("dept") or "Other", []).append(e)
+    out = [row("Whole campus", emps)]
+    out += [row(n, es) for n, es in sorted(teams.items(),
+                                           key=lambda kv: (-len(kv[1]),
+                                                           kv[0]))
+            if len(es) >= least]
+    return out
+
+
+def together_html(mode, rows):
+    """together() as a table: each team's busiest weekday ringed."""
+    if len(rows) < 2:
+        return ""
+    body = []
+    for name, n, got, best in rows:
+        top = max([s for s in got if s is not None] + [0.01])
+        cells = "".join(
+            '<td>&ndash;</td>' if s is None else
+            '<td class="%s" style="background:rgba(31,111,235,%.2f)" title='
+            '"%s: %d%% seen">%d%%</td>' % (
+                "b" if w == best else "", 0.08 + 0.42 * s / top,
+                WEEK[w], round(100 * s), round(100 * s))
+            for w, s in enumerate(got))
+        body.append('<tr><td title="%s">%s <small>%d</small></td>%s</tr>'
+                    % (esc(name), esc(name), n, cells))
+    return ('<div class="%s"><div class="box"><table class="pp-tg"><tr><th>'
+            '</th>%s</tr>%s</table><div class="sub" style="margin-top:8px">'
+            'The share of each team a camera saw on that weekday; the ring is '
+            'its busiest day, when most of it is in together. Those no camera '
+            'knows yet count as not seen, so read the days against each '
+            'other.</div></div></div>' % (
+                _cls(mode), "".join("<th>%s</th>" % w for w in WEEK),
+                "".join(body)))
 
 
 def heading(mode, title, note=""):

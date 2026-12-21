@@ -112,6 +112,9 @@ Presence page's front (21 Dec, Shamroze: "abhi page dekho to weird lagta hai
   day 47-61, so the least known stood highest. The report card keeps the
   score; its rank and average are among people measured the same way
   (`employee_report.like`).
+* "When each team is in" (22 Dec, `presence_page.together`): each team of 4+,
+  the share of it a camera saw on each weekday over 20 working days, its busiest
+  day ringed (the big companies' "the day your team is in"). Teams only.
 * Departments and people are lines to tap: the drawn line with a clear button
   of its size over it (`st-key-ppc_...`, CSS in presence_page).
 * A board person without a machines row gets a blank one
