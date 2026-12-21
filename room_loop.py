@@ -2660,7 +2660,7 @@ def main():
                   " office hours (progress/twin_live.json)"
                   % (len(tw.todo), len(tw.plist)))
 
-    def pulse():
+    def beat_due():
         # The heartbeat, at most once a HEARTBEAT_SECONDS, from inside the
         # pass as well as after it. A pass takes about four minutes, and a
         # beat only at its end had the page saying "silent for 3 min" every
@@ -2668,6 +2668,9 @@ def main():
         if not args.no_db and time.time() - BEAT_AT[0] >= HEARTBEAT_SECONDS \
                 and beat():
             BEAT_AT[0] = time.time()
+
+    def pulse():
+        beat_due()
         if not pulse_allowed():
             return
         began = time.time()
@@ -2840,6 +2843,8 @@ def main():
                         progress_track.publish(connect)
                     except Exception as e:                  # noqa: BLE001
                         print(">> progress numbers: %s" % safe_error(e))
+                    beat_due()      # 21 Dec: these two took 8 min on the
+                    #                 first pass, and the page said "silent"
                 # Every desk's days (progress/desks.csv) worked out again,
                 # at most hourly (desk_watch.rebuild; ~40 s): the Progress
                 # tab's "Every desk" stays within the hour.
@@ -2848,6 +2853,7 @@ def main():
                         desk_watch.rebuild()
                     except Exception as e:                  # noqa: BLE001
                         print(">> every desk: %s" % safe_error(e))
+                    beat_due()
                 try:
                     desk_match_nightly(now)
                 except Exception as e:                      # noqa: BLE001
