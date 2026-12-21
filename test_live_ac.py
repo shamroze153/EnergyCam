@@ -71,6 +71,18 @@ def main():
     html = live_ac.page("dark", items, 81.0, True, 14, {"campus": "141-C/D"})
     check("the panel draws", "Air conditioning, right now" in html, True)
     check("the empty room is told to switch off", "SWITCH OFF" in html, True)
+    check("without pictures the panel has no word of them",
+          "camera picture" in html or "View camera" in html, False)
+    seen_pic = live_ac.page("light", items, 81.0, True, 14, {},
+                            views={"141 Learning Center": ("QUJD", "14:33"),
+                                   "141-C Cafe": ("WFla", "14:33")})
+    check("the empty room's blurred picture is one tap away",
+          "View camera (blurred) &middot; 14:33" in seen_pic
+          and "base64,QUJD" in seen_pic, True)
+    check("  and never a room with people in it", "WFla" in seen_pic, False)
+    check("  and a room without a fresh one says when it comes",
+          "next round" in live_ac.page("light", items, 81.0, True, 14, {},
+                                       views={}), True)
     check("a floor is marked as a floor", "&ge;" in html, True)
     check("it says how many units it can read",
           "can read 8 of the 14 units" in html, True)

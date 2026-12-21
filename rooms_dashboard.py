@@ -4374,6 +4374,49 @@ def ac_now_button(mode):
             % (overview.esc(href), ink, badge))
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def cached_ac_view(minute):
+    """The act-now rooms' blurred pictures (ac_view.py, 21 Dec): the
+    laptop's own file, else the loop's progress_days row on the hosted
+    page. None when there is nothing to show."""
+    import json as _json
+    import ac_view_data as ac_view
+    try:
+        with open(ac_view.LOCAL, encoding="utf-8") as fh:
+            return _json.load(fh)
+    except (OSError, ValueError):
+        pass
+    try:
+        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
+                                connect_timeout=10)
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT payload FROM progress_days WHERE code = %s"
+                        " ORDER BY day DESC LIMIT 1", (ac_view.CODE,))
+            one = cur.fetchone()
+            cur.close()
+        finally:
+            conn.close()
+    except psycopg2.Error:
+        return None
+    if not one:
+        return None
+    return one[0] if isinstance(one[0], dict) else _json.loads(one[0])
+
+
+def ac_views():
+    """{room: (base64 JPEG, "HH:MM")} fresh enough to show; never in the
+    energy edition (no camera stills there)."""
+    if ENERGY_ONLY:
+        return None
+    try:
+        import ac_view_data
+        return ac_view_data.fresh(cached_ac_view(int(time.time() // 60)),
+                                  time.time())
+    except Exception:                                       # noqa: BLE001
+        return None
+
+
 def show_ac_now(mode):
     """Every AC a camera reads, both campuses, the empty rooms' running
     units first -- live_ac's panel per campus, on a page of its own."""
@@ -4408,7 +4451,8 @@ def show_ac_now(mode):
                     unsafe_allow_html=True)
         st.markdown(live_ac.page(mode, items, rate, at_peak, total,
                                  dict(LINK_BASE, campus=c),
-                                 float(a.get("unit_kw", 1.2) or 1.2)),
+                                 float(a.get("unit_kw", 1.2) or 1.2),
+                                 views=ac_views()),
                     unsafe_allow_html=True)
     if st.button("Refresh", type="primary"):
         load_state.clear()
@@ -9347,55 +9391,6 @@ def show_monitor(df, now):
                 unsafe_allow_html=True)
 
 
-
-
-
-
-
-
-@st.cache_data(ttl=60, show_spinner=False)
-def cached_ac_view(minute):
-    """The act-now rooms' blurred pictures (ac_view.py, 21 Dec): the
-    laptop's own file, else the loop's progress_days row on the hosted
-    page. None when there is nothing to show."""
-    import json as _json
-    import ac_view_data as ac_view
-    try:
-        with open(ac_view.LOCAL, encoding="utf-8") as fh:
-            return _json.load(fh)
-    except (OSError, ValueError):
-        pass
-    try:
-        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
-                                connect_timeout=10)
-        try:
-            cur = conn.cursor()
-            cur.execute("SELECT payload FROM progress_days WHERE code = %s"
-                        " ORDER BY day DESC LIMIT 1", (ac_view.CODE,))
-            one = cur.fetchone()
-            cur.close()
-        finally:
-            conn.close()
-    except psycopg2.Error:
-        return None
-    if not one:
-        return None
-    return one[0] if isinstance(one[0], dict) else _json.loads(one[0])
-
-
-def ac_views():
-    """{room: (base64 JPEG, "HH:MM")} fresh enough to show; never in the
-    energy edition (no camera stills there)."""
-    if ENERGY_ONLY:
-        return None
-    try:
-        import ac_view_data
-        return ac_view_data.fresh(cached_ac_view(int(time.time() // 60)),
-                                  time.time())
-    except Exception:                                       # noqa: BLE001
-        return None
-
-
 def show_today(df, now):
     """Today (1 Dec, Shamroze with ChatGPT's brief as the benchmark: "as a
     CEO tum kuch faisle nahi le paoge"): one screen -- people in, empty rooms
@@ -11262,7 +11257,8 @@ if view == "Overview":
     st.markdown(live_ac.page(
         mode, live_items, rate_now,
         at_peak, int(df.loc[df["has_unit"], "ac_count"].sum()) + unseen_units,
-        LINK_BASE, float(assumptions.get("unit_kw", 1.2) or 1.2)),
+        LINK_BASE, float(assumptions.get("unit_kw", 1.2) or 1.2),
+        views=ac_views()),
         unsafe_allow_html=True)
     # Every room, every day: yesterday, the day before, a usual day, and
     # what could have been saved (Shamroze, 17 Nov).

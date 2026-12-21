@@ -56,7 +56,9 @@ overflow:hidden;text-overflow:ellipsis}
 padding-left:10px;border-radius:6px}
 .la-row.waste .st b{color:var(--crit)}
 .la-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;
-color:#fff;background:var(--crit);border-radius:99px;padding:2px 9px;margin-left:6px}
+background:var(--crit);border-radius:99px;padding:2px 9px;margin-left:6px}
+.la-row .nm .la-tag{color:#fff;font-size:11px}
+.la-row .pic{grid-column:1/-1;font-size:12px;color:var(--t3);min-width:0}
 .la-key{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--t3);
 margin-top:12px}
 .la-key i{width:10px;height:10px;border-radius:50%%;display:inline-block;
@@ -187,8 +189,25 @@ def status_text(r):
     return what, who
 
 
-def page(theme, items, rate, peak, total_units, base, typical_kw=1.2):
-    """The panel. rate: Rs a unit now; peak: whether that is the peak rate."""
+def picture(theme, room, views):
+    """21 Dec (Shamroze: "live pic view ka to option hi nai araha"): under an
+    empty room whose AC runs, its blurred camera picture one tap away, as on
+    the Today tab. views: {room: (base64 JPEG, "HH:MM")}; None where no
+    picture is ever shown (the energy edition)."""
+    if views is None:
+        return ""
+    if room not in views:
+        return ('<div class="pic">Its camera picture (blurred) comes with '
+                'the cameras\' next round.</div>')
+    import today_view
+    return '<div class="pic">%s</div>' % today_view.view_html(
+        today_view._t(theme), *views[room])
+
+
+def page(theme, items, rate, peak, total_units, base, typical_kw=1.2,
+         views=None):
+    """The panel. rate: Rs a unit now; peak: whether that is the peak rate;
+    views: the empty rooms' blurred pictures (picture)."""
     c = colours(theme)
     h = [ev.css(theme), CSS % c, '<div class="ec">',
          '<div class="ec-h" style="margin-top:22px"><span class="t">Air '
@@ -236,7 +255,7 @@ def page(theme, items, rate, peak, total_units, base, typical_kw=1.2):
             'href="%s#roomdetail"><b>%s%s</b><span>%s'
             '</span></a><div class="la-dots dt">%s</div>'
             '<div class="st">%s%s</div><div class="kw">%s<span>%s</span>'
-            '</div></div>'
+            '</div>%s</div>'
             % (" waste" if r["waste"] else "",
                esc(ov.link(base, room=r["room"])), esc(ov.short(r["room"])),
                '<span class="la-tag">SWITCH OFF</span>' if r["waste"] else "",
@@ -245,7 +264,8 @@ def page(theme, items, rate, peak, total_units, base, typical_kw=1.2):
                ("%s%.1f kW" % ("&ge;" if not r["exact"] else "", r["kw"]))
                if r["state"] == "on" else "&mdash;",
                ("Rs %s/h" % format(int(round(r["kw"] * rate)), ","))
-               if r["state"] == "on" else ""))
+               if r["state"] == "on" else "",
+               picture(theme, r["room"], views) if r["waste"] else ""))
     h.append('</div><div class="la-key"><span><i style="background:%s"></i>'
              'running</span><span><i style="border:2px solid var(--t3)"></i>'
              'off</span><span><i style="border:2px dashed var(--line2)"></i>'

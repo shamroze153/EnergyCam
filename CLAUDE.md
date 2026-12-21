@@ -113,7 +113,9 @@ empty with a unit seen running gets its kept AC frame, blurred by the
 loop's model and with the units zoomed. If the blur fails, no picture.
 It is written to progress/ac_view.json and the `_ac_view` progress_days
 row. The Today tab's "Do now" opens it under the act-now room as "View
-camera (blurred)", ≤30 min old (`ac_view_data`, pure). It is never live
+camera (blurred)", ≤30 min old (`ac_view_data`, pure). The "AC on now"
+page and each campus's "Air conditioning, right now" have it too, under
+every empty room with its AC running (`live_ac.picture`). It is never live
 video, and never shown in the energy edition.
 
 AC on = light AND flap, every unit (21 Dec, Shamroze: "srf flap open na
