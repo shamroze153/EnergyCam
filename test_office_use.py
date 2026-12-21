@@ -1,0 +1,98 @@
+"""How full a campus is (office_use.py).
+
+    python test_office_use.py
+"""
+from datetime import datetime, timedelta
+
+import office_use as ou
+
+fails = []
+
+
+def check(what, got, want=True):
+    ok = got == want
+    print("%s  %s%s" % ("ok  " if ok else "FAIL", what,
+                        "" if ok else "  got %r, want %r" % (got, want)))
+    if not ok:
+        fails.append(what)
+
+
+def mins(people, a=10, b=20):
+    return [people if a * 60 <= i < b * 60 else 0 for i in range(1440)]
+
+
+print("-- a day in half hours")
+d = ou.day_slots({"Big": mins(6), "Late": mins(1, 10, 23),
+                  "Dark": [None] * 1440})
+check("heads add up over the rooms", (d["heads"][24], d["heads"][44],
+                                      d["heads"][4]), (7.0, 1.0, 0.0))
+check("an unwatched room is not read as empty", d["read"][24], 2)
+check("rooms with somebody in", (d["open"][24], d["open"][44]), (2, 1))
+check("the evening's one-person room, by half hours", d["few"], {"Late": 6})
+
+print("-- weeks of days")
+
+
+def day(n, scale=1.0, read=10):
+    heads = [0.0] * 48
+    for s in range(20, 40):
+        heads[s] = 50.0 * scale
+    heads[30] = 80.0 * scale
+    return {"heads": heads, "read": [read] * 48, "open": [5] * 48,
+            "few": {"Late": 4}}
+
+
+days, t = {}, datetime(2026, 11, 23)
+while t < datetime(2026, 12, 21):
+    if t.weekday() < 5:
+        days[t.strftime("%Y-%m-%d")] = day(t, 0.5 if t.weekday() == 4
+                                           else 1.0)
+    t += timedelta(days=1)
+days["2026-12-02"] = day(0, 0.4, read=5)             # half the recorders off
+days["2026-12-21"] = day(0, 9.0)                      # today: not over
+kn = ou.known({k: v for k, v in days.items() if k < "2026-12-21"})
+check("a day half the rooms were read on is no quiet day",
+      "2026-12-02" in kn, False)
+f = ou.figures(days, 100, "2026-12-21")
+check("today is not in it", f["to"], "2026-12-18")
+check("the average and the peak against the desks",
+      (round(f["use"], 2), round(f["use_peak"], 2)), (0.46, 0.72))
+check("desks to spare at the fullest, a tenth in hand", f["spare"], 12)
+check("Friday is the emptiest day", f["quietest"], 4)
+check("the next working day after a Friday is Monday",
+      (ou.next_day("2026-12-18"), ou.next_day("2026-12-21")),
+      ("2026-12-21", "2026-12-22"))
+n = f["next"]
+check("Tuesday foreseen: the peak, when, and half in by",
+      (n["day"], n["at"], n["half"]), ("2026-12-22", 30, 20))
+fri = ou.foresee(kn, "2026-12-25")
+check("a Friday is foreseen lower than a Tuesday",
+      ou._day_mean(fri) < ou._day_mean(n["curve"]))
+check("how far it was out is told", n["miss"]["n"] >= 4
+      and 0 <= n["miss"]["mean"] < 0.5)
+check("a day is foreseen only from the days before it",
+      ou.foresee(kn, sorted(kn)[3]), None)
+check("the evening's few-people rooms, with an AC only",
+      ([r for r, _ in f["evening"]["few"]],
+       ou.figures(days, 100, "2026-12-21", {"Other"})["evening"]["few"]),
+      (["Late"], []))
+check("under five days: nothing is said", ou.figures(
+    dict(list(days.items())[:4]), 100, "2026-12-21"), None)
+check("no desks on the sheet: no share is made up", "use" in ou.figures(
+    days, 0, "2026-12-21"), False)
+
+print("-- the page")
+for mode in ("light", "dark"):
+    h = ou.page(mode, f, "140-H")
+    check("%s: every part is drawn" % mode, all(w in h for w in (
+        "beside the world", "Tuesday 22 Dec, foreseen", "After hours",
+        "The usual week", "CBRE, 2026")))
+    check("  and its divs close", h.count("<div"), h.count("</div>"))
+check("waiting for days, it says so", "Five whole days" in ou.page(
+    "light", None, "140-H"))
+check("a room's name is escaped", "<b>x" not in ou._evening_html(
+    {"people": 3, "rooms": 2, "few": [("<b>x", 1.0)]}))
+
+print()
+print("%d failed" % len(fails) if fails else "all passed")
+raise SystemExit(1 if fails else 0)

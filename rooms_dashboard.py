@@ -4780,6 +4780,49 @@ def er_totals(rows):
     return er.totals(rows)
 
 
+@st.cache_data(ttl=6 * 3600, show_spinner=False, max_entries=6)
+def cached_office_days(day_iso, names):
+    """{day: office_use.day_slots} over the last four weeks' working days,
+    for the rooms in `names` (a campus's, indoors). Six hours, keyed by the
+    day: finished days do not move."""
+    import day_story as ds
+    import office_use
+    month = load_history(days=28)
+    if month.empty:
+        return {}
+    starts = past_workdays(pd.Timestamp(day_iso).date(), month, 20)
+    if not starts:
+        return {}
+    seen = load_beats(starts[0] - pd.Timedelta(minutes=15),
+                      starts[-1] + pd.Timedelta(days=1, minutes=15))
+    mine = month[month["room"].isin(names)]
+    by_room = {n: r for n, r in mine.groupby("room")}
+    none = month.iloc[0:0]
+    return {s0.strftime("%Y-%m-%d"): office_use.day_slots({
+        n: ds.by_minute(ds.spells(by_room.get(n, none), s0,
+                                  s0 + pd.Timedelta(days=1), seen), s0)
+        for n in names}) for s0 in starts}
+
+
+def show_office_use(mode, df, now):
+    """How full the campus is, as large companies read theirs (21 Dec,
+    Shamroze: "jo internationally bari companies mein hota hai ... hum miss
+    kar rahe hain"): office_use.py, from the room counts alone."""
+    import office_use
+    import seating
+    here = LINK_BASE.get("campus") or "140-H"
+    today = now.tz_convert(PKT).strftime("%Y-%m-%d")
+    inside = df[~df["zone"].isin(overview.OUTSIDE_ZONES)
+                & (df["zone"] != "Unused")]
+    with st.spinner("Adding up four weeks..."):
+        days = cached_office_days(today, tuple(sorted(inside["room"])))
+        desks = sum(int(s["seats"] or 0) for s in seating.load()["spaces"]
+                    if s["campus"] == here and s["rooms"])
+        f = office_use.figures(days, desks, today,
+                               set(inside[inside["has_unit"]]["room"]))
+    st.markdown(office_use.page(mode, f, here), unsafe_allow_html=True)
+
+
 def show_seating(mode, today, campus=None):
     """Desks against people (Shamroze, 13 Nov: the seating sheet, Envoy's
     workplace utilization from the cameras). Both campuses from the front
@@ -8506,40 +8549,66 @@ def _productivity_section(mode, emps, days, made, visitors=0, now=None,
             "a.scrollIntoView({block:'start'});}setTimeout(go,60);"
             "setTimeout(go,400);})();</script>" % time.time(), height=0)
     st.markdown(employee_report.styles(mode), unsafe_allow_html=True)
+    # 21 Dec (Shamroze: "abhi page dekho to weird lagta hai"): the front in
+    # plain units over the days the cameras watched -- presence_page
+    import presence_page as pp
+    st.markdown(pp.style(mode), unsafe_allow_html=True)
+    today = now.strftime("%Y-%m-%d") if now is not None else \
+        datetime.now().strftime("%Y-%m-%d")
+    known, seen_on = pp.stats(office, today)
+    known.update({e["eid"]: pp.stat(e, seen_on) for e in crew})
     bus = sorted({e["bu"] for e in office})
-    c1, c2 = st.columns([1, 1.4])
     all_bu = "All business units (%d)" % len(bus)
-    bu = c1.selectbox("Business unit", [all_bu] + bus, key="prod_bu")
-    pool = office if bu == all_bu else [e for e in office if e["bu"] == bu]
-    people_sorted = sorted(pool + crew, key=lambda e: e["name"])
-    labels = ["%s  ·  %s" % (e["name"], e.get("home_dept") or e["dept"])
-              for e in people_sorted]
-    st.session_state["prod_find_to"] = {
-        lab: (e["eid"], CREW if e.get("staff") == "workforce" else e["dept"])
-        for lab, e in zip(labels, people_sorted)}
-    c2.selectbox("Find an employee", [FIND_HINT] + labels, key="prod_find",
-                 on_change=_found)
-    cards = productivity_view.dept_cards(pool)
     emp_id = st.session_state.get("prod_emp")
     person = next((e for e in office + crew if e["eid"] == emp_id), None) \
         if emp_id else None
     open_ = st.session_state.get("prod_open")
+    front = person is None and not open_
+
+    def picks():
+        """Find an employee, and the business unit: under the figures on
+        the front, at the top elsewhere."""
+        c1, c2 = st.columns([1.4, 1])
+        bu = c2.selectbox("Business unit", [all_bu] + bus, key="prod_bu")
+        pool = office if bu == all_bu else [e for e in office
+                                            if e["bu"] == bu]
+        people = sorted(pool + crew, key=lambda e: e["name"])
+        labels = ["%s  \u00b7  %s" % (e["name"], e.get("home_dept")
+                                      or e["dept"]) for e in people]
+        st.session_state["prod_find_to"] = {
+            lab: (e["eid"], CREW if e.get("staff") == "workforce"
+                  else e["dept"]) for lab, e in zip(labels, people)}
+        c1.selectbox("Find an employee", [FIND_HINT] + labels,
+                     key="prod_find", on_change=_found)
+        return bu, pool
+    # the business unit chosen before this run: the figures stand above it
+    was = st.session_state.get("prod_bu")
+    pool = office if was not in bus else [e for e in office
+                                          if e["bu"] == was]
+    if front:
+        guarded("Presence, the campus", lambda: st.markdown(
+            pp.top_html(mode, pool, known, seen_on, today, campus, made,
+                        len(crew), visitors, other), unsafe_allow_html=True))
+    bu, pool = picks()
+    cards = productivity_view.dept_cards(pool)
     chosen = next(((n, es) for n, es, _ in cards if n == open_), None)
-    per_row = 4
+
+    def tap_list(items, wide=2):
+        """Lines to tap: the drawn line, and a button of its size over it
+        (presence_page.CSS), `items` [(key, label, html, args)]."""
+        for i in range(0, len(items), wide):
+            cols = st.columns(wide)
+            for col, (key, label, html_, args) in zip(cols,
+                                                      items[i:i + wide]):
+                with col, st.container(key="ppc_%s" % key):
+                    st.markdown(html_, unsafe_allow_html=True)
+                    st.button(label, key=key, on_click=_nav, args=args,
+                              width="stretch")
 
     def people_cards(es, where):
-        es = sorted(es, key=lambda e: -(e["productivity"] or 0))
-        avg = employee_report.dept_avg(es)
-        states = employee_report.states(es)
-        for i in range(0, len(es), per_row):
-            cols = st.columns(per_row)
-            for col, e in zip(cols, es[i:i + per_row]):
-                with col:
-                    st.markdown(employee_report.emp_card(
-                        e, avg, states.get(e["eid"])), unsafe_allow_html=True)
-                    st.button("Report card", key="prod_emp_%s" % e["eid"],
-                              on_click=_nav, args=(where, e["eid"]),
-                              width="stretch")
+        tap_list([("prod_emp_%s" % e["eid"], "Report card, %s" % e["name"],
+                   pp.person_row(mode, e, known[e["eid"]]),
+                   (where, e["eid"])) for e in pp.order(es, known)])
     if person is not None:
         is_crew = person.get("staff") == "workforce"
         b1, b2, _ = st.columns([1, 1.3, 2.5])
@@ -8554,6 +8623,8 @@ def _productivity_section(mode, emps, days, made, visitors=0, now=None,
         st.button("← All departments", key="prod_back", on_click=_nav)
         st.markdown(employee_report.crew_head(mode, crew),
                     unsafe_allow_html=True)
+        st.markdown('<div class="%s">%s</div>' % (
+            pp._cls(mode), pp.key_html(seen_on)), unsafe_allow_html=True)
         for group in sorted({e["dept"] for e in crew}):
             es = [e for e in crew if e["dept"] == group]
             st.markdown('<div class="ec pr"><div class="ec-h" style="margin-'
@@ -8570,36 +8641,58 @@ def _productivity_section(mode, emps, days, made, visitors=0, now=None,
     elif chosen is not None:
         name, es = chosen
         st.button("← All departments", key="prod_back", on_click=_nav)
-        st.markdown(employee_report.dept_head(mode, name, es, office),
+        st.markdown(pp.head_html(mode, name, es, known, seen_on),
                     unsafe_allow_html=True)
         people_cards(es, name)
+        with st.expander("Hours by the attendance machines, to %s"
+                         % (days[-1] if days else "their last day")):
+            st.markdown(employee_report.dept_head(mode, name, es, office),
+                        unsafe_allow_html=True)
     else:
-        # 1 Dec (Shamroze: "as a CEO tum kuch faisle nahi le paoge"): the
-        # week in a few lines first -- teams only -- then the figures; the
-        # workload counts folded under them
-        guarded("This week in short", lambda: st.markdown(
-            employee_report.ceo_brief_html(
-                mode, employee_report.ceo_brief(pool, days), campus),
-            unsafe_allow_html=True))
-        st.markdown(productivity_view.top_html(mode, pool, days, made,
-                                               visitors, len(crew), campus,
-                                               other),
+        whole = [e for e in pp.order(pool, known)
+                 if known[e["eid"]]["level"] == "full"]
+        if whole:
+            # 21 Dec: "jin ki ho gayi unke achay andaaz mein pesh karni hai"
+            st.markdown(
+                pp.heading(mode, "Whole day known", "%d people &middot; tap "
+                           "one for the report card" % len(whole))
+                + '<div class="%s">%s</div>' % (pp._cls(mode),
+                                                pp.key_html(seen_on)),
+                unsafe_allow_html=True)
+            rows_ = [("prod_full_%s" % e["eid"], "Report card, %s" % e["name"],
+                      pp.person_row(mode, e, known[e["eid"]]),
+                      (e["dept"], e["eid"])) for e in whole]
+            tap_list(rows_[:6])
+            if len(rows_) > 6:
+                with st.expander("The other %d" % (len(rows_) - 6)):
+                    tap_list(rows_[6:])
+        st.markdown(pp.heading(mode, "Departments", "%d &middot; tap one for "
+                               "its people" % len(cards)),
                     unsafe_allow_html=True)
-        with st.expander("Workload: healthy, long and low hours"):
+        lines = [("prod_card_%d" % i, "Open %s" % n,
+                  pp.dept_row(mode, n, es, known), (n, None))
+                 for i, (n, es, _) in enumerate(cards)]
+        if crew:
+            lines.append(("prod_card_crew", "Open support staff",
+                          pp.crew_row(mode, crew, known), (CREW, None)))
+        tap_list(lines)
+        left = pp.waiting(pool, known)
+        if left:
+            with st.expander("Not fully known yet: %d people, and what each "
+                             "waits for" % sum(len(n) for _, n in left)):
+                st.markdown(pp.waiting_html(mode, left),
+                            unsafe_allow_html=True)
+        # 1 Dec (Shamroze: "as a CEO tum kuch faisle nahi le paoge"): the
+        # week by the attendance machines -- teams only. Their export ends
+        # 2 Dec, so since 21 Dec it stands under the cameras' days
+        with st.expander("By the attendance machines, to %s"
+                         % (days[-1] if days else "their last day")):
+            guarded("This week in short", lambda: st.markdown(
+                employee_report.ceo_brief_html(
+                    mode, employee_report.ceo_brief(pool, days), campus),
+                unsafe_allow_html=True))
             st.markdown(employee_report.workload_html(pool),
                         unsafe_allow_html=True)
-        tiles = [(n, h) for n, _, h in cards]
-        if crew:
-            tiles.append((CREW, employee_report.crew_card(crew)))
-        for i in range(0, len(tiles), per_row):
-            cols = st.columns(per_row)
-            for j, (col, (name, html_)) in enumerate(
-                    zip(cols, tiles[i:i + per_row])):
-                with col:
-                    st.markdown(html_, unsafe_allow_html=True)
-                    st.button("Open", key="prod_card_%d" % (i + j),
-                              on_click=_nav, args=(name, None),
-                              width="stretch")
         # 1 Dec (Shamroze: "something out of the box for productivity
         # visibility ... 140H"): everybody's day in one picture
         with st.expander("The campus day: everyone's day in one picture",
@@ -8698,7 +8791,8 @@ def show_productivity_sent(mode, sent, people, hours, now, campus="140-H"):
                          "designation": r.get("designation", ""),
                          "department": r.get("department", ""),
                          "project": r.get("project", ""),
-                         "photo": r.get("photo", "")} for r in rows}
+                         "photo": r.get("photo", "")}
+              for r in rows + list(sent.get("board_people") or [])}
     emps = productivity_view.employees(rows, roster, people, hours, now,
                                        campus=campus,
                                        nodesk=sent.get("nodesk"),
@@ -10982,7 +11076,8 @@ PROGRESS_CAMPUSES = {"140-H": ("140-H", "141-D"), "141-C/D": ("141", "140-H")}
 PRIMARY = ["Today", FM_VIEW] + (
     ["Management Preview"] if campus in PROGRESS_CAMPUSES else []) + (
     ["3D"] if campus in PROGRESS_CAMPUSES else []) + [
-    "Monitor", "Overview", "Who comes when", "Rooms", "Desks", "Empty time",
+    "Monitor", "Overview", "Who comes when", "Rooms", "Office use", "Desks",
+    "Empty time",
     "Energy", "Savings & peak", ASSETS_VIEW, SIM_VIEW, REPORTS_VIEW] + (
         [WA_VIEW] if os.path.exists(WA_DB) else []) + (
         ["Progress"] if campus in PROGRESS_CAMPUSES else [])
@@ -11425,6 +11520,9 @@ elif view == "One room":
     if chosen != clicked:
         st.query_params["room"] = chosen
     show_room_day(df, recent, chosen, now)
+
+elif view == "Office use":
+    guarded("Office use", show_office_use, mode, df, now)
 
 elif view == "Who comes when":
     show_arrivals(df, now)

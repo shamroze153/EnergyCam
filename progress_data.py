@@ -2035,13 +2035,15 @@ def to_payloads(cfg, people, hours, made):
 STALE_ROW_MIN = 10
 
 
-def attendance_payload(cfg, campus="140-H", start=10.0):
+def attendance_payload(cfg, campus="140-H", start=10.0, people=None):
     """Every directory employee through a campus's attendance machines,
     for the hosted page (Shamroze, 25 Nov: "jis jis ka banta rahe cloud pe
     add karte raho"): name, ID, designation, department, the usual and
     each day's in / out / hours / outings -- only where progress.yaml says
     `cloud_names: true`, else nothing at all. Numbers and names, never a
-    picture. {"rows": [...], "days": [...]} or None."""
+    picture. {"rows": [...], "days": [...]} or None. `people`: the board's
+    -- who of them has no row here goes in "board_people" with their
+    designation and department (21 Dec: they were "Other", unseen)."""
     if cfg.get("cloud_names") is not True:
         return None
     import attendance
@@ -2066,6 +2068,17 @@ def attendance_payload(cfg, campus="140-H", start=10.0):
                         project=p.get("project", ""),
                         photo=photo_icon(p.get("employee_id", ""), size=64)))
     days = attendance.days(campus)
+    board_people, have = [], {str(r["eid"]) for r in out}
+    for b in people or []:
+        eid = attendance.code(b.get("employee_id") or "")
+        p = roster.get(eid)
+        if p and eid not in have:
+            have.add(eid)
+            board_people.append(dict(
+                {k: p.get(k, "") for k in ("name", "employee_id",
+                                           "designation", "department",
+                                           "project")},
+                eid=eid, photo=photo_icon(p.get("employee_id", ""), size=64)))
     # 16 Dec: the days after the machines' export, as the faces saw them --
     # first / last face (minutes) and how many, per employee: the hosted
     # page's camera-only day (productivity_view.camera_attendance)
@@ -2076,7 +2089,7 @@ def attendance_payload(cfg, campus="140-H", start=10.0):
         after = [d.strftime("%Y-%m-%d") for d in pd.date_range(
             pd.Timestamp(days[-1]) + pd.Timedelta(days=1),
             pd.Timestamp.now().normalize())][-14:] if days else []
-        keep = {productivity_view._key(r["eid"]) for r in out}
+        keep = {productivity_view._key(r["eid"]) for r in out + board_people}
         faces = {k: v for k, v in productivity_view.face_marks(after).items()
                  if k in keep}
         # 17 Dec (the security head's in / out): today's last face at a
@@ -2087,6 +2100,7 @@ def attendance_payload(cfg, campus="140-H", start=10.0):
     except Exception:                                       # noqa: BLE001
         faces, gate = {}, {}
     return {"rows": out, "days": days, "faces": faces, "gate": gate,
+            "board_people": board_people,
             "left_out": len(rows) - len(out),
             "visitors": attendance.visitors(campus)}
 

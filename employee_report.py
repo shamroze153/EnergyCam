@@ -364,8 +364,8 @@ def why(e, comps, emps):
     productivity, and which factors put them there (each factor's share
     of the score, against the team's usual on it)."""
     p = e.get("productivity")
-    mates = [x["productivity"] for x in emps if x["dept"] == e["dept"]
-             and x["productivity"] is not None]
+    mates = [x["productivity"] for x in like(e, emps)
+             if x["productivity"] is not None]
     if p is None or not mates:
         return ""
     avg = sum(mates) / float(len(mates))
@@ -1816,7 +1816,9 @@ def overview_html(e, day):
             ("In the building", span(a["in"]) if a.get("in") else
              (span(a["in_cam"]) + " (camera)" if a.get("in_cam")
               else "&ndash;")),
-            ("At the desk", span(a["desk"]) if a.get("desk") else
+            # 21 Dec: the bar's own figure -- the two said 3 h 8 and 3 h 52
+            ("At the desk", span(dict(parts)["desk"])
+             if dict(parts).get("desk") else
              ("no desk in a camera" if not e.get("board") else "&ndash;")),
             # 27 Nov night (Shamroze: the whole day -- the cafe, the other
             # campus): their minutes, where places_day has the day
@@ -2091,8 +2093,18 @@ def pair_html(a, b):
 
 # ------------------------------------------------------------ the report
 
+def like(e, emps):
+    """Their department's people measured the way they are: with a desk
+    camera, or by the machines alone. 21 Dec: the machines alone give 70-86,
+    a desk watched all day 47-61, so one list of both ranked those least
+    seen at the top."""
+    by = e.get("desk") is not None
+    return [x for x in emps if x["dept"] == e["dept"]
+            and (x.get("desk") is not None) == by]
+
+
 def _rank(e, emps):
-    mates = [x for x in emps if x["dept"] == e["dept"]]
+    mates = like(e, emps)
     ranked = sorted([x for x in mates if x["productivity"] is not None],
                     key=lambda x: -x["productivity"])
     return next((i for i, x in enumerate(ranked, 1) if x["eid"] == e["eid"]),
@@ -2116,8 +2128,12 @@ def head_html(e, emps, now=None, hours=(10.0, 20.0), last_day=None,
     # 1 Dec (Shamroze: "weird text"): at most four short pieces, read in
     # seconds on a phone -- the minutes, the reasons and the whole of
     # missing() are in details_html's "How sure this card is"
-    n_days = len(_work(e))
+    n_cam = sum(1 for s in (e.get("days") or {}).values()
+                if s.get("source") == "camera")
+    n_days = sum(1 for _, s in _work(e) if s.get("source") != "camera")
     measured = "machines %d day%s" % (n_days, "" if n_days == 1 else "s")
+    if n_cam:
+        measured += ", cameras %d since" % n_cam
     if e.get("desk") is not None:
         measured += " &middot; desk camera %d day%s" % (
             e.get("desk_days") or 0, "" if e.get("desk_days") == 1 else "s")
@@ -2157,12 +2173,15 @@ def head_html(e, emps, now=None, hours=(10.0, 20.0), last_day=None,
         '%s &middot; %s &middot; ID %s</p><p class="m">Measured by: %s</p>'
         '</div><div class="rc-big"><div><b>%s</b><span>%s, average</span>'
         '</div><div><b class="td">%s</b><span>today so far</span></div>'
-        '<div><b class="td">%s</b><span>in %s (%d)</span></div></div></div>'
+        '<div><b class="td">%s</b><span>in %s, of %d %s</span></div></div>'
+        '</div>'
         % (prv._photo(e), esc(e["name"]), prv.star_html(e), esc(e["role"]),
            esc(e.get("home_dept") or e["dept"]), esc(e["bu"]),
            esc(str(e["id"])), measured, "%d" % p if p is not None else "-",
            word, "%d" % td["score"] if td["score"] is not None else "&ndash;",
-           prv._ord(rank) if rank else "-", esc(e["dept"]), of),
+           prv._ord(rank) if rank else "-", esc(e["dept"]), of,
+           "with a desk camera" if e.get("desk") is not None
+           else "by machines alone"),
         '<div class="rc-why">%s</div>' % why(e, comps, emps),
         '<div class="pr-kpis k4">%s%s%s%s</div>' % (
             tile("Usual arrival", clock(e.get("usual_in")),

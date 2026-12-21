@@ -907,27 +907,25 @@ def gate_block(g):
                 '<div style="font-size:11px;color:var(--t3)">%s</div></div>'
                 % (col, col, col, label, n, sub))
     hours = {int(k): v for k, v in (g.get("hours") or {}).items()}
-    bars = ""
-    if hours:
-        lo, hi = min(hours), max(hours)
-        top = max(max(v) for v in hours.values()) or 1
-        cols = []
-        for h in range(lo, hi + 1):
-            i, o = hours.get(h, [0, 0])
-            cols.append(
-                '<div style="flex:1 1 0;min-width:0;text-align:center"><div '
-                'style="display:flex;gap:1px;align-items:flex-end;height:30px;'
-                'justify-content:center"><i style="width:40%%;height:%.0f%%;'
-                'min-height:1px;background:%s;border-radius:2px 2px 0 0">'
-                '</i><i style="width:40%%;height:%.0f%%;min-height:1px;'
-                'background:%s;border-radius:2px 2px 0 0"></i></div><div '
-                'style="font-size:9px;color:var(--t3)">%d</div></div>'
-                % (100.0 * i / top, IO_IN, 100.0 * o / top, IO_OUT, h))
-        bars = ('<div style="display:flex;gap:3px;margin-top:9px" title="In '
-                'and out each hour">%s</div>' % "".join(cols))
+    bars = gate_hours(hours)
+    # 21 Dec (Shamroze: "how in can be less and out can be more?"): a count
+    # begun after midday has no morning arrivals in it, but counts them all
+    # as they leave. Say that, and never the bare difference.
     more = came - went
-    net = ("As many in as out" if not more else "%d more %s"
-           % (abs(more), "in than out" if more > 0 else "out than in"))
+    if whole:
+        net = ("%d still inside, by the gate" % more if more > 0 else
+               "Everybody who came in has gone out" if not more else
+               "%d more out than in: they were inside before midnight"
+               % -more)
+    elif since and went > came:
+        net = ("OUT is higher because counting began at %s: those who came "
+               "before that are only counted as they leave. From midnight it "
+               "counts the whole day" % esc(since))
+    elif since:
+        net = "Counting began at %s, not in the morning" % esc(since)
+    else:
+        net = "As many in as out" if not more else "%d in, %d out" % (came,
+                                                                      went)
     return (
         '<div style="margin:10px 0 6px;padding:12px 12px 9px;border-radius:'
         '16px;border:1px solid var(--line);box-shadow:0 1px 0 rgba(0,0,0,'
@@ -937,16 +935,63 @@ def gate_block(g):
         'uppercase;color:var(--t2);white-space:nowrap">&#128682; Through the '
         'gate today</span><span style="font-size:10.5px;color:var(--t3);'
         'white-space:nowrap">%s%s</span></div><div style="display:flex;gap:'
-        '8px">%s%s</div>%s<div style="font-size:10.5px;color:var(--t3);'
-        'margin-top:7px;line-height:1.35"><b style="color:var(--t2)">%s</b>'
-        '%s. Everybody through the gate, counted at a line by its camera, '
-        'guards who step out and back too. No names.</div></div>'
+        '8px">%s%s</div>%s<div style="font-size:11.5px;color:var(--t3);'
+        'margin-top:9px;line-height:1.4"><b style="color:var(--t2);'
+        'font-weight:600">%s.</b> Everybody through the gate, counted at a '
+        'line by its camera, guards who step out and back too. No names.'
+        '</div></div>'
         % ("all day" if whole else "since %s" % esc(since) if since else "",
            " &middot; last %s" % esc(last) if last else "",
            big(came, "IN", "came in through the gate", IO_IN),
-           big(went, "OUT", "went out through the gate", IO_OUT), bars,
-           net, " today" if whole else " since %s" % esc(since) if since
-           else ""))
+           big(went, "OUT", "went out through the gate", IO_OUT), bars, net))
+
+
+def gate_hours(hours):
+    """In and out by the hour (21 Dec, Shamroze: "haan, chart lagao"): a
+    pair of bars an hour from the first to the last, the busiest hour each
+    way named above, its number on its bar. `hours`: {hour: [in, out]}."""
+    if not hours:
+        return ""
+    lo, hi = min(hours), max(hours)
+    # at least six hours wide, so one early hour is not two huge blocks
+    while hi - lo < 5 and hi < 23:
+        hi += 1
+    top = float(max(max(v) for v in hours.values()) or 1)
+    best = [max(hours, key=lambda h: (hours[h][k], -h)) for k in (0, 1)]
+    every = 1 if hi - lo < 9 else 2 if hi - lo < 15 else 3
+    cols = []
+    for h in range(lo, hi + 1):
+        v = hours.get(h, [0, 0])
+        pair = "".join(
+            '<div style="flex:1 1 0;max-width:15px;min-width:0;height:100%%;'
+            'display:flex;flex-direction:column;justify-content:flex-end;'
+            'align-items:center"><span style="font-size:10px;font-weight:600;'
+            'color:var(--t2);line-height:1.2">%s</span><i style="display:block;'
+            'width:100%%;height:%.0f%%;min-height:%dpx;background:%s;'
+            'border-radius:3px 3px 0 0"></i></div>'
+            % (v[k] if h == best[k] and v[k] else "", 80.0 * v[k] / top,
+               2 if v[k] else 0, col)
+            for k, col in ((0, IO_IN), (1, IO_OUT)))
+        cols.append(
+            '<div style="flex:1 1 0;min-width:0" title="%02d:00 to %02d:00: %d '
+            'in, %d out"><div style="display:flex;gap:2px;height:84px;'
+            'justify-content:center;border-bottom:1px solid var(--line)">%s'
+            '</div><div style="font-size:10px;color:var(--t3);text-align:center;'
+            'margin-top:3px;white-space:nowrap">%s</div></div>'
+            % (h, (h + 1) % 24, v[0], v[1], pair,
+               "%02d" % h if (h - lo) % every == 0 else "&nbsp;"))
+
+    def key(col, word, k):
+        h = best[k]
+        return ('<span><i style="display:inline-block;width:9px;height:9px;'
+                'border-radius:2px;background:%s;margin-right:5px"></i>%s, '
+                'most at <b style="color:var(--t1);font-weight:600">%02d:00'
+                '</b></span>' % (col, word, h)) if hours[h][k] else ""
+    return ('<div style="margin-top:12px"><div style="display:flex;flex-wrap:'
+            'wrap;gap:4px 16px;font-size:11.5px;color:var(--t2);margin-bottom:'
+            '4px">%s%s</div><div style="display:flex;gap:3px" role="img" '
+            'aria-label="In and out by the hour">%s</div></div>'
+            % (key(IO_IN, "In", 0), key(IO_OUT, "Out", 1), "".join(cols)))
 
 
 def io_block(p, most=6):
@@ -1023,8 +1068,8 @@ def io_block(p, most=6):
         '<div style="margin:10px 0 6px;padding:11px 12px 8px;border-radius:'
         '16px;border:1px solid var(--line);box-shadow:0 1px 0 '
         'rgba(0,0,0,.03)">'
-        '<div style="display:flex;justify-content:space-between;align-items:'
-        'baseline;gap:8px;margin-bottom:8px"><span style="font-size:11px;'
+        '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;'
+        'align-items:baseline;gap:2px 8px;margin-bottom:8px"><span style="font-size:11px;'
         'font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:'
         'var(--t2);white-space:nowrap">&#128737;&#65039; ' +
         ("Who, by face" if gate else "In / Out today") +

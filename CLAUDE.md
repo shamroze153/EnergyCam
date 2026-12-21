@@ -79,7 +79,42 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_simulator.py`, `test_reports.py`, `test_chatbot.py`, `test_twin_watch.py`,
 `test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`,
 `test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
-`test_disk_guard.py`, `test_gate_count.py`.
+`test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
+`test_office_use.py`.
+
+Office use (21 Dec, Shamroze: "jo internationally bari companies mein hota hai
+... hum miss kar rahe hain"): the Rooms section's tab, `office_use.py` (pure)
+from the room counts of four weeks (`rooms_dashboard.cached_office_days`, six
+hours). Counts only, so it is in the energy edition too.
+* Average and peak use of the desks a camera sees (seating.yaml) beside the
+  world's (CBRE 2026: 53% and 80%); people for each desk; desks to spare.
+* The next working day foreseen: half the last five days, half the same
+  weekday's last three; its usual miss on the days behind it is on the page
+  (21 Dec: 140-H 7%, 141-C/D 3%).
+* After hours: how many rooms how few people keep open, and the AC rooms most
+  often open for one or two.
+* A half hour counts only with 80% of the rooms read: 23 Nov and 2-4 Dec
+  (recorders moved) are left out by it, never by hand.
+
+Presence page's front (21 Dec, Shamroze: "abhi page dekho to weird lagta hai
+... jin ki ho gayi unke achay andaaz mein pesh karni hai"): `presence_page.py`
+(pure), drawn by `rooms_dashboard._productivity_section`.
+* It opens on the cameras' last ten working days, not the machines' (their
+  export ends 2 Dec; that brief is folded at the bottom): who was seen today
+  and each day, how well each person is known, the usual day.
+* Levels: whole day known (`productivity_view.complete`, the star), hours
+  known (first to last seen on 3+ days), seen now and then, not seen lately.
+  "Not fully known yet" lists who waits for what. Not seen is never "away".
+* No score on the front. The machines alone give 70-86, a desk watched all
+  day 47-61, so the least known stood highest. The report card keeps the
+  score; its rank and average are among people measured the same way
+  (`employee_report.like`).
+* Departments and people are lines to tap: the drawn line with a clear button
+  of its size over it (`st-key-ppc_...`, CSS in presence_page).
+* A board person without a machines row gets a blank one
+  (`productivity_view.board_only`), so their desk camera's days count; the
+  hosted page has their department from `_attendance["board_people"]` (restart
+  the loop).
 
 Night alert with pictures (17 Dec, Shamroze: "rat 7 baje ke baad ... AC
 on hai room me koi na ho ... email kar diya karo ... tasveer ke saath ...
@@ -163,7 +198,11 @@ stream.
   3 days) for checking by eye; `looks.json` the looks a second (under 2 is
   too few); totals to the `_gate` progress_days row.
 * The front door's card shows it first ("Through the gate today", all day
-  or "since HH:MM"), the faces below as "Who, by face"
+  or "since HH:MM"), in and out by the hour under it (`overview.gate_hours`),
+  the faces below as "Who, by face". A count begun after midday has more OUT
+  than IN, because the morning's arrivals are counted only as they leave: the
+  card says so (Shamroze asked, 21 Dec). Checked: from 16:00 to 22:00 140-H's
+  gate went down by 78, its room cameras by 80.
   (`overview.gate_block`, `rooms_dashboard.with_gate`).
 * The zones are fractions of the picture in `gate_count.GATES`; a camera
   moved means choosing them again (test_gate_count.py checks they are two

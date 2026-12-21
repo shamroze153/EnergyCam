@@ -421,6 +421,12 @@ UPSERT = ("INSERT INTO progress_days (day, code, payload, updated_at)"
           " updated_at = now()")
 
 
+def _is_141(p):
+    """A board person whose desk is on 141-C/D's cameras (its own page)."""
+    import desks_data
+    return str(p.get("recorder") or "") in desks_data.CAMPUS_141
+
+
 # 1 Dec: the camera day of every 140-H employee with no desk on the board
 # (progress_data.nodesk_places, ~7 s), worked out at most this often
 NODESK_EVERY = 900
@@ -499,7 +505,9 @@ def publish(connect, now=None, clock=time.time, force=False):
     # karte raho") -- names only where cloud_names allows, never a picture.
     try:
         import json
-        att = pdx.attendance_payload(cfg, start=float(hours[0]))
+        att = pdx.attendance_payload(
+            cfg, start=float(hours[0]),
+            people=[p for p in people if not _is_141(p)])
         if att:
             # ... with the camera day of those with no desk on the board
             # (1 Dec: "100% employees"): codes, rooms and minutes
@@ -514,8 +522,9 @@ def publish(connect, now=None, clock=time.time, force=False):
     for prefix in OTHER_CAMPUSES:
         try:
             import json
-            att = pdx.attendance_payload(cfg, campus=prefix,
-                                         start=float(hours[0]))
+            att = pdx.attendance_payload(
+                cfg, campus=prefix, start=float(hours[0]),
+                people=[p for p in people if _is_141(p)])
             if att:
                 nd = nodesk(people, day, clock, prefix)
                 if nd:

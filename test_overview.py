@@ -708,10 +708,14 @@ def main():
          (True,) * 5 + (False,))
     ib = ov.presence_line(dict(io, gate_line=dict(g, since="12:50")))
     same("  counted from midday: it says since when",
-         ib.count("since 12:50"), 2)
-    same("  what the two come to, in words",
-         ("89 more in than out" in ib, "3 more out than in" in ov.gate_block(
-             {"in": 2, "out": 5, "since": "17:00"})), (True, True))
+         ("since 12:50" in ib, "Counting began at 12:50" in ib), (True, True))
+    # 21 Dec (Shamroze: "how in can be less and out can be more?")
+    late = ov.gate_block({"in": 2, "out": 5, "since": "17:00"})
+    same("  more out than in: why, never the bare difference",
+         ("OUT is higher because counting began at 17:00" in late,
+          "3 more out" in late), (True, False))
+    same("  a whole day: who is still inside",
+         "89 still inside" in ov.gate_block(g), True)
     none = dict(io, inside=0, left=0, quiet=0, gate_line=g)
     same("  nobody known by face yet: the gate alone",
          ("Through the gate" in ov.presence_line(none),

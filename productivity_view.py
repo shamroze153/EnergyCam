@@ -315,6 +315,23 @@ def _minute(t):
         return None
 
 
+def board_only(rows, people):
+    """A row with no days for each board person the machines never saw at
+    this campus (21 Dec: eight people their desk's camera saw every day were
+    on the page as "not seen", department "Other"), for the camera to fill
+    (camera_attendance). [] while there is no export to carry on."""
+    have = {_key(r["eid"]) for r in rows or []}
+    out = []
+    for p in people or []:
+        k = _key(p.get("employee_id")) if p.get("employee_id") else None
+        if rows and k and k not in have:
+            have.add(k)
+            out.append({"eid": k, "days": {}, "days_in": 0, "of": 0,
+                        "usual_in": None, "usual_out": None,
+                        "inside_h": None})
+    return out
+
+
 def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
               photos=None, campus="140-H", nodesk=None, faces=None):
     """One dict per employee: every attendance row of the directory, and
@@ -339,7 +356,8 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
              if end and (datetime.strptime(today, "%Y-%m-%d")
                          - datetime.strptime(end, "%Y-%m-%d")).days > 3
              else "")
-    rows = camera_attendance(drop_gaps(rows, gaps), people, now, gaps, faces)
+    rows = camera_attendance(drop_gaps(rows, gaps) + board_only(rows, people),
+                             people, now, gaps, faces)
     board = {}
     for p in people or []:
         eid = p.get("employee_id")
@@ -406,8 +424,12 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
             # (25 Nov: somebody in only on a day the export cut short has
             # no whole day yet -- listed, their score not known yet)
             continue
-        out.append(one(eid, roster.get(r["eid"], {}) or roster.get(eid, {}),
-                       r, board.get(eid)))
+        ro = roster.get(r["eid"], {}) or roster.get(eid, {})
+        if not ro and eid in board:
+            ro = {"employee_id": board[eid].get("employee_id"),
+                  "name": board[eid].get("name"),
+                  "photo": board[eid].get("photo")}
+        out.append(one(eid, ro, r, board.get(eid)))
         seen.add(eid)
     for eid, p in board.items():
         if eid in seen:
@@ -416,13 +438,12 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
         # role says "designation, department[, project]" -- the board's own
         # "department" is the room, not a department
         role = [x.strip() for x in str(p.get("role") or "").split(",")]
-        e = one(eid, {"employee_id": p.get("employee_id"),
-                      "name": p.get("name"), "designation": role[0],
-                      "department": role[1] if len(role) > 1 and role[1]
-                      else "Other",
-                      "project": role[2] if len(role) > 2 and role[2]
-                      else "Other",
-                      "photo": p.get("photo")}, None, p)
+        e = one(eid, roster.get(eid) or {
+            "employee_id": p.get("employee_id"),
+            "name": p.get("name"), "designation": role[0],
+            "department": role[1] if len(role) > 1 and role[1] else "Other",
+            "project": role[2] if len(role) > 2 and role[2] else "Other",
+            "photo": p.get("photo")}, None, p)
         if e["productivity"] is not None:
             out.append(e)
     return out
