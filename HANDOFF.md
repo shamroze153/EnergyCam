@@ -103,6 +103,14 @@ Added 21 Dec ~01:00 (a comment: "over crowded"; Shamroze: AC calibration + prese
    ones missed: guards and staff sit at the wall and gather at the turnstile. Other limits at the wall
    (ten tried on all six 141 recordings) do no better: left as is. b. a guard standing right before 141's turnstile hides
    the one passing behind him: he should stand a step aside (tell Shamroze).
+Added 21 Dec 21:50 (Shamroze: "kch or kaam jo tm raat bhar krna chaho?"), in this order:
+17. [ ] Night bars: 19 more rooms have a `conf_after_hours` of 0.40-0.70, most from before still chairs
+   were left out (14 Nov). As DL Department (41dbf22): score the kept night frames, lower a bar only
+   where the empty chairs stay clearly under it.
+18. [ ] One person counted twice: today 1,138 of 15,240 counted boxes lie almost wholly inside another
+   of the same picture. Some are two people one behind the other: judge by eye before any rule.
+19. [ ] Gate: check 22 Dec's first whole day (it must say "all day"), and the sum in against out.
+   A chart of in / out by the hour on the front door only after his OK (front page).
 
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
 
