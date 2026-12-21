@@ -361,6 +361,15 @@ rooms:
     frame_size: [1920, 1080]
     units:
       - label: split unit above the TV, its flap
+        # 21 Dec (Shamroze: "led + flap open dekha kro"): running only with
+        # its display lit too, the digits under the small dark mark. Recorder
+        # 14-18 Dec, 19 open frames by eye: lit 19.0 at least; flap shut, the
+        # recorder's and every colour frame kept 19-21 Dec (138), 6.1 at most.
+        light:
+          led_roi: [1632, 21, 1640, 25]
+          led_std_threshold: 12.5
+          measured: {on_std: 19.0, off_std: 6.1,
+                     taken: "2026-12-21T13:35+0500"}
         led_roi: [1583, 25, 1665, 64]
         led_std_threshold: 43.3
         # 19 Nov, darkness: flap open 0.31-0.52, shut 0.63+ (17-19 Nov);

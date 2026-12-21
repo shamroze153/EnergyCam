@@ -1,5 +1,60 @@
 # AC units and cameras -- both campuses
 
+## 21 Dec 2026 -- "on" is the light AND the flap (Shamroze's rule, every unit)
+
+"srf flap open na dekha kro, led + flap open dekha kro." A flap or louvre
+standing open is "running" only when the unit's own display or light, in the
+same camera, is lit too (`light:` in ac_units.yaml, `ac_detect.with_light`).
+Shut = off. Open with the light dark, washed out or not in view = unread.
+
+Of the 40 flap-read places, 9 have their light in view and now read on it.
+Each was measured on the frames kept 19-21 Dec and the recorders' playback
+(5-18 Dec), its edge frames looked at by eye, and replayed: with the display
+dark, not one frame reads running.
+
+| Unit | Camera | Lit | Dark | Line |
+|---|---|---|---|---|
+| 141 Room 20, far split | cd_nvr1 ch29 | 46.0+ | 33.4 at most | 40 |
+| 141 Room 20, near split | cd_nvr1 ch1 | 15.5+ (from dusk; by day unseen) | 6.5 | 11 |
+| -- the same, infrared: read by its display | cd_nvr1 ch1 | 37.5+ | 3.4 | 20 |
+| 141 Learning Center, floor unit | cd_nvr2 ch2 | 12.2+ (not in bright light) | 7.3 | 10 |
+| 141 Room 32 (2nd floor), above the TV | cd_nvr1 ch25 | 19.0+ | 6.1 | 12.5 |
+| 141 Room 32 (green carpet), right split | cd_nvr1 ch16 | 46.0+ | 18.6 | 32 |
+| 141 Room 8, ch13's split | cd_xvr3 ch13 | 26.3+ | 10.0 | 18 |
+| Marketing M1 | dvr2 ch3 | 35.1+ | 24.1 (lamp's glare) | 30 |
+| Marketing M2 | dvr2 ch3 | 15.3+ (washed out from ~16:30) | 4.5 | 9 |
+| Prompt Cafe, Kenwood on ch20 | nvr4 ch20 | 14.4+ | 12.8 | 14 |
+
+What it caught:
+
+* Room 20's near split ran the nights of 18 and 19 Dec with its display lit
+  and was read "off": its flap's tip stood lower than the box. Since 19 Dec
+  evening its flap is out with the display dark while the far split was off,
+  in a room cooled round the clock: it may run with its display switched
+  off. Unread, day and night, until somebody looks.
+* Flaps left open after the filter cleaning, display dark: Room 8 on 15 Dec
+  10:00-15:00, green carpet and Marketing M2 on 21 Dec. The old rule read
+  them running.
+
+**No light in view (31 places, unread when open):**
+
+* Its front was seen while its flap was open, and shows no light: 140-H Reception split (nvr1 ch11);
+  Marketing M3 and M4 (M4's white spot is a lamp's reflection, there when
+  shut too); Wellows W1 (its lights show only with the lamps off, and are
+  read then) and W2; AutoOS's back-wall split; Prompt Cafe's two Generals.
+* The camera sees its end or its underside, never its front: Room 17's two,
+  Room 18, 141 Room 6's two, Room 8's ch4 unit, Room 21, Room 29, Room 32
+  (2nd floor) by the cupboards, 141 MR 01 and MR 02 (1st floor), Reception
+  Meeting Room, 141-D MR01 and MR02.
+* Not seen running, so not proven: 140-H Reception's tower (nvr1 ch16);
+  green carpet's left split (a red light, lit whether it runs or not).
+* **141-C Cafe's six towers: the light IS there, in the full-size picture.**
+  The loop reads ch14 at 704x576, where it is lost. At 1920x1080 (playback,
+  17 Dec 16:30-20:30) tower 4's display is lit under its open louvre and
+  dark at 14:30 with it shut; tower 2's louvre stood open all that evening
+  with its display dark. Reading ch14's main stream and measuring the
+  towers again on it would bring the cafe's "on" back.
+
 ## 20 Dec 2026 audit -- stricter: a wrong "running" or "off" is worse than unknown
 
 Every calibrated block (37 cameras, 50 units) was replayed through
