@@ -126,25 +126,33 @@ dekha kro, led + flap open dekha kro please"): `ac_detect.with_light`.
 
 Gate count (21 Dec, Shamroze: "count does not match ... entrance pe line
 draw karo, gate se bahar out hai, gate ke andar in hai", "na pehchano, in
-out to theek batao"): `gate_count.py`, threads the loop starts, one per
-gate camera's small stream (~6 looks a second).
+out to theek batao"): `gate_count.py`, a process of its own that the loop
+starts and keeps (`Keeper`), ~5 looks a second at each gate camera's small
+stream.
 * 140-H (nvr1 ch17): the clear way just inside the turnstile (a guard
   stands at the turnstile itself), walked away from the gate = IN, towards
   it = OUT.
 * 141-C/D (cd_nvr2 ch6): the street door, not the turnstile -- many go
   round the low wall and never pass it. Sill into the lobby = IN; lobby
-  to the sill and gone = OUT. Guards who step out and back count each time.
+  to the sill and gone = OUT. That camera hangs askew: its picture is set
+  upright first (`tilt`), or half the people leaving are not found.
 * The gate is the only way in at both (Shamroze, 21 Dec).
-* On by eye, 25 minutes of 21 Dec: 140-H 6 of 6; 141 all ten arrivals,
-  25/28 in and 17/19 out with the guards (2 ins too many). No face, no
-  name.
-* It looks only when something moves (`Still`), YOLO small on the Intel
-  graphics (OpenVINO, <90 ms; nano on the processor 170-250): a new laptop needs
-  `python gate_count.py --export` once (models/gate/, git-ignored).
+* By eye on five recordings: 140-H 31 of 31; 141 84 of 93 and 7 that were
+  nobody (its guard stands before the door). No face, no name.
+* A crossing needs the head to have moved too (`HEAD`), not only the box's
+  feet: the guard behind his fan. One who sat on the guard's chair (`SAT`)
+  is the guard.
+* OpenVINO alone on the Intel graphics (YOLO small, ~57 ms), and only when
+  something moves (`Still`): a new laptop needs `python gate_count.py
+  --export` once (models/gate/, git-ignored). As threads of the loop it made
+  the pass 21 min instead of 8: never put it back there.
+* New code or lines: stop the `gate_count.py --watch` process; the loop
+  starts it again within a minute. No loop restart needed.
 * `READY = False` turns it off; do that if a gate camera is moved, until
   its lines are fitted again.
 * Rows in `people/gate/<date>.csv` and a small picture per crossing (local,
-  3 days) for checking by eye; totals to the `_gate` progress_days row.
+  3 days) for checking by eye; `looks.json` the looks a second (under 2 is
+  too few); totals to the `_gate` progress_days row.
 * The front door's card shows it first ("Through the gate today", all day
   or "since HH:MM"), the faces below as "Who, by face"
   (`overview.gate_block`, `rooms_dashboard.with_gate`).

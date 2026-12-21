@@ -93,14 +93,13 @@ Added 21 Dec ~01:00 (a comment: "over crowded"; Shamroze: AC calibration + prese
    together. That day's ac_trust may call the cafe's cameras "stopped reading" -- the frames kept
    before the restart are the small size; gone the next night.
 16. [x] Gate count (his "count does not match ... entrance pe line draw karo, gate se bahar out, andar
-   in"; "sirf turnstile hai"): gate_count.py, ON since 21 Dec afternoon. 140-H at the walk inside the
-   turnstile (nvr1 ch17); 141 at the STREET DOOR (cd_nvr2 ch6), because many there go round the low
-   wall. By eye, every movement of 21 Dec 09:45-10:10: 140-H 6 of 6; 141 all ten arrivals, 25/28 in
-   and 17/19 out with the guards. Card: "Through the gate today" on the front door.
-   LEFT: a. evening light and leaving time: scratchpad gatev_*_eve.mp4 (Fri 18 Dec 18:00-18:25):
-   SUF=_eve, gate_eval.py / gate_motion.py / gate_door.py. b. a live half hour against
-   people/gate/<date>/ pictures. c. guards at 141 step out and back all day and each counts: if he
-   wants visitors only, count door-to-inside (lobby_try.py shows how).
+   in"; "sirf turnstile hai"): gate_count.py, ON since 21 Dec afternoon, a process of its own kept by
+   the loop. 140-H at the walk inside the turnstile (nvr1 ch17); 141 at the STREET DOOR (cd_nvr2
+   ch6), its tilted picture set upright. By eye: 140-H 31 of 31; 141 84 of 93, 7 false (the guard
+   stands before the door). Card: "Through the gate today" on the front door.
+   LEFT: a. 141's guard: if his chair and fan moved 1-2 m from the door the count would be near
+   140-H's (ask Shamroze). b. late night / infrared not checked. c. guards at 141 step out and back
+   all day and each counts.
 
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
 

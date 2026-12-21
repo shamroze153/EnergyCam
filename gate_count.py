@@ -14,11 +14,16 @@ towards it = OUT. 141-C/D: the street door -- from its sill into the lobby
 = IN, from the lobby to the sill and gone = OUT -- because many there never
 pass the turnstile. Shamroze: the gate is the only way in at both.
 
-Checked by eye on 21 Dec, 09:45-10:10, every movement at both gates:
-140-H 6 of 6 crossings, none wrong; 141 all ten who arrived, and 25 of 28
-in / 17 of 19 out with the guards and cleaners, who step out and back all
-morning (each counts), 2 ins too many and no out. What it misses is a guard
-who stands on the sill itself, and one of three abreast.
+Checked by eye, every movement at the gate on five recordings (21 Dec
+09:45-10:10 and 13:52-14:01, Friday 18 Dec 18:00-18:25). 140-H: 31 of 31,
+none wrong. 141: 84 of 93 (in 47 of 53, out 37 of 40) and 7 that were
+nobody; the last nine minutes, the lunch crowd round the guard, were not
+fitted on: 9 of 11, 4 wrong. The guard counts when he steps out and back,
+not when he sits or stands by the door.
+
+It runs in a process of its own, started and kept by the loop (Keeper):
+stop that process and the loop starts it again within a minute, on the
+code as it is then.
 
 No face is read here, and it is nobody's identity.
 
@@ -45,7 +50,7 @@ OUT = os.path.join("people", "gate")
 KEEP_DAYS = 3
 RATE = 6.0               # looks a second
 SIZE = 480               # the detector's side (the crop only)
-CONF = 0.45
+CONF = 0.40
 MODEL = "yolov8n.pt"     # on the processor, where there is no FAST
 # The small network on the laptop's Intel graphics: under 90 ms a look
 # there (nano on the processor beside the loop: 170-250), and no wrong OUT
@@ -91,12 +96,14 @@ GATES = [
      "lane": [(0.09, 0.42), (0.20, 0.42), (0.24, 0.55), (0.55, 0.40),
               (0.55, 1.01), (0.09, 1.01)],
      "crop": (0.0, 0.12, 0.5, 1.0),
-     "in_at": 0.85, "in_from": 0.55, "out_at": 0.15, "out_from": 0.85,
-     "far": 0.30, "door": 0.55, "head": 0.42},
+     "tilt": -20,         # hung askew: set upright by this many degrees
+     "in_at": 0.95, "in_from": 0.75, "out_at": 0.30, "out_from": 0.90,
+     "far": 0.30, "door": 0.85, "head": 0.42},
 ]
 IN_AT, IN_FROM = 0.86, 0.62
 OUT_AT, OUT_FROM = 0.30, 0.60
 FAR = 0.25               # and moved at least this much of the way
+SAT = 8                  # looks on the guard's chair (about 2 s)
 HEAD = 0.115             # and the head too, this much of the picture's height
 
 
@@ -222,12 +229,15 @@ class Counter:
     def _at(self, k, b, w, h):
         """Where on the way they are. Somebody at the door stands: a box on
         the sill with its head low ("head" in the gate) is the guard on the
-        chair beside it, half seen, and tells nothing."""
+        chair beside it, half seen, and tells nothing. One who has sat
+        there (SAT looks) is the guard still when he gets up: he comes from
+        the chair, not from the street."""
         u, g = along(self._whole(k, b), w, h, self.gate), self.gate
         if ("head" in g and u is not None and b[1] > g["head"] * h
                 and u <= g.get("in_from", IN_FROM)):
+            k["sat"] = k.get("sat", 0) + 1
             return None
-        return u
+        return None if k.get("sat", 0) >= SAT else u
 
     @staticmethod
     def _whole(k, b):
@@ -289,6 +299,7 @@ class Counter:
         friend: two left arm in arm on 18 Dec, one box at the turnstile."""
         g = self.gate
         return bool("door" in g and k.get("u") is not None
+                    and k.get("sat", 0) < SAT
                     and k["u"] <= g["door"]
                     and k["hi"] >= g.get("out_from", OUT_FROM)
                     and self._went(k, k["head_hi"]))
