@@ -2013,3 +2013,9 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   its own name (seat_days.py). And 25 people's face reference held another
   man's gate pictures: the directory photo now decides (113 of 901 out). Live
   naming reads the new references at once; the board from the next loop start.
+* 22 Dec 00:25: a desk beside one's own, never taken at the same time and with
+  one's own face, is read as theirs (7 places). 65 person-days of the last ten
+  went from 1.9 to 3.6 h at the desk; 21 lost hours that were somebody else's.
+  339 of 1,521 cafe and hall names of 14-21 Dec, given by the spoiled references,
+  taken out: judged on every face in the picture (the first look read the
+  neighbour's face in some), 32 of 32 sampled right to go.

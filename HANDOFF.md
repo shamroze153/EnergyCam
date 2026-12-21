@@ -131,6 +131,16 @@ Added 21 Dec 21:50 (Shamroze: "kch or kaam jo tm raat bhar krna chaho?"), in thi
     `python desk_face_name.py --answer 3,5`; (c) ask him whether Soft FM filled the seating register of
     3 Dec (people/Seating_register_2026-12-03.xlsx, plain desk numbers; the map to our codes is beside
     it): for 141's ~65 people no camera has ever named, that sheet is the strongest thing there is.
+18d. [x] Presence, 22 Dec 00:00-00:25: the desk of the day (`seat_days.py`), clean face references
+    (`desk_ada.agreed` / `denied`), a desk somebody else keeps is asked about in the review PDF, second
+    places (`desk_face_name.second_desks`), and 339 names of 14-21 Dec's cafe / hall sightings taken out:
+    given by the spoiled references, no face in their picture is that person's (the old files are in
+    people/sightings_before_2026-12-22/, local). THE RUNNING LOOP HAS THE OLD CODE: the board shows the
+    new hours only after the restart of 18c (a). Tried and not built: naming a desk among its room's own
+    teams at a lower bar (97% right on known desks, but only 6 new desks and 2 of those not sure by eye).
+    What is left is not the software's: 141 Room 26 (22 desks, nobody named), Creative Room and 141 Room 6
+    are seen from above or behind -- the seating register of 3 Dec, or a face-height camera at 141's
+    turnstile, is what would name them.
 19. [ ] Gate: check 22 Dec's first whole day (it must say "all day"), and the sum in against out.
    A chart of in / out by the hour on the front door only after his OK (front page).
 
