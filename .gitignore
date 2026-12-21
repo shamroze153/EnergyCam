@@ -161,3 +161,8 @@ bills/
 # the nightly AC cameras' check (room names and times only, but laptop state)
 ac_trust.json
 ac_trust.json.tmp
+# boxes that never move and are no people (fixed_things.py): this machine's
+things.json
+things.json.tmp
+things_seen.json
+things_seen.json.tmp

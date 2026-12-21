@@ -2019,3 +2019,11 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   339 of 1,521 cafe and hall names of 14-21 Dec, given by the spoiled references,
   taken out: judged on every face in the picture (the first look read the
   neighbour's face in some), 32 of 32 sampled right to go.
+* 22 Dec 00:25 round: of 125 rooms 107 the same, none MISSED, 7 GHOST (one
+  person each, the Board Room two). 00:40: one cause found -- things that never move, scored 0.3 to 0.6
+  as people now and then. 51 found by themselves from twelve days of notes and
+  looked at one by one: a fire extinguisher in Admin Room (with a named desk grown
+  round it), 16 digits of the pictures' own clocks, a snooker table's legs, leaves.
+  `fixed_things.py` leaves out exactly those boxes from the loop's next start.
+  Also looked at: 478 kept pictures of desks the notes call empty; somebody was
+  there in about 3 of 100. People are away from their desks; the cameras are right.

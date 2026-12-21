@@ -1365,14 +1365,18 @@ def detect(frame, model, room, key, conf=None, imgsz=None, iou=None,
     """The people in one camera's picture: the whole frame, and in office
     hours each of the room's `zoom:` regions for this camera, read larger
     (far desks: a seated person half behind a chair is a few dozen pixels).
-    Not at night: a far chair in infrared read larger is a person too."""
+    Not at night: a far chair in infrared read larger is a person too.
+
+    Without the camera's known things (fixed_things.py, 22 Dec: a fire
+    extinguisher, the picture's own clock), whose box never moves."""
+    import fixed_things
     find = find or people_boxes
     boxes = one_each(find(frame, model, conf=conf, imgsz=imgsz, iou=iou))
     regions = (getattr(room, "zoom", None) or {}).get(key)
-    if after_hours or not regions:
-        return boxes
-    return one_each(merge_boxes(boxes, zoom_boxes(
-        frame, regions, model, conf, imgsz, iou, find=find)))
+    if not after_hours and regions:
+        boxes = one_each(merge_boxes(boxes, zoom_boxes(
+            frame, regions, model, conf, imgsz, iou, find=find)))
+    return fixed_things.drop(boxes, getattr(frame, "shape", (0, 0)), key)
 
 
 def outside(boxes, zones):

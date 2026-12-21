@@ -80,7 +80,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`,
 `test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
 `test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
-`test_office_use.py`.
+`test_office_use.py`, `test_fixed_things.py`.
 
 Office use (21 Dec, Shamroze: "jo internationally bari companies mein hota hai
 ... hum miss kar rahe hain"): the Rooms section's tab, `office_use.py` (pure)
@@ -1125,6 +1125,15 @@ Fixing:
   glass wall, a shoe rack, a coat stand): an `ignore:` box in `rooms.yaml`
   for that camera, in that camera's own frame pixels. Never over a seat
   people use — that hides them too.
+* A thing nobody sits at (22 Dec, `fixed_things.py`): found by itself. A box
+  that comes back to the same pixels on 5+ of the last 12 days, at 4+ hours, with
+  a low usual score and hardly another box ever there, goes to things.json
+  (local; a night job), and `room_loop.detect` leaves out only that very box
+  (IoU 0.80, no surer than it ever was) -- not whoever stands in front of it.
+  The first night: 51, right by eye every one (a fire extinguisher with a named
+  desk on it, 16 digits of cameras' own clocks, table legs, leaves), 1,700 false
+  people in twelve days. `python fixed_things.py --show`. An `ignore:` zone is
+  still for what this cannot see: people behind glass, a thing that moves.
 * A room's own `conf:` or `conf_after_hours:` (strict only at night) —
   never a building-wide change for one room.
 * One person boxed twice (21 Dec: body, and body with chair -- 755 of a day's
