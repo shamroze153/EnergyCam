@@ -134,16 +134,20 @@ stream.
 * 140-H (nvr1 ch17): the clear way just inside the turnstile (a guard
   stands at the turnstile itself), walked away from the gate = IN, towards
   it = OUT.
-* 141-C/D (cd_nvr2 ch6): the street door, not the turnstile -- many go
-  round the low wall and never pass it. Sill into the lobby = IN; lobby
-  to the sill and gone = OUT. That camera hangs askew: its picture is set
-  upright first (`tilt`), or half the people leaving are not found.
+* 141-C/D (cd_nvr2 ch6): past the turnstile's bar = IN, back into the lobby
+  = OUT; and ("also") the same round the low wall beside it, the way to the
+  other building. Never the street door: its guard leans on it all day (it
+  was tried first: 7 of 11 in five minutes were nobody).
+* Its lobby (`lobby`): out by one way and in by the other within `HOLD` s is
+  a walk between C and D, and a guard goes round the wall and back: neither
+  counts. So a crossing there is written up to 15 s late.
+* The bar hides legs: followed there by the head (`heads`).
 * The gate is the only way in at both (Shamroze, 21 Dec).
-* By eye on five recordings: 140-H 31 of 31; 141 84 of 93 and 6 that were
-  nobody (its guard stands before the door). No face, no name.
+* By eye, every movement on six recordings: 140-H 31 of 31; 141 128 of 135,
+  one wrong (missed: somebody hidden behind a guard at the turnstile). No
+  face, no name.
 * A crossing needs the head to have moved too (`HEAD`), not only the box's
-  feet: the guard behind his fan. One who sat on the guard's chair (`SAT`)
-  is the guard.
+  feet.
 * OpenVINO alone on the Intel graphics (YOLO small, ~57 ms), and only when
   something moves (`Still`): a new laptop needs `python gate_count.py
   --export` once (models/gate/, git-ignored). As threads of the loop it made

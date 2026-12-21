@@ -119,20 +119,54 @@ def main():
         t += 0.2
     check("one lost at the gate, another coming up behind: two OUT, no IN",
           ways == ["out", "out"], ways)
+    # 141's turnstile: the legs hidden behind it, the box half as tall from
+    # one look to the next (21 Dec's recording, 04:30 in it)
+    c, ways = g.Counter(dict(GATE, heads=True)), []
+    for n, y in enumerate(down):
+        x1, y1, x2, y2 = body(y)
+        ways += [w for w, _, _ in c.look(
+            [(x1, y1, x2, y1 + 0.45 * (y2 - y1) if 3 < n < 8 else y2)],
+            W, H, n * 0.2)]
+    check("the legs hidden behind the bar for a moment: one IN",
+          ways == ["in"], ways)
+    # a lobby with two ways in, the second along the picture's left
+    lobby = dict(GATE, lobby=True, also=[
+        {"way": [(0.45, 0.80), (0.15, 0.80)],
+         "lane": [(0.1, 0.7), (0.5, 0.7), (0.5, 0.9), (0.1, 0.9)]}])
+
+    def in_lobby(feet, dt=0.2, after=16):
+        c, out = g.Counter(lobby), []
+        for n, p in enumerate(feet + [None] * int(after / dt)):
+            out += [(w, round(n * dt, 1)) for w, _, _ in c.look(
+                [body(p[1], p[0])] if p else [], W, H, n * dt)]
+        return out
+    # "out" is towards the turnstile end of GATE's way
+    leave = [(320, y) for y in up[3:]]
+    got = in_lobby(leave)
+    check("into the lobby and out of sight: one OUT, when they are gone",
+          [w for w, _ in got] == ["out"] and got[0][1] > len(leave) * 0.2,
+          got)
+    got = in_lobby(leave + [(320, 228)] * 90)
+    check("  standing in the lobby: one OUT, after a while",
+          [w for w, _ in got] == ["out"]
+          and got[0][1] > g.HOLD, got)
+    on = [(320, y) for y in range(228, 290, 10)] + \
+        [(x, 288) for x in range(310, 80, -16)]
+    got = in_lobby(leave + on)
+    check("  through the lobby to the other building: nothing", got == [],
+          got)
+    pace = [(x, 288) for x in range(310, 80, -16)]
+    got = in_lobby([(320, 288)] * 3 + (pace + pace[::-1]) * 3)
+    check("  a guard walking round the wall and back: nothing", got == [],
+          got)
+    got = in_lobby(leave + leave[::-1] + [(320, 360)] * 3)
+    check("  out, and in again by the same way: one of each",
+          sorted(w for w, _ in got) == ["in", "out"], got)
     peep = [[body(y)] for y in (270, 280, 290, 300, 290, 280, 270)]
     check("  a look round the door: nothing", at_door(peep) == [],
           at_door(peep))
     check("  lost sight of in the room: nothing", at_door([[body(345)]] * 9)
           == [], at_door([[body(345)]] * 9))
-    # 21 Dec 13:58: the guard on the chair beside the door, drawn now to
-    # the lap and now to the feet, was counted in three times
-    c = g.Counter(dict(door, head=0.5))
-    ways = []
-    for n in range(60):
-        lap = n % 7 in (2, 3, 4)
-        ways += [w for w, _, _ in c.look(
-            [(300, 215, 340, 280 if lap else 345)], W, H, n * 0.2)]
-    check("  the guard on the chair beside it: nothing", ways == [], ways)
     # Friday 18 Dec, 18:02: the guard standing there, his feet behind a
     # fan: the box's bottom walks, the man does not
     shaky = [[(290, 200, 330, 290 if n % 9 < 4 else 352)] for n in range(60)]
@@ -165,19 +199,6 @@ def main():
     w.still.moved(empty)
     w.look(empty)
     check("a still picture is not sent to the detector", w.crossings == 0)
-    # a camera hung askew: the picture upright, the box back on the feet
-    seen = []
-
-    def leaning(img, conf):
-        seen.append(img.shape[:2])
-        h, wd = img.shape[:2]
-        return [(wd / 2 - 10, h / 2 - 60, wd / 2 + 10, h / 2, 0.9)]
-    askew = dict(GATE, tilt=-20)
-    (x1, y1, x2, y2, k), = g.find(empty, leaning, askew)
-    check("a tilted camera: upright for the detector, feet put back",
-          seen[0][0] > H and seen[0][1] > W and abs((x1 + x2) / 2 - 320) < 2
-          and abs(y2 - 180) < 2 and abs(y1 - (180 - 60 * 0.94)) < 3,
-          (seen, x1, y1, x2, y2))
     k = g.Keeper({}, None)
     check("the cameras' addresses are not on the watcher's command line",
           "stdin.write" in open(g.__file__, encoding="utf-8").read()
@@ -222,6 +243,14 @@ def main():
               and payload["campus"]["Test"]["in"] == 2, sent)
     finally:
         shutil.rmtree(folder, ignore_errors=True)
+    c141 = next(x for x in g.GATES if x["campus"] == "141-C/D")
+    c, ways = g.Counter(c141), []
+    for n in range(90):             # as his boxes were, 21 Dec 14:46
+        ways += [w for w, _, _ in c.look(
+            [[(150, 200, 192, 330)], [(160, 133, 202, 279)],
+             [(190, 118, 232, 282)]][n // 5 % 3], W, H, n * 0.2)]
+    check("the guard leaning on 141's street door: nothing", ways == [],
+          ways)
     for gt in g.GATES:
         (ax, ay), (bx, by) = gt["way"]
         check("%s: both ends of its way are on its lane, in its crop"

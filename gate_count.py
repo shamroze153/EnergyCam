@@ -9,28 +9,23 @@ The In / Out card before this counted only the people a camera knew by
 face, so it could never add up to the head count. This counts bodies: a
 gate camera's small stream, people found about RATE times a second (a YOLO
 of its own, on the Intel graphics), each followed from look to look.
-140-H: the clear way just inside the turnstile, walked away from it = IN,
-towards it = OUT. 141-C/D: the street door -- from its sill into the lobby
-= IN, from the lobby to the sill and gone = OUT -- because many there never
-pass the turnstile. Shamroze: the gate is the only way in at both.
+Both gates' lines are at the turnstile, as he asked. 140-H: the clear way
+just inside it, walked away from it = IN, towards it = OUT. 141-C/D: from
+the lobby's floor past the bar = IN, back into the lobby = OUT, and the
+same round the low wall beside it, the way to the other building. Shamroze:
+the gate is the only way in at both.
 
-Checked by eye, every movement at the gate on five recordings (21 Dec
-09:45-10:10 and 13:52-14:01, Friday 18 Dec 18:00-18:25). 140-H: 31 of 31,
-none wrong. 141: 84 of 93 (in 47 of 53, out 37 of 40) and 6 that were
-nobody; the last nine minutes, the lunch crowd round the guard, were not
-fitted on: 9 of 11, 4 wrong. The guard counts when he steps out and back,
-not when he sits or stands by the door.
+Checked by eye, every movement at the lines on six recordings (Friday 18
+Dec 18:00-18:25; 21 Dec 09:45-10:10, 13:52-14:01, 14:44-14:51):
+140-H 31 of 31, none wrong. 141 128 of 135, one wrong. 141 was first
+counted at its street door: a guard leans on it all day, and in five
+minutes seven of eleven were nobody.
+
+No face is read here, and it is nobody's identity.
 
 It runs in a process of its own, started and kept by the loop (Keeper):
 stop that process and the loop starts it again within a minute, on the
 code as it is then.
-
-No face is read here, and it is nobody's identity.
-
-Friday 18 Dec, 18:00-18:25, people leaving, by eye: 140-H 25 of 25; 141
-worse -- a guard stands before the door and its camera hangs askew.
-
-It runs in a process of its own, started and kept by the loop (Keeper).
 
 Writes people/gate/<date>.csv (a row per crossing: time, campus, way) and
 a small picture per crossing under people/gate/<date>/ for checking by
@@ -74,11 +69,15 @@ READY = True
 #   crop:  the part of the picture people are looked for in
 #   in_at / in_from, out_at / out_from, far: see below, where a gate needs
 #          its own
+#   heads: the bar hides their legs: followed by the head (Counter.look)
+#   lobby: between the line and the street (Counter._told)
+#   also:  more ways in, each with a line of its own; "by": "head" where
+#          the feet are below the picture
 # A person's place is the middle of the bottom of their box: their feet.
 # IN:  they got to IN_AT along the way, from IN_FROM or nearer the gate;
 # OUT: they got back to OUT_AT, from OUT_FROM or further in; or were lost
-# sight of nearer the gate than "door" (141: the sill), behind the door or
-# behind somebody beside them (Counter._gone).
+# sight of nearer the gate than "door", behind somebody beside them
+# (Counter._gone).
 # And their head went with them (HEAD): see Counter._went.
 GATES = [
     # the clear way just inside the turnstile, not the turnstile itself: a
@@ -87,18 +86,23 @@ GATES = [
      "way": [(0.52, 0.71), (0.45, 1.0)],
      "lane": [(0.25, 0.60), (0.66, 0.60), (0.66, 1.01), (0.15, 1.01)],
      "crop": (0.15, 0.25, 0.75, 1.0), "door": 0.45},
-    # the street door, not the turnstile: from the door many go round the
-    # low wall or to the other building without passing the turnstile
-    # (21 Dec's recording). The way crosses the door's sill at a right
-    # angle, from the street seen through the door to the lobby's floor.
+    # the turnstile's bar: from the lobby's floor to the paving beyond it,
+    # and ("also") the way round the low wall to the other building. Never
+    # the street door: a guard leans on it all day (21 Dec, 14:46-14:51:
+    # seven wrong of eleven there; here none).
     {"campus": "141-C/D", "recorder": "cd_nvr2", "channel": 6,
-     "way": [(102 / 640.0, 207 / 360.0), (165 / 640.0, 278 / 360.0)],
-     "lane": [(0.09, 0.42), (0.20, 0.42), (0.24, 0.55), (0.55, 0.40),
-              (0.55, 1.01), (0.09, 1.01)],
-     "crop": (0.0, 0.12, 0.5, 1.0),
-     "tilt": -20,         # hung askew: set upright by this many degrees
-     "in_at": 0.95, "in_from": 0.75, "out_at": 0.30, "out_from": 0.90,
-     "far": 0.30, "door": 0.85, "head": 0.42},
+     "way": [(238 / 640.0, 258 / 360.0), (306 / 640.0, 165 / 360.0)],
+     "lane": [(0.29, 0.50), (0.47, 0.25), (0.81, 0.25), (0.81, 0.65),
+              (0.585, 0.89), (0.47, 1.01), (0.29, 1.01)],
+     "in_at": 1.0, "in_from": 0.30, "out_at": 0.22, "out_from": 0.90,
+     "far": 0.40, "heads": True, "lobby": True,
+     "also": [{"by": "head",
+               "way": [(290 / 640.0, 150 / 360.0), (375 / 640.0, 215 / 360.0)],
+               "lane": [(0.28, 0.65), (0.47, 0.69), (0.585, 0.87),
+                        (0.84, 0.87), (0.84, 1.01), (0.28, 1.01)],
+               "in_at": 0.90, "in_from": 0.50, "out_at": 0.45,
+               "out_from": 0.80, "far": 0.35}],
+     "crop": (0.23, 0.10, 0.78, 1.0)},
 ]
 IN_AT, IN_FROM = 0.86, 0.62
 OUT_AT, OUT_FROM = 0.30, 0.60
@@ -106,8 +110,11 @@ FAR = 0.25               # and moved at least this much of the way
 FOLLOW = 0.6             # s: one unseen for longer is looked for no further off
 BEHIND = 0.3             # of the way: one lost at the gate is not somebody seen
 #                          this much further in (Counter.look)
-SAT = 8                  # looks on the guard's chair (about 2 s)
 HEAD = 0.115             # and the head too, this much of the picture's height
+HEAD_NEAR, HEAD_PACE = 0.2, 0.9      # of their height: how far a head may be from
+#                          where it was, at once and per second ("heads")
+HOLD = 15.0              # s a crossing waits, where a lobby lies between the lines
+#                          and the street ("lobby"): see Counter._told
 
 
 # ------------------------------------------------------------- the counting
@@ -133,6 +140,8 @@ def along(box, w, h, gate):
     fx, fy = (x1 + x2) / 2.0 / w, min(y2, h) / float(h)
     if not inside_poly(fx, fy, gate["lane"]):
         return None
+    if gate.get("by") == "head":        # close under the camera the feet are
+        fy = y1 / float(h)              # out of the picture: the head's way
     (ax, ay), (bx, by) = gate["way"]
     # in pixels, so a step across and a step down count alike
     dx, dy = (bx - ax) * w, (by - ay) * h
@@ -174,6 +183,10 @@ class Counter:
 
     def __init__(self, gate, sure=2):
         self.gate = gate
+        # a gate may have more than one way in ("also": 141's turnstile and
+        # round its low wall), each with a line of its own
+        self.parts = [gate] + [dict(gate, **a) for a in gate.get("also", [])]
+        self.held = []          # tracks with a crossing that began to wait
         self.sure = sure        # looks in a row on a side before it counts
         self.tracks = []
         self.next = 1
@@ -181,10 +194,12 @@ class Counter:
     def look(self, boxes, w, h, t):
         """One look's person boxes at time t (seconds): the crossings it
         settles, [("in" / "out", box, track)]."""
-        done, boxes = [], one_each(boxes)
+        done, boxes, self.held = [], one_each(boxes), []
         for k in [k for k in self.tracks if t - k["t"] > GONE]:
             self.tracks.remove(k)
-            if self._gone(k):
+            if k.get("wait"):
+                done.append((k["wait"][0], k["box"], k))
+            elif self._gone(k):
                 done.append(("out", k["box"], k))
         pairs = []
         for i, b in enumerate(boxes):
@@ -197,6 +212,13 @@ class Counter:
                        ** 2) ** 0.5
                 if gap < 0.7 and same_body(b, lb):
                     far = min(far, 0.2 * size)
+                # 141's turnstile hides the legs of whoever is behind it, and
+                # the box is half as tall from one look to the next: the head
+                # goes on being seen
+                elif (self.gate.get("heads") and gap < 0.9 and (
+                        across ** 2 + (b[1] - lb[1]) ** 2) ** 0.5
+                        < k["tall"] * (HEAD_NEAR + HEAD_PACE * gap)):
+                    far = min(far, 0.25 * size)
                 # as tall as a moment ago, or it is somebody else
                 elif max(hb, hk) / size > 1.6 + 0.3 * gap:
                     continue
@@ -222,31 +244,60 @@ class Counter:
             used_k.add(j)
             k = self.tracks[j]
             k["box"], k["t"] = boxes[i], t
-            got = self._move(k, self._at(k, boxes[i], w, h), h)
-            if got:
+            for got in self._told(k, self._moves(k, boxes[i], w, h), t):
                 done.append((got, boxes[i], k))
         for i, b in enumerate(boxes):
             if i in used_b:
                 continue
             k = {"id": self.next, "box": b, "t": t, "born": t, "last": None,
-                 "lo": None, "hi": None, "hits": 0, "tall": b[3] - b[1]}
+                 "lo": None, "hi": None, "hits": 0, "tall": b[3] - b[1],
+                 "more": [{"lo": None, "hi": None, "hits": 0}
+                          for _ in self.parts[1:]]}
             self.next += 1
-            self._move(k, self._at(k, b, w, h), h)
+            self._moves(k, b, w, h)
             self.tracks.append(k)
         return done
 
-    def _at(self, k, b, w, h):
-        """Where on the way they are. Somebody at the door stands: a box on
-        the sill with its head low ("head" in the gate) is the guard on the
-        chair beside it, half seen, and tells nothing. One who has sat
-        there (SAT looks) is the guard still when he gets up: he comes from
-        the chair, not from the street."""
-        u, g = along(self._whole(k, b), w, h, self.gate), self.gate
-        if ("head" in g and u is not None and b[1] > g["head"] * h
-                and u <= g.get("in_from", IN_FROM)):
-            k["sat"] = k.get("sat", 0) + 1
-            return None
-        return None if k.get("sat", 0) >= SAT else u
+    def _moves(self, k, b, w, h):
+        """The track's crossings in this look, over every way in:
+        [("in" / "out", which way)]."""
+        b, got = self._whole(k, b), []
+        for n, (gate, on) in enumerate(zip(self.parts, [k] + k["more"])):
+            way = self._move(k, along(b, w, h, gate), h, on, gate)
+            if way:
+                got.append((way, n))
+        return got
+
+    def _told(self, k, moves, t):
+        """What to count of a track's crossings. Where there is a lobby
+        between the lines and the street, one who comes into it by one way
+        and goes in by the other was only on the way from one building to
+        the next, and a guard walks round the wall and back: neither out
+        nor in. So a crossing waits HOLD seconds, or until they are out of
+        sight, and the opposite one undoes it. At the turnstile itself an
+        OUT and then an IN are two people (in a crowd one is taken for the
+        next), and an IN there has nothing to wait for."""
+        if not self.gate.get("lobby"):
+            return [way for way, _ in moves]
+        told = []
+        for way, n in moves:
+            was = k.get("wait")
+            if was and was[0] != way and (n or was[1]):
+                k["wait"] = None
+                k.pop("pic", None)
+                continue
+            if was:
+                told.append(was[0])
+            k["wait"] = None
+            if way == "in" and not n:
+                told.append("in")
+            else:
+                k["wait"] = (way, n, t)
+                self.held.append(k)
+        if k.get("wait") and t - k["wait"][2] > HOLD:
+            told.append(k["wait"][0])
+            k["wait"] = None
+        return told
 
     @staticmethod
     def _whole(k, b):
@@ -258,20 +309,22 @@ class Counter:
             return b
         return (b[0], b[1], b[2], b[1] + 0.9 * k["tall"])
 
-    def _move(self, k, u, h):
+    def _move(self, k, u, h, on, g):
         """The track's place on the way after this look; "in" / "out" when
         it has gone the length of it. lo / hi: the nearest to the gate and
         the furthest in since it was first seen, or since it last crossed;
-        a crossing needs `sure` looks at its end."""
+        a crossing needs `sure` looks at its end. g: the way in; on: where
+        that is kept, the track itself or its place on another way."""
         if u is None:
             return None
-        k["u"], b = u, k["box"]
+        b, k = k["box"], on
+        k["u"] = u
         k["head"] = ((b[0] + b[2]) / 2.0 / h, b[1] / float(h))
         if k["lo"] is None or u < k["lo"]:
             k["lo"], k["head_lo"] = u, k["head"]
         if k["hi"] is None or u > k["hi"]:
             k["hi"], k["head_hi"] = u, k["head"]
-        g, way = self.gate, None
+        way = None
         far = g.get("far", FAR)
         if (u >= g.get("in_at", IN_AT) and u - k["lo"] >= far
                 and k["lo"] <= g.get("in_from", IN_FROM)):
@@ -295,7 +348,7 @@ class Counter:
     @staticmethod
     def _went(k, at):
         """Whether the head has gone from where it was. The guard standing
-        by 141's door, behind a fan, is drawn now to the knee and now to
+        by a door, behind a fan, is drawn now to the knee and now to
         the shoe: the feet of the box walk and the man does not (Friday 18
         Dec's recording: eight such, the head never over 38 of 360 dots;
         somebody walking, 45 and more)."""
@@ -308,7 +361,6 @@ class Counter:
         friend: two left arm in arm on 18 Dec, one box at the turnstile."""
         g = self.gate
         return bool("door" in g and k.get("u") is not None
-                    and k.get("sat", 0) < SAT
                     and k["u"] <= g["door"]
                     and k["hi"] >= g.get("out_from", OUT_FROM)
                     and self._went(k, k["head_hi"]))
@@ -524,44 +576,15 @@ class Still:
         return True
 
 
-def upright(part, tilt):
-    """The picture turned by `tilt` degrees (all of it kept), and the way
-    back: a 2x3 matrix from the turned picture's pixels to this one's."""
-    import cv2
-    h, w = part.shape[:2]
-    m = cv2.getRotationMatrix2D((w / 2.0, h / 2.0), tilt, 1.0)
-    c, s = abs(m[0, 0]), abs(m[0, 1])
-    nw, nh = int(h * s + w * c), int(h * c + w * s)
-    m[0, 2] += nw / 2.0 - w / 2.0
-    m[1, 2] += nh / 2.0 - h / 2.0
-    return (cv2.warpAffine(part, m, (nw, nh), borderValue=(114, 114, 114)),
-            cv2.invertAffineTransform(m))
-
-
 def find(frame, net, gate, conf=CONF):
     """The people in the gate's part of the picture: [(x1, y1, x2, y2,
-    conf)] in the whole frame's pixels. A camera hung askew ("tilt") has its
-    picture set upright first: people leaning over are not found half the
-    time (141, Friday 18 Dec's leaving hour: 38 of 59 pictures as it hangs,
-    50 upright). Their box is then the one that stands on their feet, up to
-    their head's height."""
+    conf)] in the whole frame's pixels."""
     h, w = frame.shape[:2]
     a, b, c, d = gate["crop"]
     x0, y0 = int(a * w), int(b * h)
     part = frame[y0:int(d * h), x0:int(c * w)]
-    tilt = gate.get("tilt")
-    if not tilt:
-        return [(x1 + x0, y1 + y0, x2 + x0, y2 + y0, k)
-                for x1, y1, x2, y2, k in net(part, conf)]
-    part, back = upright(part, tilt)
-    out = []
-    for x1, y1, x2, y2, k in net(part, conf):
-        mid, half = (x1 + x2) / 2.0, (x2 - x1) / 2.0
-        fx = back[0, 0] * mid + back[0, 1] * y2 + back[0, 2] + x0
-        fy = back[1, 0] * mid + back[1, 1] * y2 + back[1, 2] + y0
-        top = back[1, 0] * mid + back[1, 1] * y1 + back[1, 2] + y0
-        out.append((fx - half, top, fx + half, min(fy, float(h)), k))
-    return out
+    return [(x1 + x0, y1 + y0, x2 + x0, y2 + y0, k)
+            for x1, y1, x2, y2, k in net(part, conf)]
 
 
 class Watch(threading.Thread):
@@ -621,20 +644,29 @@ class Watch(threading.Thread):
         if self.still.moved(frame):
             self.boxes = [b[:4] for b in find(frame, self.net, self.gate)]
         # nothing moved: everybody is where they were
-        for way, box, _ in self.counter.look(self.boxes, w, h, time.time()):
+        done = self.counter.look(self.boxes, w, h, time.time())
+        for k in self.counter.held:         # its picture is of now
+            k["pic"] = self._crop(frame, k["box"])
+        for way, box, k in done:
             now = self.clock()
             write(now, self.gate["campus"], way)
             self.crossings += 1
-            self._picture(frame, box, now, way)
+            pic = k.pop("pic", None)        # as it was at the line
+            self._picture(pic if pic is not None else
+                          self._crop(frame, box), now, way)
 
-    def _picture(self, frame, box, now, way):
-        """A small picture of the crossing, for checking by eye (local)."""
-        import cv2
+    @staticmethod
+    def _crop(frame, box):
+        """The part of the picture round somebody, their own copy."""
         h, w = frame.shape[:2]
         x1, y1, x2, y2 = box
         px, py = 0.3 * (x2 - x1), 0.15 * (y2 - y1)
-        crop = frame[int(max(0, y1 - py)):int(min(h, y2 + py)),
-                     int(max(0, x1 - px)):int(min(w, x2 + px))]
+        return frame[int(max(0, y1 - py)):int(min(h, y2 + py)),
+                     int(max(0, x1 - px)):int(min(w, x2 + px))].copy()
+
+    def _picture(self, crop, now, way):
+        """A small picture of the crossing, for checking by eye (local)."""
+        import cv2
         if not crop.size:
             return
         folder = os.path.join(OUT, now.strftime("%Y-%m-%d"))
