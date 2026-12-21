@@ -50,6 +50,14 @@ CAMPUS = {"140-H": ("nvr1", "nvr4", "dvr2", "xvr3"),
                   "cd_xvr3")}
 KINDS = ("cafe", "meeting", "smoking", "prayer", "corridor", "office")
 EVERY_MIN = 5
+# 22 Dec: the order the moments are read in. Every night from 17 Dec 140-H's
+# replay stopped at its four hours near 16:50 of 21:00 (141-C/D's earlier),
+# so a day's evenings were never read and each day's last sightings came
+# only from the loop. Now the day at each half hour first, then each
+# quarter, then the rest: a night cut short leaves the whole day read more
+# thinly, never its evening unread. The marks are per moment and camera, so
+# a rerun goes on whatever the order.
+COARSE_MIN = (30, 15)
 STREAMS = 2
 OUT = os.path.join("people", "sightings", "replay")
 NEVER = ("gym",)
@@ -80,6 +88,19 @@ def cameras(rooms, recorders, wants_main, kinds=KINDS, campus=None):
             seen.add(key)
             out.append((key, room))
     return out
+
+
+def spread(times, every=EVERY_MIN, steps=COARSE_MIN):
+    """The moments in the order they are read: those on each `steps[0]`
+    minutes from the first, then each `steps[1]`, ..., then the rest; in
+    time within each."""
+    def level(i):
+        for n, m in enumerate(steps):
+            if i % max(1, int(round(m / float(every)))) == 0:
+                return n
+        return len(steps)
+    return [t for _, t in sorted(((level(i), i), t)
+                                 for i, t in enumerate(times))]
 
 
 def done_before(day, folder=OUT):
@@ -159,7 +180,8 @@ def main(argv):
                    lambda room, rec: rl.wants_main(room, recorders[rec]),
                    kinds, set(wanted_recs))
     days = [d.strip() for d in args.day.split(",") if d.strip()]
-    plan = [(d, rd.moments(d, args.start, args.end, args.every))
+    plan = [(d, spread(rd.moments(d, args.start, args.end, args.every),
+                       args.every))
             for d in days]
     for d, times in plan:
         print(">> %s: %d moment(s) x %d camera(s) (%s)" % (

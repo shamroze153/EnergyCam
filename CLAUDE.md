@@ -920,6 +920,10 @@ it and says so once; restart the loop after the SQL is run.
 * `night_jobs.py` (loop, 23:30): desk_ada, places_replay x2, desk_match
   --nightly, `desk_assign.py --apply`, entrance_backfill, gate_match.
   `desk_ada.py` and `desk_assign.py` are in the repo now (code only).
+  22 Dec: the replays stop at their time limit every night (140-H near
+  16:50 of 21:00), so `places_replay.spread` reads each half hour first,
+  then the quarters, then the rest: a cut night leaves the day read thinly,
+  never its evening unread.
 
 ## 1 Dec, morning (Presence for everyone at 140-H)
 

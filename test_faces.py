@@ -622,6 +622,15 @@ def check_face_sweep():
                 cameras=[("cd_nvr1", 4)], stream=None),
              NS(name="Prompt Cafe Gate", cameras=[("nvr4", 30)], stream=None,
                 people=0)]
+    # 22 Dec: a replay cut by its time limit leaves the whole day read
+    # thinly, never its evening unread -- half hours, quarters, the rest
+    got = [t.strftime("%H:%M") for t in pr.spread(
+        pr.rd.moments("2026-12-21", "09:30", "10:30", 5), 5)]
+    check("the replay reads each half hour first, then the quarters, then "
+          "the rest", (got[:3], got[3:5], got[5:], len(set(got))),
+          (["09:30", "10:00", "10:30"], ["09:45", "10:15"],
+           ["09:35", "09:40", "09:50", "09:55", "10:05", "10:10", "10:20",
+            "10:25"], 13))
     cams = [(r.name, k) for r, k in fs.cameras(rooms)]
     check("141's cafe and meeting room first (twice a round), its lobby; "
           "never the gym",
