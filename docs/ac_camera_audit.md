@@ -7,7 +7,7 @@ standing open is "running" only when the unit's own display or light, in the
 same camera, is lit too (`light:` in ac_units.yaml, `ac_detect.with_light`).
 Shut = off. Open with the light dark, washed out or not in view = unread.
 
-Of the 40 flap-read places, 9 have their light in view and now read on it.
+Of the 39 flap-read units, 9 have their light in view and now read on it.
 Each was measured on the frames kept 19-21 Dec and the recorders' playback
 (5-18 Dec), its edge frames looked at by eye, and replayed: with the display
 dark, not one frame reads running.
@@ -36,7 +36,7 @@ What it caught:
   10:00-15:00, green carpet and Marketing M2 on 21 Dec. The old rule read
   them running.
 
-**No light in view (31 places, unread when open):**
+**No light in view (30 units, unread when open):**
 
 * Its front was seen while its flap was open, and shows no light: 140-H Reception split (nvr1 ch11);
   Marketing M3 and M4 (M4's white spot is a lamp's reflection, there when

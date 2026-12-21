@@ -86,7 +86,7 @@ Added 21 Dec ~01:00 (a comment: "over crowded"; Shamroze: AC calibration + prese
    Same hour, his rule for EVERY unit: "srf flap open na dekha kro, led + flap open" --
    ac_detect.with_light: open flap = on only with its `light:` lit; dark or none = unread. 39
    flap-only units in 21 rooms. DONE the same day (5f18f31, c25d4a1 and the commit with this line):
-   9 units read by light + flap, 31 have no light in view -- the table is at the top of
+   9 units read by light + flap, 30 have no light in view -- the table is at the top of
    docs/ac_camera_audit.md. Dark light + open flap = UNREAD (off only with `dark_is_off: true`).
    Needs a loop restart. Next, if he agrees: 141-C Cafe ch14 on its main stream -- the towers'
    displays show there and not in the 704x576 picture; until then the cafe never reads "on".
