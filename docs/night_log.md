@@ -1960,3 +1960,10 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   going out twice, a guard getting up at the turnstile as in), and a few behind
   the guards missed. No other limit does better on all six recordings; not
   changed.
+* 21 Dec 17:17 round: 125 rooms, 78 MATCH, GHOST 10 (rooms just left, by eye;
+  nothing read as a person), MISSED 1, NO CAMERA 4 (the gym by its private
+  hours; three Squat Wolf rooms on cd_nvr3 for a moment, all answered again by
+  17:35). The MISSED one was a fault the other way: 141 Reception Meeting Room
+  counts visitors at the reception beyond its glass. In eight days 118 of the
+  269 boxes counted on ch 10 were theirs. Zones widened on ch 9 and 10
+  (rooms.yaml), loop restarted.

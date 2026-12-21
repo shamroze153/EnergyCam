@@ -2711,12 +2711,19 @@ rooms:
     # person beyond the glass at the reception's far side, at the top
     # edge, counted in this room on both cameras (ch 9 0.64, ch 10 0.41).
     # Beyond the glass -- nobody of this room sits or stands there.
+    # 21 Dec, verify_live 17:17: a visitor standing at the reception desk
+    # counted here again, just past the zone's edge. Eight days of counted
+    # boxes: 118 of ch 10's 269 were beyond the glass along the top edge (the
+    # desk, the visitors' chairs), 19 of 340 on ch 9 at the visitor's chair by the
+    # pillar. This room's own far chairs start lower (a sitter there is a
+    # quarter in the zone at most).
     ignore:
       9:
         - [160, 0, 205, 42]        # beyond the glass, top: the reception
+        - [280, 0, 345, 72]        # beyond the glass: the visitor's chair
       10:
         - [108, 44, 212, 178]      # reception desk beyond the glass
-        - [150, 0, 215, 58]        # beyond the glass, above the desk
+        - [150, 0, 470, 72]        # beyond the glass, the whole top edge
     # 19 Nov, all 141 cameras looked at: its unit is in camera --
     # ch 9 and ch 10, the split at the top left, seen from below. Visible so the loop keeps a frame every ten
     # minutes to calibrate it from; unread (unknown) until then.
