@@ -599,6 +599,7 @@ class Watch(threading.Thread):
         self.still, self.boxes = Still(gate), []
         self.stop_flag = False
         self.crossings = self.looks = 0
+        self.last_look = None
         self.last_rate = time.time()
 
     def run(self):
@@ -614,9 +615,6 @@ class Watch(threading.Thread):
                 wait = min(wait * 2, 600)
                 continue
             wait, last, misses = 30, 0.0, 0
-            now = self.clock()
-            started(now.strftime("%Y-%m-%d"), self.gate["campus"],
-                    now.strftime("%H:%M"))
             while not self.stop_flag:
                 if not cap.grab():
                     misses += 1
@@ -640,6 +638,7 @@ class Watch(threading.Thread):
 
     def look(self, frame):
         self.looks += 1
+        self._day()
         h, w = frame.shape[:2]
         if self.still.moved(frame):
             self.boxes = [b[:4] for b in find(frame, self.net, self.gate)]
@@ -654,6 +653,18 @@ class Watch(threading.Thread):
             pic = k.pop("pic", None)        # as it was at the line
             self._picture(pic if pic is not None else
                           self._crop(frame, box), now, way)
+
+    def _day(self):
+        """Since when the day is counted: its first look, or midnight when
+        the look before it was a moment ago."""
+        now = self.clock()
+        day, was = now.strftime("%Y-%m-%d"), self.last_look
+        self.last_look = now
+        if was is not None and was.strftime("%Y-%m-%d") == day:
+            return
+        fresh = was is not None and (now - was).total_seconds() < 600
+        started(day, self.gate["campus"],
+                "00:00" if fresh else now.strftime("%H:%M"))
 
     @staticmethod
     def _crop(frame, box):
