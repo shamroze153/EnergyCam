@@ -147,6 +147,8 @@ stream.
   one wrong (missed: somebody hidden behind a guard at the turnstile). No
   face, no name. After dark (Fri 18 Dec, 19:15, still in colour): 141 48 of
   48; 140-H 33 of 35 (one who turned back at the turnstile: an OUT and an IN).
+  After midnight (Fri 18 Dec, 00:05): 140-H 5 of 5; 141 is weak then, ~13 of
+  its 17 right: guards and staff sit at the wall and stand at the turnstile.
 * A crossing needs the head to have moved too (`HEAD`), not only the box's
   feet.
 * OpenVINO alone on the Intel graphics (YOLO small, ~57 ms), and only when

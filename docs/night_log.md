@@ -1955,3 +1955,8 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   being built beside it).
 * Gate count after dark: 141 48 of 48, 140-H 33 of 35. A new day now counts
   from midnight.
+* 16:15 Gate count after midnight (recording of 18 Dec, 00:05-00:25): 140-H 5
+  of 5. 141 weak: 17 counted, about 13 right (a man sitting at the wall read as
+  going out twice, a guard getting up at the turnstile as in), and a few behind
+  the guards missed. No other limit does better on all six recordings; not
+  changed.

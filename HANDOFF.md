@@ -99,7 +99,9 @@ Added 21 Dec ~01:00 (a comment: "over crowded"; Shamroze: AC calibration + prese
    140-H 31 of 31; 141 128 of 135, one wrong. Card: "Through the gate today" on the front door.
    After dark checked (Fri 18 Dec 19:15-19:35, both cameras still in colour): 141 48 of 48,
    140-H 33 of 35 (one turned back at the turnstile: an OUT and an IN, the sum right).
-   LEFT: a. the small hours not checked. b. a guard standing right before 141's turnstile hides
+   LEFT: a. after midnight (18 Dec 00:05-00:25) 140-H 5 of 5, but 141 only ~13 of 17, and a few hidden
+   ones missed: guards and staff sit at the wall and gather at the turnstile. Other limits at the wall
+   (ten tried on all six 141 recordings) do no better: left as is. b. a guard standing right before 141's turnstile hides
    the one passing behind him: he should stand a step aside (tell Shamroze).
 
 ## 20 DEC NIGHT -- the app audit (Shamroze asleep, "pori app ka audit ... light krna ... bot ... ac strict")
