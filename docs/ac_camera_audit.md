@@ -1,5 +1,22 @@
 # AC units and cameras -- both campuses
 
+## 21 Dec 2026, 22:40 -- every unit once more, on the day's own frames
+
+All 38 cameras' frames of 21 Dec (~3,900) replayed through the rules below,
+and two "running", two "off" and one unread frame of each unit looked at.
+
+* Every "running" had its light lit and its flap open; every "off" was shut.
+* **141 Finance Room was wrong: unread from 16:03 with its display lit.** The
+  view check sat on the floor unit (asset 48), and technicians took that unit
+  off the wall at 16:03. The check is on the wall's fire sign now: 0.92+ on
+  every colour frame of three days, under 0 on a 25 px nudge. Replayed: the
+  split ran 11:00-12:15, 13:20-18:40 and 19:05-19:40.
+* Thirteen units stood open for hours with no light in view (140-H Reception's
+  split, Room 18, Wellows' two, Marketing M3 and M4, AutoOS, 141 Room 6's two,
+  Rooms 21 and 29, green carpet's left, MR02): unread, by the rule. Do their
+  flaps move, which only a running unit's do? Only Room 21's; the rest stand at
+  one angle all day, so movement cannot stand in for the light.
+
 ## 21 Dec 2026 -- "on" is the light AND the flap (Shamroze's rule, every unit)
 
 "srf flap open na dekha kro, led + flap open dekha kro." A flap or louvre

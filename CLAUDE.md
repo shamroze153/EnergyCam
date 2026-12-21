@@ -1084,6 +1084,13 @@ Fixing:
   people use — that hides them too.
 * A room's own `conf:` or `conf_after_hours:` (strict only at night) —
   never a building-wide change for one room.
+* One person boxed twice (21 Dec: body, and body with chair -- 755 of a day's
+  15,532): `room_loop.one_each`, inside `detect`, so the loop, verify_live and
+  check_room agree. A box must be 95% inside the other; never lower `--iou`
+  for it, which joins neighbours.
+* An AC's view check (`anchor_roi`) goes on something screwed to the wall,
+  never on another unit: 141 Finance Room's sat on a floor unit that was taken
+  away (21 Dec), and the split beside it went unread.
 * A squeezed picture (1080N, e.g. 960x1080/1088) is widened in
   `room_loop.ANAMORPHIC`; a new squeezed size goes there.
 * A camera looking through glass into the next room: zone the next room.

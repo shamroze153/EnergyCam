@@ -735,8 +735,11 @@ rooms:
     # (13 Nov 06:55) on ch 10 alone, where the chair is -- people working
     # late elsewhere have scored as low as 0.37, and ch 14 keeps the
     # normal bar for them.
+    # 21 Dec: 0.70 hid somebody at the back desk at 20:37, his head over a
+    # monitor at 0.52. On 36 kept night frames of 19-21 Dec the chairs read
+    # 0.32 at most, and one that never moves is left out anyway (drop_still).
     conf_after_hours:
-      10: 0.70
+      10: 0.45
     # 7 Nov: no unit in any of this room's frames, read at full width
     # across the upper part of the picture, where a split unit is
     # mounted. It was labelled visible from the survey contact sheet,
@@ -1209,6 +1212,13 @@ rooms:
     # zones over the desks: a stricter bar at night only. Real people at
     # night elsewhere on these recorders score 0.74-0.91.
     conf_after_hours: 0.55
+    # 21 Dec: the two "chair tops" at ch 13's bottom edge (0.40-0.79 on 31 of
+    # 36 kept night frames, 19-21 Dec) are a round waste bin on the floor and
+    # its reflection in the glass, the same in every frame day and night.
+    # Nobody sits in a bin; somebody walking past is a far taller box.
+    ignore:
+      13:
+        - [318, 965, 562, 1080]  # the bin and its reflection
 
   - name: H First Floor Lobby
     floor: First floor
@@ -1435,7 +1445,13 @@ rooms:
     # 12 Nov night checks: an orange-and-blue chair on ch14 at 0.41 (02:15)
     # and a glass reflection on ch20 at 0.27 (00:15); real people here at
     # night scored 0.81. Seats, so a night-only bar, not a zone.
-    conf_after_hours: 0.50
+    # 21 Dec: on 72 kept night frames of ch 14 and 20 (19-21 Dec) nothing but
+    # people passed 0.21, so those two are read at 0.35.
+    conf_after_hours:
+      13: 0.50
+      14: 0.35
+      15: 0.50
+      20: 0.35
     # 10 Dec (Shamroze, the showcase is held here: "bilkul accurate dikhana
     # hai"): the four cameras look at different parts of the cafe, so the
     # busiest one alone said 14 at 14:04 with ~18 in the room (all four
@@ -1509,9 +1525,12 @@ rooms:
     # dark plant behind it, read 0.26-0.34 in every pass 23:15-23:41 (box
     # 88x262 at x 1198, y 240), the room empty in the 23:47 frame; people
     # in the basement at night scored 0.63-0.92 (23:49). Night bar 0.45.
+    # 21 Dec: both white chairs are gone from the picture; on 72 kept night
+    # frames of 19-21 Dec nothing but one person (0.93) passed 0.20. A bar of
+    # 0.65 would hide whoever works late behind a desk.
     conf_after_hours:
-      24: 0.45
-      25: 0.65
+      24: 0.35
+      25: 0.40
 
   - name: Basement Meeting Room
     floor: Basement
@@ -2463,8 +2482,9 @@ rooms:
     ignore:
       14:
         - [1200, 694, 1298, 772]   # a bag left on a table, 0.25-0.47
+    # 21 Dec: the bags are gone; nothing but people on 36 kept night frames.
     conf_after_hours:
-      2: 0.45
+      2: 0.35
 
   - name: 141 Main Entrance
     dept: Shared

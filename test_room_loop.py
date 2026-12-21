@@ -1178,6 +1178,25 @@ def main():
                                 [(110, 120, 190, 290, 0.5),
                                  (400, 100, 450, 200, 0.4)]),
           [(100, 100, 200, 300, 0.9), (400, 100, 450, 200, 0.4)])
+    # 21 Dec: one person boxed twice, body and body-with-chair.
+    body, chair = (100, 100, 180, 200, 0.6), (98, 100, 182, 290, 0.4)
+    check("a body inside its own body-and-chair box is one person, the "
+          "surer box", room_loop.one_each([chair, body]), [body])
+    check("a box half as big inside another is the same person",
+          len(room_loop.one_each([(100, 100, 160, 200, 0.5),
+                                  (100, 100, 200, 210, 0.7)])), 1)
+    check("somebody behind, a head and shoulders in a bigger box, is still "
+          "counted", len(room_loop.one_each([
+              (100, 100, 200, 300, 0.8), (150, 100, 200, 160, 0.5)])), 2)
+    check("two side by side who overlap are two", len(room_loop.one_each([
+        (100, 100, 200, 300, 0.8), (150, 100, 250, 300, 0.7)])), 2)
+    check("three round one person leave one", len(room_loop.one_each([
+        (100, 100, 200, 300, 0.8), (100, 100, 200, 260, 0.7),
+        (102, 100, 198, 220, 0.5)])), 1)
+    check("detect counts a person once",
+          len(room_loop.detect(frame, None, _types.SimpleNamespace(zoom={}),
+                               ("x", 1), find=lambda *a, **k: [chair, body])),
+          1)
     import yaml as _yaml
     _b = next(r for r in _yaml.safe_load(open("rooms.yaml", encoding="utf-8"))
               ["rooms"] if r["name"] == "Basement")

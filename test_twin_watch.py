@@ -252,8 +252,13 @@ def main():
           "@st.fragment(run_every=TWIN_LIVE_S)" in dash and
           "twin_live_fragment(campus_)" in dash, True)
     check("the Progress days never take the 3D's row for a day (four"
-          " queries leave it out, one reads it)",
-          (dash.count("'_twin_live'"), dash.count("code <>")), (5, 4))
+          " queries leave it, the act-now pictures and the gate's row out;"
+          " one reads it)",
+          (dash.count("'_twin_live'"),
+           dash.count("IN ('_twin_live', '_ac_view', '_gate')")), (5, 4))
+    _cfg, people, _m, _h = progress_data.from_payloads(
+        [("_gate", json.dumps({"day": "2026-12-21"}), None)])
+    check("nor does the gate's row become an employee", people, [])
     js = open("twin_rooms.js", encoding="utf-8").read()
     check("the 3D reads it every two seconds",
           "setInterval(() => { applyLive(); livePhoto(); }, 2000)" in js

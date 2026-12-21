@@ -1979,3 +1979,11 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   behind a high chair back, 0.36-0.48 against the room's night bar of 0.55 (12
   Nov, before still chairs were left out). Its empty chairs never passed 0.30 on
   94 night frames: bar now 0.35. Loop restarted.
+* 21 Dec 22:45, no round: counting. One person boxed twice (body, and body with
+  chair) was two people: 755 of the day's 15,532 boxes. Now joined
+  (`room_loop.one_each`; 60 of 60 right by eye). Night bars lowered in AutoOS,
+  the Basement and the two cafes; Room 18's "chair tops" were a waste bin.
+* 21 Dec 22:40 AC units: every calibrated camera's day replayed, 50 units, the
+  running and off frames looked at by eye: right, but for 141 Finance Room. Its
+  view check sat on the floor unit (asset 48), which technicians took off the
+  wall at 16:03, so the split went unread. Checked on the fire sign now.

@@ -104,11 +104,19 @@ Added 21 Dec ~01:00 (a comment: "over crowded"; Shamroze: AC calibration + prese
    (ten tried on all six 141 recordings) do no better: left as is. b. a guard standing right before 141's turnstile hides
    the one passing behind him: he should stand a step aside (tell Shamroze).
 Added 21 Dec 21:50 (Shamroze: "kch or kaam jo tm raat bhar krna chaho?"), in this order:
-17. [ ] Night bars: 19 more rooms have a `conf_after_hours` of 0.40-0.70, most from before still chairs
+17. [x] Night bars: 19 more rooms have a `conf_after_hours` of 0.40-0.70, most from before still chairs
    were left out (14 Nov). As DL Department (41dbf22): score the kept night frames, lower a bar only
    where the empty chairs stay clearly under it.
-18. [ ] One person counted twice: today 1,138 of 15,240 counted boxes lie almost wholly inside another
+    **Done, 21 Dec 22:45:** the kept night frames of 14 cameras scored. Lowered: AutoOS 0.70 -> 0.45 (it
+    hid somebody at 20:37), Basement ch 24 / 25 -> 0.35 / 0.40, Prompt Cafe ch 14 / 20 -> 0.35, 141-C Cafe
+    ch 2 -> 0.35. The rest stay: their empty chairs do score 0.4-0.8. Rooms with no kept frames (HR,
+    Creative, Old Finance, the lobbies, Squat Wolf 2, 141 Admin, Assembly) not looked at. Room 18's
+    "chair tops" are a waste bin and its reflection: a zone now.
+18. [x] One person counted twice: today 1,138 of 15,240 counted boxes lie almost wholly inside another
    of the same picture. Some are two people one behind the other: judge by eye before any rule.
+    **Done, 21 Dec 22:45:** `room_loop.twice` / `one_each`: a box 95% inside another and half of it or
+    more (or its top part) is the same person; the surer box stays. 755 of 15,532 boxes that day; 60 of
+    60 pairs right by eye. The day's people read ~5% lower from here on, on every page.
 19. [ ] Gate: check 22 Dec's first whole day (it must say "all day"), and the sum in against out.
    A chart of in / out by the hour on the front door only after his OK (front page).
 

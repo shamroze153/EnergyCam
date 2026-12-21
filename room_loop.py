@@ -1230,6 +1230,7 @@ def bar_text(bar):
 KEEP_REACH = 70             # px: a box ending this near a `keep:` seat stays
 ZOOM_SCALE = 2.0            # a zoom region is read at twice its size
 ZOOM_SAME = 0.3             # IoU at which a box from a zoom is one seen already
+TWICE_INSIDE = 0.95         # share of a box inside another: one person twice
 
 
 ZOOM_OVERLAP = 0.25         # tiles of a zoom region overlap by this share
@@ -1314,6 +1315,42 @@ def merge_boxes(boxes, extra, same=ZOOM_SAME):
     return out
 
 
+def twice(a, b):
+    """Two boxes round one person: the smaller wholly inside the larger, and
+    either half of it or more, or its top part (one box round the body, one
+    with the legs or the chair as well).
+
+    21 Dec: 755 of the day's 15,532 counted people were somebody already
+    counted. NMS lets the pair through -- it asks how much of BOTH they
+    share, and a body inside body-and-chair is 0.3 to 0.7 of that. Lowering
+    `--iou` instead would merge neighbours who overlap; here one must hold
+    the other. By eye: 60 of 60 pairs it joins were one person, or had the
+    second person's own box beside them; the pairs with two people (one
+    behind the other) mostly fail it, and are left as two."""
+    small, big = sorted((a, b), key=lambda q: (q[2] - q[0]) * (q[3] - q[1]))
+    w, h = small[2] - small[0], small[3] - small[1]
+    W, H = big[2] - big[0], big[3] - big[1]
+    if min(w, h, W, H) <= 0:
+        return False
+    ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    if ix * iy < TWICE_INSIDE * w * h:
+        return False
+    share = float(w * h) / (W * H)
+    return share >= 0.5 or (share >= 0.3 and w >= 0.85 * W
+                            and abs(small[1] - big[1]) <= 0.08 * H)
+
+
+def one_each(boxes):
+    """The boxes with each person once: of two that are `twice`, the surer
+    one stays. In the order they came."""
+    kept = []
+    for i in sorted(range(len(boxes)), key=lambda i: -float(boxes[i][4])):
+        if not any(twice(boxes[i], boxes[k]) for k in kept):
+            kept.append(i)
+    return [boxes[i] for i in sorted(kept)]
+
+
 def detect(frame, model, room, key, conf=None, imgsz=None, iou=None,
            after_hours=False, find=None):
     """The people in one camera's picture: the whole frame, and in office
@@ -1321,12 +1358,12 @@ def detect(frame, model, room, key, conf=None, imgsz=None, iou=None,
     (far desks: a seated person half behind a chair is a few dozen pixels).
     Not at night: a far chair in infrared read larger is a person too."""
     find = find or people_boxes
-    boxes = find(frame, model, conf=conf, imgsz=imgsz, iou=iou)
+    boxes = one_each(find(frame, model, conf=conf, imgsz=imgsz, iou=iou))
     regions = (getattr(room, "zoom", None) or {}).get(key)
     if after_hours or not regions:
         return boxes
-    return merge_boxes(boxes, zoom_boxes(frame, regions, model, conf, imgsz,
-                                         iou, find=find))
+    return one_each(merge_boxes(boxes, zoom_boxes(
+        frame, regions, model, conf, imgsz, iou, find=find)))
 
 
 def owned(room, key, boxes):
@@ -1981,10 +2018,9 @@ def keep_evidence(room, frames, model, imgsz, iou, folder, now):
             continue
         # Evidence is only taken out of hours, so the night's bar applies.
         night = getattr(room, "conf_for", None)
-        boxes = [b for b in people_boxes(wide, model,
-                                         conf=night(True) if night
-                                         else room.conf,
-                                         imgsz=imgsz, iou=iou)
+        boxes = [b for b in one_each(people_boxes(
+            wide, model, conf=night(True) if night else room.conf,
+            imgsz=imgsz, iou=iou))
                  if not ignored(b, room.ignore.get(key), getattr(room, "keep", {}).get(key))]
         if not boxes:
             continue
