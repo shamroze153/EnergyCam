@@ -1107,8 +1107,11 @@ def check_every_desk():
     finally:
         shutil.rmtree(folder)
     check("the review is in the dashboard",
-          "def show_seat_review" in open("rooms_dashboard.py",
-                                         encoding="utf-8").read(), True)
+          "def show_seat_review" in open("desk_pages.py",
+                                         encoding="utf-8").read()
+          and "show_seat_review, mode" in open("rooms_dashboard.py",
+                                               encoding="utf-8").read(),
+          True)
 
 
 def desks_data_names_gate():
@@ -3211,7 +3214,9 @@ def check_report_card():
                            "progress_track.py", encoding="utf-8").read()),
           True)
     check("  the page asks for it before building its own",
-          "progress_data.latest_board(" in src_
+          "progress_data.latest_board(" in open(
+              "desk_pages.py", encoding="utf-8").read()
+          and "cached_progress(" in src_
           and "pdx.save_board(people, day, hours)"
           in open("progress_track.py", encoding="utf-8").read(), True)
     ov_ = er.overview_html(dict(by["2"], board=board_), "2026-11-24")

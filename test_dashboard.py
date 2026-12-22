@@ -13,6 +13,7 @@ views that break are the ones nobody opens on the way past.
 import ast
 import builtins
 import os
+import re
 import sys
 import types
 
@@ -86,7 +87,7 @@ def load_helpers(source):
 
 
 # The page's own parts, each a file of plain functions (23 Dec).
-PARTS = ("room_facts", "page_look", "db_words")
+PARTS = ("room_facts", "page_look", "db_words", "desk_pages")
 
 
 def every_name_resolves(source, namespace):
@@ -216,6 +217,51 @@ STREAMLIT_IMPORTS = {
     "narwhals", "git", "pillow", "PIL", "numpy", "pandas", "yaml", "dotenv",
     "plotly", "psycopg2", "reportlab", "multipart", "itsdangerous",
 }
+
+
+PLACE = re.compile(r"%(\(\w+\))?[-+ #0]*(\*|\d+)?(?:\.(\*|\d+))?"
+                   r"([diouxXeEfFgGcrsa%])")
+
+
+def places_and_values(source):
+    """(line, what is wrong) of each "..." % (...) whose places and values
+    do not match: Python says so only when the line runs."""
+    wrong = []
+    for x in ast.walk(ast.parse(source)):
+        if not (isinstance(x, ast.BinOp) and isinstance(x.op, ast.Mod)
+                and isinstance(x.left, ast.Constant)
+                and isinstance(x.left.value, str)):
+            continue
+        found = [m for m in PLACE.finditer(x.left.value) if m[4] != "%"]
+        names = {m[1][1:-1] for m in found if m[1]}
+        want = sum(1 + (m[2] == "*") + (m[3] == "*") for m in found)
+        given = x.right
+        if names:
+            if isinstance(given, ast.Dict) and all(
+                    isinstance(k, ast.Constant) for k in given.keys):
+                gone = names - {k.value for k in given.keys}
+                if gone:
+                    wrong.append((x.lineno, "no %s" % ", ".join(sorted(gone))))
+        elif isinstance(given, ast.Tuple) and not any(
+                isinstance(e, ast.Starred) for e in given.elts):
+            if len(given.elts) != want:
+                wrong.append((x.lineno, "%d places, %d values"
+                              % (want, len(given.elts))))
+    return wrong
+
+
+def check_places():
+    """23 Dec: "Who sits where" had a value more than places, so it never
+    drew; nobody saw why. Every such line of the project, not that one."""
+    import glob
+    check("a line with a value too many, or a name not given, is found",
+          [w[0] for w in places_and_values(
+              'a = "%s %d" % (1, 2, 3)\nb = "%(x)s" % {"y": 1}\n'
+              'c = "%s%%" % (1,)\nd = "%*d" % (3, 4)')], [1, 2])
+    wrong = ["%s:%d %s" % ((os.path.basename(f),) + w)
+             for f in sorted(glob.glob("*.py"))
+             for w in places_and_values(open(f, encoding="utf-8-sig").read())]
+    check("in every file, as many values as places", wrong, [])
 
 
 def check_no_shadowing():
@@ -848,8 +894,8 @@ def main():
                 if not n.startswith("__")]
         check("%s stands by itself: every name it reads is its own" % part,
               not bare, ", ".join(bare))
-        check("%s draws nothing by itself: no Streamlit in it" % part,
-              "import streamlit" not in text)
+        check("%s: only the pages draw, the rules know no Streamlit" % part,
+              ("import streamlit" in text) == part.endswith("_pages"))
 
     # The entry ticket: what lets a link through the door without asking
     # for the password again (12 Nov, "Enter campus" asked every time).
@@ -1063,6 +1109,7 @@ def main():
 
     check_requirements()
     check_no_shadowing()
+    check_places()
     check_secrets_for_cloud()
     check_why_unreachable(namespace)
     check_connection_hint(namespace)

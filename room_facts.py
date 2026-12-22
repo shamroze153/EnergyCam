@@ -4,11 +4,15 @@ its day in slots, its hours and minutes, its money.
 Pure: rows in, answers out; nothing drawn, no database, no clock of its own.
 Taken out of rooms_dashboard.py on 23 Dec, unchanged, so that a rule can be
 found, tested and changed without the page around it."""
+from datetime import timedelta, timezone
+
 import numpy as np
 import pandas as pd
 
 from schedule import wait_before_reporting
 import come_back
+
+PKT = timezone(timedelta(hours=5))
 
 # The loop beats every five minutes. Two missed beats is a real gap rather than
 # a slow cycle, and past that nothing here should be acted on: the tiles would
@@ -462,3 +466,35 @@ def drops_since(mine, since):
             drops += 1
         previous = state
     return drops
+
+
+def _h12(h):
+    h = int(h) % 24
+    return "12am" if h == 0 else "12pm" if h == 12 else str(h % 12)
+
+
+def _clock12(ts):
+    return ts.tz_convert("Asia/Karachi").strftime("%I:%M %p").lstrip("0")
+
+
+def _to_10min(t):
+    t = pd.Timestamp(t)
+    return t.floor("10min")
+
+
+def stretch(widget, *args, **kwargs):
+    """A widget as wide as its column, on old Streamlit and new alike.
+
+    use_container_width is on its way out and width="stretch" is how newer
+    versions say it; the laptop and the cloud do not run the same version,
+    and a TypeError on either takes the whole page down.
+    """
+    try:
+        return widget(*args, width="stretch", **kwargs)
+    except TypeError:
+        return widget(*args, use_container_width=True, **kwargs)
+
+
+def _to_5min(t):
+    """Now, to the five minutes before: so a cache can hold for a while."""
+    return pd.Timestamp(t).floor("5min")
