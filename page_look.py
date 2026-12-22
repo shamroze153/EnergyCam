@@ -253,6 +253,9 @@ def app_chrome(mode):
         " .stApp h1, .stApp h2, .stApp h3 { font-family: %(serif)s"
         " !important; font-weight: 450 !important;"
         " letter-spacing: -.02em; }"
+        # Streamlit's own notice to developers (23 Dec: "Install the official
+        # Streamlit skills", over the corner of the laptop's page)
+        "[data-testid='stSkillsNudge'] { display: none !important; } "
         "header[data-testid='stHeader'], div[data-testid='stToolbar'],"
         " div[data-testid='stDecoration'] { background: transparent !important; }"
         # The sidebar is back (17 Nov, Envoy's look): every section down the
