@@ -58,6 +58,15 @@ BUSY = threading.Event()
 # the quick look counts without resting (room_loop.main)
 IDLE = threading.Event()
 BUSY_MOST = 120       # s: a BUSY left set by a failed batch holds nobody long
+_held = [False]       # whether a picture is held back by BUSY just now
+
+
+def waiting():
+    """Whether the quick look stands ready with a picture (room_loop.sweep
+    gives it a turn then, and none when it sleeps)."""
+    return _held[0]
+
+
 DUTY = 1.0            # rest after a count, as a share of the time it took
 MIN_ROUND = 20        # s: a round shorter than this waits out the rest
 PREFETCH = 3          # pictures asked for ahead of the detector
@@ -465,8 +474,13 @@ class Watch(threading.Thread):
     def give_way(self, most=None):
         """Wait while the pass counts (BUSY), at most BUSY_MOST seconds."""
         end = time.time() + (BUSY_MOST if most is None else most)
-        while BUSY.is_set() and not self.stop_flag and time.time() < end:
-            time.sleep(0.25)
+        try:
+            while BUSY.is_set() and not self.stop_flag \
+                    and time.time() < end:
+                _held[0] = True
+                time.sleep(0.25)
+        finally:
+            _held[0] = False
 
     def one_round(self, model):
         self.rounds += 1

@@ -35,6 +35,10 @@ fire-exit plan photos in `twin_scans/` (git-ignored).
   progress/day_memo.pkl) and worked out again only when its files, its desk or
   the code change; the past days sent to the hosted page are remembered over a
   restart the same way (`progress_track._made_of`).
+  23 Dec: no batches in a pass any more (`room_loop.sweep`): a room is counted
+  as soon as its own frames are in, at most twenty rooms asked for or held. A
+  batch had ended with its slowest camera: 160 of a pass's 490 s by day. The
+  3D's quick look has its turn after every ten rooms (`TWIN_TURN`).
   What a part of the loop catches and lets pass is a line in `let_pass.csv`
   since 23 Dec (`let_pass.note()`, first thing in every `except` that carries
   on; `python let_pass.py` lists the last day's); a place that fails in three

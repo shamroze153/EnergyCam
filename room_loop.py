@@ -74,7 +74,10 @@ import alerts
 from alerts import Alerter, compose, configured, deliver, why_not_configured
 import night_mail
 from alerts import compose_closed, log_closed, log_said
-from concurrent.futures import ThreadPoolExecutor, as_completed  # noqa: E402
+from collections import deque  # noqa: E402
+from concurrent.futures import (FIRST_COMPLETED,  # noqa: E402
+                                ThreadPoolExecutor)
+from concurrent.futures import wait as wait_first  # noqa: E402
 
 from privacy_blur import DETECTOR, anonymize, people_boxes
 import come_back
@@ -290,9 +293,12 @@ def stay_awake(on=True):
 # starts refusing a machine altogether.
 WORKERS = 8
 PER_RECORDER = 4
-# Rooms are fetched in batches rather than all at once: every frame held is
-# several megabytes, and holding ninety-six of them buys nothing.
+# Rooms are fetched a few ahead rather than all at once: every frame held is
+# several megabytes, and holding ninety-six of them buys nothing. Twice this
+# many at most; and after this many counted, the heartbeat, the following and
+# the 3D's quick look have their turn (sweep).
 BATCH = 10
+TWIN_TURN = 3.0         # s of the pass the quick look has then, if it waits
 
 # How much of a detection has to sit inside an ignore zone before it counts as
 # one of the room's known false people. Not "touches it": a cardboard cutout
@@ -2272,80 +2278,87 @@ def sweep(rooms, recorders, model, imgsz, iou, timeout, ac_units=None,
     and returned: holding one per room is most of a gigabyte for no reason.
     """
     out = {}
-    order = interleaved(rooms)
-    batches = [order[i:i + BATCH] for i in range(0, len(order), BATCH)]
+    todo = deque(interleaved(rooms))
     PASS_TIMES["waiting"] = PASS_TIMES["counting"] = PASS_TIMES["pulse"] = 0.0
     # 12 Nov: a pass took four to seven minutes, a batch's cameras waited on
-    # and then its rooms counted, one after the other. The next batch's
-    # cameras are now asked for as soon as this batch's frames are in, so
-    # the waiting happens while the counting does; at most two batches of
-    # frames are held at once.
+    # and then its rooms counted, one after the other; since then the next
+    # batch was fetched while this one was counted. 23 Dec: still 160 of 490
+    # seconds by day, 200 of 256 at night, were waiting, because a batch ends
+    # with its slowest camera: of 201 grabs half took 4 s, six 18 to 57, and
+    # every room behind one of those stood still. So no batches any more: a
+    # room is counted as soon as its own frames are in, and a slow camera
+    # holds up one worker and nobody else. At most two batches of rooms are
+    # asked for or held at once, as before.
+    jobs = {}
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        def ask(batch):
-            return {pool.submit(fetch, r, recorders, timeout): r
-                    for r in batch}
+        def ask():
+            while todo and len(jobs) < 2 * BATCH:
+                room = todo.popleft()
+                jobs[pool.submit(fetch, room, recorders, timeout)] = room
 
-        jobs = ask(batches[0]) if batches else {}
-        for n, batch in enumerate(batches):
-            frames = {}
-            failures = []
+        ask()
+        counted = 0
+        while jobs:
             began = time.time()
-            # Muffle once, here, around the waiting -- not inside fetch(),
-            # which runs in several threads and would race itself into
-            # leaving stderr permanently pointed at nowhere; and not around
-            # the counting, where a traceback must be seen. Nothing inside
-            # this block is meant to print; what wants saying is collected
-            # and said after the descriptor is back. (The next batch's grabs
-            # run on during the counting, unmuffled: at worst decoder noise
-            # in the window, never a hidden crash.)
-            with muffled():
-                for job in as_completed(jobs):
-                    room = jobs[job]
-                    try:
-                        frames[room.name] = job.result()
-                    except Exception as e:              # noqa: BLE001
-                        let_pass.note()
-                        # One camera misbehaving must not take the pass down
-                        # with it: the room reports nothing, which already
-                        # means "unknown", and the rest are still counted.
-                        failures.append((room.name, e))
-                        frames[room.name] = {}
+            job = next((j for j in jobs if j.done()), None)
+            if job is None:
+                if twin_watch is not None:
+                    twin_watch.BUSY.clear()
+                # Muffle once, here, around the waiting -- not inside fetch(),
+                # which runs in several threads and would race itself into
+                # leaving stderr permanently pointed at nowhere; and not
+                # around the counting, where a traceback must be seen. Nothing
+                # inside this block is meant to print. (Grabs run on during
+                # the counting, unmuffled: at worst decoder noise in the
+                # window, never a hidden crash.)
+                with muffled():
+                    wait_first(jobs, return_when=FIRST_COMPLETED)
+                job = next(j for j in jobs if j.done())
             PASS_TIMES["waiting"] += time.time() - began
-            jobs = ask(batches[n + 1]) if n + 1 < len(batches) else {}
-            for name, e in failures:
-                print(">> %s: could not be read (%s)" % (name, e))
+            room = jobs.pop(job)
+            try:
+                frames = job.result()
+            except Exception as e:                      # noqa: BLE001
+                let_pass.note()
+                # One camera misbehaving must not take the pass down with it:
+                # the room reports nothing, which already means "unknown", and
+                # the rest are still counted.
+                print(">> %s: could not be read (%s)" % (room.name, e))
+                frames = {}
+            del job                     # its frames go with the room's
+            ask()
             say_news()
             began = time.time()
             if twin_watch is not None:      # the 3D's quick look gives way
                 twin_watch.BUSY.set()
             after = not in_operations(datetime.now(PKT), hours)
-            for room in batch:
-                people, answered, keep, ac, why = examine(
-                    room, frames.get(room.name, {}), model, imgsz, iou,
-                    ac_units, after_hours=after)
-                if CLOSED is not None:
-                    try:
-                        CLOSED.offer(room, keep, people, datetime.now(PKT))
-                    except Exception:                   # noqa: BLE001
-                        let_pass.note()
-                        pass            # a picture less, never a pass
-                keep_ac_frames(room, frames.get(room.name, {}), ac_units)
-                if on_frame is not None and keep is not None:
-                    on_frame(room, keep)
-                now = datetime.now(PKT)
-                if evidence and people and evidence_worthy(now, hours):
-                    for name in keep_evidence(room, frames.get(room.name, {}),
-                                              model, imgsz, iou, evidence,
-                                              now):
-                        print(">> kept %s" % name)
-                    gone = prune_evidence(evidence)
-                    if gone:
-                        print(">> and removed %d older than %d days"
-                              % (gone, EVIDENCE_DAYS))
-                out[room.name] = (people, answered, ac, why)
+            people, answered, keep, ac, why = examine(
+                room, frames, model, imgsz, iou, ac_units, after_hours=after)
+            if CLOSED is not None:
+                try:
+                    CLOSED.offer(room, keep, people, datetime.now(PKT))
+                except Exception:                       # noqa: BLE001
+                    let_pass.note()
+                    pass                # a picture less, never a pass
+            keep_ac_frames(room, frames, ac_units)
+            if on_frame is not None and keep is not None:
+                on_frame(room, keep)
+            now = datetime.now(PKT)
+            if evidence and people and evidence_worthy(now, hours):
+                for name in keep_evidence(room, frames, model, imgsz, iou,
+                                          evidence, now):
+                    print(">> kept %s" % name)
+                gone = prune_evidence(evidence)
+                if gone:
+                    print(">> and removed %d older than %d days"
+                          % (gone, EVIDENCE_DAYS))
+            out[room.name] = (people, answered, ac, why)
+            frames, keep = None, None
             PASS_TIMES["counting"] += time.time() - began
-            frames.clear()
-            # 9 Dec: the 3D's quick look gives way to the batch's pulse too
+            counted += 1
+            if counted % BATCH and jobs:
+                continue
+            # 9 Dec: the 3D's quick look gives way to the pulse too
             # (progress_follow, face_sweep). Running beside them it made the
             # office-hour pass 10-14 min from 7 Dec, against ~5 before: the
             # time outside waiting and counting went from ~110 s to 340-510.
@@ -2360,6 +2373,9 @@ def sweep(rooms, recorders, model, imgsz, iou, timeout, ac_units=None,
             finally:
                 if twin_watch is not None:
                     twin_watch.BUSY.clear()
+                    # 23 Dec: its turn, which used to be the waiting
+                    if TWIN_TURN and twin_watch.waiting():
+                        time.sleep(TWIN_TURN)
     prune_ac_keep()
     write_still(rooms)
     return out

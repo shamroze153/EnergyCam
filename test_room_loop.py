@@ -1448,6 +1448,43 @@ def main():
                room_loop.pulse_allowed({"pulse": 121.0}, most=120)),
               (True, False))
 
+        # 23 Dec: a batch ended with its slowest camera, and every room behind
+        # it stood still (six of 201 grabs took 18 to 57 s). Now a slow one
+        # holds up one worker, and is counted when it comes.
+        order, held = [], {"now": 0, "most": 0, "asked": 0}
+
+        def one_slow(url, **kw):
+            with guard:
+                held["asked"] += 1
+                first = held["asked"] == 1
+            time.sleep(1.0 if first else 0.05)
+            with guard:
+                held["now"] += 1
+                held["most"] = max(held["most"], held["now"])
+            return stub_frame, "ok"
+
+        def noting(room, frames, *a, **k):
+            with guard:
+                held["now"] -= len(frames)
+            order.append(room.name)
+            time.sleep(0.03)
+            return 0, len(frames), None, None, ""
+
+        room_loop.grab, room_loop.examine = one_slow, noting
+        room_loop.BATCH = 3
+        try:
+            started = time.time()
+            out = room_loop.sweep(many, recs, None, 1280, 0.7, 5.0, None,
+                                  workers=4)
+            took = time.time() - started
+        finally:
+            room_loop.examine, room_loop.BATCH = real_examine, real_batch
+        check("a slow camera is counted last and the rest did not wait for it"
+              " (%.2fs)" % took,
+              (len(out), order[-1], took < 1.4), (12, many[0].name, True))
+        check("and no more than two batches of rooms are held meanwhile",
+              held["most"] <= 6, True)
+
         # 12 Nov: 151s of a 211s pass was waiting. rooms.yaml lists rooms
         # recorder by recorder, so each batch sat on one recorder, two or
         # four streams at a time, while the other workers idled. Taking

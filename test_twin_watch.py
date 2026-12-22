@@ -210,6 +210,9 @@ def main():
     check("and goes on at once when the pass is not counting",
           time.time() - t0 < 0.3, True)
     loop_src = open("room_loop.py", encoding="utf-8").read()
+    check("nothing waits once the pass is done with it", tw.waiting(), False)
+    check("the pass gives the quick look its turn, where it stands ready",
+          "if TWIN_TURN and twin_watch.waiting():" in loop_src, True)
     check("the pass sets BUSY round its counting and clears it after",
           "twin_watch.BUSY.set()" in loop_src
           and "twin_watch.BUSY.clear()" in loop_src, True)
