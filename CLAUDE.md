@@ -256,7 +256,8 @@ saving bhi ... peak time to must"): `night_mail.py`.
 * 22 Dec: what has been said is kept over a restart (`Alerter.keep` / `take_back`,
   alerts_state.json, a day at most): before, every restart told Slack again about every room, and
   a unit switched off after it was never written down. Each alert that went out is a line in
-  alerts_said.csv, each one closed in alerts_log.csv (both local).
+  alerts_said.csv, each one closed in alerts_log.csv (both local). What waits to be gathered is
+  looked at again before it goes: off or people back is dropped, unread waits (Room 32, 20:35).
 * Restart the loop for it.
 
 Act-now picture (21 Dec, Shamroze: "view ... to verify", then "phone par
@@ -826,8 +827,14 @@ attendance machines or departments' hours (presence stays private).
 `loop_watchdog.py` (never `watchdog.py`: that name hid the watchdog
 library from Streamlit and kept the hosted page grey on 4 Dec) restarts a
 dead or stuck loop through restart_loop.bat with
---evidence --alerts (`--check` says what it would do); it does nothing
-until Windows' Task Scheduler runs it -- registering that is Shamroze's call.
+--evidence --alerts (`--check` says what it would do). Since 22 Dec (Shamroze:
+"Han Laga do") Windows runs it every ten minutes, as the task "Disrupt
+Workplace watchdog" (`--install` makes it, no administrator needed): no loop
+and no pass for 12 min, or no pass for 45 (a slow loop has been 41 apart and
+come back), and it starts it; watchdog.log says when. After a reboot it begins
+once somebody signs in. **To stop the loop on purpose, first
+`schtasks /Change /TN "Disrupt Workplace watchdog" /DISABLE`** (`/ENABLE`
+after), or it is back within the quarter hour.
 
 3 Dec: waste and "could have saved" count only ACs a camera reads, on every
 page and in the Monday mail (`energy_rooms`: waste_* = seen_waste_*; the

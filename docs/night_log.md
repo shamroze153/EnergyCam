@@ -2097,3 +2097,8 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   (243 boxes) and Admin Room's CCTV screens (7). Basement's desk by the plants counted by ch 25 now (78
   passes in four days against ch 23's 42). Tower 5's light box moved 2 px: 1.15-1.19 lit, 1.01 at most on
   113 shut frames. The gym's hours 14:55-20:05: the clock is 136 s fast. Loop restarted 19:36.
+
+* **22 Dec, 20:45.** The watchdog is in Windows' Task Scheduler (Shamroze's yes): left a healthy loop alone, and
+  started one for real. The 20:35 alert for 141 Room 32 (green carpet) was right by eye (display lit, flap open in
+  every frame from 19:16), but its light line, 32, lay on the lit display's own evening reading (30.4-36.1), so it
+  came and went: 25 now (dark 20.0 at most over 2 days). An alert is looked at again before it goes.

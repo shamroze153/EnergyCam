@@ -159,6 +159,29 @@ def main():
     check("and they go as one list once the gathering time is up",
           names(a.consider(many, at(51))), ["Room 0", "Room 1", "Room 2"])
 
+    # 22 Dec: seen running once, unread since: not said as if it still ran.
+    a = Alerter(gather_seconds=600, min_gap_seconds=0, seen_only=True)
+    lit, out, back = (room(name=n) for n in ("Unread", "Off", "Back"))
+    for r in (lit, out, back):
+        r.observe(0, 1, T0, "on", "1 unit(s) read")
+        r.observe(0, 1, at(60), "on", "1 unit(s) read")
+    check("three rooms wait for each other",
+          (names(a.consider([lit, out, back], at(60))), len(a.waiting)),
+          ([], 3))
+    lit.observe(0, 1, at(72), None, "no unit read")
+    out.observe(0, 1, at(72), "off", "1 unit(s) read")
+    back.observe(2, 1, at(72), "on", "1 unit(s) read")
+    check("by the time they would go: off or people back is dropped, unread "
+          "waits and is not said",
+          (names(a.consider([lit, out, back], at(72))), names(a.waiting),
+           a.episode), ([], ["Unread"], {}))
+    lit.observe(0, 1, at(80), "on", "1 unit(s) read")
+    late = names(a.consider([lit, out, back], at(80)))
+    lit.observe(0, 1, at(150), "on", "1 unit(s) read")
+    check("seen running again, it is said, once",
+          (late or names(a.consider([lit, out, back], at(150))),
+           names(a.consider([lit, out, back], at(170)))), (["Unread"], []))
+
     # A crowd does not wait: six rooms is enough to send at once.
     a = Alerter(gather_seconds=600, min_gap_seconds=0)
     crowd = [room(name="R%d" % i) for i in range(6)]

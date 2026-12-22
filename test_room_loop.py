@@ -1761,8 +1761,10 @@ def main():
           wd.decide(True, 6, None)[0], "ok")
     check("watchdog: no loop and no pass for 12 min: restart",
           wd.decide(False, 15, None)[0], "restart")
-    check("watchdog: a loop with no pass for half an hour is stuck: restart",
-          wd.decide(True, 31, None)[0], "restart")
+    check("watchdog: a slow loop is left alone, one with no pass for three "
+          "quarters of an hour is stuck: restart",
+          (wd.decide(True, 41, None)[0], wd.decide(True, 46, None)[0]),
+          ("ok", "restart"))
     check("watchdog: not twice in 20 min, and never on a guess",
           (wd.decide(False, 40, 5)[0], wd.decide(None, 99, None)[0],
            wd.decide(False, 3, None)[0]), ("ok", "ok", "ok"))
@@ -1770,6 +1772,50 @@ def main():
           "restart_loop.bat (every loop stopped first)",
           (wd.FLAGS, "restart_loop.bat" in open("loop_watchdog.py").read()),
           (["--evidence", "--alerts"], True))
+    # 22 Dec: found by its command line, without a PowerShell
+    py = lambda *a: {"name": "python.exe", "cmdline": ["python"] + list(a)}
+    check("watchdog: the loop is seen; its test, another program's file and "
+          "nothing at all are not it; a python it may not look at is a doubt",
+          (wd.among([py("C:\\x\\room_loop.py", "--alerts")]),
+           wd.among([py("test_room_loop.py")]),
+           wd.among([{"name": "notepad.exe", "cmdline": ["room_loop.py"]}]),
+           wd.among([]), wd.among([{"name": "python.exe", "cmdline": None}]),
+           wd.among([{"name": "python.exe", "cmdline": None},
+                     py("room_loop.py")])),
+          (True, False, False, False, None, True))
+    real = (wd.loop_running, wd.stale_minutes, wd._since_restart,
+            wd.restart, wd._log, wd.time.sleep)
+    did = []
+    try:
+        seen = [False, True, False, False]
+        wd.loop_running = lambda: seen.pop(0)
+        wd.stale_minutes = lambda **k: 15
+        wd._since_restart = lambda now: None
+        wd.restart = lambda: did.append("restart")
+        wd._log = lambda text: None
+        wd.time.sleep = lambda s: did.append(s)
+        wd.main([])
+        first = list(did)
+        wd.main([])
+        check("watchdog: no loop is looked for twice: one that somebody is "
+              "just starting is not started again",
+              (first, did[1:]), ([wd.AGAIN], [wd.AGAIN, "restart"]))
+    finally:
+        (wd.loop_running, wd.stale_minutes, wd._since_restart,
+         wd.restart, wd._log, wd.time.sleep) = real
+    import xml.etree.ElementTree as _ET
+    got = _ET.fromstring(wd.task_xml("D&T\\me", "C:\\p\\pythonw.exe", _dtw(
+        2026, 12, 22, 20, 5)).split("?>", 1)[1])
+    ns = "{http://schemas.microsoft.com/windows/2004/02/mit/task}"
+    one = lambda name: next(got.iter(ns + name)).text
+    check("watchdog: Windows' task runs every ten minutes, on battery too, at "
+          "normal priority, as the user, one at a time",
+          [one(n) for n in ("Interval", "StartBoundary", "UserId", "RunLevel",
+                            "StopIfGoingOnBatteries", "Priority",
+                            "DisallowStartIfOnBatteries",
+                            "MultipleInstancesPolicy")],
+          ["PT10M", "2026-12-22T20:05:00", "D&T\\me", "LeastPrivilege",
+           "false", "5", "false", "IgnoreNew"])
     tmpc = tempfile.mkdtemp()
     try:
         cp = os.path.join(tmpc, "cycles.csv")

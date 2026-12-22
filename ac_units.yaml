@@ -458,9 +458,13 @@ rooms:
         # flap ajar and dark after the filter cleaning 17.0-18.6 (08:59-10:11,
         # under the lamp's glare), shut 17.7 at most. Under the glare (mean
         # 220) the digits wash out: bright_max leaves that unread.
+        # 22 Dec: 32.0 lay on the lit display itself -- from 17:55, under the
+        # evening's lamps, it reads 30.4-36.1, plainly lit by eye, and came and
+        # went between "on" and unread all evening. Two days, every frame:
+        # dark 20.0 at most, lit 30.4 at least, nothing between.
         light:
           led_roi: [456, 3, 466, 12]
-          led_std_threshold: 32.0
+          led_std_threshold: 25.0
           bright_max: 170
           measured: {on_std: 46.0, off_std: 18.6,
                      taken: "2026-12-21T12:50+0500"}

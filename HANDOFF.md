@@ -72,8 +72,11 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    DONE here 22 Dec 19:50: what the alerts have said is kept over a restart (alerts_state.json) and each one that went
    out is a line in alerts_said.csv; the loop's database connection has a limit (from the next restart on);
    OpenVINO and today's versions are in requirements-local*. It has the read-only archive in hand: leave
-   retention to it. To do: loop_watchdog in Windows' Task Scheduler (nothing starts the loop after a reboot:
-   Shamroze's yes); the loop's memory -- 3.5 GB two minutes after a start, so it is loaded, not leaked.
+   retention to it. DONE 20:40 (his "Han Laga do"): loop_watchdog runs every ten minutes from Windows' Task
+   Scheduler, tried for real: the task started the loop and it lives on without it. Found on the way: an alert
+   went out for a unit no longer read at that pass (looked at again now), and 141 Room 32 (green carpet)'s light
+   line lay on the lit display itself (32 -> 25; two days replayed). To do: the same look at 141-C Cafe's towers
+   4 and 6 (lit 1.08-1.09 against a line of 1.08); the loop's memory -- 3.5 GB two minutes after a start, so it is loaded, not leaked.
 
 ## 20 DEC RAAT 2 -- all night on its own (Shamroze, 16:00: "poori raat ... bagair permission")
 

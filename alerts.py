@@ -242,7 +242,17 @@ class Alerter:
                 self.waiting.append(room)
                 if self.first_waited is None:
                     self.first_waited = now
+        # 22 Dec, 20:35: a room's unit was seen running once, could not be
+        # read from the next pass on, and the alert went out twelve minutes
+        # later as if it still ran. What waits is looked at again: a room no
+        # longer due (people back, its unit off) is dropped, and one whose
+        # unit is not seen running at this very pass waits on, unsaid.
+        self.waiting = [r for r in self.waiting if r.due_for_check(now, hours)]
         if not self.waiting:
+            self.first_waited = None
+            return []
+        ready = [r for r in self.waiting if self.worth_saying(r, now, hours)]
+        if not ready:
             return []
         if self.last_sent is not None and \
                 (now - self.last_sent).total_seconds() < self.min_gap_seconds:
@@ -250,10 +260,10 @@ class Alerter:
         # Hold briefly so rooms emptying together arrive together, but never
         # hold the first one so long that the message is stale.
         if (now - self.first_waited).total_seconds() < self.gather_seconds \
-                and len(self.waiting) < 6:
+                and len(ready) < 6:
             return []
-        ready, self.waiting = self.waiting, []
-        self.first_waited = None
+        self.waiting = [r for r in self.waiting if r not in ready]
+        self.first_waited = now if self.waiting else None
         for room in ready:
             self.episode[room.name] = episode_of(room)
             self.last_said[room.name] = now
