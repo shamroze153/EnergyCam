@@ -2222,3 +2222,12 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   - The 3D's chip counted the street among those inside; its panel lists the dearest places first.
 * Units in view and still not read: 9, each seen from behind or from the side (ac_camera_audit.md says why): nothing left
   to calibrate from these views.
+
+## 23 Dec, 04:00 (the Presence report card)
+
+* The card set the machines' days (to 2 Dec) beside the desk camera's and read the difference as the person's: 66 of
+  213 people at 140-H "coming in later lately", 59 "leaving earlier", 53 "hours falling, worth a talk". With each
+  person's days shuffled the same rule says nearly as many: luck. The three signs are out; everybody is measured one way
+  and set beside those measured the same way; a desk seen empty is no day missed.
+* The card's times are now the list's; long names keep their star on a phone; the comparison and the day's figures lie
+  in two columns there.

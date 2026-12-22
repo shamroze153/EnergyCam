@@ -129,6 +129,16 @@ The pages, 23 Dec, night (every tab looked at on a phone's width, 390 px):
 * One type family: page_look.py sets it on stMarkdownContainer and stCaptionContainer (Streamlit gives them its own).
   Three tiles on a phone: the third takes the row (`.en-tiles`). The 3D's chip says the street's people apart (`out`).
 
+The report card (23 Dec, night): one person, one way of measuring (`productivity_view.one_way`, e["by"]).
+* The turnstile's days (to 2 Dec) and the desk camera's after them were one row of days. A camera's first sight of a desk
+  is later than a punch, so 66 of 140-H's 213 cards said "coming in later lately" and 53 "hours falling". Now a usual day
+  is the camera's where it has 5 days, else the machines'; arrival, hours and regularity are set only beside colleagues
+  told the same way (`ONE_WAY`), and a score's place only among them (`like`, three or more).
+* Those "lately" signs are gone for good: said of 17-22 of 100 people, and of 15-19 with each person's days shuffled.
+  Any new sign about a person: shuffle their days first, and see how often luck says it.
+* A desk seen empty is no day away: days present and time out of the building are the machines' alone, "to 02 Dec".
+* The card's top says what the list says (`usual_tiles`, presence_page.stat): first seen, last seen, days seen.
+
 Hours at a desk (23 Dec, night; docs/truth.md): from 7 December they were a third too short, and nothing
 said so -- the rules of a day leaned on one pass touching the next, and the loop had come to need 3-4 minutes
 between two. Now `progress_data.passes` lets a pass stand from the end of the one before it, up to `BETWEEN`

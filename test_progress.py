@@ -2819,6 +2819,74 @@ def check_attendance():
            "PROGRESS_VIEWS" in src_), (True, False))
 
 
+def check_one_way(er):
+    """23 Dec: the machines' days (to 2 Dec) and the desk camera's after them
+    were one row of days: 66 of 213 cards said "coming in later lately", and
+    everybody measured the new way stood below everybody of the old."""
+    import productivity_view as prv
+    T = pd.Timestamp
+
+    def day(d, a, b, cam=False, how="desk"):
+        s = {"first_in": T("%s %s" % (d, a)), "last_out": T("%s %s" % (d, b)),
+             "inside_min": (T("%s %s" % (d, b)) - T("%s %s" % (d, a)))
+             .total_seconds() / 60.0, "closed": True, "outings": []}
+        return dict(s, source="camera", how=how) if cam else s
+    old = ["2026-11-%02d" % d for d in (16, 17, 18, 19, 20)]
+    new = ["2026-12-%02d" % d for d in (14, 15, 16, 17, 18, 21)]
+
+    def row(eid, cams, how="desk", a="10:00"):
+        days = {d: day(d, a, "20:00") for d in old}
+        days.update({d: day(d, "11:00", "19:00", True, how)
+                     for d in new[:cams]})
+        return {"eid": eid, "days": days, "m_in": 5, "m_of": 5,
+                "days_in": 5 + cams, "of": 8 + cams, "usual_in": 10.5,
+                "usual_out": 19.5, "inside_h": 9.1, "camera_days": cams}
+    w = prv.one_way(row("1", 6))
+    check("six days by the desk's camera tell the usual day alone",
+          (w["by"], w["usual_in"], w["usual_out"], w["inside_h"], w["m_hours"],
+           len(w["days"])), ("camera", 11.0, 19.0, 8.0, 10.0, 6))
+    w = prv.one_way(row("2", 3))
+    check("  three do not: the machines' five do, with nothing of the camera's",
+          (w["by"], w["usual_in"], w["inside_h"], w["days_in"], w["of"]),
+          ("machines", 10.0, 10.0, 5, 5))
+    f = row("3", 6, "faces")
+    f["days"] = {d: s for d, s in f["days"].items() if d in new}
+    w = prv.one_way(f)
+    check("  faces alone: the hours between them, never an arrival",
+          (w["by"], w["usual_in"], w["inside_h"]), ("faces", None, 8.0))
+
+    ros = {str(k): {"employee_id": str(k), "name": "Person %d" % k,
+                    "department": "T"} for k in range(1, 13)}
+    rows = [dict(row(str(k), 0), days_in=5, of=5, usual_in=10.0,
+                 usual_out=20.0, inside_h=10.0, camera_days=0)
+            for k in range(1, 13)]
+    board = [{"employee_id": str(k), "history": [
+        {"day": d, "first": T(d + " 11:00"), "last": T(d + " 19:00"),
+         "span_min": 480.0} for d in new]} for k in range(1, 7)]
+    from datetime import datetime as dt_
+    emps = er.prepare(prv.employees(rows, ros, board, now=dt_(2026, 12, 22, 9)))
+    by = {e["eid"]: e for e in emps}
+    check("two ways of measuring in one team: each beside their own kind, so "
+          "nobody is late or short for the way they are measured",
+          ({e["by"] for e in emps}, [c["key"] for e in emps for c in
+                                     sum(er.points(e, er.compare(e, emps)), [])
+                                     if c["key"] in er.ONE_WAY]),
+          ({"camera", "machines"}, []))
+    check("  and no sign of falling hours, or of coming in later",
+          sorted({t for e in emps for _, t in er.signals(e)}),
+          ["No warning sign: no run of long days"])
+    rows_, _ = er.pair(by["1"], by["12"])
+    check("  nor are the two set beside each other on it",
+          ([r[0] for r in rows_ if r[0] in er.ONE_WAY],
+           "two different ways" in er.pair_html(by["1"], by["12"]),
+           "two different ways" in er.pair_html(by["1"], by["2"])),
+          ([], True, False))
+    head = er.head_html(by["1"], emps, T("2026-12-22 09:00"))
+    check("  the card says first seen, as the list does",
+          ("Usually first seen" in head, "11:00" in head,
+           "Usual arrival" in head), (True, True, False))
+
+
 def check_report_card():
     """25 Nov night (Shamroze: "naya banda bhi samjhe"): department -> its
     people as cards -> a report card each -- against the team, strong and
@@ -2881,8 +2949,9 @@ def check_report_card():
     check("  a team under five is compared with all of 140-H",
           er.compare(by["7"], emps)[0]["team"], "140-H")
     check("  a steady pattern says so",
-          er.signals(by["2"]), [("good", "Steady: no warning sign in their "
-                                 "pattern")])
+          er.signals(by["2"]), [("good", "No warning sign: no run of long "
+                                 "days")])
+    check_one_way(er)
     now_ = T("2026-11-24 21:00")
     t2, t4 = er.today(by["2"], now_), er.today(by["4"], now_)
     check("today so far: a day closed by its OUT is scored; an open one "
@@ -4162,9 +4231,10 @@ def check_export_gaps():
            a["attendance"], b["attendance"], a["usual_in"], a["hours"],
            "2026-11-25" in a["days"], len(er._work(a))),
           ((4, 4), (4, 4), 100, 100, 8.5, 10.0, True, 4))
-    check("  a named desk's camera day carries on; 26 Nov's 10:30 does not "
-          "move their usual",
-          (round(d["usual_in"], 2), d["days_in"], d["of"]), (8.67, 1, 5))
+    check("  a named desk's camera day carries on; one such day is no usual "
+          "day yet, and 26 Nov's 10:30 none either",
+          (d["usual_in"], d["days_in"], d["of"], d["by"], d["productivity"]),
+          (None, 1, 5, "faces", None))
 
 
 def check_crew_work():

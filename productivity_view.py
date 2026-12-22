@@ -226,7 +226,8 @@ def _carried(r, days, gaps, n_extra, of_days):
     closed = [s for s in work if s.get("closed", True)
               and s.get("inside_min")]
     return dict(
-        r, days=days, days_in=(r.get("days_in") or 0) + n_extra,
+        r, days=days, m_in=r.get("days_in") or 0, m_of=r.get("of") or 0,
+        days_in=(r.get("days_in") or 0) + n_extra,
         of=(r.get("of") or 0) + of_days,
         usual_in=ins[len(ins) // 2] if ins else r.get("usual_in"),
         usual_out=outs[len(outs) // 2] if outs else r.get("usual_out"),
@@ -234,6 +235,53 @@ def _carried(r, days, gaps, n_extra, of_days):
                   / len(closed)) if closed else r.get("inside_h"),
         camera_days=n_extra,
         face_days=sum(1 for s in days.values() if s.get("how") in UNTIMED))
+
+
+BASIS_LEAST = 5            # desk-camera days that tell a usual day alone
+
+
+def one_way(r, gaps=()):
+    """The row with their usual day told ONE way (`by`): by their own desk's
+    camera where it has BASIS_LEAST days, else by the machines, else by faces
+    (hours only, nothing judged by it).
+
+    23 Dec: a median over both set the turnstile's times (to 2 Dec) beside a
+    camera's first sight of the desk, which is later in and shorter for
+    everybody: 66 of 140-H's 213 cards said "coming in later lately". A desk
+    seen empty is not a day away either, so by the camera the days in are
+    those it knows. `m_in` / `m_of` / `m_hours`: the machines' own."""
+    import pandas as pd
+    work = [(d, s) for d, s in sorted((r.get("days") or {}).items())
+            if pd.Timestamp(d).dayofweek < 5 and d not in gaps
+            and s.get("first_in") is not None]
+    cam = [x for x in work if x[1].get("source") == "camera"]
+    mach = [x for x in work if x[1].get("source") != "camera"]
+    desk = [x for x in cam if x[1].get("how") not in UNTIMED]
+
+    def mean_h(xs):
+        c = [s["inside_min"] for _, s in xs
+             if s.get("closed", True) and s.get("inside_min")]
+        return sum(c) / 60.0 / len(c) if c else None
+
+    def mid(xs, key):
+        v = sorted(s[key].hour + s[key].minute / 60.0 for _, s in xs
+                   if s.get(key) is not None)
+        return v[len(v) // 2] if v else None
+    m = {"m_in": r.get("m_in", r.get("days_in") or 0),
+         "m_of": r.get("m_of", r.get("of") or 0),
+         "m_hours": mean_h(mach) if cam else r.get("inside_h")}
+    if not cam:
+        return dict(r, by="machines", **m)
+    if len(desk) >= BASIS_LEAST:
+        use, by, n_in, n_of = desk, "camera", len(desk), len(desk)
+    elif mach:
+        use, by, n_in, n_of = mach, "machines", m["m_in"], m["m_of"]
+    else:
+        use, by, n_in, n_of = cam, "faces", 0, 0
+    return dict(r, by=by, days=dict(use), days_in=n_in, of=n_of,
+                usual_in=mid(use, "first_in") if by != "faces" else None,
+                usual_out=mid(use, "last_out") if by != "faces" else None,
+                inside_h=mean_h(use), **m)
 
 
 def face_days(days, base="people"):
@@ -386,7 +434,8 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
         return e
 
     def _one(eid, ro, r, p):
-        att = av.score(dict(r, days={d: s for d, s in (r.get("days") or {})
+        w = one_way(r, gaps) if r else {}
+        att = av.score(dict(w, days={d: s for d, s in (w.get("days") or {})
                                      .items() if d not in gaps})) \
             if r else None
         d = pv.period_score(p, hours[0], hours[1], now) if p else None
@@ -404,12 +453,17 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
             "attendance": att, "desk": ds, "activity": ac,
             "desk_parts": d["parts"] if d else None,
             "desk_days": d["days"] if d else 0, "act": a,
-            "productivity": productivity(att, ds, ac),
+            # by faces alone, or a desk seen on a day or two: no figure yet
+            "productivity": productivity(att, ds, ac)
+            if w.get("by") != "faces" else None,
             "days_in": r["days_in"] if r else None,
             "of": r["of"] if r else None,
-            "usual_in": r["usual_in"] if r else None,
-            "usual_out": r["usual_out"] if r else None,
-            "hours": r["inside_h"] if r else None,
+            "usual_in": w.get("usual_in"),
+            "usual_out": w.get("usual_out"),
+            "hours": w.get("inside_h"),
+            # what tells their usual day (one_way), and the machines' own
+            "by": w.get("by"), "m_in": w.get("m_in"), "m_of": w.get("m_of"),
+            "m_hours": w.get("m_hours"), "m_to": stale[4:],
             "measured": (("desk camera + activity" if ac is not None else
                           "desk camera" if ds is not None
                           else "machines" + stale)

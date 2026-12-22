@@ -96,8 +96,7 @@ SOURCES = (
     "an hour or more, and long days as a wellbeing warning, never as "
     "credit (Microsoft Viva Insights); the phone apart from talk at the "
     "desk, which is often the work itself (Google, Humanyze); breaks shown, "
-    "not punished; a change against the person's own usual as a reason to "
-    "talk, not a penalty (IBM, HBR); teams compared in groups of five or "
+    "not punished; teams compared in groups of five or "
     "more (Microsoft). <b>Not measured here:</b> the results of the work "
     "&mdash; goals met, quality &mdash; which Microsoft and Google weigh "
     "most; add the manager's rating when HR has it.")
@@ -175,20 +174,36 @@ def cut_day(emps):
     return last if hours and max(hours) < CUT_BEFORE else None
 
 
+# What a usual day is made of: told by their desk's camera or by the machines
+# (e["by"], productivity_view.one_way), and only ever set beside colleagues
+# told the same way (23 Dec).
+ONE_WAY = ("hours", "arrival", "regular")
+
+
+def _same_way(a, b, key):
+    return key not in ONE_WAY or a.get("by") == b.get("by")
+
+
 def factors(e):
     """{factor: value or None} for one employee (prepare() keeps it)."""
     days = _work(e) or _days(e)
+    # a camera day has no going out and back in it
+    mach = [x for x in days if x[1].get("source") != "camera"]
+    if e.get("by") in ("camera", "machines"):
+        days = [x for x in days if (x[1].get("source") == "camera")
+                == (e["by"] == "camera")]
     usual = e.get("usual_in")
+    m_in, m_of = _machine_days(e)
     firsts = [h for h in (_hour(s["first_in"]) for _, s in days)
               if h is not None]
-    v = {"hours": e.get("hours"), "arrival": usual,
+    v = {"hours": e.get("hours") if e.get("by") != "faces" else None,
+         "arrival": usual,
          "regular": (100.0 * sum(1 for h in firsts if abs(h - usual) <= 0.5)
                      / len(firsts)) if usual is not None and firsts
          else None,
-         "present": (100.0 * e["days_in"] / e["of"])
-         if e.get("days_in") and e.get("of") else None,
-         "out": (sum(_out_min(s) for _, s in days) / len(days))
-         if days else None}
+         "present": (100.0 * m_in / m_of) if m_in and m_of else None,
+         "out": (sum(_out_min(s) for _, s in mach) / len(mach))
+         if mach else None}
     parts = e.get("desk_parts") or []
     v["desk"] = parts[0][1] if len(parts) > 0 else None
     v["focus"] = parts[1][1] if len(parts) > 1 else None
@@ -197,6 +212,14 @@ def factors(e):
     v["phone"] = a.get("phone")
     v["talking"] = a.get("talking")
     return v
+
+
+def _machine_days(e):
+    """(days in, working days) by the machines: a camera that saw nobody at a
+    desk is no day away."""
+    if e.get("m_of") is not None:
+        return e.get("m_in") or 0, e["m_of"]
+    return e.get("days_in"), e.get("of")
 
 
 def prepare(emps, cut=None):
@@ -213,12 +236,12 @@ def _peers(e, emps, key):
     """(team name, the colleagues measured on this factor): the department,
     or all of 140-H where too few of it are."""
     same = [x for x in emps if x["dept"] == e["dept"] and x["eid"] != e["eid"]
-            and x["f"].get(key) is not None]
+            and x["f"].get(key) is not None and _same_way(e, x, key)]
     if len(same) + 1 >= TEAM_MIN:
         return e["dept"], same
     return e.get("campus") or "140-H", [
         x for x in emps if x["eid"] != e["eid"]
-        and x["f"].get(key) is not None]
+        and x["f"].get(key) is not None and _same_way(e, x, key)]
 
 
 def compare(e, emps):
@@ -284,6 +307,17 @@ def say(c, e):
     good = c["diff"] > 0
     cam = ' <span class="cam">camera</span>' if c["src"] == "camera" else ""
     usual = "%s's usual %s" % (t, _fmt(k, m))
+    if e.get("by") == "camera" and k in ONE_WAY:
+        cam = ' <span class="cam">camera</span>'
+        if k == "hours":
+            return ("First to last seen %s a day &mdash; %s %s than %s%s"
+                    % (_fmt(k, v), _gap(k, v, m), "more" if good else "less",
+                       usual, cam))
+        if k == "arrival":
+            return ("%s: usually first at their desk at %s, %s %s %s%s"
+                    % ("Starts early" if good else "Starts late", clock(v),
+                       span(abs(v - m) * 60), "before" if good else "after",
+                       usual, cam))
     if k == "hours":
         return ("In the building %s a day &mdash; %s %s than %s"
                 % (_fmt(k, v), _gap(k, v, m), "more" if good else "less",
@@ -298,9 +332,11 @@ def say(c, e):
                 % ("Regular" if good else "Irregular arrival", _fmt(k, v), t,
                    _fmt(k, m)))
     if k == "present":
-        return ("%s %s of %s working days (%s usually %s)"
-                % ("In on" if good else "Absent more: in on",
-                   e.get("days_in"), e.get("of"), t, _fmt(k, m)))
+        return ("%s %s of %s working days%s (%s usually %s)"
+                % (("In on" if good else "Absent more: in on",)
+                   + _machine_days(e)
+                   + (" to %s" % e["m_to"] if e.get("m_to") else "",
+                      t, _fmt(k, m))))
     if k == "out":
         return ("%s %s a day (%s)%s"
                 % ("Rarely out of the building:" if good else
@@ -398,48 +434,33 @@ def why(e, comps, emps):
 
 
 def signals(e):
-    """Early signs, as people analytics watches them -- each against the
-    person's own usual (HBR, IBM): burn-out (long days), leaving (hours
-    falling, coming later, going earlier, days missed); else a steady
-    pattern. [(level, text)] -- level "warn" or "good"."""
+    """What is worth a kind word: long days, and days missed by the machines
+    while their export is fresh. [(level, text)] -- "warn" or "good".
+
+    23 Dec: "hours falling", "coming in later" and "leaving earlier" (the last
+    three days beside those before) are gone. They were said of 17-22 of 100
+    people, and of 15-19 with each person's days put in any order at all: luck.
+    Beside a camera's days the machines' own made it a quarter to a third of
+    everybody. Nobody is to be spoken to over that."""
     if not e.get("days_in"):
         return [("warn", "Not enough days yet: seen only on the export's "
                  "last day, cut short")] if _days(e) else []
     days = _work(e)
     out = []
-    closed = [(d, s) for d, s in days if s.get("closed", True)
-              and s.get("inside_min")]
     # 27 Nov (Shamroze: "24/7 ka kaam hai, employee marzi se aata, marzi se
     # jaata -- timing flexible"): a long day is the hours, never the hour
     # somebody leaves
-    long_ = {d for d, s in closed if s["inside_min"] >= LONG_DAY_H * 60}
+    long_ = {d for d, s in days if s.get("closed", True)
+             and (s.get("inside_min") or 0) >= LONG_DAY_H * 60}
     if len(long_) >= 3:
         out.append(("warn", "Long days: %d of %d over 10&frac12; hours "
                     "&mdash; a burn-out risk" % (len(long_), len(days))))
-    hrs = [s["inside_min"] / 60.0 for _, s in closed]
-    if len(hrs) >= 6:
-        recent, before = sum(hrs[-3:]) / 3.0, sum(hrs[:-3]) / len(hrs[:-3])
-        if before - recent >= 1.0:
-            out.append(("warn", "Hours falling: %.1f h a day lately, %.1f h "
-                        "before &mdash; worth a talk" % (recent, before)))
-    firsts = [_hour(s["first_in"]) for _, s in days]
-    if len(firsts) >= 6:
-        a, b = median(firsts[:-3]), median(firsts[-3:])
-        if b - a >= 0.5:
-            out.append(("warn", "Coming in later lately: %s against %s "
-                        "before" % (clock(b), clock(a))))
-    lasts = [_hour(s["last_out"]) for _, s in closed]
-    if len(lasts) >= 6:
-        a, b = median(lasts[:-3]), median(lasts[-3:])
-        if a - b >= 0.5:
-            out.append(("warn", "Leaving earlier lately: %s against %s "
-                        "before" % (clock(b), clock(a))))
-    if e.get("of") and e["of"] - e["days_in"] >= max(
-            2, math.ceil(MISSED_SHARE * e["of"])):
-        out.append(("warn", "Missed %d of %d working days" % (
-            e["of"] - e["days_in"], e["of"])))
+    got, of = _machine_days(e)
+    if of and not e.get("m_to") and of - got >= max(
+            2, math.ceil(MISSED_SHARE * of)):
+        out.append(("warn", "Missed %d of %d working days" % (of - got, of)))
     if not out and days:
-        out.append(("good", "Steady: no warning sign in their pattern"))
+        out.append(("good", "No warning sign: no run of long days"))
     return out
 
 
@@ -664,6 +685,16 @@ object-fit:cover;background:var(--s2)}
 .pr .rc-vs .vs{font-size:12px;color:var(--t3)}
 .pr .rc-vs .who b{display:block;font-size:13.5px}
 .pr .rc-vs .who span{display:block;font-size:11.5px;color:var(--t3)}
+@media (max-width:560px){
+.pr .ov-head{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.pr .rc-vs{display:grid;grid-template-columns:40px minmax(0,1fr) auto;
+gap:8px 12px}
+.pr .rc-vs .vs{display:none}
+.pr .rc-vs>:nth-child(1){order:1}.pr .rc-vs>:nth-child(2){order:2}
+.pr .rc-vs>:nth-child(3){order:3}.pr .rc-vs>:nth-child(7){order:4}
+.pr .rc-vs>:nth-child(6){order:5;grid-column:2}
+.pr .rc-vs>:nth-child(5){order:6}
+}
 .pr .rc-say{font-size:13.5px;margin:10px 0 2px;line-height:1.5}
 .pr .dstrip{position:relative;margin:6px 0 2px;border-bottom:1px solid
 var(--line2)}
@@ -1011,11 +1042,16 @@ def workload(emps):
     [employees]."""
     out = {"healthy": [], "long": [], "low": [], "unknown": []}
     by_dept = {}
+
+    def hours(e):
+        """The machines' own hours: a camera's first to last sight is less,
+        and would make low hours of a good day."""
+        return e["m_hours"] if "m_hours" in e else e.get("hours")
     for e in emps:
-        if e.get("hours") is not None:
-            by_dept.setdefault(e["dept"], []).append(e["hours"])
+        if hours(e) is not None:
+            by_dept.setdefault(e["dept"], []).append(hours(e))
     for e in emps:
-        h = e.get("hours")
+        h = hours(e)
         if h is None:
             out["unknown"].append(e)
         elif h > LONG_DAY_H:
@@ -1812,8 +1848,9 @@ def overview_html(e, day):
     line = day_line(e, day)
     total = sum(m for _, m in parts) or 1.0
     away = dict(parts).get("out")
-    head = [("First in", clock(a["first"])),
-            ("Last out", clock(a["last"]) if a["last"] is not None else
+    cam = ((e.get("days") or {}).get(day) or {}).get("source") == "camera"
+    head = [("First seen" if cam else "First in", clock(a["first"])),
+            ("Last seen" if cam else "Last out", clock(a["last"]) if a["last"] is not None else
              ("partial day" if a["partial"] else "&ndash;")),
             ("In the building", span(a["in"]) if a.get("in") else
              (span(a["in_cam"]) + " (camera)" if a.get("in_cam")
@@ -1824,10 +1861,10 @@ def overview_html(e, day):
              ("no desk in a camera" if not e.get("board") else "&ndash;")),
             # 27 Nov night (Shamroze: the whole day -- the cafe, the other
             # campus): their minutes, where places_day has the day
-            ("Cafe", span(a["cafe"]) if a.get("cafe") else "&ndash;"),
-            ("Other campus", span(a["campus"]) if a.get("campus")
-             else "&ndash;"),
-            ("Out of the building", span(away) if away else "&ndash;")]
+            ("Cafe", span(a["cafe"]) if a.get("cafe") else ""),
+            ("Other campus", span(a["campus"]) if a.get("campus") else ""),
+            ("Out of the building", span(away) if away else "")]
+    head = [x for x in head if x[1]]        # 23 Dec: no tile for a dash
     bar = "".join('<i style="width:%.2f%%;background:%s" title="%s: %s"></i>'
                   % (100.0 * m / total, colour(k), PLACE_LABEL[k], span(m))
                   for k, m in parts if m > 0)
@@ -1852,9 +1889,9 @@ def overview_html(e, day):
                       clock(t_), esc(w)) for f_, t_, k, w in line)
     ticks = "".join('<em style="left:%.2f%%">%02d:00</em>' % (x(t), t)
                     for t in range(int(lo) + 1, int(hi), 2))
-    src = "the attendance machines"
+    src = "the cameras" if cam else "the attendance machines"
     if e.get("board"):
-        src += " and the desk camera"
+        src = "their desk's camera" if cam else src + " and the desk camera"
     if a.get("places"):
         src += (", and faces on both campuses' cameras for the places (the "
                 "other campus also by its machines)")
@@ -1913,7 +1950,9 @@ def ways(e, hours=(10.0, 20.0)):
     # flexible, 24/7: Shamroze, 27 Nov) -- Viva's after-hours count has no
     # meaning where there are no fixed hours; the hours themselves do.
     closed = [s for _, s in _work(e) if s.get("closed")
-              and s.get("inside_min")]
+              and s.get("inside_min") and (
+                  e.get("by") not in ("camera", "machines")
+                  or (s.get("source") == "camera") == (e["by"] == "camera"))]
     if closed:
         out["week_h"] = 5.0 * sum(float(s["inside_min"]) for s in closed) \
             / len(closed) / 60.0
@@ -1923,7 +1962,8 @@ def ways(e, hours=(10.0, 20.0)):
 def ways_html(e, emps, hours=(10.0, 20.0)):
     """Their ways of working beside the team's usual (the median)."""
     me = ways(e, hours)
-    mates = [x for x in emps if x["dept"] == e["dept"] and x["eid"] != e["eid"]]
+    mates = [x for x in emps if x["dept"] == e["dept"]
+             and x["eid"] != e["eid"] and x.get("by") == e.get("by")]
     theirs = [ways(x, hours) for x in mates]
 
     def team(k):
@@ -1943,7 +1983,8 @@ def ways_html(e, emps, hours=(10.0, 20.0)):
          "in the meeting rooms, by face &middot; team %s"
          % h(team("meeting_h")) if me["meeting_h"] is not None
          else "not seen in a meeting room yet"),
-        ("Hours in the building, a week", h(me["week_h"]),
+        ("First to last seen, a week" if e.get("by") == "camera"
+         else "Hours in the building, a week", h(me["week_h"]),
          "team %s &middot; past 50 h a week is Gallup's burn-out line"
          % h(team("week_h")) if me["week_h"] is not None
          else "no whole day yet"),
@@ -1962,18 +2003,19 @@ def team_usual(e, emps):
     mates = [x for x in emps if x["dept"] == e["dept"] and x["eid"] != e["eid"]]
     f = {}
     for key, _, _, _, _ in FACTORS:
-        vals = [x["f"][key] for x in mates if x["f"].get(key) is not None]
+        vals = [x["f"][key] for x in mates if x["f"].get(key) is not None
+                and _same_way(e, x, key)]
         f[key] = median(vals) if vals else None
 
     def avg(k):
-        vals = [x[k] for x in mates if x.get(k) is not None]
+        vals = [x[k] for x in like(e, mates) if x.get(k) is not None]
         return sum(vals) / float(len(vals)) if vals else None
     p = avg("productivity")
     return {"eid": "_team", "name": "%s's usual" % e["dept"], "role": "",
             "dept": e["dept"], "photo": "", "f": f,
             "productivity": int(round(p)) if p is not None else None,
             "attendance": avg("attendance"), "desk": avg("desk"),
-            "activity": avg("activity"), "board": None}
+            "activity": avg("activity"), "board": None, "by": e.get("by")}
 
 
 def _points_of(e):
@@ -1997,7 +2039,7 @@ def pair(a, b):
     rows = []
     for key, _, _, better, _ in FACTORS:
         va, vb = a["f"].get(key), b["f"].get(key)
-        if va is None or vb is None:
+        if va is None or vb is None or not _same_way(a, b, key):
             continue
         d = (va - vb) * better
         who = "" if abs(va - vb) < MARGIN[key] / 2.0 else (
@@ -2006,7 +2048,7 @@ def pair(a, b):
             who = ""         # more hours are no credit (wellbeing, Microsoft)
         rows.append((key, va, vb, who))
     pa, pb = _points_of(a), _points_of(b)
-    gap = [(k, pa[k] - pb[k]) for k in pa if k in pb]
+    gap = [(k, pa[k] - pb[k]) for k in pa if k in pb and _same_way(a, b, k)]
     sign = 1 if (a.get("productivity") or 0) >= (b.get("productivity") or 0) \
         else -1
     gap = sorted([g for g in gap if g[1] * sign > 0.5],
@@ -2035,6 +2077,12 @@ def pair_html(a, b):
     an, bn = esc(a["name"].split(" ")[0]), esc(b["name"])
     if pa is None or pb is None:
         say_ = "Not enough measured to compare their scores."
+    elif b.get("eid") != "_team" and (
+            (a.get("desk") is None) != (b.get("desk") is None)
+            or a.get("by") != b.get("by")):
+        # 23 Dec: a desk watched all day beside a turnstile's punches
+        say_ = ("Measured two different ways (a desk's camera, the machines "
+                "alone): their scores do not stand beside each other.")
     elif abs(pa - pb) < 2:
         say_ = "<b>%s</b> and %s score about the same." % (an, bn)
     else:
@@ -2104,15 +2152,72 @@ def like(e, emps):
     seen at the top."""
     by = e.get("desk") is not None
     return [x for x in emps if x["dept"] == e["dept"]
-            and (x.get("desk") is not None) == by]
+            and (x.get("desk") is not None) == by
+            and x.get("by") == e.get("by")]
 
 
 def _rank(e, emps):
     mates = like(e, emps)
     ranked = sorted([x for x in mates if x["productivity"] is not None],
                     key=lambda x: -x["productivity"])
+    if len(ranked) < 3:
+        return None, len(ranked)        # no place among two
     return next((i for i, x in enumerate(ranked, 1) if x["eid"] == e["eid"]),
                 None), len(ranked)
+
+
+def usual_tiles(e, emps, now):
+    """[(label, value, note)]: their usual day beside the team's. What the
+    list of people says (presence_page.stat: the cameras' last ten working
+    days), so that a card never says another hour than the line that opened
+    it; for somebody no camera has known for three days, the machines'."""
+    import presence_page as pp
+    mates = [x for x in emps if x["dept"] == e["dept"]]
+    if now is not None:
+        st, days = pp.stats(emps, now.strftime("%Y-%m-%d"))
+        s = st.get(e["eid"]) or {}
+        if (s.get("n_hours") or 0) >= pp.HOURS_LEAST:
+            cam = any((x.get("days") or {}).get(d, {}).get("source")
+                      == "camera" for d in days for x in (e,))
+
+            def team(k):
+                v = [st[x["eid"]][k] for x in mates if x["eid"] in st
+                     and st[x["eid"]]["n_hours"] >= pp.HOURS_LEAST
+                     and st[x["eid"]][k] is not None]
+                return median(v) if v else None
+            face = "by face only: the hour is not known"
+            return [
+                ("Usually first seen" if cam else "Usual arrival",
+                 clock(s["in"]), "team %s" % clock(team("in"))
+                 if s["in"] is not None else face),
+                ("Usually last seen" if cam else "Usual leaving",
+                 clock(s["out"]), "team %s" % clock(team("out"))
+                 if s["out"] is not None else face),
+                ("First to last seen" if cam else "In the building",
+                 "%.1f h" % s["hours"], "a day &middot; team %s" % (
+                     "%.1f h" % team("hours"))),
+                ("Days seen" if cam else "Days present",
+                 "%d of %d" % (s["seen"], s["of"]), "working days")]
+    to = "machines, to %s" % e["m_to"] if e.get("m_to") else ""
+
+    def mid(key):
+        v = [x[key] for x in mates if x.get(key) is not None
+             and x.get("by") == e.get("by")]
+        return median(v) if v else None
+    judged = e.get("by") != "faces"
+    return [("Usual arrival", clock(e.get("usual_in")),
+             to or "team %s" % clock(mid("usual_in"))),
+            ("Usual leaving", clock(e.get("usual_out")),
+             to or "team %s" % clock(mid("usual_out"))),
+            ("In the building" if judged else "First to last seen",
+             "%.1f h" % e["hours"] if e.get("hours") is not None
+             else "&ndash;", "a day &middot; " + (
+                 to or "team %s" % ("%.1f h" % mid("hours") if mid("hours")
+                                    is not None else "&ndash;"))),
+            ("Days present", "%s/%s" % (_machine_days(e)[0] or 0,
+                                        _machine_days(e)[1] or "-"),
+             "working days%s" % (" to %s" % e["m_to"] if e.get("m_to")
+                                 else ""))]
 
 
 def head_html(e, emps, now=None, hours=(10.0, 20.0), last_day=None,
@@ -2122,13 +2227,7 @@ def head_html(e, emps, now=None, hours=(10.0, 20.0), last_day=None,
     comps = compare(e, emps)
     td = today(e, now, hours, last_day)
     rank, of = _rank(e, emps)
-    mates = [x for x in emps if x["dept"] == e["dept"]]
-
-    def team_median(key):
-        vals = [x[key] for x in mates if x.get(key) is not None]
-        return median(vals) if vals else None
-    t_in, t_out, t_h = (team_median("usual_in"), team_median("usual_out"),
-                        team_median("hours"))
+    usual = usual_tiles(e, emps, now)
     # 1 Dec (Shamroze: "weird text"): at most four short pieces, read in
     # seconds on a phone -- the minutes, the reasons and the whole of
     # missing() are in details_html's "How sure this card is"
@@ -2164,10 +2263,7 @@ def head_html(e, emps, now=None, hours=(10.0, 20.0), last_day=None,
     f = e.get("f") or {}
     fourth = tile("At the desk", _fmt("desk", f.get("desk")),
                   "of the office day &middot; camera") \
-        if f.get("desk") is not None else \
-        tile("Days present", "%s/%s" % (e.get("days_in") or 0,
-                                       e.get("of") or "-"),
-             "working days")
+        if f.get("desk") is not None else tile(*usual[3])
     p = e.get("productivity")
     word = "workforce score" if crew else "presence"
     return "".join([
@@ -2187,17 +2283,8 @@ def head_html(e, emps, now=None, hours=(10.0, 20.0), last_day=None,
            "with a desk camera" if e.get("desk") is not None
            else "by machines alone"),
         '<div class="rc-why">%s</div>' % why(e, comps, emps),
-        '<div class="pr-kpis k4">%s%s%s%s</div>' % (
-            tile("Usual arrival", clock(e.get("usual_in")),
-                 "team %s" % clock(t_in)),
-            tile("Usual leaving", clock(e.get("usual_out")),
-                 "team %s" % clock(t_out)),
-            tile("In the building", "%.1f h" % e["hours"]
-                 if e.get("hours") is not None else "&ndash;",
-                 "a day &middot; team %s" % ("%.1f h" % t_h
-                                              if t_h is not None
-                                              else "&ndash;")),
-            fourth),
+        '<div class="pr-kpis k4">%s%s</div>' % (
+            "".join(tile(*x) for x in usual[:3]), fourth),
         '</div>'])
 
 
@@ -2233,7 +2320,8 @@ def details_html(e, emps, now=None, hours=(10.0, 20.0), last_day=None):
     mates = [x for x in emps if x["dept"] == e["dept"]]
 
     def team_median(key):
-        vals = [x[key] for x in mates if x.get(key) is not None]
+        vals = [x[key] for x in mates if x.get(key) is not None
+                and x.get("by") == e.get("by")]
         return median(vals) if vals else None
     t_in, t_out = team_median("usual_in"), team_median("usual_out")
     first = esc(e["name"].split(" ")[0])
@@ -2245,7 +2333,7 @@ def details_html(e, emps, now=None, hours=(10.0, 20.0), last_day=None):
         'colleagues (hover a dot for who)</span><span><i class="tk" style="'
         'background:var(--t1)"></i>the team\'s usual</span></div>%s</div>'
         % (first, strip_html(comps, e)),
-        '<div class="ec-card rc-box"><h4>Their days by the attendance machines'
+        '<div class="ec-card rc-box"><h4>Their days, first in to last out'
         '</h4><div class="rc-lg"><span><i class="sq" style="background:'
         'var(--accent)"></i>in the building (gaps: out and back)</span><span>'
         '<i class="sq" style="background:var(--s2)"></i>%s\'s usual hours'

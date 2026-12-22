@@ -7271,10 +7271,12 @@ def show_profile(mode, e, emps, key, now=None, hours=(10.0, 20.0),
     # against a colleague of the same department ("X, Y se kyun behtar");
     # the detail behind a switch
     days = er.day_options(e, now)
+    # 23 Dec: first the colleagues measured the way they are
+    alike = {x["eid"] for x in er.like(e, emps)}
     mates = sorted([x for x in emps if x["dept"] == e["dept"]
                     and x["eid"] != e["eid"]
                     and x["productivity"] is not None],
-                   key=lambda x: -x["productivity"])
+                   key=lambda x: (x["eid"] not in alike, -x["productivity"]))
     names = ["%s's usual" % e["dept"]] + [
         "%s  ·  %s" % (x["name"], x["productivity"]) for x in mates]
     c1, c2 = st.columns([1, 1.6])

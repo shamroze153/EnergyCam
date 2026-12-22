@@ -86,6 +86,8 @@ CSS = """
 .pp-r .m{flex:1 1 auto;min-width:0}
 .pp-r .n{font-weight:600;font-size:.98rem;white-space:nowrap;overflow:hidden;
  text-overflow:ellipsis}
+@media (max-width:560px){.pp-r .n{white-space:normal;line-height:1.25;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
 .pp-r .d{color:var(--t3);font-size:.78rem;white-space:nowrap;overflow:hidden;
  text-overflow:ellipsis;margin-top:1px}
 .pp-r .f{text-align:right;flex:0 0 auto}
