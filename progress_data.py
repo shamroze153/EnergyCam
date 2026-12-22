@@ -30,7 +30,7 @@ when asked for and never written anywhere.
 No Streamlit and no database here: notes and passes in, figures out.
 """
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pandas as pd
 import yaml
@@ -147,20 +147,25 @@ def unread(day, folder=None):
 _READ = {}
 
 
+def _stamps(paths):
+    """The files as they stand: ((path, time, size), ...)."""
+    out = []
+    for p in paths:
+        try:
+            s = os.stat(p)
+            out.append((p, s.st_mtime_ns, s.st_size))
+        except OSError:
+            out.append((p, None, None))
+    return tuple(out)
+
+
 def _read_once(kind, paths, make):
     """make() once for a set of files as they stand now (time and size):
     a board of 67 people read each day's files once per person and per
     look -- 499 reads of the same activity files, 15 of the build's 84 s
     (26 Nov). A file the loop has written to since is read again. A copy
     each time, so no caller changes another's."""
-    stamp = []
-    for p in paths:
-        try:
-            s = os.stat(p)
-            stamp.append((p, s.st_mtime_ns, s.st_size))
-        except OSError:
-            stamp.append((p, None, None))
-    key = (kind, tuple(stamp))
+    key = (kind, _stamps(paths))
     got = _READ.get(key)
     if got is None:
         got = make()
@@ -168,6 +173,106 @@ def _read_once(kind, paths, make):
             _READ.clear()
         _READ[key] = got
     return got.copy()
+
+
+# A finished day's record is worked out from files that change no more, and was
+# worked out again every time: the board (163 people, 11 days) with every
+# publish, and every desk (284) every hour. 22 Dec, 12:19: nine minutes for the
+# desks alone, between two passes. Each is kept beside what it was made of --
+# the day's files as they stand, the desk's place that day, its neighbours --
+# and worked out again when any of it differs: a replay, a new name, a desk
+# found beside it. New code (_rules) starts afresh.
+MEMO = os.path.join("progress", "day_memo.pkl")
+MEMO_DAYS = 45
+_memo = {"path": None, "kept": None, "changed": False}
+# of a person, what says nothing of where they were on a day
+NOT_OF_A_DAY = {"seat_days", "name", "employee_id", "role", "why", "how",
+                "assigned", "proof", "check"}
+
+
+def _rules():
+    """A digest of the code that works a day out."""
+    import hashlib
+    h = hashlib.sha1()
+    here = os.path.dirname(os.path.abspath(__file__))
+    for f in ("progress_data.py", "desks_data.py"):
+        try:
+            with open(os.path.join(here, f), "rb") as fh:
+                h.update(fh.read().replace(b"\r\n", b"\n"))
+        except OSError:
+            pass
+    return h.hexdigest()
+
+
+def day_files(day, folder=SEATS, activity=None):
+    """The files a day's records are read from, as they stand."""
+    return _stamps([os.path.join(folder, "%s.csv" % day),
+                    os.path.join(folder, REPLAY, "%s.csv" % day),
+                    os.path.join(folder, REPLAY, "%s_passes.csv" % day),
+                    os.path.join(folder, UNREAD, "%s.csv" % day),
+                    os.path.join(activity or ACTIVITY, "%s.csv" % day),
+                    os.path.join(ACTIVITY, "review_%s.csv" % day)])
+
+
+def _memo_kept():
+    """{(kind, day, code): (digest, record)}, from MEMO the first time."""
+    if _memo["path"] != MEMO or _memo["kept"] is None:
+        import pickle
+        kept = {}
+        try:
+            with open(MEMO, "rb") as fh:          # this laptop's own file
+                got = pickle.load(fh)
+            if got.get("rules") == _rules():
+                kept = got["kept"]
+        except Exception:                                   # noqa: BLE001
+            kept = {}
+        _memo.update(path=MEMO, kept=kept, changed=False)
+    return _memo["kept"]
+
+
+def kept_day(kind, day, code, made_of, work):
+    """work()'s record (a dict) of a finished day, or the one kept from
+    exactly the same things (made_of). A copy each time."""
+    import hashlib
+    kept = _memo_kept()
+    h = hashlib.sha1(repr(made_of).encode("utf-8")).hexdigest()
+    got = kept.get((kind, day, code))
+    if got is None or got[0] != h:
+        got = (h, work())
+        kept[(kind, day, code)] = got
+        _memo["changed"] = True
+    return dict(got[1])
+
+
+def memo_save(now=None):
+    """MEMO written when anything new was kept; days past MEMO_DAYS go."""
+    if not _memo["changed"] or _memo["kept"] is None:
+        return False
+    import pickle
+    import time
+    since = ((now or datetime.now()) - timedelta(days=MEMO_DAYS)).strftime(
+        "%Y-%m-%d")
+    for k in [k for k in _memo["kept"] if k[1] < since]:
+        del _memo["kept"][k]
+    path = _memo["path"]
+    try:
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        tmp = "%s.%d.tmp" % (path, os.getpid())
+        with open(tmp, "wb") as fh:
+            pickle.dump({"rules": _rules(), "kept": _memo["kept"]}, fh,
+                        protocol=pickle.HIGHEST_PROTOCOL)
+        for left in range(10, -1, -1):
+            try:
+                os.replace(tmp, path)
+                break
+            except PermissionError:
+                if not left:
+                    raise
+                time.sleep(0.3)
+    except OSError:
+        return False                    # worked out again next time
+    _memo["changed"] = False
+    return True
 
 
 def notes(day, folder=SEATS):
@@ -1530,11 +1635,13 @@ def store_history(records, path=None):
 
 
 def history(person, upto, count=20, folder=SEATS, cache=None, stored=None,
-            reviews_for=None, rows_for=None):
+            reviews_for=None, rows_for=None, files=None):
     """The employee's working days up to `upto`, newest last: worked out
     from the seat notes where they are still kept, else as the history
     file kept them. rows_for(day): that day's activity rows, where they
-    are not the five's own file (desks_data: every desk's)."""
+    are not the five's own file (desks_data: every desk's). files(day):
+    what a finished day is read from (day_files), so its record may be kept
+    (kept_day); None for a day still going, or not to keep any."""
     cache = {} if cache is None else cache
     since = str(person.get("since") or "")
     code = person.get("code", "?")
@@ -1543,12 +1650,19 @@ def history(person, upto, count=20, folder=SEATS, cache=None, stored=None,
     for day in days:
         if since and day < since:
             continue
-        if day not in cache:
-            cache[day] = (notes(day), passes(day))
-        n, p = cache[day]
-        rec, _ = day_record(person, day, n, p,
-                            rows=rows_for(day) if rows_for else None,
-                            reviews=(reviews_for or {}).get(day))
+
+        def work():
+            if day not in cache:
+                cache[day] = (notes(day), passes(day))
+            n, p = cache[day]
+            return day_record(person, day, n, p,
+                              rows=rows_for(day) if rows_for else None,
+                              reviews=(reviews_for or {}).get(day))[0]
+        of = files(day) if files else None
+        rec = work() if of is None else kept_day(
+            "person", day, code, (of, sorted(
+                (k, repr(v)) for k, v in on_day(person, day).items()
+                if k not in NOT_OF_A_DAY)), work)
         rec["code"] = code
         out[day] = rec
     for (day, c), rec in (stored or {}).items():
@@ -1881,12 +1995,13 @@ def desk_people(people, hand, seats, rooms, roster=None, machine=None,
 
 
 def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
-          now=None, history_days=20):
+          now=None, history_days=20, keep=False):
     """Everything the Progress page draws, desk by desk: the last `count`
     working days up to `today` (YYYY-MM-DD), each day's summary and slots,
     and a usual day over the whole ones (80% of office hours watched);
     the day in focus (`focus`), what is happening now (`live`), and every
-    day kept (`history`)."""
+    day kept (`history`). keep: finished days' records are kept from one
+    build to the next (kept_day; the loop's)."""
     days = working_days(today, count, folder)
     whole = 0.8 * 60 * (hours[1] - hours[0])
     cache = {}
@@ -1894,6 +2009,15 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
     focus = days[-1] if days else today
     now = now if now is not None else pd.Timestamp.now()
     stored = load_history()
+    over = pd.Timestamp.now().strftime("%Y-%m-%d")
+    of_day = {}
+
+    def files_of(d, acts=None):
+        if not keep or d >= over:
+            return None
+        if (d, acts) not in of_day:
+            of_day[(d, acts)] = day_files(d, folder, acts)
+        return of_day[(d, acts)]
     try:
         import building
         cams = building.cameras()
@@ -2017,7 +2141,8 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
         try:
             past = history(person, today, history_days, folder, cache, stored,
                            rows_for=(lambda d, a=acts: load_activity(d, a))
-                           if acts else None)
+                           if acts else None,
+                           files=lambda d, a=acts: files_of(d, a))
         except Exception:                                   # noqa: BLE001
             past = []
         out.append({
@@ -2055,6 +2180,8 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
         # a name, an ID or a picture. Guarded inside: never stops a page.
         out[-1]["places"], out[-1]["places_days"] = places_of(
             person, eid, days, focus, cache, cams, summaries)
+    if keep:
+        memo_save()
     return out
 
 

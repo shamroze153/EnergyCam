@@ -469,12 +469,13 @@ def publish(connect, now=None, clock=time.time, force=False):
     except OSError:
         stamp = None
     if stamp != _published.get("cfg"):
+        if _published.get("cfg") is not None:
+            _sent().clear()
         _published["cfg"] = stamp
-        _past_sent.clear()
     now = now or datetime.now(PKT)
     day = now.strftime("%Y-%m-%d")
     hours = pdx.office_hours()
-    people = pdx.build(cfg, day, hours,
+    people = pdx.build(cfg, day, hours, keep=True,
                        now=pd.Timestamp(now.replace(tzinfo=None)))
     # The laptop's Progress page takes this board rather than building it
     # again (pdx.latest_board).
@@ -569,17 +570,70 @@ def publish(connect, now=None, clock=time.time, force=False):
 
 
 PAST_DAYS = 14
-_past_sent = set()
+# {past day: what it was made of when it was sent}, kept over a restart. Until
+# 22 Dec it was the process's own, and every restart sent the fortnight again,
+# a board of one to two minutes with each of the next fourteen publishes. By
+# what it was made of, a day whose recording was read that night, or a name
+# given since, goes again by itself.
+PAST_SENT = os.path.join("progress", "past_sent.json")
+_past = {"path": None, "sent": {}}
+
+
+def _sent():
+    if _past["path"] != PAST_SENT:
+        import json
+        try:
+            with open(PAST_SENT, encoding="utf-8") as fh:
+                got = json.load(fh)
+        except (OSError, ValueError):
+            got = None
+        _past.update(path=PAST_SENT,
+                     sent=got if isinstance(got, dict) else {})
+    return _past["sent"]
+
+
+def _sent_save():
+    import json
+    try:
+        os.makedirs(os.path.dirname(PAST_SENT) or ".", exist_ok=True)
+        with open(PAST_SENT + ".tmp", "w", encoding="utf-8") as fh:
+            json.dump(_past["sent"], fh)
+        os.replace(PAST_SENT + ".tmp", PAST_SENT)
+    except OSError:
+        pass                            # sent again after a restart
+
+
+def _made_of(d):
+    """What a past day's board is made of: its files, that day's faces, the
+    names and the code, as one digest."""
+    import hashlib
+    h = hashlib.sha1(pdx._rules().encode())
+    h.update(repr([pdx.day_files(d), pdx.day_files(
+        d, activity=pdx.DESK_ACTIVITY), pdx._stamps([
+            os.path.join("people", *(p + (d + ".csv",))) for p in (
+                ("sightings",), ("sightings", "replay"), ("entrance",),
+                ("entrance_ada",))])]).encode("utf-8"))
+    h.update(repr(sorted(sorted(r.items()) for r in pdx.seat_days()
+                         if r.get("day") == d)).encode("utf-8"))
+    for p in (pdx.CONFIG, os.path.join("people", "desk_names.csv"),
+              os.path.join("people", "names_held.csv")):
+        try:
+            with open(p, "rb") as fh:
+                h.update(fh.read())
+        except OSError:
+            h.update(b"-")
+    return h.hexdigest()
 
 
 def _publish_past(connect, cfg, today, hours):
     days = [d for d in pdx.working_days(today, PAST_DAYS + 1)
-            if d < today and d not in _past_sent]
+            if d < today and _sent().get(d) != _made_of(d)]
     if not days:
         return None
     d = days[-1]
+    of = _made_of(d)
     end = pd.Timestamp(d) + pd.Timedelta(hours=23, minutes=59)
-    people = pdx.build(cfg, d, hours, now=end)
+    people = pdx.build(cfg, d, hours, now=end, keep=True)
     rows = pdx.to_payloads(cfg, people, hours, "%s (the day's end)" % d)
     conn = connect()
     try:
@@ -589,7 +643,10 @@ def _publish_past(connect, cfg, today, hours):
         cur.close()
     finally:
         conn.close()
-    _past_sent.add(d)
+    _sent()[d] = of
+    for old in sorted(_sent())[:-3 * PAST_DAYS]:
+        del _sent()[old]
+    _sent_save()
     return d
 
 

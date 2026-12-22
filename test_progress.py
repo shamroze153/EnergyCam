@@ -1648,6 +1648,7 @@ def check_publish():
     old_history = pdx.HISTORY
     scratch = tempfile.mkdtemp()
     pdx.HISTORY = os.path.join(scratch, "history.csv")   # not the real one
+    old_sent, pt.PAST_SENT = pt.PAST_SENT, os.path.join(scratch, "sent.json")
     # 17 Dec: a day's board, built once -- the real board takes 70-90 s, and
     # publish ran it three times over (the whole test near ten minutes)
     real_build, boards = pdx.build, {}
@@ -1684,6 +1685,14 @@ def check_publish():
         pt.publish(lambda: Conn(again), clock=lambda: 1e9 + 400)
         check("progress.yaml changed: the past days are sent again",
               first_past in {r[0] for r in again.rows}, True)
+        # 22 Dec: what was sent is remembered over a restart, by what it was
+        # made of
+        pt._past["path"] = None                      # the process anew
+        newest = max(pt._sent())
+        check("a restart does not send again what stands as it was sent",
+              (pt._sent()[newest] == pt._made_of(newest),
+               pt._made_of("1999-01-01") == pt._made_of(newest)),
+              (True, False))
         err = psycopg2.errors.UndefinedTable("no table")
         pt._published.update(at=0.0, missing=False, told=False)
         sent = pt.publish(lambda: Conn(Cur(fail=err)), clock=lambda: 2e9)
@@ -1694,6 +1703,7 @@ def check_publish():
         pt._published.clear()
         pt._published.update(old)
         pdx.HISTORY = old_history
+        pt.PAST_SENT, pt._past["path"] = old_sent, None
         shutil.rmtree(scratch)
     loop = open("room_loop.py", encoding="utf-8").read()
     check("the loop sends them, guarded",

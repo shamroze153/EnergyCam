@@ -1840,6 +1840,25 @@ def main():
     check("... and then again", (room_loop.gate_names_today(
         noon, st, go, lambda: 99000.0), len(runs)), (True, 2))
 
+    # 22 Dec: a slow step between two passes is written down
+    with tempfile.TemporaryDirectory() as tmp_:
+        log_ = os.path.join(tmp_, "steps.csv")
+        ticks = iter([0.0, 2.0, 10.0, 71.0, 80.0, 99.0])
+        tick = lambda: next(ticks)                           # noqa: E731
+        got_ = [room_loop.timed("quick", lambda: 1, log_, tick),
+                room_loop.timed("every desk", lambda: 2, log_, tick)]
+        try:
+            room_loop.timed("broken", lambda: 1 / 0, log_, tick)
+        except ZeroDivisionError:
+            got_.append("raised")
+        with open(log_, encoding="utf-8") as fh_:
+            lines_ = [x.split(",")[1:] for x in fh_.read().splitlines()]
+        check("a step of five seconds or more is written down, a quick one "
+              "not, and an error still comes through",
+              (got_, lines_), ([1, 2, "raised"],
+                               [["step", "seconds"], ["every desk", "61"],
+                                ["broken", "19"]]))
+
     # 22 Dec: last night's lights, judged once in the morning
     st, runs = {"at": 0.0, "proc": None}, []
     morning = datetime.datetime(2026, 12, 22, 7, 20)

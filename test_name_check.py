@@ -130,6 +130,50 @@ with tempfile.TemporaryDirectory() as d:
     check("  released, by the number however it is written",
           nc.held_rows(held), [])
 
+print("-- a finished day is worked out once (progress_data.kept_day)")
+import progress_data as pdx                                  # noqa: E402
+with tempfile.TemporaryDirectory() as d:
+    kept_, did = (pdx.MEMO, dict(pdx._memo)), []
+    pdx.MEMO = os.path.join(d, "memo.pkl")
+
+    def day_(made):
+        return pdx.kept_day("desk", "2026-12-21", "a.1-1", made,
+                            lambda: did.append(made) or {"desk_min": made})
+    try:
+        one = day_(5)
+        one["desk_min"] = 99                       # the caller's own copy
+        check("the same day made of the same things: worked out once, and no "
+              "caller changes what is kept", (day_(5), did),
+              ({"desk_min": 5}, [5]))
+        check("  a file, a neighbour or its place changed: once more",
+              (day_(6), did), ({"desk_min": 6}, [5, 6]))
+        check("  written, and there after a restart",
+              (pdx.memo_save(datetime_ := __import__("datetime").datetime(
+                  2026, 12, 22)), pdx._memo.update(path=None, kept=None),
+               day_(6), did), (True, None, {"desk_min": 6}, [5, 6]))
+        day_(7)
+        pdx.memo_save(datetime_.replace(year=2027))
+        check("  old days are let go", len(pdx._memo["kept"]), 0)
+        rules, pdx._rules = pdx._rules, lambda: "new code"
+        day_(8)
+        pdx._rules = rules
+        pdx.memo_save(datetime_)
+        pdx._rules = lambda: "newer code"
+        pdx._memo.update(path=None, kept=None)
+        check("  new code keeps nothing of the old", (day_(8), did[-1],
+                                                      len(did)),
+              ({"desk_min": 8}, 8, 5))
+        pdx._rules = rules
+        a = os.path.join(d, "2026-12-21.csv")
+        was = pdx.day_files("2026-12-21", d)
+        open(a, "w").write("x")
+        check("  what a day is made of changes with its file",
+              was == pdx.day_files("2026-12-21", d), False)
+    finally:
+        pdx.MEMO = kept_[0]
+        pdx._memo.clear()
+        pdx._memo.update(kept_[1])
+
 print("-- as people come in (gate_ada.desks_too)")
 import desk_ada                                              # noqa: E402
 import gate_ada                                              # noqa: E402

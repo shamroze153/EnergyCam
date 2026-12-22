@@ -2593,6 +2593,33 @@ def lights_morning(now, state=LIGHTS, start=None, clock=time.time, due=None):
     return True
 
 
+# What the loop does between two passes, a line for every step that took
+# STEP_LEAST s or more: time, step, seconds (this machine only). On 22 Dec it
+# had grown to twenty minutes, and only the holes in cycles.csv said so.
+STEPS_LOG = "steps.csv"
+STEP_LEAST = 5.0
+
+
+def timed(what, work, path=None, clock=time.time):
+    """work(), and its line in STEPS_LOG when it was slow."""
+    t = clock()
+    try:
+        return work()
+    finally:
+        s = clock() - t
+        if s >= STEP_LEAST:
+            path = path or STEPS_LOG
+            try:
+                new = not os.path.exists(path)
+                with open(path, "a", encoding="utf-8") as fh:
+                    if new:
+                        fh.write("time,step,seconds\n")
+                    fh.write("%s,%s,%.0f\n" % (datetime.now(PKT).strftime(
+                        "%Y-%m-%d %H:%M:%S"), what, s))
+            except OSError:
+                pass
+
+
 CYCLE_LOG = "cycles.csv"
 CYCLE_HEADER = ("time,cycle,seconds,rooms,occupied,empty,unknown,"
                 "waiting_s,counting_s")
@@ -3011,9 +3038,10 @@ def main():
             # tab; guarded, it can never stop a pass
             if night_setup:
                 try:
-                    ac_view_step(rooms, now, ac_units, night_setup,
-                                 lambda f: anonymize(f, model),
-                                 None if args.no_db else connect)
+                    timed("AC view pictures", lambda: ac_view_step(
+                        rooms, now, ac_units, night_setup,
+                        lambda f: anonymize(f, model),
+                        None if args.no_db else connect))
                 except Exception as e:                      # noqa: BLE001
                     print(">> AC view pictures: %s" % safe_error(e))
 
@@ -3130,7 +3158,8 @@ def main():
                 # a failure here is reported, never a stopped loop.
                 if progress_track is not None:
                     try:
-                        progress_track.publish(connect)
+                        timed("the board and the hosted page", lambda:
+                              progress_track.publish(connect))
                     except Exception as e:                  # noqa: BLE001
                         print(">> progress numbers: %s" % safe_error(e))
                     beat_due()      # 21 Dec: these two took 8 min on the
@@ -3140,7 +3169,7 @@ def main():
                 # tab's "Every desk" stays within the hour.
                 if desk_watch is not None:
                     try:
-                        desk_watch.rebuild()
+                        timed("every desk", lambda: desk_watch.rebuild())
                     except Exception as e:                  # noqa: BLE001
                         print(">> every desk: %s" % safe_error(e))
                     beat_due()
@@ -3150,7 +3179,7 @@ def main():
                 except Exception as e:                      # noqa: BLE001
                     print(">> lights left on: %s" % safe_error(e))
                 try:
-                    desk_match_nightly(now)
+                    timed("desk check", lambda: desk_match_nightly(now))
                 except Exception as e:                      # noqa: BLE001
                     print(">> desk check: %s" % safe_error(e))
 

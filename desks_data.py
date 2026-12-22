@@ -434,15 +434,17 @@ def assign_notes(day_notes, desks):
 
 
 def build(upto=None, count=20, folder=pdx.SEATS, out=OUT, desks=None,
-          activity=ACTIVITY, codes=None):
+          activity=ACTIVITY, codes=None, keep=False):
     """Every desk's working days up to `upto` to progress/desks.csv: one
     row a desk a day (the history's columns, the world's measures, and the
     desk's own). With `codes` (CODES), the activity rows written before
     the codes were kept by place are left out: their code meant another
-    desk (presence comes from the seat notes, by place, and stands)."""
+    desk (presence comes from the seat notes, by place, and stands). keep:
+    a finished day's row is kept from one build to the next (pdx.kept_day;
+    the loop's hourly rebuild)."""
     upto = upto or datetime.now().strftime("%Y-%m-%d")
     desks = desks or []              # desk_seats.find_desks(upto)
-    cache, rows, acts = {}, [], {}
+    rows, acts, whole, shared = [], {}, {}, {}
     since = codes_since(codes) if codes else ""
 
     def rows_for(day):
@@ -454,33 +456,56 @@ def build(upto=None, count=20, folder=pdx.SEATS, out=OUT, desks=None,
             acts[day] = a
         return acts[day]
     hours = pdx.office_hours()
-    # each day's notes shared out among the desks, one person one desk
-    per_desk = {d["code"]: {} for d in desks}
-    for day in pdx.working_days(upto, count, folder):
-        n_all, p_all = pdx.notes(day), pdx.passes(day)
-        for code, n_desk in assign_notes(n_all, desks).items():
-            per_desk[code][day] = (n_desk, p_all)
+    by_cam = {}
     for d in desks:
+        by_cam.setdefault((d["recorder"], int(d["channel"])), []).append(d)
+
+    def desk_day(day, cam, code):
+        """(The desk's notes of the day, the day's passes): a camera's notes
+        are shared out among its desks, one person one desk."""
+        if day not in whole:
+            n = pdx.notes(day)
+            whole[day] = (n, {(r, int(c)): g for (r, c), g in n.groupby(
+                ["recorder", "channel"])} if len(n) else {}, pdx.passes(day))
+        n, cams, p = whole[day]
+        if (day, cam) not in shared:
+            shared[(day, cam)] = assign_notes(
+                cams.get(cam, n.iloc[0:0]), by_cam[cam])
+        return shared[(day, cam)][code], p
+
+    def one(person, day, cam):
+        n, p = desk_day(day, cam, person["code"])
+        r = pdx.day_record(person, day, n, p, rows=rows_for(day))[0]
+        r["code"] = person["code"]
+        try:
+            return dict(r, **extras(person, day, n, p, hours))
+        except Exception:                                   # noqa: BLE001
+            return r
+    days = pdx.working_days(upto, count, folder)
+    over = datetime.now().strftime("%Y-%m-%d")
+    files = {day: pdx.day_files(day, folder, activity) for day in days
+             if keep and day < over}
+    for d in desks:
+        cam = (d["recorder"], int(d["channel"]))
         person = {"code": d["code"], "recorder": d["recorder"],
                   "channel": d["channel"], "seat": d["seat"],
                   "department": d["room"]}
-        cache = per_desk.get(d["code"], {})
-        try:
-            past = pdx.history(person, upto, count, folder, cache, stored={},
-                               rows_for=rows_for)
-        except Exception:                                   # noqa: BLE001
-            past = []
-        for r in past:
-            n, p = cache.get(r["day"], (None, None))
+        made = ([(o["code"], list(o["seat"])) for o in by_cam[cam]],
+                d["room"], hours, since, pdx.presence_only(person)) \
+            if files else None
+        for day in days:
             try:
-                more = extras(person, r["day"], n, p, hours) \
-                    if n is not None else {}
+                r = one(person, day, cam) if day not in files else \
+                    pdx.kept_day("desk", day, d["code"], (files[day], made),
+                                 lambda: one(person, day, cam))
             except Exception:                               # noqa: BLE001
-                more = {}
-            rows.append(dict(r, **more, code=d["code"], room=d["room"],
+                continue
+            rows.append(dict(r, code=d["code"], room=d["room"],
                              recorder=d["recorder"], channel=d["channel"],
                              x=d["seat"][0], y=d["seat"][1],
                              share=d["share"]))
+    if files:
+        pdx.memo_save()
     df = pd.DataFrame(rows)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     df.to_csv(out, index=False)

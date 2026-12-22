@@ -27,7 +27,14 @@ fire-exit plan photos in `twin_scans/` (git-ignored).
   (3 Dec: --alerts mails Shamroze when a camera sees an AC on in an empty
   room, and again when it sees it off -- `alerts.Alerter(seen_only=True)`).
   Never start a second loop beside a running one (the rooms would be written
-  twice). Each pass is logged to `cycles.csv`.
+  twice). Each pass is logged to `cycles.csv`, and what took 5 s or more
+  between two passes to `steps.csv` (`room_loop.timed`): look there when the
+  passes drift apart. 22 Dec: 20 minutes between two, because every finished
+  day of 284 desks and 163 people was worked out again each time. Now each is
+  kept beside what it was made of (`progress_data.kept_day`,
+  progress/day_memo.pkl) and worked out again only when its files, its desk or
+  the code change; the past days sent to the hosted page are remembered over a
+  restart the same way (`progress_track._made_of`).
 * **The dashboard** — `rooms_dashboard.py` (`run_dashboard.bat`), also on
   Streamlit Cloud for phones, which redeploys from GitHub `main` by itself.
   Front pages: `overview.py`; meters/analysis: `energy_view.py`;

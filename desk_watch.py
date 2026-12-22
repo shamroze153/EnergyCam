@@ -246,7 +246,7 @@ def rebuild(clock=time.time, now=None, build=None):
     except Exception:                                       # noqa: BLE001
         pass
     desks_data.build(day, desks=desk_seats.find_desks(
-        day, codes=desks_data.CODES), codes=desks_data.CODES)
+        day, codes=desks_data.CODES), codes=desks_data.CODES, keep=True)
     try:
         cctv_rebuild()
     except Exception:                                       # noqa: BLE001
