@@ -42,6 +42,19 @@ the loop's own path: 64 of 71, empty / occupied right in 24 of 24, 0.22 s.
 So the better finder misses fewer by day, takes a third of the chairs for people
 at night, and is four times quicker. The loop runs it since 22 Dec, 10:30.
 
+## ACs on or off -- 22 Dec 2026
+
+35 readings of 21 Dec 09:00 to 22 Dec 10:45, over the 49 units a camera read in
+that time: every one read "on" (15) and 20 read "off", each unit cut out and
+judged by eye before the machine's word was opened. The same in 34. The other,
+141 Room 20's near split at 00:59, was the eye's mistake: a bright plate on the
+unit that shines in infrared alike with the unit on and off (155 pictures over
+three nights; the display's own box stayed dark in all of them). So no reading
+was found wrong. Five of the "off" were too dark or small for the eye to be sure.
+
+It says nothing of the units no camera reads (about 85 of 134), nor of the hours
+a unit is unread: at dusk, in infrared without a night calibration, in glare.
+
 ## Names of desks -- 22 Dec 2026
 
 name_check.py, 170 named desks, their faces of 14 days against everybody's

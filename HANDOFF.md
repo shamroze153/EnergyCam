@@ -16,7 +16,8 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    loop's 800 on the processor. DONE 22 Dec 10:30: people_finder.py, in the loop (docs/truth.md). NEXT:
    a. gate_count shares the graphics: its looks a second (people/gate/looks.json, 5 before) must stay over
    2 through a working day; b. tonight things.json learns the new finder's own fixed things -- look at
-   Commons, Marketing, 141 Room 25 in the morning; c. ACs on / off by eye; d. the page says how right it is;
+   Commons, Marketing, 141 Room 25 in the morning; c. DONE: ACs by eye, 35 readings, none wrong (141 Room 20
+   ch1's bright plate in infrared is not its display); d. the page says how right it is;
    e. gate_count itself with the new finder only after that (31 of 31 by eye with the old one).
 2. [ ] Names: name_check.py holds a name its desk's faces speak against (22 Dec: 7 held). To do: after
    ~14:00 again with today's faces; ONE PDF that replaces the two of last night (their 19 + 24 rows) --
