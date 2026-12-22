@@ -149,6 +149,23 @@ def main():
           True)
     check("and owns up to the unwatched hour", "not watched" in html, True)
 
+    # 22 Dec: a room's usual day runs 05:00 to 05:00 and ends when the last
+    # one goes. Mon 9 to Thu 12 Nov: in at 10, one stays past midnight on the
+    # Tuesday; a cleaner of five minutes at 8 is nobody's first.
+    rows_ = []
+    for d, came, went in ((9, 10, 20), (10, 11, 24.5), (11, 9, 19)):
+        rows_ += [("Den", pkt(8, day=d), "occupied"),
+                  ("Den", pkt(8, 5, day=d), "empty"),
+                  ("Den", pkt(came, day=d), "occupied"),
+                  ("Den", pkt(0, day=d) + pd.Timedelta(hours=went), "empty")]
+    ud = evw.usual_day(events(rows_), "Den", pkt(15, day=12), None)
+    check("a usual day: the middle of the days it was used",
+          (ud["days"], ud["first"] / 60, ud["last"] / 60, ud["earliest"] / 60,
+           ud["latest"] / 60), (3, 10.0, 20.0, 9.0, 24.5))
+    check("a room never used has no usual day",
+          evw.usual_day(events([("Den", pkt(1, day=9), "empty")]), "Den",
+                        pkt(15, day=12), None), {"days": 0})
+
     print("\n%s" % ("all checks passed" if not FAILURES
                     else "%d FAILED" % len(FAILURES)))
     return 1 if FAILURES else 0

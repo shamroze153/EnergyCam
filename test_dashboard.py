@@ -27,6 +27,12 @@ FAILURES = []
 
 
 def check(label, ok, detail=""):
+    """ok, and what to say when it is not; or, as the other tests' check, what
+    came and what was wanted. 22 Dec: that second kind passed whatever came."""
+    if not isinstance(detail, str) and (
+            isinstance(detail, bool)
+            or type(ok).__name__ not in ("bool", "bool_", "NoneType")):
+        ok, detail = ok == detail, "got %r, wanted %r" % (ok, detail)
     print("%-4s %s%s" % ("OK" if ok else "FAIL", label,
                          "" if ok else "  -> %s" % detail))
     if not ok:
@@ -517,7 +523,7 @@ def check_guard(namespace):
           run("hunter2", typed="hunter2").session_state.get("let_in") is True)
     check("door_tries counts within its window only",
           (door_tries.wrong(0), door_tries.resting(0),
-           [door_tries.wrong(10 * k) for k in range(door_tries.MOST - 1)][-1],
+           [door_tries.wrong(10 * k) for k in range(door_tries.MOST - 2)][-1],
            door_tries.wrong(10 * door_tries.MOST), door_tries.resting(
                10 * door_tries.MOST) > 0),
           (False, 0, False, True, True))
@@ -875,6 +881,20 @@ def main():
           (["15:00", "20:00", "06:00", "07:00"], ["15:00", "20:00"], []))
     check("the Rooms search echoes what was typed escaped",
           "html.escape(hunt)" in source, True)
+    # 22 Dec: Camera health called the month's 240 silences "this week"
+    if "drops_since" in namespace:
+        at = pd.Timestamp("2026-12-01", tz="UTC")
+        seen = pd.DataFrame(
+            {"timestamp": [at + pd.Timedelta(days=d)
+                           for d in (0, 1, 2, 9, 10, 11, 12)],
+             "status": ["unknown", "empty", "unknown", "unknown", "empty",
+                        "unknown", "occupied"]})
+        got = (namespace["drops_since"](seen, at),
+               namespace["drops_since"](seen, at + pd.Timedelta(days=8)))
+        check("a room's silences are counted from the day asked for",
+              got == (3, 1), repr(got))
+    else:
+        check("drops_since is up there to be tested", False)
     # 22 Dec: every finished day of the AC ledger is kept by itself, so a new
     # morning works out one day, not the whole fortnight
     if check("cached_past_days is up there to be tested",
@@ -916,7 +936,9 @@ def main():
           ('EDITION = str(_setting("DISRUPT_EDITION")' in source,
            '("Management Preview", "Progress", "Look at the rooms")' in source,
            "PRIMARY = [v for v in PRIMARY if v not in PEOPLE_VIEWS]" in source,
-           source.count("if ENERGY_ONLY:\n        return {}")),
+           source.count("return None if ENERGY_ONLY else prv.present_now(")
+           + source.count('if ENERGY_ONLY and what != "arrivals":\n'
+                          "        return {}")),
           (True, True, True, 2))
 
     # 12 Nov, Shamroze, One room's strip: one person red, more greener, the

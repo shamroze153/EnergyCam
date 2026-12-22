@@ -24,7 +24,7 @@ own status colours, every text colour 4.5:1 or better (WCAG AA) on the
 card, the page and its own wash -- test_overview measures them.
 """
 import come_back
-from overview import esc, TOKENS as HOUSE
+from overview import esc, OUTSIDE_ZONES as OUTSIDE, TOKENS as HOUSE
 
 LEVEL_ORDER = {"Red": 0, "Amber": 1, "Cool": 2, "Fault": 3}
 
@@ -187,7 +187,7 @@ def _spark(t, curve):
 
 def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
             meters_today=None, attendance_h=None, night=None, changed=None,
-            curve=None, peak=None, peak_at=None):
+            curve=None, peak=None, peak_at=None, by_face=False):
     """What the page says, from the campus's graded room rows (dicts):
     {"people", "in_use", "rooms", "waste" [rows], "rs_hour", "hot" [rows],
     "down" [rows], "todo" [(tone, where, what, how)], "health" [(ok, text)]}.
@@ -197,6 +197,8 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
     it", never an assumed cost (Shamroze, 12 Nov: unseen is unknown).
     people_now: the campus's head count when the caller has a better one
     (two cameras on one room counted once); else the rooms' sum.
+    by_face: attendance_h is since a camera last named a face, the machines'
+    export being over (2 Dec): nobody's export is due then.
     curve, peak, peak_at (1 Dec): overview.campus_summary's head count by
     the quarter hour and the day's busiest moment, for the people card."""
     kw_on = kw_on or {}
@@ -259,7 +261,7 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
     if meters_today is False:
         todo.append(("mid", "Meters", "Today's meter readings are not in yet",
                      "Energy tab, the form at the top"))
-    if attendance_h is not None and attendance_h > 14:
+    if attendance_h is not None and attendance_h > 14 and not by_face:
         todo.append(("mid", "Attendance", "the machines' latest punch here is "
                      "%d hours old — HR's export is due; presence waits on "
                      "it" % round(attendance_h), ""))
@@ -293,8 +295,10 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
         health.append((bool(meters_today), "meters read today"
                        if meters_today else "meters not read today"))
     if attendance_h is not None:
-        health.append((attendance_h <= 14, "last punch %d h ago"
-                       % round(attendance_h)))
+        health.append((attendance_h <= 14 or by_face, "last %s %s" % (
+            "face named" if by_face else "punch",
+            "%d h ago" % round(attendance_h) if attendance_h >= 1
+            else "under an hour ago")))
     if night:
         # people/night_jobs_last.json (the laptop): the night's own work
         from facility_manager import night_failed
@@ -318,7 +322,11 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
     def ncam(r):
         n = _num(r.get("cameras"))
         return int(n) if n >= 1 else 1
-    return {"people": people, "in_use": len(occupied), "rooms": len(rows),
+    # 22 Dec: "10 people in 16 of 62 rooms". The street, the car parks and the
+    # plant have cameras too, and the people there are not in this count
+    inside = [r for r in rows if r.get("zone") not in OUTSIDE]
+    return {"people": people, "rooms": len(rows), "rooms_in": len(inside),
+            "in_use": sum(r.get("zone") not in OUTSIDE for r in occupied),
             "cams": sum(ncam(r) for r in rows),
             "cams_down": sum(ncam(r) for r in down),
             "waste": waste, "unseen": unseen, "rs_hour": rs_hour, "hot": hot,
@@ -1061,7 +1069,8 @@ def headline(s):
             int(s.get("cams_down") or len(down)), "camera"))
     people = int(s.get("people") or 0)
     who = ("%s in %d of %s" % (_pl(people, "person", "people"),
-                               int(s.get("in_use") or 0), _pl(rooms, "room"))
+                               int(s.get("in_use") or 0),
+                               _pl(int(s.get("rooms_in") or rooms), "room"))
            if people else "nobody in the %s read" % _pl(rooms, "room"))
     lead = ("Cameras last read %d min ago: figures may be behind. "
             % round(fresh)) if stale else ""
@@ -1195,9 +1204,10 @@ def page(mode, s, campus, when, views=None):
                _sub(t, _delta(t, c["today"], c["week"], "last week by now"))
                if c.get("week") is not None else ""]
     # people are neither good nor bad: no badge, no status colour
-    c2 = [_sub(t, "in %d of %s" % (s["in_use"], _pl(rooms, "room"))),
-          _meter(t, s["in_use"], rooms, "%d of %d rooms in use"
-                 % (s["in_use"], rooms))]
+    indoors = int(s.get("rooms_in") or rooms)
+    c2 = [_sub(t, "in %d of %s" % (s["in_use"], _pl(indoors, "room"))),
+          _meter(t, s["in_use"], indoors, "%d of %d rooms in use"
+                 % (s["in_use"], indoors))]
     if s.get("peak"):
         at = _since(s.get("peak_at"))
         c2.append(_sub(t, "busiest %d%s" % (int(s["peak"]),

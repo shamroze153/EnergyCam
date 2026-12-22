@@ -2620,33 +2620,33 @@ def show_room_day(df, recent, chosen, now):
         week = pd.DataFrame()
     if week.empty:
         return
-    theirs = week[(week["room"] == chosen) &
-                  (week["status"] == "occupied")].copy()
+    theirs = week[week["room"] == chosen]
     if theirs.empty:
         return
-    theirs["when"] = to_local(theirs["timestamp"])
-    theirs["day"] = theirs["when"].dt.date
-    theirs["minute"] = theirs["when"].dt.hour * 60 + theirs["when"].dt.minute
-    by_day = theirs.groupby("day").agg(
-        arrives=("minute", "min"), leaves=("minute", "max"),
-        busiest=("people", "max")).reset_index()
-    if len(by_day) < 2:
-        st.caption("Only one day recorded so far — a usual pattern needs"
-                   " a few more before it means anything.")
+    try:
+        first = theirs["timestamp"].min()
+        beats = load_beats(first, now)
+    except psycopg2.Error:
+        beats = None
+    usual = evw.usual_day(theirs, chosen, now, beats)
+    if usual["days"] < 3:
+        st.caption("Used on %d working day%s of the last four weeks: too few"
+                   " for a usual day." % (usual["days"],
+                                          "" if usual["days"] == 1 else "s"))
         return
-    clock = lambda m: "%02d:%02d" % divmod(int(round(m)), 60)
+    clock = lambda m: "%02d:%02d" % divmod(int(round(m)) % 1440, 60)
     st.markdown(
         '<div style="font-size:.84rem;font-weight:650;margin:16px 0 6px;">'
         'On a usual day <span style="font-weight:400;color:#8A949A;">'
-        '(%d days recorded)</span></div>'
+        '(the middle of the %d working days it was used)</span></div>'
         '<div style="display:flex;gap:11px;flex-wrap:wrap;">%s%s%s</div>'
-        % (len(by_day),
-           figure_row("First arrival", clock(by_day["arrives"].mean()),
-                      "earliest %s" % clock(by_day["arrives"].min())),
-           figure_row("Last to leave", clock(by_day["leaves"].mean()),
-                      "latest %s" % clock(by_day["leaves"].max())),
-           figure_row("Busiest it gets", int(by_day["busiest"].max()),
-                      "typically %d" % round(by_day["busiest"].mean()))),
+        % (usual["days"],
+           figure_row("First in", clock(usual["first"]),
+                      "from 05:00 on; earliest %s" % clock(usual["earliest"])),
+           figure_row("Last to leave", clock(usual["last"]),
+                      "latest %s" % clock(usual["latest"])),
+           figure_row("Busiest it gets", usual["busiest"],
+                      "usually %d" % usual["usually"])),
         unsafe_allow_html=True)
 
 
@@ -4671,7 +4671,9 @@ def fm_issues(df, now, where=None, days=None, quick=False):
             got = cached_presence(local.strftime("%Y-%m-%d %H:")
                                   + "%02d" % (local.minute // 5 * 5),
                                   local.strftime("%Y-%m-%d")).get(where)
-            if got and got.get("as_of") is not None:
+            # by faces (the machines' export ended 2 Dec) nobody's is due
+            if got and got.get("as_of") is not None \
+                    and got.get("how") != "faces":
                 t = pd.Timestamp(got["as_of"])
                 t = t.tz_localize(PKT) if t.tzinfo is None else t
                 attendance_h = max(0.0, (now - t).total_seconds() / 3600.0)
@@ -6415,6 +6417,18 @@ def day_calendar(month, rooms, now, coverage, days=28):
     return rows
 
 
+def drops_since(mine, since):
+    """How many times a room went silent since `since`, from its rows in
+    order: one a silence, however many rows it has. 22 Dec: the page called
+    the whole month's 240 "this week"."""
+    drops, previous = 0, None
+    for t, state in zip(mine["timestamp"], mine["status"]):
+        if state == "unknown" and previous != "unknown" and t >= since:
+            drops += 1
+        previous = state
+    return drops
+
+
 def show_cameras(df, now):
     """Which cameras answer, and which ones do not.
 
@@ -6439,12 +6453,7 @@ def show_cameras(df, now):
             "unknown", 0.0)
         # Times it went silent, not rows: a camera that flaps produces a row
         # each way, and counting rows would double every outage.
-        drops = 0
-        previous = None
-        for state in mine["status"]:
-            if state == "unknown" and previous != "unknown":
-                drops += 1
-            previous = state
+        drops = drops_since(mine, week_start)
         answered = mine[mine["status"] != "unknown"]
         rows.append({
             "room": room["room"], "zone": room["zone"],
@@ -9952,7 +9961,7 @@ def show_today(df, now):
                 for v in lasts)
     except psycopg2.Error:
         pass
-    attendance_h = None
+    attendance_h = got = None
     try:
         got = cached_presence(local.strftime("%Y-%m-%d %H:")
                               + "%02d" % (local.minute // 5 * 5),
@@ -9994,7 +10003,7 @@ def show_today(df, now):
         df.to_dict("records"), rate, kw_on=kw_on,
         people_now=figures.get("inside_now"), last_pass_min=beat_age,
         meters_today=meters_today, attendance_h=attendance_h, night=night,
-        changed=changed)
+        changed=changed, by_face=(got or {}).get("how") == "faces")
     st.markdown(today_view.page(mode, s, campus, when, views=ac_views()),
                 unsafe_allow_html=True)
     guarded("When rooms empty", lambda: show_emptying(mode, df, now))

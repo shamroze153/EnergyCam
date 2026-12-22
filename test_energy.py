@@ -18,6 +18,11 @@ DAY = pd.Timestamp("2026-11-11 11:00", tz="Asia/Karachi")
 
 
 def check(label, ok, detail=""):
+    # 22 Dec: "came, wanted", as the other tests' check, is compared too
+    if not isinstance(detail, str) and (
+            isinstance(detail, bool)
+            or type(ok).__name__ not in ("bool", "bool_", "NoneType")):
+        ok, detail = ok == detail, "got %r, wanted %r" % (ok, detail)
     print("%-4s %s%s" % ("OK" if ok else "FAIL", label,
                          "" if ok else "  -> %s" % (detail,)))
     if not ok:

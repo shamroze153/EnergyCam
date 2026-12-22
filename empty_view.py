@@ -195,6 +195,50 @@ def minutes(a, b):
     return (b - a).total_seconds() / 60.0
 
 
+DAY_FROM = 5             # an office's night ends at five: who is in at 00:18
+#                          is yesterday's last one, not today's first
+
+
+def usual_day(events, room, now, beats, days=28):
+    """A room's usual working day, 05:00 to 05:00: {"days", "first", "last",
+    "earliest", "latest", "busiest", "usually"}, minutes from midnight (past
+    1440 = after it), the middle one of the working days it was used on in
+    the last four weeks; today, not over yet, is left out. 22 Dec: "first
+    arrival" was the first row after midnight, 05:10 for the Board Room, and
+    "last to leave" when the last person was first seen, not when they went.
+    A stay of under ten minutes is a passer-by."""
+    alive = watched(beats, pd.Timestamp(now) - pd.Timedelta(days=days + 2),
+                    pd.Timestamp(now))
+    mine = events[events["room"] == room].sort_values("timestamp")
+    today = (pd.Timestamp(now).tz_convert(PKT)
+             - pd.Timedelta(hours=DAY_FROM)).normalize()
+    got = []
+    for k in range(1, days + 1):
+        d = today - pd.Timedelta(days=k)
+        if d.weekday() > 4:
+            continue
+        a = d + pd.Timedelta(hours=DAY_FROM)
+        b = a + pd.Timedelta(days=1)
+        used = [(x, y) for kind, x, y in segments(
+            mine, room, [(a.tz_convert("UTC"), b.tz_convert("UTC"))], alive)
+            if kind == "occupied" and minutes(x, y) >= 10]
+        if not used:
+            continue
+        seen = mine[(mine["timestamp"] >= a) & (mine["timestamp"] < b)
+                    & (mine["status"] == "occupied")]["people"].dropna()
+        got.append((minutes(d, used[0][0]), minutes(d, used[-1][1]),
+                    int(seen.max()) if len(seen) else 1))
+    if not got:
+        return {"days": 0}
+
+    def middle(v):
+        return float(pd.Series(v).median())
+    first, last, most = zip(*got)
+    return {"days": len(got), "first": middle(first), "last": middle(last),
+            "earliest": min(first), "latest": max(last),
+            "busiest": max(most), "usually": int(round(middle(most)))}
+
+
 def ledger(events, rooms, windows, alive):
     """Every room's minutes over the windows, emptiest first.
 

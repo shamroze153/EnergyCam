@@ -21,6 +21,11 @@ NOW = (DAY + timedelta(hours=15)).tz_convert("UTC")
 
 
 def check(label, ok, detail=""):
+    # 22 Dec: "came, wanted", as the other tests' check, is compared too
+    if not isinstance(detail, str) and (
+            isinstance(detail, bool)
+            or type(ok).__name__ not in ("bool", "bool_", "NoneType")):
+        ok, detail = ok == detail, "got %r, wanted %r" % (ok, detail)
     print("%-4s %s%s" % ("OK" if ok else "FAIL", label,
                          "" if ok else "  -> %s" % (detail,)))
     if not ok:
@@ -486,6 +491,25 @@ def main():
           "6 of 8 cameras answering" in cp, "in 3 of 4 rooms answering" in cp,
           "2 cameras not answering" in tv.headline(cs)[2]),
          (4, 8, 2, True, True, True, True))
+    # 22 Dec: "10 people in 16 of 62 rooms" -- the street and the car park are
+    # not rooms the people inside could be in; their cameras still answer
+    yard = [dict(room="Street", zone="H perimeter", status="occupied",
+                 level="Green", people=4),
+            dict(room="Car park", zone="Outside & plant", status="empty",
+                 level="Grey")]
+    ys = tv.summary(cam_rows + yard, 67.0, people_now=2, last_pass_min=2)
+    same("today: outside is no room in use, and still a camera answering",
+         (ys["in_use"], ys["rooms_in"], ys["rooms"],
+          "2 people in 1 of 4 rooms" in tv.headline(ys)[2],
+          "in 1 of 4 rooms" in tv.page("light", ys, "140-H", "x")),
+         (1, 4, 6, True, True))
+    faces_ = tv.summary(cam_rows, 67.0, attendance_h=20.0, by_face=True)
+    punch_ = tv.summary(cam_rows, 67.0, attendance_h=20.0)
+    same("today: a face named long ago asks nobody for an export; a punch does",
+         (any("export" in t[2] for t in faces_["todo"]),
+          any("last face named 20 h ago" in t for _, t in faces_["health"]),
+          any("export" in t[2] for t in punch_["todo"])),
+         (False, True, True))
     # 3 Dec (Q2): cameras silent for two hours -- what they last saw is not
     # "now": no 'high' item, no "sure", no rupees, never "All answering"
     quiet_rows = [r for r in rows_ if r["room"] != "Dark"]
