@@ -43,7 +43,8 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    the held ones, the other doubts, and each unnamed sitter by a clear picture from the FRONT GATE, not
    the desk camera ("picture ajeeb hain"). Numbers once only, from 1.
 3. [~] The laptop: 22 Dec 13:00, finished days are kept, not worked out again (every desk 350 s -> ~35, the
-   board 116 -> 44; same rows byte for byte): steps.csv shows what is left. Gate backfill out of the night (nobody new in 3 days), 140-H's replay finishes instead;
+   board 116 -> 44; same rows byte for byte): steps.csv shows what is left. 14:20: passes 10-12 minutes apart (20+
+   at noon); the board's week kept too, 75 -> 22 s by itself. Gate backfill out of the night (nobody new in 3 days), 140-H's replay finishes instead;
    resume check every 2 h, not 30 min. To do: memory (0.8 GB free at night; the loop grows to 2.7 GB).
 4. [ ] Real rupees: an energy meter on 2-3 ACs (his to buy or borrow) against rating x duty 0.5; lights'
    0.4 kW a room is a guess too.

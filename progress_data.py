@@ -728,9 +728,11 @@ def working_days(upto, count=5, folder=SEATS, skip=(5, 6)):
     return days[-count:]
 
 
-def week(person, days, hours=(10, 20), cache=None):
+def week(person, days, hours=(10, 20), cache=None, files=None, slots=None):
     """day_summary over `days`. `cache` ({day: (notes, passes)}) shares the
-    reading of each day's files between people."""
+    reading of each day's files between people. files(day): what a finished
+    day is read from (day_files), so its summary may be kept (kept_day), None
+    for a day still going. slots (from, to): each one's strip beside it."""
     cache = {} if cache is None else cache
     since = str(person.get("since") or "")
     out = []
@@ -742,12 +744,25 @@ def week(person, days, hours=(10, 20), cache=None):
             empty = pd.DataFrame(columns=["start", "end"])
             s = day_summary(person, day, pd.DataFrame(), empty, hours)
             s["before"] = True
+            if slots:
+                s["slots"] = strip(s, *slots)
             out.append(s)
             continue
-        if day not in cache:
-            cache[day] = (notes(day), passes(day))
-        n, p = cache[day]
-        out.append(day_summary(person, day, n, p, hours))
+
+        def work():
+            if day not in cache:
+                cache[day] = (notes(day), passes(day))
+            n, p = cache[day]
+            s = day_summary(person, day, n, p, hours)
+            if slots:
+                s["slots"] = strip(s, *slots)
+            return s
+        of = files(day) if files else None
+        out.append(work() if of is None else kept_day(
+            "week", day, person.get("code", "?"),
+            (of, hours, slots, sorted(
+                (k, repr(v)) for k, v in on_day(person, day).items()
+                if k not in NOT_OF_A_DAY)), work))
     return out
 
 
@@ -2108,7 +2123,7 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
                 person = with_seat_days(person, eid, sat, seat_of, notes_of)
             except Exception:                               # noqa: BLE001
                 pass
-        summaries = week(person, days, hours, cache)
+        summaries = week(person, days, hours, cache, files_of, (frm, to))
         state = {"state": "out", "label": "Not in today", "since": None,
                  "minutes": None, "place": ""}
         there = on_day(person, focus)
@@ -2169,9 +2184,9 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
             "how": person.get("how", ""),
             "machine_check": checks.get(person.get("code", "")) or {},
             "check": person.get("check") or {},
-            "days": [{k: v for k, v in s.items() if k != "line"}
-                     for s in summaries],
-            "slots": [strip(s, frm, to) for s in summaries],
+            "days": [{k: v for k, v in s.items()
+                      if k not in ("line", "slots")} for s in summaries],
+            "slots": [s["slots"] for s in summaries],
             "usual": usual([s for s in summaries if not s.get("before")],
                            whole),
         })

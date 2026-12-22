@@ -178,6 +178,28 @@ with tempfile.TemporaryDirectory() as d:
                                                       len(did)),
               ({"desk_min": 8}, 8, 5))
         pdx._rules = rules
+        # ... and the days of everybody's week (22 Dec: 163 people's last
+        # four, with every pass)
+        ran, summary = [], pdx.day_summary
+        pdx.day_summary = lambda p, day, n, q, h: ran.append(day) or {
+            "day": day, "line": [], "first": None, "last": None}
+        try:
+            two, me = ["2026-12-21", "2026-12-22"], {"code": "a.1-1",
+                                                     "seat": [1, 2]}
+
+            def week_(who):
+                return pdx.week(who, two, (10, 20), {x: ([], []) for x in two},
+                                lambda x: None if x == two[1] else ("f", x),
+                                (8, 9))
+            first = week_(me)
+            check("the week: a finished day once, today's every time, the "
+                  "strip beside it",
+                  (week_(me) == first, ran, len(first[0]["slots"])),
+                  (True, [two[0], two[1], two[1]], 6))
+            week_(dict(me, seat=[9, 9]))
+            check("  a desk that moved: worked out again", ran[3:], two)
+        finally:
+            pdx.day_summary = summary
         a = os.path.join(d, "2026-12-21.csv")
         was = pdx.day_files("2026-12-21", d)
         open(a, "w").write("x")
