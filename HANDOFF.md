@@ -22,6 +22,9 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
 * Presence: hours at a desk were a third too short since 7 December (docs/truth.md, "why its hours were too short");
   fixed in progress_data.passes / timeline and settle.py. Days before 9 December cannot be worked out again.
 * A pass has no batches any more (room_loop.sweep): a slow camera holds up nobody else.
+* The pages at a phone's width, every tab: "Who comes when", Numbers and Where to start no longer price empty hours
+  nobody saw an AC run in (CLAUDE.md, "The pages, 23 Dec"); one type family; the 3D counts the street apart. Not looked
+  at: Management Preview and Progress on the hosted page (behind his passwords).
 * AFTER THE NIGHT JOBS (~08:30): restart the loop once (rooms.yaml's new zones, the one-box rule, AdaFace, the hours at
   a desk, the pass without batches, let_pass.csv); then one loop, its memory, the gate counter back, cycles.csv's
   waiting_s (was 160 by day), `python let_pass.py`.

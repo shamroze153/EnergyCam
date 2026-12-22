@@ -2992,7 +2992,8 @@ function panel() {
 function livePanel() {
   const show = D.rooms.filter(inView);
   const many = wide(view) || view.startsWith('floor:');
-  const title = view === 'both' ? (D.campus || '140-H') + ' · whole campus' : view === 'outside' ? (D.campus || '140-H') + ' · outside' : view.startsWith('floor:') ? (D.campus || '140-H') + ' · ' + ({'-1': 'Basement', 0: 'Ground floor', 1: 'First floor', 2: is141 ? 'Second floor' : 'Cafe floor', 3: 'Roof'})[view.slice(6)] : view;
+  if (many) show.sort((a, b) => b.rs - a.rs);     // 23 Dec: the dearest places first
+  const title = view === 'both' ? (D.campus || '140-H') + ' · whole campus' : view === 'outside' ? (D.campus || '140-H') + ' · whole building' : view.startsWith('floor:') ? (D.campus || '140-H') + ' · ' + ({'-1': 'Basement', 0: 'Ground floor', 1: 'First floor', 2: is141 ? 'Second floor' : 'Cafe floor', 3: 'Roof'})[view.slice(6)] : view;
   const rs = show.reduce((s, r) => s + r.rs, 0), kwh = show.reduce((s, r) => s + r.kwh, 0);
   let h = '<div style="font-size:16px;font-weight:800">' + esc(title) + '</div>' +
     '<div class="mut">' + (many ? show.length + ' places — click any asset' : 'assets — click for detail') + '</div>' +
@@ -3871,8 +3872,10 @@ function drawBar() {
 function chipText() {
   const read = D.rooms.filter(r => r.people != null), off = D.rooms.length - read.length;
   if (!read.length) return '<b style="color:#9aa4b1">&#9679; Not live</b> · no camera reading now';
-  return '<b>&#9679; Live</b> · ' + read.reduce((s, r) => s + r.people, 0) + ' people in ' +
-    read.filter(r => r.people).length + ' of ' + read.length + ' places' + (off ? ' · ' + off + ' not read' : '');
+  // 23 Dec: the street and the car parks are said apart, as the page counts them
+  const sum = a => a.reduce((s, r) => s + r.people, 0), inn = read.filter(r => !r.out), out = sum(read.filter(r => r.out)), n = sum(inn);
+  return '<b>&#9679; Live</b> · ' + (n ? n + (n === 1 ? ' person' : ' people') + ' in ' + inn.filter(r => r.people).length + ' of ' : 'nobody in ') +
+    inn.length + ' places' + (out ? ' · ' + out + ' outside' : '') + (off ? ' · ' + off + ' not read' : '');
 }
 document.getElementById('live').innerHTML = chipText();
 // 1 Dec: a touch screen's words (a phone has no scroll wheel and no click)

@@ -280,6 +280,14 @@ def main():
     check("the 3D reads it every two seconds",
           "setInterval(() => { applyLive(); livePhoto(); }, 2000)" in js
           and "__twinLive" in js, True)
+    import twin_rooms
+    spec = twin_rooms.campus_rooms("140-H")[0]["name"]
+    made = twin_rooms.scene({spec: {"people": 4, "status": "occupied",
+                                    "out": True}})["rooms"]
+    check("the street's people are told apart from those inside",
+          ([r["out"] for r in made if r["name"] == spec],
+           any(r["out"] for r in made if r["name"] != spec),
+           "' outside'" in js and "inn.length" in js), ([True], False, True))
     check("every one counted is drawn (no cap at the usual places)",
           "Math.min(spots.length" in js, False)
 

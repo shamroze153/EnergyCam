@@ -852,6 +852,7 @@ def scene(live=None, ac_today=None, occ=None, now_h=12.0, tariff=74.0,
                        now_h, tariff)
         rooms.append(dict(r, people=lv.get("people"), status=lv.get("status"),
                           ac=lv.get("ac") or "unknown",
+                          out=bool(lv.get("out")),
                           occ_h=float(occ.get(name) or 0.0),
                           rs=sum(a["rs"] or 0.0 for a in assets),
                           kwh=sum(a["kwh"] or 0.0 for a in assets),

@@ -2210,3 +2210,15 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   To see in cycles.csv after the restart.
 * rooms_dashboard.py in parts, let_pass.csv, "Who sits where" mended, every tab of both campuses opened: none broken.
 * The night's replay sat on 4.5 GB: from its next start one copy of the face network and six pictures held, not 63.
+
+## 23 Dec, 03:40 (every tab on a phone's width)
+
+* All tabs of both campuses opened at 390 px and looked at; what was wrong is put right:
+  - "Who comes when" said the day started at 3 in the afternoon: rooms in use past midnight were last night's all day.
+    Now 140-H first in 7:23, half the rooms by 10:21 (22 Dec).
+  - Three places still priced every empty minute at full power (Rs 9,666, Rs 81,646, Rs 70,578): now what the cameras saw
+    run, Rs 1,011 (140-H) and Rs 1,126 (141-C/D) in seven days, and hours only where no camera reads the AC.
+  - Red "17 rooms worth a look" beside "All clear"; "107% worse" on Rs 14 a day; good cameras' rooms named in red.
+  - The 3D's chip counted the street among those inside; its panel lists the dearest places first.
+* Units in view and still not read: 9, each seen from behind or from the side (ac_camera_audit.md says why): nothing left
+  to calibrate from these views.

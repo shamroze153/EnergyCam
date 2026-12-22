@@ -6592,6 +6592,11 @@ def twin_rooms_data(df, now, campus_="140-H"):
                                       campus_)
     live = {}
 
+    def outside(rows):
+        """The street, a car park, the plant: never among those inside."""
+        return bool(len(rows)) and "zone" in rows and \
+            bool(rows["zone"].isin(overview.OUTSIDE_ZONES).any())
+
     def people_of(row):
         status, people = row.get("status"), row.get("people")
         return (int(people) if status == "occupied" and pd.notna(people)
@@ -6608,7 +6613,8 @@ def twin_rooms_data(df, now, campus_="140-H"):
             known = [p for p in got if p is not None]
             live[name] = {"people": sum(known) if known else None,
                           "status": "occupied" if any(known) else
-                          ("empty" if known else "unknown"), "ac": "none"}
+                          ("empty" if known else "unknown"), "ac": "none",
+                          "out": outside(rows)}
             continue
         rows = df[df["room"] == name] if df is not None and len(df) else []
         if not len(rows):
@@ -6617,7 +6623,7 @@ def twin_rooms_data(df, now, campus_="140-H"):
         live[name] = {
             "status": row.get("status"), "people": people_of(row),
             "ac": row.get("ac_state") if row.get("ac_state") in ("on", "off")
-            else "unknown"}
+            else "unknown", "out": outside(rows)}
     local = now.tz_convert(PKT)
     now_h = (local - local.normalize()).total_seconds() / 3600.0
     return trm.scene(live, ac_today, occ, now_h, tariff, campus=campus_)

@@ -118,6 +118,17 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
 `test_closing_time.py`, `test_let_pass.py`, `test_settle.py`.
 
+The pages, 23 Dec, night (every tab looked at on a phone's width, 390 px):
+* Rupees are only what a camera saw run, now on the last three places that priced every empty minute at full power too:
+  "Who comes when" (`window_ledgers`), "Numbers" (`energy_rooms.seen_week`), "Where to start" (`energy_view.
+  analysis_page`: rooms a camera reads in rupees, the others in empty hours). Never put a rupee on an AC nobody reads there.
+* A room in use past midnight has a morning of its own (`day_story`: before 05:00, and those back within 2 h before 08:00,
+  is the night). Until then "first in" and "half the rooms by" were last night's people: "the day started 3:00 afternoon".
+* Red on the front page and the walk button only where an AC is SEEN on in an empty room; Rs 0 is never red; a change
+  within 15% or Rs 20 a day is "about the same" (`savings.told`, the CEO view's rule), in the Monday mail too.
+* One type family: page_look.py sets it on stMarkdownContainer and stCaptionContainer (Streamlit gives them its own).
+  Three tiles on a phone: the third takes the row (`.en-tiles`). The 3D's chip says the street's people apart (`out`).
+
 Hours at a desk (23 Dec, night; docs/truth.md): from 7 December they were a third too short, and nothing
 said so -- the rules of a day leaned on one pass touching the next, and the loop had come to need 3-4 minutes
 between two. Now `progress_data.passes` lets a pass stand from the end of the one before it, up to `BETWEEN`
