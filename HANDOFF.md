@@ -165,6 +165,12 @@ Added 21 Dec 21:50 (Shamroze: "kch or kaam jo tm raat bhar krna chaho?"), in thi
     named desk no longer read as an empty home (39 of those 63 still sit there by the seat notes).
 18i. [ ] Next: camera round ~04:00 (verify_live --rounds 2); ~06:30 after places_replay of 21 Dec, the
     141 and 140-H levels again (stars); 09:00 morning report with people/desk_pick.pdf (18g).
+18j. [ ] 22 Dec morning, his desk_pick answers applied (row 23; row 28 was a desk-mate of a desk he
+    had named by hand, never occupied lately -- the name moved to the desk in use, desk_moves.csv).
+    "Baqi sab picture ajeeb": for the rest, find each sitter at the FRONT GATE (clear frontal faces,
+    today's) and make ONE PDF with the gate pictures instead of the desk ones. His worry ("ghalti na
+    krdo"): this afternoon (~14:00, everybody in) check EVERY named desk against today's faces at it --
+    the owner first by the photo or not; any doubt = the name held back and the row in one review PDF.
 19. [ ] Gate: check 22 Dec's first whole day (it must say "all day"), and the sum in against out.
    A chart of in / out by the hour on the front door only after his OK (front page).
 

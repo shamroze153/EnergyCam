@@ -15,11 +15,16 @@ counts alone (no face, no name):
   * people for each desk at the peak (the sharing ratio);
   * the evening: how few people keep how many rooms open, and which;
   * cleaning by use (22 Dec): the rooms the day was spent in first, a look
-    only where hardly anybody was.
+    only where hardly anybody was;
+  * quiet days (22 Dec, the workplace platforms' "stacking"): on each
+    weekday, the rooms with an AC that are opened for one or two people
+    while a room on the same floor is in use anyway -- seat them there and
+    those units stay off.
 
 Pure: `day_slots` turns a campus's minutes into half hours, `figures` works
 everything out, `page` draws it. No Streamlit, no database.
 """
+import math
 from datetime import datetime, timedelta
 from statistics import median
 
@@ -40,18 +45,29 @@ FULL = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday")
 # CBRE's 2026 workplace data, all sectors: the average use of a building and
 # its average peak (cbre.com, Global Workplace & Occupancy Insights)
 WORLD = {"average": 0.53, "peak": 0.80, "source": "CBRE, 2026"}
+# Quiet days (22 Dec): a room is "few" on a weekday when its busiest half
+# hour usually holds STACK_FEW or fewer and somebody is in it STACK_OPEN_H
+# hours; it can go to a room on its floor whose busiest holds STACK_HOST+
+# (in use anyway). "Usually" = the median of STACK_DAYS+ of that weekday.
+STACK_FEW = 2
+STACK_OPEN_H = 2.0
+STACK_HOST = 3
+STACK_DAYS = 3
 
 
 def day_slots(rooms):
     """One campus's day in half hours, from {room: 1440 people a minute, None
     where unwatched}: {"heads": [48], "read": [48: rooms read], "open": [48:
     rooms with somebody in], "few": {room: evening half hours with 1 to FEW
-    people}, "used": {room: (hours of people in it, hours read)}}."""
+    people}, "used": {room: (hours of people in it, hours read)}, "busy":
+    {room: (its fullest office half hour, office half hours with somebody
+    in, office half hours read)}}."""
     heads, read, open_, few = [0.0] * SLOTS, [0] * SLOTS, [0] * SLOTS, {}
-    used = {}
+    used, busy = {}, {}
     for name, mins in rooms.items():
         seen = [x for x in mins if x is not None]
         used[name] = (round(sum(seen) / 60.0, 1), round(len(seen) / 60.0, 1))
+        top, on, rd = 0.0, 0, 0
         for s in range(SLOTS):
             v = [x for x in mins[s * 30:s * 30 + 30] if x is not None]
             if len(v) < 10:
@@ -59,12 +75,17 @@ def day_slots(rooms):
             m = sum(v) / float(len(v))
             read[s] += 1
             heads[s] += m
+            if WORK[0] <= s < WORK[1]:
+                rd += 1
+                top = max(top, m)
+                on += m >= 0.5
             if m >= 0.5:
                 open_[s] += 1
                 if EVENING[0] <= s < EVENING[1] and m <= FEW:
                     few[name] = few.get(name, 0) + 1
+        busy[name] = (round(top, 1), on, rd)
     return {"heads": [round(h, 1) for h in heads], "read": read,
-            "open": open_, "few": few, "used": used}
+            "open": open_, "few": few, "used": used, "busy": busy}
 
 
 def cleaning(days, today, skip=()):
@@ -103,6 +124,71 @@ def cleaning(days, today, skip=()):
 
 def _date(d):
     return datetime.strptime(d, "%Y-%m-%d")
+
+
+def stacking(days, today, rooms, seats=None, rate=None, duty=1.0):
+    """Quiet days, as the large workplace platforms do it ("stacking"): on
+    each weekday, the rooms with an AC opened for STACK_FEW or fewer people
+    while a room on the same floor holds STACK_HOST+ anyway. `rooms`: {room:
+    {"floor", "kw"}} -- the rooms with units the page alerts on; `seats`:
+    {room: desks} where a room's own desks are known (a room taking others
+    in must have the desks free; unknown desks are said so). `rate`, `duty`:
+    rupees a unit and the units' duty, for the estimate.
+
+    {"weeks", "days": [5 x {"rooms": [{"room", "floor", "people", "hours",
+    "days", "to", "free", "rs"}], "rs"}], "best": weekday or None}; None
+    without a known day that has each room's office hours."""
+    days = {d: v for d, v in days.items() if d < today}
+    kn = known(days)
+    need = DAY_LEAST * (WORK[1] - WORK[0])
+    per = {}
+    for d in kn:
+        k = _date(d).weekday()
+        for r, b in (days[d].get("busy") or {}).items():
+            if r in rooms and b[2] >= need:
+                per.setdefault((k, r), []).append((b[0], b[1] * 0.5))
+    if not per:
+        return None
+    out = []
+    for k in range(5):
+        usual = {}
+        for r in rooms:
+            v = per.get((k, r), [])
+            if len(v) >= STACK_DAYS:
+                usual[r] = (median([p for p, _ in v]),
+                            median([h for _, h in v]), len(v))
+        hosts = {}
+        for r, (p, h, n) in usual.items():
+            if p >= STACK_HOST:
+                free = (seats or {}).get(r)
+                hosts.setdefault(rooms[r].get("floor"), []).append(
+                    [p, r, None if free is None else free - int(math.ceil(p))])
+        moves = []
+        for r, (p, h, n) in sorted(usual.items(), key=lambda t: -t[1][1]):
+            if not (0 < p <= STACK_FEW and h >= STACK_OPEN_H):
+                continue
+            need_seats = int(math.ceil(p))
+            fits = [x for x in sorted(hosts.get(rooms[r].get("floor"), []),
+                                      key=lambda x: (x[2] is None, -(x[2] or 0),
+                                                     -x[0]))
+                    if x[2] is None or x[2] >= need_seats]
+            if not fits:
+                continue
+            to = fits[0]
+            if to[2] is not None:
+                to[2] -= need_seats
+            rs = (h * float(rooms[r].get("kw") or 0) * duty * rate
+                  if rate else None)
+            moves.append({"room": r, "floor": rooms[r].get("floor"),
+                          "people": need_seats, "hours": h, "days": n,
+                          "to": to[1], "free": to[2], "rs": rs})
+        out.append({"rooms": moves,
+                    "rs": sum(m["rs"] or 0 for m in moves) if rate else None})
+    best = max(range(5), key=lambda k: (len(out[k]["rooms"]),
+                                        out[k]["rs"] or 0))
+    weeks = max([len(v) for v in per.values()] or [0])
+    return {"weeks": weeks, "days": out,
+            "best": best if out[best]["rooms"] else None}
 
 
 def known(days):
@@ -290,6 +376,15 @@ CSS = """
 .ou-l div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;
  border-top:1px solid var(--line)}
 .ou-l div span{color:var(--t3);white-space:nowrap}
+.ou-l em.mv{font-style:normal;color:var(--t1)}
+.ou-l em.mv i{font-style:normal;color:var(--t3)}
+.ou-ks{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ou-k{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:1px;
+ padding:6px 8px;border-radius:12px;border:1px solid var(--line);font-size:.74rem;
+ color:var(--t3);white-space:nowrap}
+.ou-k b{font-size:.8rem;font-weight:600;color:var(--t2)}
+.ou-k.on{border-color:var(--o4);background:var(--o1)}
+.ou-k.on b{color:var(--o5)}
 .ou-c{display:grid;grid-template-columns:minmax(0,230px) 1fr 44px;gap:12px;
  align-items:center;margin-top:9px;font-size:.9rem}
 .ou-c b{font-weight:500;color:var(--t1)}
@@ -436,7 +531,52 @@ def _cleaning_html(c):
                look) if look else ""))
 
 
-def page(mode, f, campus, clean=None):
+def _money(rs):
+    if rs is None:
+        return ""
+    return "Rs %s" % format(int(round(rs, -1)), ",")
+
+
+def _stacking_html(s):
+    k = s["best"]
+    day = s["days"][k]
+    chips = "".join(
+        '<span class="ou-k%s"><b>%s</b><span>%s</span><span>%s</span></span>' % (
+            " on" if i == k else "", WEEKDAYS[i],
+            ("%d room%s" % (len(d["rooms"]), "" if len(d["rooms"]) == 1
+                            else "s")) if d["rooms"] else "none",
+            _money(d["rs"]) if d["rooms"] and d["rs"] else "&nbsp;")
+        for i, d in enumerate(s["days"]))
+    rows = "".join(
+        '<div><em class="mv">%s <i>&rarr; %s</i></em>'
+        "<span>%d %s, %.1f h%s</span></div>" % (
+            esc(m["room"]), esc(m["to"]), m["people"],
+            "person" if m["people"] == 1 else "people", m["hours"],
+            (" &middot; " + _money(m["rs"])) if m["rs"] else "")
+        for m in day["rooms"])
+    unknown = any(m["free"] is None for m in day["rooms"])
+    return (
+        '<div class="box"><div class="lab">Quiet days: rooms that could stay '
+        'shut</div><p class="say">On <b>%ss</b>, <b>%d room%s with an AC</b> '
+        '%s usually opened for one or two people while a room on the same floor '
+        'is in use anyway. Seated there, %s units can stay off%s.</p>'
+        '<div class="ou-ks">%s</div><div class="ou-l">%s</div><p class="say" '
+        'style="font-size:.76rem;color:var(--t3);margin-top:12px">Each room '
+        'by its usual %s over the last %d weeks: its fullest half hour and the '
+        'hours somebody was in. The room after the arrow holds three or more then'
+        '%s. Rupees: the room&rsquo;s units at their rating, half the time '
+        'cooling, for those hours, an estimate. The large workplace platforms '
+        'call this stacking; ask the people before moving anyone.</p></div>'
+        % (FULL[k], len(day["rooms"]), "" if len(day["rooms"]) == 1 else "s",
+           "is" if len(day["rooms"]) == 1 else "are",
+           "its" if len(day["rooms"]) == 1 else "their",
+           (", about <b>%s a %s</b>" % (_money(day["rs"]), FULL[k]))
+           if day["rs"] else "", chips, rows, FULL[k], s["weeks"],
+           " and has the desks free by the seating sheet" + (
+               " (where the sheet has its desks)" if unknown else "")))
+
+
+def page(mode, f, campus, clean=None, stack=None):
     """The campus's page, or a line saying what it waits for."""
     cls = "ec ou dk" if mode == "dark" else "ec ou"
     if not f:
@@ -475,6 +615,8 @@ def page(mode, f, campus, clean=None):
         parts.append(_next_html(f["next"]))
     if clean and clean["first"]:
         parts.append(_cleaning_html(clean))
+    if stack and stack.get("best") is not None:
+        parts.append(_stacking_html(stack))
     b, q = f.get("busiest"), f.get("quietest")
     gap = (1.0 - f["week"][q] / f["week"][b]) if b is not None and \
         f["week"][b] else 0

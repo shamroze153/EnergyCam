@@ -4833,7 +4833,44 @@ def show_office_use(mode, df, now):
                                set(inside[inside["has_unit"]]["room"]))
         clean = office_use.cleaning(days, today, set(
             inside[inside["zone"] == "Server rooms"]["room"]))
-    st.markdown(office_use.page(mode, f, here, clean), unsafe_allow_html=True)
+        stack = office_stacking(days, today, inside, here)
+    st.markdown(office_use.page(mode, f, here, clean, stack),
+                unsafe_allow_html=True)
+
+
+def office_stacking(days, today, inside, campus):
+    """Quiet days (22 Dec): office_use.stacking over the campus's offices
+    with an AC the page alerts on, each room's own desks from the seating
+    sheet where one space is one room. None where it cannot be told.
+    Meeting rooms, stores and the like are neither moved nor moved into:
+    people work at desks there, and a meeting room is for meetings."""
+    import floors_view
+    import meeting_rooms
+    import office_use
+    import seating
+    try:
+        ac = inside[inside["has_unit"]
+                    & inside["zone"].astype(str).str.contains("ffice|Basement")
+                    & ~inside["room"].astype(str).str.contains(
+                        r"Meeting|\bMR ?\d|MR\d|Store|Assembly|Board")]
+        ac = ac[[not meeting_rooms.is_meeting(n) for n in ac["room"]]]
+        if "alerts" in ac:
+            ac = ac[ac["alerts"].fillna(True).astype(bool)]
+        rooms = {r["room"]: {"floor": floors_view.floor_of(r),
+                             "kw": float(r.get("unit_kw") or 0)
+                             * int(r.get("ac_count") or 0)}
+                 for _, r in ac.iterrows()}
+        seats = {s["rooms"][0]: int(s["seats"])
+                 for s in seating.load()["spaces"]
+                 if s["campus"] == campus and s.get("rooms")
+                 and len(s["rooms"]) == 1 and s.get("seats")}
+        site = ledger_data.assumptions()
+        return office_use.stacking(
+            days, today, rooms, seats,
+            rate=float(site.get("tariff_rs_per_kwh", 67) or 67),
+            duty=float(site.get("ac_duty", 1) or 1))
+    except Exception:
+        return None
 
 
 def show_seating(mode, today, campus=None):

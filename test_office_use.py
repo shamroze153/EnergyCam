@@ -33,6 +33,9 @@ check("the evening's one-person room, by half hours", d["few"], {"Late": 6})
 check("each room's hours of people, and how long it was read",
       d["used"], {"Big": (60.0, 24.0), "Late": (13.0, 24.0),
                   "Dark": (0.0, 0.0)})
+check("each room's fullest office half hour, half hours in use and read",
+      d["busy"], {"Big": (6.0, 20, 20), "Late": (1.0, 20, 20),
+                  "Dark": (0.0, 0, 0)})
 
 print("-- cleaning by use")
 week = {}
@@ -108,8 +111,42 @@ check("under five days: nothing is said", ou.figures(
 check("no desks on the sheet: no share is made up", "use" in ou.figures(
     days, 0, "2026-12-21"), False)
 
+print("-- quiet days")
+qd = {}
+for d0, x in days.items():
+    fri = datetime.strptime(d0, "%Y-%m-%d").weekday() == 4
+    qd[d0] = dict(x, busy={
+        "Solo": (1.0 if fri else 6.0, 8 if fri else 20, 20),   # few on Fridays
+        "Hall": (9.0, 20, 20),                                  # in use anyway
+        "Duo": (2.0, 2, 20),                                    # opened an hour
+        "Far": (2.0, 12, 20),                                   # no host there
+        "Blind": (1.0, 12, 4)})                                 # hardly read
+rooms = {"Solo": {"floor": "G", "kw": 2.4}, "Hall": {"floor": "G", "kw": 6.0},
+         "Duo": {"floor": "G", "kw": 1.2}, "Far": {"floor": "1", "kw": 1.2},
+         "Blind": {"floor": "G", "kw": 1.2}}
+s = ou.stacking(qd, "2026-12-21", rooms, {"Hall": 12}, rate=67, duty=0.5)
+fr = s["days"][4]["rooms"]
+check("on Fridays the one-person room goes to the room in use on its floor",
+      (s["best"], [(m["room"], m["to"], m["people"], m["hours"], m["free"])
+                   for m in fr]), (4, [("Solo", "Hall", 1, 4.0, 2)]))
+check("  rupees: its units, half the time, for the hours somebody was in",
+      round(fr[0]["rs"]), round(4.0 * 2.4 * 0.5 * 67))
+check("  an hour's visit, another floor, a room hardly read: not moved",
+      [m["room"] for d in s["days"] for m in d["rooms"]], ["Solo"])
+check("  a host without free desks takes nobody in", ou.stacking(
+    qd, "2026-12-21", rooms, {"Hall": 9}, rate=67)["best"], None)
+check("  unknown desks: still offered, and said so", ou.stacking(
+    qd, "2026-12-21", rooms)["days"][4]["rooms"][0]["free"], None)
+check("  days kept before 22 Dec (no busy): nothing", ou.stacking(
+    days, "2026-12-21", rooms), None)
+
 print("-- the page")
 for mode in ("light", "dark"):
+    h = ou.page(mode, f, "140-H", None, s)
+    check("%s: quiet days drawn, divs close" % mode, (
+        "Quiet days" in h and "Fridays" in h and "Solo" in h
+        and "Rs 320 a Friday" in h, h.count("<div"), h.count("<span")),
+        (True, h.count("</div>"), h.count("</span>")))
     h = ou.page(mode, f, "140-H")
     check("%s: every part is drawn" % mode, all(w in h for w in (
         "beside the world", "Tuesday 22 Dec, foreseen", "After hours",

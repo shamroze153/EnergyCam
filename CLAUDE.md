@@ -98,6 +98,14 @@ hours). Counts only, so it is in the energy edition too.
   day, and those hardly anybody was in. Rooms only, never a cleaner or a name.
 * A half hour counts only with 80% of the rooms read: 23 Nov and 2-4 Dec
   (recorders moved) are left out by it, never by hand.
+* Quiet days (22 Dec, Shamroze: "dekho dunya kya kar rahi hai"; the workplace
+  platforms' "stacking", `office_use.stacking`, `rooms_dashboard.office_stacking`):
+  per weekday over four weeks, the AC offices usually opened for 1-2 people
+  while a room on the same floor holds 3+ anyway (with free desks by the
+  seating sheet, where one space is one room) -- seat them there, those units
+  stay off; Rs = units x rating x duty x the hours somebody was in (estimate).
+  Meeting rooms and stores are neither moved nor moved into. First run: 140-H
+  one room (Tuesdays), 141-C/D 3-4 rooms a day, ~Rs 430-730 a day.
 
 Presence page's front (21 Dec, Shamroze: "abhi page dekho to weird lagta hai
 ... jin ki ho gayi unke achay andaaz mein pesh karni hai"): `presence_page.py`
