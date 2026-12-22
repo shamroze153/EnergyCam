@@ -913,7 +913,7 @@ def missing(e):
         out.append("desk camera (their desk not named in a camera yet)")
     elif seen is None or seen < DESK_SEEN_MIN:
         out.append("most of their day: the desk named for them shows them "
-                   "%s of their time in the building -- being checked" % (
+                   "%s of their time in the building — being checked" % (
                        "%d%%" % round(100 * seen) if seen is not None
                        else "too little"))
     elif placed is None:
@@ -921,7 +921,7 @@ def missing(e):
                    "matched by an OUT yet)")
     elif placed < SEEN_MIN:
         out.append("most of their day: the cameras placed them for %d%% of "
-                   "their time in the building, under half -- the rest in "
+                   "their time in the building, under half — the rest in "
                    "the building where no camera reads faces"
                    % round(100 * placed))
     elif e.get("activity") is None:

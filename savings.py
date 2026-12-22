@@ -339,7 +339,7 @@ def scoreboard_page(theme, sb):
         '<div class="en-note">The meters fall with the weather and the solar '
         "panels as well as with anything done in the rooms: November is cooler "
         "than October, which is why the same month a year ago is beside it. "
-        "The part that is Disrupt Workplace's is the red figure -- what was spent "
+        "The part that is Disrupt Workplace's is the red figure — what was spent "
         "cooling nobody. An AC no camera reads is reckoned by the day's heat, "
         "as 140-H's own meters say, so a cooler week costs less. A usual day "
         "counts only days the cameras watched nearly whole.</div></div>"])
@@ -369,7 +369,7 @@ def peak_page(theme, week, rates, window, base=None, where="Both campuses"):
                 ("%.0f%% of the peak cost could have been saved"
                  % (100.0 * usual_e / usual)) if usual else "", "crit"),
         ev.tile("A month of peak hours", _rs(usual * 30 if usual else None),
-                "30 usual days at Rs %s a unit -- Rs %s more than the same "
+                "30 usual days at Rs %s a unit — Rs %s more than the same "
                 "units off-peak" % (_n(on), _n((on - off) * usual_kwh * 30))
                 if usual else ""),
         ev.tile("%s's peak hours" % (pd.Timestamp(week[last][0]).strftime("%A")

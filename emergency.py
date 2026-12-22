@@ -108,7 +108,7 @@ def chat_lines(heads, counted_at=None, now=None, healthy=True):
     out = []
     when = ("Counted %s." % _ago(counted_at, now)) if now is not None else ""
     if not healthy:
-        out.append("**The cameras have not reported lately** -- these are "
+        out.append("**The cameras have not reported lately** — these are "
                    "the last counts, %s" % _ago(counted_at, now))
     for campus in sorted(heads):
         h = heads[campus]
@@ -227,7 +227,7 @@ def page(theme, heads, counted_at, now, healthy, back, presence=None):
         'line-height:1.45">Cameras count the people they can see in each '
         'place: a floor, not a register. Somebody where no camera looks '
         '(toilets, stairs between floors, a corner out of view) is not '
-        'counted -- sweep those by hand. Press Refresh for the newest '
+        'counted — sweep those by hand. Press Refresh for the newest '
         'count.</div></div>'
         % (red, total, _ago(counted_at, now), esc(back), late,
            "".join(cards)))

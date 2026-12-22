@@ -454,7 +454,7 @@ def recommendations(rooms, floors):
               "in 5: %s people" % (h["days"], h["period"][0], h["period"][1],
                                   _n(h["p80"])))
         if seen_part(r):
-            ev += ("; the cameras find only %d of its %d desks -- part of the "
+            ev += ("; the cameras find only %d of its %d desks — part of the "
                    "room may be out of view" % (r["cam_desks"], s))
         if h["p80"] < UNDER * s:
             out.append({"floor": r["floor"], "room": name, "kind": "under-used",
@@ -492,7 +492,7 @@ def recommendations(rooms, floors):
         part = [r for r in mine if seen_part(r)]
         if part:
             ev += ("; in %d of its desk rooms the cameras find under 60%% of "
-                   "the sheet's desks -- part may be out of view" % len(part))
+                   "the sheet's desks — part may be out of view" % len(part))
         if gap >= max(4, 0.15 * f["seats"]):
             if not part:
                 spare.append((f, gap))      # only a floor fully seen gives

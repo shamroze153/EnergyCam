@@ -1160,7 +1160,7 @@ def report(p, c, view=REPORT_VIEWS[0], start=10.0, now=None, end=20.0,
                    p.get("department", ""),
                    ("ID %s" % p["employee_id"]) if p.get("employee_id")
                    else "", label,
-                   "sitter not named yet -- Name the desks, below"
+                   "sitter not named yet — Name the desks, below"
                    if not p.get("name") and "." in str(p.get("code", ""))
                    else "",
                    "named by the attendance machines, not checked by eye"
@@ -1203,7 +1203,7 @@ def report(p, c, view=REPORT_VIEWS[0], start=10.0, now=None, end=20.0,
     if presence(p):
         how = ('Presence only, as asked for the %s: whether the employee is '
                'at the desk, in the %s off it, in the cafe or the smoking '
-               'area, or out of the building -- what they do at the desk is '
+               'area, or out of the building — what they do at the desk is '
                'not read.' % (esc(p.get("department") or "room"),
                               esc(p.get("department") or "room")))
     else:
@@ -1212,10 +1212,10 @@ def report(p, c, view=REPORT_VIEWS[0], start=10.0, now=None, end=20.0,
     return ('<div class="ec-card pg-report">%s<div class="pg-rgrid"><div>%s'
             '</div><div>%s</div></div><div class="pg-rfoot">Measured: time '
             'at the desk (every pass of the loop) and where the employee was '
-            'seen when away -- by face on the campus cameras and at the gate. '
+            'seen when away — by face on the campus cameras and at the gate. '
             '"Away from the desk" is time on no face camera. %s The desk score weighs time '
             'at the desk, long stretches (as workplace analytics count '
-            'focus: an hour or more unbroken) and coming in on time -- it '
+            'focus: an hour or more unbroken) and coming in on time — it '
             'says how the day was spent at the desk, not what the work was '
             'worth.</div></div>' % (head, table, body, how))
 
@@ -1345,7 +1345,7 @@ def cases_block(people):
         for c in items)
     return ('<div class="ec-h"><span class="t">Cases for the boss</span>'
             '<span class="c">from the last seven days in &middot; what the '
-            'cameras measured, at the desk or away -- not the work itself'
+            'cameras measured, at the desk or away — not the work itself'
             '</span></div><div class="pg-cases">%s</div>' % cards)
 
 
@@ -1397,7 +1397,7 @@ def page(mode, cfg, people, as_of, hours=(10, 20), frm=8, to=24, part=None):
         'desk, not a face: the pictures checked by eye show the same person '
         'at each desk, but a colleague sitting there would be counted too. '
         'Where an employee goes when away, and what they do at the desk, are '
-        'the next stages -- until then the page does not guess. Which '
+        'the next stages — until then the page does not guess. Which '
         'employee is which code is kept on the office laptop only.</div>')
     # Each <style> on lines of its own: Streamlit's markdown ends an HTML
     # block at the end of the line holding </style>, so "</style><style>"

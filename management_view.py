@@ -603,7 +603,7 @@ def patterns(p):
     return ('<div class="mp"><div class="mp-card"><div class="mp-h"><div '
             'class="t">%sWho comes in, by weekday</div><span class="s">%d '
             'working days</span></div><div class="mp-note" style="margin:0 0 '
-            '8px">Busiest: <b>%s</b>; quietest: <b>%s</b> -- the day for a '
+            '8px">Busiest: <b>%s</b>; quietest: <b>%s</b> — the day for a '
             'floor\'s maintenance or a smaller office.</div><div style="overflow'
             ':auto"><table class="mp-tbl"><tr><th>Team</th>%s<th>Days a week'
             '</th><th>In by 11</th></tr>%s</table></div><div class="mp-note">'
@@ -782,7 +782,7 @@ def twin_payload(rooms, start=None, floor_w=46.0):
         start = max(floors, key=score)["name"] if floors else "All"
     return {"floors": floors, "used": sorted(used), "start": start,
             "note": "Schematic: this campus's own rooms placed on their floors "
-                    "by the system, sized by their desks -- not the architect's"
+                    "by the system, sized by their desks — not the architect's"
                     " plan. Colours are the cameras' latest pass."}
 
 
@@ -1087,7 +1087,7 @@ def experiment_plans(discoveries, history, zone_of, start_label, most=2):
                       "room empties (the page's AC alert says when); on at "
                       "arrival as now.",
             "measure": "Rs a day of cooling it empty, the pilot's 7 working "
-                       "days against its last %d days (baseline)%s -- the "
+                       "days against its last %d days (baseline)%s — the "
                        "control's change taken out (difference-in-"
                        "differences)." % (len(days), (" and against %s over "
                                                       "the same days"

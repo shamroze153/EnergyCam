@@ -143,7 +143,7 @@ def report(rows, zones):
         "(PASSING), both saying people with a different count (DRIFT: "
         "occupancy is yes or no), or a score too faint for either to "
         "count (FAINT). *Missed a person* / *person not there*: MISSED / "
-        "GHOST -- counted as errors here although most are the page a pass "
+        "GHOST — counted as errors here although most are the page a pass "
         "(a few minutes) behind somebody arriving or leaving, so the true "
         "error is lower. Not judged: %d looks with no camera answering, "
         "never counted as right or wrong." % tot["NO CAMERA"],
@@ -171,7 +171,7 @@ def report(rows, zones):
         "replayed over every kept frame before it is used "
         "(docs/ac_camera_audit.md).",
         "- Not yet a count by a person: the next step is a set of a few "
-        "hundred pictures, people counted by hand, against the page -- "
+        "hundred pictures, people counted by hand, against the page — "
         "precision and recall of the head count itself.",
         ""]
     return "\n".join(lines)

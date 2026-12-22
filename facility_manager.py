@@ -220,7 +220,7 @@ def monitoring(beat_age, rooms, recorder_of, now):
         out.append(issue(
             "recorder_down|%s" % rec, "recorder_down", "high", "monitoring",
             "Recorder %s: none of its %d rooms answering" % (rec, len(quiet)),
-            "Its rooms read 'not watched' -- not empty: their people, AC and "
+            "Its rooms read 'not watched' — not empty: their people, AC and "
             "alerts are unknown until it is back.",
             "Check the recorder's power and network cable on site. Never "
             "retry a refused login (the recorders lock the account).",
@@ -391,7 +391,7 @@ def hot_rooms(rooms, now):
         out.append(issue(
             "hot_room|%s" % r["room"], "hot_room", "medium", "operations",
             "People in, AC off: %s" % _short(r["room"]),
-            "People may be working without cooling -- a faulty unit, or "
+            "People may be working without cooling — a faulty unit, or "
             "nobody switched it on.",
             "Ask the room; if the unit will not run, raise a repair.",
             "Facilities",
@@ -465,7 +465,7 @@ def meters(daily, names, latest, now, local_hour):
                                         "a much heavier" if high
                                         else "a much lighter"),
             "A day %d%% %s than the meter's usual: a load left on, a "
-            "fault, a holiday -- or a mistyped reading."
+            "fault, a holiday — or a mistyped reading."
             % (round(abs(ratio - 1) * 100), "above" if high else "below"),
             "Check the reading on the meter first; if it is right, look for "
             "what ran (the AC room by room, the night's rooms).",
@@ -596,7 +596,7 @@ def data_quality(days, night=None, attendance_h=None, people=True):
                 "unread_ac|%s" % room, "unread_ac", "low", "data",
                 "%s: AC not read by a camera" % _short(room),
                 "%d of its %d units are out of every camera's reading: its "
-                "AC use is assumed from people, about %s kWh a day -- one of "
+                "AC use is assumed from people, about %s kWh a day — one of "
                 "the campus's largest blind spots." % (
                     int(p["units"] or 0) - int(p["read"] or 0),
                     int(p["units"] or 0), format(int(round(a_day)), ",")),
@@ -808,7 +808,7 @@ def flaps_long(trust, refused=()):
                                               round(u["on_h"])),
                 "%s is read by its flap, which stood open for %d hours on %s. "
                 "Either the AC ran all that time, or it was switched off at "
-                "the breaker and its flap was left open -- the camera cannot "
+                "the breaker and its flap was left open — the camera cannot "
                 "tell the two apart." % (u["unit"], round(u["on_h"]),
                                          trust["day"]),
                 "Look once at the unit (its display, or the remote). Running "
@@ -1110,7 +1110,7 @@ def _history(state):
     if state.get("wo"):
         bits.append("work order %s, due %s%s" % (
             state["wo"], _day(state.get("due")) or "?",
-            " -- OVERDUE" if state.get("overdue") else ""))
+            " — OVERDUE" if state.get("overdue") else ""))
     if state.get("level") in ("Critical", "High-cost") and st in (
             "open", "reviewed"):
         bits.append("%s: needs approval before a work order" % state["level"])
@@ -1281,7 +1281,7 @@ def page(mode, b, campus, when, hosted=False):
         '<details style="margin:10px 0 4px"><summary style="cursor:pointer;'
         'font-weight:650">How this is worked out</summary><div style="font-'
         'size:13px;line-height:1.6;color:%s;margin-top:6px">Every issue is a '
-        'rule over the system’s own figures -- no generated guess. Each '
+        'rule over the system’s own figures — no generated guess. Each '
         'evidence line says its source: %s. Rupees only where a camera reads '
         'the unit; a room whose camera did not answer is unknown, never '
         'empty. Thresholds: AC waste on %d+ of the last whole days at Rs '

@@ -546,7 +546,7 @@ def week_page(theme, rows, days, now_rows, window_text, base, waste=None):
                 esc(", ".join(ov.short(r["room"]) for r in often[:4])
                     + (" and %d more" % (len(often) - 4)
                        if len(often) > 4 else "")
-                    + " -- half the time or more, most days")))
+                    + " — half the time or more, most days")))
         if waste:
             a_day = sum(waste.get(r["room"], 0.0) for r in acting)
             h.append(ev.tile("Wasted a day, on average",

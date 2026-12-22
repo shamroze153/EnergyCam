@@ -1056,8 +1056,8 @@ def workload_html(emps):
 CREW_WHY = ("Janitorial, office boys, gate and security, valet and "
             "technicians work around the building, not at a desk (Shamroze, "
             "26 Nov: measured apart). Their score is the attendance "
-            "machines' for now -- time in the building, a regular arrival, "
-            "days in -- and each is compared only with their own kind of "
+            "machines' for now — time in the building, a regular arrival, "
+            "days in — and each is compared only with their own kind of "
             "work; the cameras around the building can add where their "
             "day goes. Night shifts cross midnight and the machines' days "
             "split there, so a night shift's hours read short for now.")
@@ -1213,7 +1213,7 @@ def days_html(e, team_in=None, team_out=None, limit=10):
                    '<em style="left:%.2f%%">%02d:00</em>' % (x(t), t)
                    for t in ticks))
     if any_cam:
-        out.append('<p class="pr-note">Lighter bars: camera only -- days '
+        out.append('<p class="pr-note">Lighter bars: camera only — days '
                    'after the attendance machines\' export, from first seen '
                    'to last seen by a camera (not when they came or left); '
                    'a dot marked "seen": in that day, for how long not '
@@ -1623,7 +1623,7 @@ def crew_card_work_html(e, day):
             '&middot; %s</h4><p>%s</p>%s<p class="pr-note">Their face on the '
             'campus cameras and the attendance machines; restrooms and store '
             'rooms have no camera, and a face is caught only a few times a '
-            'day -- little seen is not little done.</p></div></div>' % (
+            'day — little seen is not little done.</p></div></div>' % (
                 esc(_day_label(day)),
                 " &middot; ".join("%s <b>%s</b>" % (k, v) for k, v in figs),
                 ('<ul style="margin:4px 0 0 18px;padding:0">%s</ul>' % stops)
@@ -1741,7 +1741,7 @@ def campus_day_html(mode, emps, day=None):
         '%s</h4><p class="cdw-top">%d of %d people with a day &middot; of '
         'their time: %s</p><div class="cdw-leg">%s</div><div class="cdw-ax">'
         '%s</div>%s<p class="pr-note">Each line is one person\'s day as their '
-        'report card has it -- the desk camera, faces on the campus cameras, '
+        'report card has it — the desk camera, faces on the campus cameras, '
         'the gate and the attendance machines; grey is time in the building '
         'where no camera reads faces. Where they were, never what they '
         'did.</p></div></div>' % (
@@ -1786,7 +1786,7 @@ def journey_html(e, day):
             'stands for the time round it, on to the desk when the desk is '
             'near. "In the building, where no camera reads faces" is time '
             'the machines have them inside, off their desk, in a part of the '
-            'building no camera reads faces in -- a restroom, the stairs, a '
+            'building no camera reads faces in — a restroom, the stairs, a '
             'colleague\'s desk, a room without a camera.</p></div>'
             % (esc(_day_label(day)), clock(came),
                " (first seen by camera)" if by_cam else "",

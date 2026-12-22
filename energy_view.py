@@ -631,11 +631,11 @@ def suspicious(readings, meters):
                     "%d %b")
                 if used < 0:
                     out.append("%s, %s %s: the meter went backwards by %s"
-                               " units -- a mistyped digit, or a new meter."
+                               " units — a mistyped digit, or a new meter."
                                % (meter, day, when, format(int(-used), ",")))
                 elif meters_view.impossible(used, kw.get(meter), hours):
                     out.append("%s, %s %s: %s units in %.0f hours is more than"
-                               " the connection can draw -- probably a typo."
+                               " the connection can draw — probably a typo."
                                % (meter, day, when, format(int(used), ","),
                                   hours))
             prev = r
@@ -1786,7 +1786,7 @@ def month_page(theme, est, meters, rates, bills=None):
         "is what the grid will bill, not all the building uses.%s</div>"
         % ("" if known and all(k in known for k in est["meters"]) else
            "Peak is the %s evening hours a day (%.0f%% of the day), counted "
-           "as if they draw like any other hour -- a rough split. "
+           "as if they draw like any other hour — a rough split. "
            % (_n(est["peak_share"] * 24), est["peak_share"] * 100),
            last_bill),
         month_bill_page(est, meters, bills)])

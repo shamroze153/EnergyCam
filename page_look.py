@@ -311,7 +311,8 @@ def app_chrome(mode):
         " overflow: hidden !important; }"
         # Streamlit gives every piece of text its own Source Sans, so half
         # the page was in other letters than the rest (23 Dec).
-        ".stApp [data-testid='stMarkdownContainer']"
+        ".stApp [data-testid='stCaptionContainer'] p,"
+        " .stApp [data-testid='stMarkdownContainer']"
         " { font-family: %(font)s; }"
         # Every text colour Streamlit sets, set to the palette's -- except
         # inside the front pages (.ec), which carry their own greys and lose

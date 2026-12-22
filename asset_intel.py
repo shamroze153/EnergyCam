@@ -336,7 +336,7 @@ def page(mode, profiles, s, campus, when, energy_assets=None):
                    % "".join(card(t, p) for p in scored))
     if rest:
         out.append(title("Not scored", "no camera reads them, or not read "
-                         "long enough -- unknown, never fine"))
+                         "long enough — unknown, never fine"))
         out.append('<div style="display:grid;gap:10px;grid-template-columns:'
                    'repeat(auto-fill,minmax(min(100%%,330px),1fr))">%s</div>'
                    % "".join(card(t, p) for p in rest))

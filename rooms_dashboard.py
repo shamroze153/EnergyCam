@@ -1194,18 +1194,19 @@ def ac_day_figures(r):
         # nobody reads get their own line, so the rupees add up in words.
         ran_note = ("the %d read unit%s · the other %d taken as on %s"
                     % (r["read"], "" if r["read"] == 1 else "s", unseen,
-                       spell(r.get("assumed_on_h", 0) * 60)))
+                       "for " + spell(r.get("assumed_on_h", 0) * 60)
+                       if r.get("assumed_on_h", 0) * 60 >= 1 else "not at all"))
         empty_note = ("the read units · and %s for the %d no camera reads"
-                      % (spell(r.get("assumed_empty_on_h", 0) * 60), unseen))
+                      % (lasted(r.get("assumed_empty_on_h", 0) * 60), unseen))
     else:
-        ran_note = "today so far · %s with people in" % spell(busy * 60)
+        ran_note = "today so far · %s with people in" % lasted(busy * 60)
         empty_note = "could have been off"
     empty_h = r["empty_on_h"]
     return (
         '<div style="display:flex;gap:11px;flex-wrap:wrap;margin:10px 0 4px;">'
         '%s%s%s</div>' % (
-            figure_row("AC ran", spell(r["on_h"] * 60), ran_note),
-            figure_row("With nobody in", spell(r["empty_on_h"] * 60),
+            figure_row("AC ran", lasted(r["on_h"] * 60), ran_note),
+            figure_row("With nobody in", lasted(r["empty_on_h"] * 60),
                        empty_note,
                        tone=RANK_BAR if empty_h >= 0.25 else None),
             figure_row("Wasted", "Rs %s" % format(int(round(r["waste_rs"])),
@@ -1361,14 +1362,20 @@ def figure_row(label, value, note, tone=None):
     and space between does the same job quietly.
     """
     return """
-<div style="flex:1 1 184px;background:%s;border:1px solid %s;
-            border-radius:14px;padding:16px 18px 14px;">
-  <div style="font-size:1.92rem;font-weight:720;color:%s;line-height:1.1;
-              letter-spacing:-.02em;">%s</div>
+<div style="flex:1 1 150px;background:%s;border:1px solid %s;
+            border-radius:14px;padding:16px 16px 14px;">
+  <div style="font-size:clamp(1.3rem,5.6vw,1.92rem);font-weight:720;color:%s;
+              line-height:1.1;letter-spacing:-.02em;">%s</div>
   <div style="font-size:.72rem;color:%s;letter-spacing:.04em;margin-top:5px;">
     %s</div>
   <div style="font-size:.67rem;color:%s;margin-top:2px;">%s</div>
 </div>""" % (SURFACE, LINE, tone or TEXT, value, MUTED, label, FAINT, note)
+
+
+def lasted(minutes):
+    """spell() for a length of time: nothing is "none", not "under a min"
+    (which is said of how long ago the loop reported)."""
+    return "none" if minutes is not None and minutes < 1 else spell(minutes)
 
 
 def pattern_row(name, share, fg):
@@ -1475,9 +1482,9 @@ def show_room_day(df, recent, chosen, now):
             figure_row("First seen", first_at, "earliest person since midnight"),
             figure_row("Emptied at", last_at, "after the last person left"),
             figure_row("Most at once", peak, peak_at),
-            figure_row("Used today", spell(day.get("occupied", 0.0)),
-                       "empty %s" % spell(day.get("empty", 0.0))),
-            figure_row("Unaccounted", spell(day.get("unknown", 0.0)),
+            figure_row("Used today", lasted(day.get("occupied", 0.0)),
+                       "empty %s" % lasted(day.get("empty", 0.0))),
+            figure_row("Unaccounted", lasted(day.get("unknown", 0.0)),
                        "camera did not answer")), unsafe_allow_html=True)
 
     # Night, arriving, working hours, going home, after hours, and the peak
@@ -2015,7 +2022,7 @@ def _reading_form(now, meters, readings, solar):
         elif held:
             st.session_state["r_confirm"] = jumps
             st.warning("%s: far more than the meter uses in that time. Check "
-                       "the digits -- if it is right, press Enter again." %
+                       "the digits — if it is right, press Enter again." %
                        "; ".join("%s %s (%s)" % (
                            METER_NAMES.get(c, (c,))[0], format(int(v), ","),
                            checks[c]["text"]) for c, v in jumps.items()))
@@ -4681,7 +4688,7 @@ def show_arrivals(df, now):
         'Who comes when</div><div style="font-size:.74rem;color:%s;'
         'margin-bottom:8px;">%s, earliest start first. An <b>early visit</b>'
         ' is a short first spell followed by at least half an hour empty --'
-        ' usually housekeeping -- and the day starts after it. <b>Brief'
+        ' usually housekeeping — and the day starts after it. <b>Brief'
         ' visits</b> are fifteen minutes or less, one or two people: an'
         ' office boy, the cleaner, a guard.</div>' % (MUTED, span_text),
         unsafe_allow_html=True)
@@ -5157,7 +5164,7 @@ def show_cameras(df, now):
             'color:%s;">%s</span>'
             '<span style="flex:0 0 78px;text-align:right;font-size:.68rem;'
             'color:%s;">%s</span></div>'
-            % (INK[r["level"]]["fg"], r["room"], SUNKEN, max(share, 0.4),
+            % (TEXT, r["room"], SUNKEN, max(share, 0.4),
                colour, MUTED,
                spell(r["blind_minutes"]) if r["blind_minutes"] else "\u2014",
                FAINT,
@@ -7208,7 +7215,7 @@ def show_rooms_desks(mode, desks):
             colorscale=[[0, "#e9e8e3" if mode != "dark" else "#262624"],
                         [0.5, "#3987e5"],
                         [1, "#184f95" if mode != "dark" else "#b7d3f6"]],
-            hovertemplate="%{y} at %{x}:00 -- %{z}% of its desks sat at"
+            hovertemplate="%{y} at %{x}:00 — %{z}% of its desks sat at"
                           "<extra></extra>", colorbar=dict(title="%")))
         fig.update_layout(height=40 + 28 * len(with_h),
                           margin=dict(l=0, r=0, t=10, b=0),
@@ -8127,7 +8134,7 @@ def show_facility_manager(df, now):
         e = ir.view(reg, key, day) or {}
         st.caption("Approval level: %s%s%s" % (
             e.get("level", "-"),
-            " -- needs 'approved' before a work order"
+            " — needs 'approved' before a work order"
             if e.get("level") in ("Critical", "High-cost") and
             not e.get("approved") else "",
             (" · work order %s, due %s%s" % (e["wo"], e.get("due"),
@@ -8474,7 +8481,7 @@ def show_simulator(df, now):
     import simulator as sim
     local = now.tz_convert(PKT)
     st.markdown("#### Scenario simulator")
-    st.caption("What would happen if ... -- worked out from this campus's "
+    st.caption("What would happen if … worked out from this campus's "
                "own recorded figures. Nothing here is a reading, and nothing "
                "is saved.")
     c1, c2, c3 = st.columns(3)
@@ -8691,7 +8698,7 @@ def show_management(df, now):
     if not (st.session_state.get("mgmt_in")
             or st.session_state.get("progress_in")):
         if password_door(mode, "mgmt_door", MANAGEMENT_VIEW,
-                         "For management: the campus at a glance -- energy, "
+                         "For management: the campus at a glance — energy, "
                          "AC, rooms and the teams' work patterns. The "
                          "Progress password.", wanted):
             st.session_state["mgmt_in"] = True
@@ -8851,7 +8858,7 @@ def show_management(df, now):
                           (52, "9pm")],
             note="%d employees whose own desk a camera sees, %s: shares of "
                  "their time in the building. The line: people in the "
-                 "building today. Team-level -- no one is ranked; phone or "
+                 "building today. Team-level — no one is ranked; phone or "
                  "talking is not called wasted." % (
                      work["people"], pd.Timestamp(work["day"])
                      .strftime("%d %b")))

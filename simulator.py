@@ -140,7 +140,7 @@ def page(mode, ac=None, tf=None, wf=None, inputs=None, notes=None):
             % inputs.get("off_after", "?"), rows,
             "Every stretch a camera saw a unit running in an empty room "
             "(the last %d days), cut to the minutes chosen; one unit's draw "
-            "(rated kW x duty) at the off-peak rate -- peak hours would save "
+            "(rated kW x duty) at the off-peak rate — peak hours would save "
             "more. Only units a camera reads; the rest are not counted."
             % ac["days"]))
     if tf is not None:
@@ -152,7 +152,7 @@ def page(mode, ac=None, tf=None, wf=None, inputs=None, notes=None):
         out.append(block(
             "Tariff %+g%%" % inputs.get("tariff", 0), rows,
             "Each meter's latest K-Electric bill as typed in, the same units "
-            "at the changed tariff (taxes and fixed charges scaled alike -- "
+            "at the changed tariff (taxes and fixed charges scaled alike — "
             "a simplification)."))
     if wf is not None:
         rows = [(f["floor"], "%d needed of %d seats (now %d)%s" % (

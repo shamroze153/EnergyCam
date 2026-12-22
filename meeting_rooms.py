@@ -358,7 +358,7 @@ def heat_html(h, c):
                            % c["line"])
                 continue
             a = 0.12 + 0.88 * min(1.0, v / 80.0)
-            tds.append('<td style="padding:1px" title="%s %d:00 -- %d%% in use">'
+            tds.append('<td style="padding:1px" title="%s %d:00 — %d%% in use">'
                        '<div style="height:22px;border-radius:4px;background:'
                        'rgba(229,72,77,%.2f);font-size:.62rem;line-height:22px;'
                        'text-align:center;color:%s">%d</div></td>'
@@ -478,7 +478,7 @@ def page(rows, both, free, c, days, unseen=None, board=None, heat_=None,
                     _esc(n), s, _esc(w)) for n, s, w in unseen)))
     tail += ('<div style="font-size:.74rem;color:%s;margin-top:6px">Bookings '
              '(the Life app) are not connected: a room booked and never used '
-             '(a no-show) cannot be told yet -- only what the cameras saw.'
+             '(a no-show) cannot be told yet — only what the cameras saw.'
              '</div>' % c["muted"])
     return (head + strip + '<div style="display:flex;flex-wrap:wrap;gap:10px">'
             + "".join(cards) + "</div>" + heat_html(heat_, c) + tail)

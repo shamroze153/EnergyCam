@@ -519,7 +519,7 @@ def page_html(s, mode="dark", part="all"):
     out.append("</table>")
     if skipped:
         out.append('<div class="m">* Like for like: %s left out, with the same '
-                   'month a year before -- a catch-up bill (a meter changed and '
+                   'month a year before — a catch-up bill (a meter changed and '
                    'months of low readings came at once). The months before it '
                    'read low, so this change is less sure.</div>'
                    % ", ".join(label(k) for k in sorted(skipped)))

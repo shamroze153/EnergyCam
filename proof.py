@@ -236,7 +236,7 @@ def page(mode, cmp, rs=None, cut=ALERTS_SINCE):
         '<span style="font-size:12px;font-weight:650;padding:3px 10px;'
         'border-radius:99px;background:%s22;color:%s">%s</span></div>'
         '<div style="font-size:12.5px;color:%s;margin:4px 0 8px">How long an '
-        'empty room’s AC, seen running by a camera, stayed on -- before '
+        'empty room’s AC, seen running by a camera, stayed on — before '
         'the alerts began (%s) and since.</div>'
         '<div style="overflow-x:auto"><table style="width:100%%;border-'
         'collapse:collapse;font-size:13.5px"><tr><th></th><th style="text-'
