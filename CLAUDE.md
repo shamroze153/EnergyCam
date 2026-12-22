@@ -92,7 +92,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`,
 `test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
 `test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
-`test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`.
+`test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`.
 
 Office use (21 Dec, Shamroze: "jo internationally bari companies mein hota hai
 ... hum miss kar rahe hain"): the Rooms section's tab, `office_use.py` (pure)
@@ -118,6 +118,20 @@ hours). Counts only, so it is in the energy edition too.
   stay off; Rs = units x rating x duty x the hours somebody was in (estimate).
   Meeting rooms and stores are neither moved nor moved into. First run: 140-H
   one room (Tuesdays), 141-C/D 3-4 rooms a day, ~Rs 430-730 a day.
+
+Lights left on (22 Dec; `lights.py`, its card `lights_view.py` at the end of
+the Office use tab, on the hosted page by the `_lights` progress_days row):
+* From the frames the loop keeps of the AC cameras. The loop judges the last
+  night once each morning after 07:00 (`room_loop.lights_morning`).
+* A camera in colour is not enough: most rooms "lit all night" had their own
+  lamps off, the light coming through glass from a corridor. A frame counts only
+  when its light falls as in the same room's worked evening (`same`), or where a
+  person looked (`OWN`); `GLASS` cameras cannot be judged; the rest is "some
+  light", never counted. So it undercounts, on purpose.
+* Waste = the room's own lights AND nobody in, by the half hour; receptions,
+  cafes, lobbies and server rooms stand apart. Rupees rest on an ASSUMED 0.4 kW a
+  room (`lights_kw` in rooms.yaml's assumptions). First night, 21 Dec: 8 rooms,
+  about Rs 600, half of it the IT Sub Store, lit all night.
 
 Presence page's front (21 Dec, Shamroze: "abhi page dekho to weird lagta hai
 ... jin ki ho gayi unke achay andaaz mein pesh karni hai"): `presence_page.py`

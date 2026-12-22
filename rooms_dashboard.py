@@ -4414,6 +4414,36 @@ def cached_ac_view(minute):
     return one[0] if isinstance(one[0], dict) else _json.loads(one[0])
 
 
+@st.cache_data(ttl=900, show_spinner=False)
+def cached_lights(quarter):
+    """Last night's lights left on (lights.py, 22 Dec): the laptop's own
+    file, else the loop's progress_days row on the hosted page. Rooms, hours
+    and rupees; None when there is no night yet."""
+    import json as _json
+    import lights_view
+    try:
+        with open(lights_view.LOCAL, encoding="utf-8") as fh:
+            return _json.load(fh)
+    except (OSError, ValueError):
+        pass
+    try:
+        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
+                                connect_timeout=10)
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT payload FROM progress_days WHERE code = %s"
+                        " ORDER BY day DESC LIMIT 1", (lights_view.CODE,))
+            one = cur.fetchone()
+            cur.close()
+        finally:
+            conn.close()
+    except psycopg2.Error:
+        return None
+    if not one:
+        return None
+    return one[0] if isinstance(one[0], dict) else _json.loads(one[0])
+
+
 def ac_views():
     """{room: (base64 JPEG, "HH:MM")} fresh enough to show; never in the
     energy edition (no camera stills there)."""
@@ -4836,6 +4866,11 @@ def show_office_use(mode, df, now):
         stack = office_stacking(days, today, inside, here)
     st.markdown(office_use.page(mode, f, here, clean, stack),
                 unsafe_allow_html=True)
+    import lights_view
+    left_on = lights_view.card(mode, cached_lights(int(time.time() // 900)),
+                               here, today)
+    if left_on:
+        st.markdown(left_on, unsafe_allow_html=True)
 
 
 def office_stacking(days, today, inside, campus):

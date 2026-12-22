@@ -31,9 +31,9 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    0.4 kW a room is a guess too.
 5. [ ] One screen for the CEO: what was wasted, where, who fixes it. rooms_dashboard.py (11,500+ lines) in
    parts, page by page, tests green at every step. Front page's look: show him first.
-6. [ ] Then new: lights left on at night (proven: share of pixels with S>40 and V>40 at least 0.08 = lit; a
-   camera never in colour by day cannot say; 9 of 30 AC rooms lit all night on 21 Dec), popular times,
-   tomorrow's AC plan.
+6. [~] Then new: lights left on at night -- DONE 22 Dec (lights.py; the first look's "9 rooms all night" was
+   mostly corridor light through glass: really 8 rooms for some hours, Rs ~600). Ask him: is 141-C Cafe's
+   light meant to burn all night (empty 7 h of it)? To do: popular times, tomorrow's AC plan.
 
 ## 20 DEC RAAT 2 -- all night on its own (Shamroze, 16:00: "poori raat ... bagair permission")
 

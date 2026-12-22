@@ -1840,6 +1840,18 @@ def main():
     check("... and then again", (room_loop.gate_names_today(
         noon, st, go, lambda: 99000.0), len(runs)), (True, 2))
 
+    # 22 Dec: last night's lights, judged once in the morning
+    st, runs = {"at": 0.0, "proc": None}, []
+    morning = datetime.datetime(2026, 12, 22, 7, 20)
+    light = lambda t, owed="2026-12-21", s=st: room_loop.lights_morning(  # noqa: E731,E501
+        morning, s, go, lambda: t, lambda now: owed)
+    check("last night's lights are judged in the morning, half an hour "
+          "between tries, and not again once they are",
+          (light(9000.0), light(9600.0), light(11000.0),
+           light(99000.0, None), len(runs)), (True, False, True, False, 2))
+    st["proc"] = _Proc(True)
+    check("... nor beside a run still at it", light(199000.0), False)
+
     # 21 Dec: one count for the loop and for verify_live
     a, b = ("nvr4", 14), ("nvr4", 20)
     check("two cameras on one room: the busiest, never the sum",

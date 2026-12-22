@@ -2556,6 +2556,43 @@ def gate_names_today(now, state=GATE_NAMES, start=None, clock=time.time):
     return True
 
 
+# 22 Dec: which rooms' lights burned at night with nobody in (lights.py, from
+# the frames kept for the ACs), judged once each morning after 07:00 in a
+# process of its own (about half a minute, below normal), for the Office use
+# tab. Tried again half an hour later if it failed.
+LIGHTS_EVERY = 1800
+LIGHTS = {"at": 0.0, "proc": None}
+
+
+def lights_morning(now, state=LIGHTS, start=None, clock=time.time, due=None):
+    """Start `lights.py --publish` while last night is not judged yet. True
+    when started."""
+    p = state.get("proc")
+    if clock() - state["at"] < LIGHTS_EVERY or (
+            p is not None and p.poll() is None):
+        return False
+    if due is None:
+        import lights
+        due = lights.due
+    if not due(now):
+        return False
+    state["at"] = clock()
+    if start is None:
+        import subprocess
+        here = os.path.dirname(os.path.abspath(__file__))
+
+        def start():
+            low = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
+            os.makedirs(os.path.join(here, "progress"), exist_ok=True)
+            with open(os.path.join(here, "progress", "lights.out"),
+                      "w") as log:
+                return subprocess.Popen(
+                    [sys.executable, "lights.py", "--publish"],
+                    cwd=here, stdout=log, stderr=log, creationflags=low)
+    state["proc"] = start()
+    return True
+
+
 CYCLE_LOG = "cycles.csv"
 CYCLE_HEADER = ("time,cycle,seconds,rooms,occupied,empty,unknown,"
                 "waiting_s,counting_s")
@@ -3108,6 +3145,10 @@ def main():
                         print(">> every desk: %s" % safe_error(e))
                     beat_due()
                 gate_names_today(now)
+                try:
+                    lights_morning(now)
+                except Exception as e:                      # noqa: BLE001
+                    print(">> lights left on: %s" % safe_error(e))
                 try:
                     desk_match_nightly(now)
                 except Exception as e:                      # noqa: BLE001
