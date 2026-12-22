@@ -924,7 +924,10 @@ rooms:
     # grid after the panels, so a sunny day reads low for reasons that
     # have nothing to do with anybody switching anything off.
     meter: gf_basement
-    zone: H entrance
+    # 22 Dec: it looks at the street before the gate -- the guards' chairs
+    # under the umbrellas, the water cooler, whoever walks past -- and its
+    # three to five people were added to "in the office" all day.
+    zone: H perimeter
     recorder: nvr1
     channels: [1]
     ac: none
@@ -2612,13 +2615,20 @@ rooms:
   - name: 141 Main Entrance
     dept: Shared
     zone: Entrance
-    # NVR1 calls it "Campus Main Entrance" and NVR2 "Campus Entrance":
-    # taken as one place seen from three cameras. If they are two gates,
-    # split NVR2's channel 6 into a room of its own.
-    cameras:
-      - {recorder: cd_nvr1, channel: 17}
-      - {recorder: cd_nvr1, channel: 21}
-      - {recorder: cd_nvr2, channel: 6}
+    # The turnstile's lobby: NVR2 calls it "Campus Entrance". Until 22 Dec
+    # NVR1's two "Campus Main Entrance" cameras were in this room too: they
+    # look at the street, and the drivers and passers-by of the busier one
+    # were counted as inside (3.9 at an hour with 2.6 at the turnstile).
+    recorder: cd_nvr2
+    channels: [6]
+    ac: none
+    empty_after_minutes: null
+
+  - name: 141 Street by the Main Gate
+    dept: Security
+    zone: Outside & plant
+    recorder: cd_nvr1
+    channels: [17, 21]
     ac: none
     empty_after_minutes: null
 
