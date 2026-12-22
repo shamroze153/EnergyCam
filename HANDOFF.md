@@ -68,6 +68,12 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    camera needs another angle -- "empty" there is not to be trusted. b. The second look's faint ones once more: by
    that afternoon about 9 right of 19, against 26 of 32 in docs/truth.md -- count them on a full working day before
    touching a bar. c. The clock itself (`w32tm /resync`) needs an administrator: Shamroze or IT.
+10. [~] The code read through by the other session (docs/audit_2026-12-22_stage1.md, its own file, not in git).
+   DONE here 22 Dec 19:50: what the alerts have said is kept over a restart (alerts_state.json) and each one that went
+   out is a line in alerts_said.csv; the loop's database connection has a limit (from the next restart on);
+   OpenVINO and today's versions are in requirements-local*. It has the read-only archive in hand: leave
+   retention to it. To do: loop_watchdog in Windows' Task Scheduler (nothing starts the loop after a reboot:
+   Shamroze's yes); the loop's memory -- 3.5 GB two minutes after a start, so it is loaded, not leaked.
 
 ## 20 DEC RAAT 2 -- all night on its own (Shamroze, 16:00: "poori raat ... bagair permission")
 
