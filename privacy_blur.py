@@ -1,5 +1,6 @@
 import cv2
 
+import people_finder
 from ac_config import AC_UNITS
 
 # YOLOv8 (COCO) class IDs
@@ -114,7 +115,14 @@ def people_boxes(frame, model, conf=None, imgsz=None, iou=None):
     has one person in it all night: a count cannot be argued with, a box drawn
     on the picture can. Rooms that need a false detection filtered out, and
     check_room.py which draws them, both work from this.
+
+    Since 22 Dec a model may be a people_finder.Finder, which finds people on
+    the laptop's graphics; where it cannot say, YOLOv8 is asked as before.
     """
+    if isinstance(model, people_finder.Finder):
+        got = model.people(frame, conf or DETECT_CONF)
+        if got is not None:
+            return got
     results = model(frame, classes=[PERSON], conf=conf or DETECT_CONF,
                     imgsz=imgsz or DETECT_IMGSZ, iou=iou or DETECT_IOU,
                     verbose=False)
@@ -133,6 +141,10 @@ def anonymize(frame, model, conf=None):
     out = frame.copy()
     results = model(out, classes=BLUR_CLASSES, conf=conf or DETECT_CONF, imgsz=DETECT_IMGSZ, verbose=False)
     ac_zones = _ac_zones(out)
+    # people the graphics' finder sees and YOLOv8 does not are blurred too
+    if isinstance(model, people_finder.Finder):
+        for b in model.people(frame, conf or DETECT_CONF) or []:
+            _blur_region(out, *b[:4])
     for box, cls in zip(results[0].boxes.xyxy.tolist(), results[0].boxes.cls.tolist()):
         x1, y1, x2, y2 = map(int, box)
         # The AI sometimes mistakes an AC unit for a TV/monitor. Never blur an AC

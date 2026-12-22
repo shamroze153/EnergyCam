@@ -246,8 +246,8 @@ def main():
         recorders[key]["user"], recorders[key]["password"] = user, password
     set_gates(recorders, args.per_recorder)
 
-    from ultralytics import YOLO
-    model = YOLO(DETECTOR)
+    import people_finder
+    model = people_finder.load(DETECTOR)
     os.makedirs(OUT_DIR, exist_ok=True)
 
     now = datetime.now(PKT)

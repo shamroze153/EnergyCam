@@ -33,8 +33,14 @@ The same day, both on the laptop's Intel graphics (OpenVINO, 1280x736):
 | boxes in 126 pictures of 00:30 to 04:30, hardly anybody in, 0.25, no zones | 33 | 11 |
 | cameras of 50 with such a box | 14 | 3 |
 
+Then 295 kept day pictures (21-22 Dec) through both: 546 people against 578, the
+same count in 218. Seventy boxes only one of them drew, cut out and looked at
+before knowing whose: 36 of the new one's 43 were real people in the room (4 of
+the 7 others the reflections in 141-C Cafe's glass), 14 of the old one's 27. In
+the loop's own path: 64 of 71, empty / occupied right in 24 of 24, 0.22 s.
+
 So the better finder misses fewer by day, takes a third of the chairs for people
-at night, and is four times quicker than what runs now.
+at night, and is four times quicker. The loop runs it since 22 Dec, 10:30.
 
 ## Names of desks -- 22 Dec 2026
 

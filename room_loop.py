@@ -2706,8 +2706,10 @@ def main():
         print(">> asked Windows not to idle-sleep while this runs (a closed"
               " lid or a chosen Sleep will still stop it)")
 
-    from ultralytics import YOLO          # slow import, so not at module level
-    model = YOLO(DETECTOR)
+    # 22 Dec: on the laptop's graphics where it can be (people_finder)
+    import people_finder
+    model = people_finder.load(DETECTOR)
+    print(">> people found by: %s" % type(model).__name__)
 
     load_state(rooms, args.state, max_gap_minutes=max(10.0,
                                                       args.min_cycle / 60 * 3))
@@ -2799,7 +2801,8 @@ def main():
                     twin_watch.PICTURED_WITHIN and not recorder_is_down(rec))
 
         tw = twin_watch.start(
-            rooms, grab_one, twin_count, lambda: YOLO(DETECTOR),
+            rooms, grab_one, twin_count,
+            lambda: people_finder.load(DETECTOR),
             lambda: in_operations(datetime.now(PKT), hours), twin_usable,
             connect=None if args.no_db else connect,
             # the 3D's Camera view: these rooms' newest pictures, this

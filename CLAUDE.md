@@ -47,8 +47,14 @@ fire-exit plan photos in `twin_scans/` (git-ignored).
   reserve the DHCP addresses.
 * **Database** — Supabase. `DATABASE_URL` (energycam_app) writes;
   `DASHBOARD_DATABASE_URL` (energycam_dashboard) reads room history.
-* **Detector** — YOLOv8 **small** (`privacy_blur.DETECTOR`, conf 0.25,
-  imgsz 1280). `ENERGYCAM_DETECTOR=yolov8n.pt` in `.env` goes back to nano.
+* **Detector** — people: YOLO26m on the Intel graphics by OpenVINO since
+  22 Dec (`people_finder.py`, conf 0.25; the loop, verify_live, check_room,
+  places_replay). Measured by eye (docs/truth.md): fewer missed, a third of
+  the night ghosts, 0.2 s a picture. Networks in `models/people/` (local; a
+  new laptop: put yolo26m.pt there, `python people_finder.py --export`).
+  Phones, screens, the blur's other classes, and people where the graphics
+  fail: YOLOv8 **small** (`privacy_blur.DETECTOR`, imgsz 1280).
+  `ENERGYCAM_DETECTOR=yolov8s.pt` in `.env` goes back to it for all.
 
 ## Rules that are never bent
 
@@ -80,7 +86,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`,
 `test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
 `test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
-`test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`.
+`test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`.
 
 Office use (21 Dec, Shamroze: "jo internationally bari companies mein hota hai
 ... hum miss kar rahe hain"): the Rooms section's tab, `office_use.py` (pure)

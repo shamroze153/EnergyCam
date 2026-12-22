@@ -13,12 +13,11 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
 1. [~] Truth measured (docs/truth.md): people, 24 pictures counted blind on 22 Dec -- the machine sees 61 of
    71, empty / occupied right in 23 of 24. Pictures + counts kept in frames/truth/2026-12-21 (local).
    YOLO26m by OpenVINO on the graphics (models/try/yolo26m_openvino_model): 193 ms a picture against the
-   loop's 800 on the processor, 66 of 71 against 62, night ghosts 11 against 33. NEXT, in this order:
-   a. both over ~300 kept day pictures (frames/ac_keep), only those where they differ looked at by eye;
-   b. an OpenVINO finder with people_boxes' interface (one_each, zones, zoom, fixed_things unchanged; its
-   own things.json scores -- they were learnt from v8s), behind ENERGYCAM_DETECTOR, v8s one line back;
-   c. gate_count shares the graphics: its looks a second (people/gate/looks.json) must stay over 2;
-   d. one working day of the loop with it, verify_live beside it; e. ACs on / off by eye; f. the page says it.
+   loop's 800 on the processor. DONE 22 Dec 10:30: people_finder.py, in the loop (docs/truth.md). NEXT:
+   a. gate_count shares the graphics: its looks a second (people/gate/looks.json, 5 before) must stay over
+   2 through a working day; b. tonight things.json learns the new finder's own fixed things -- look at
+   Commons, Marketing, 141 Room 25 in the morning; c. ACs on / off by eye; d. the page says how right it is;
+   e. gate_count itself with the new finder only after that (31 of 31 by eye with the old one).
 2. [ ] Names: name_check.py holds a name its desk's faces speak against (22 Dec: 7 held). To do: after
    ~14:00 again with today's faces; ONE PDF that replaces the two of last night (their 19 + 24 rows) --
    the held ones, the other doubts, and each unnamed sitter by a clear picture from the FRONT GATE, not

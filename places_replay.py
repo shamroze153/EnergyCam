@@ -165,7 +165,7 @@ def main(argv):
     import cv2
     import torch
     torch.set_num_threads(max(1, args.threads))     # this process only
-    from ultralytics import YOLO
+    import people_finder
 
     import cctv_faces as cf
     import progress_track as pt
@@ -194,7 +194,7 @@ def main(argv):
             logins[rec] = rl.recorder_login(rec, recorders[rec])
         except SystemExit:
             refused.add(rec)               # one try: never again this run
-    model = YOLO(DETECTOR)
+    model = people_finder.load(DETECTOR)
     lock = threading.Lock()
     one = {s.strip() for s in args.one.split(",") if s.strip()}
     gates = {rec: threading.Semaphore(1 if rec in one else rd.PER_RECORDER)

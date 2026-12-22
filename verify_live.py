@@ -324,8 +324,8 @@ def main():
     # recorder answers first, which is how one of them got locked out once.
     set_gates(recorders, args.per_recorder)
 
-    from ultralytics import YOLO
-    model = YOLO(DETECTOR)
+    import people_finder
+    model = people_finder.load(DETECTOR)
 
     if args.watch:
         if len(rooms) != 1:
