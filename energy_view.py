@@ -1065,6 +1065,8 @@ border-radius:12px;padding:11px 14px;margin-top:10px;font-size:13px}
 .en-tiles:has(>.ec-kpi:nth-child(5):last-child)>.ec-kpi,
 .en-tiles:has(>.ec-kpi:nth-child(5):last-child)>.ec-kpi:nth-child(n+4){grid-column:auto}
 .en-tiles:has(>.ec-kpi:nth-child(5):last-child)>.ec-kpi:last-child{grid-column:1/-1}}
+@media (max-width:560px){
+.en-tiles:has(>.ec-kpi:nth-child(3):last-child)>.ec-kpi:last-child{grid-column:1/-1}}
 .en-sun{display:grid;grid-template-columns:minmax(230px,1fr) 2fr;gap:26px;
 align-items:center}
 .en-sun .lbl{font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;
@@ -2332,19 +2334,52 @@ def bills_section(theme, bills, meters, view=None, expected=None,
     return "".join(h)
 
 
-def analysis_page(theme, rooms_rows, off_h, peak_h, rupees, unit_kw, known,
-                  cooled, rates, bill_rate, months_used, days=7, after=None):
-    """Where the empty, cooled hours are, and what they would cost.
+def analysis_page(theme, rates, bill_rate, months_used, got, empty_rows,
+                  read, days=7):
+    """What a unit costs, and the rooms to start with.
 
-    after: (hours, rupees) empty outside the working day, when the hours
-    above are the working day's only. Shown apart, and plainly as the
-    figure nobody can vouch for until the units are calibrated.
+    Two lists, because two different things are known. Where a camera reads the
+    AC: the rupees it was SEEN to run with nobody in (got: energy_rooms.
+    seen_week). Where none does: only how long the room stood empty in working
+    hours (empty_rows: top_rooms; read: {room: units a camera reads}), and that
+    somebody has to look. 23 Dec: the page had put every empty hour at full
+    power, "Rs 70,578 at stake", beside a ledger that had seen Rs 1,170.
     """
     t = TOKENS[theme]
     h = [css(theme), '<div class="ec">']
-    h.append('<div class="ec-h" style="margin-top:6px"><span class="t">What a '
-             'unit costs</span><span class="c">the price of one more unit, '
-             'not the average on a bill</span></div><div class="en-tiles">')
+    h.append('<div class="ec-h" style="margin-top:6px"><span class="t">Where '
+             'to start</span><span class="c">the last %d days</span></div>'
+             % days)
+    seen = sorted(({"room": n, "rs": rs, "h": hrs}
+                   for n, (rs, hrs) in (got or {}).get("rooms", {}).items()),
+                  key=lambda r: -r["rs"])
+    h.append('<div class="ec-card"><b style="font-size:15px;color:var(--t1)">'
+             '1. Set an off time</b><div class="en-note" style="margin:2px 0 '
+             '8px">A camera saw the AC run here with nobody in.</div>%s</div>'
+             % (ranked(seen[:8], value=lambda r: r["rs"],
+                       label=lambda r: "Rs %s" % _n(r["rs"]),
+                       note=lambda r: "%.1f h" % r["h"], colour=t["accent"])
+                or '<div style="font-size:13.5px;color:var(--t2)">None seen: '
+                   'nothing to do.</div>'))
+    unread = [dict(r, left=r["units"] - int((read or {}).get(r["room"], 0)))
+              for r in empty_rows or []]
+    unread = sorted((r for r in unread if r["left"] > 0 and r["hours"] >= 1),
+                    key=lambda r: -r["hours"] * r["left"])[:8]
+    if unread:
+        h.append('<div class="ec-card" style="margin-top:14px"><b style="'
+                 'font-size:15px;color:var(--t1)">2. Look in on the round</b>'
+                 '<div class="en-note" style="margin:2px 0 8px">No camera '
+                 'reads these ACs, and the rooms stood empty in working hours '
+                 '(10 to 8). Whether the AC ran, nobody knows: so hours, not '
+                 'rupees.</div>%s</div>'
+                 % ranked(unread, value=lambda r: r["hours"] * r["left"],
+                          label=lambda r: "%.0f h empty" % r["hours"],
+                          note=lambda r: "%d AC%s not read" % (
+                              r["left"], "" if r["left"] == 1 else "s"),
+                          colour="#7f93ad"))
+    h.append('<div class="ec-h"><span class="t">What a unit costs</span><span '
+             'class="c">the price of one more unit, not the average on a bill'
+             '</span></div><div class="en-tiles">')
     h.append(tile("Off-peak", "Rs %.0f" % rates[0], "a unit, all in"))
     h.append(tile("Peak, %s" % rates[2], "Rs %.0f" % rates[1],
                   "%d%% more than off-peak"
@@ -2353,99 +2388,7 @@ def analysis_page(theme, rooms_rows, off_h, peak_h, rupees, unit_kw, known,
         h.append(tile("On the bills", "Rs %.0f" % bill_rate,
                       "average over %d bills, impossible ones left out"
                       % months_used))
-    h.append("</div>")
-
-    if after is None:
-        h.append('<div class="ec-h"><span class="t">Empty and still cooled, '
-                 'last %d days</span><span class="c">rooms with a unit somebody'
-                 ' could switch off</span></div><div class="en-tiles">' % days)
-        h.append(tile("Off-peak room-hours",
-                      "%s" % format(int(round(off_h)), ","),
-                      "across %d rooms; two rooms for an hour is two" % cooled))
-        h.append(tile("Peak-tariff room-hours",
-                      "%s" % format(int(round(peak_h)), ","),
-                      "6:30–10:30 evening, the expensive ones"))
-        h.append(tile("At stake", "Rs %s" % format(int(round(rupees)), ","),
-                      "if those units were running", "crit"))
-    else:
-        h.append('<div class="ec-h"><span class="t">Empty in working hours, '
-                 'last %d days</span><span class="c">rooms with a unit somebody'
-                 ' could switch off &middot; 10 to 8 on weekdays, when the units'
-                 ' are most likely on</span></div><div class="en-tiles">'
-                 % days)
-        h.append(tile("Room-hours empty",
-                      "%s" % format(int(round(off_h + peak_h)), ","),
-                      "across %d rooms; %s of them in the 6:30 peak"
-                      % (cooled, format(int(round(peak_h)), ","))))
-        h.append(tile("At stake", "Rs %s" % format(int(round(rupees)), ","),
-                      "if those units were running while nobody was in",
-                      "crit"))
-        h.append(tile("Nights and weekends",
-                      "%s h" % format(int(round(after[0])), ","),
-                      "empty outside working hours: Rs %s only if units were"
-                      " left on, which nobody can see until they are "
-                      "calibrated" % format(int(round(after[1])), ",")))
-    h.append('</div><div class="en-note">The hours are measured by the '
-             'cameras. The rupees are not: they assume every unit draws %.1f kW'
-             ' and was on. %d of %d units are calibrated, so for the rest '
-             '"still cooled" means nobody knows it was off.</div>'
-             % (unit_kw, known, cooled))
-
-    if rooms_rows:
-        total = sum(r["rupees"] for r in rooms_rows) or 1
-        for r in rooms_rows:
-            r["sub"] = "%.0f h%s%s" % (
-                r["hours"], (", %.0f at peak" % r["peak_hours"])
-                if r["peak_hours"] >= 0.5 else "",
-                (" · +%.0f h nights" % r["after_hours"])
-                if after is not None and r.get("after_hours", 0) >= 0.5
-                else "")
-        rooms_rows = [r for r in rooms_rows if r["rupees"] > 0] or rooms_rows
-        top = rooms_rows[:10]
-        share = 100.0 * sum(r["rupees"] for r in top) / total
-        h.append('<div class="ec-h"><span class="t">Where to start</span>'
-                 '<span class="c">the %d rooms that cost the most, %.0f%% of '
-                 'the total — a smart plug or a timer on these first'
-                 '</span></div><div class="ec-card">%s</div>'
-                 % (len(top), share, ranked(
-                     top, value=lambda r: r["rupees"],
-                     label=lambda r: "Rs %s" % format(int(round(r["rupees"])),
-                                                      ","),
-                     note=lambda r: (r["dept"] if r["dept"] != r["room"]
-                                     else r.get("zone") or "") + (
-                         " · %d units" % r["units"] if r["units"] > 1
-                         else ""),
-                     colour=t["accent"])))
-        depts = {}
-        for r in rooms_rows:
-            d = depts.setdefault(r["dept"], {"room": r["dept"], "rupees": 0.0,
-                                             "hours": 0.0, "n": 0})
-            d["rupees"] += r["rupees"]
-            d["hours"] += r["hours"]
-            d["n"] += 1
-        drows = sorted(depts.values(), key=lambda d: -d["rupees"])
-        for d in drows:
-            d["sub"] = "%.0f h" % d["hours"]
-        # Where nearly every department is one room, this is the list above
-        # again under other names; it earns its place only where departments
-        # gather rooms -- Squat Wolf's five, the meeting rooms.
-        if len(drows) > 0.7 * len(rooms_rows):
-            drows = []
-        h.append('' if not drows else
-                 '<div class="ec-h"><span class="t">By department</span>'
-                 '<span class="c">the same hours, added up by whose rooms they '
-                 'are</span></div><div class="ec-card">%s</div>'
-                 % ranked(drows, value=lambda d: d["rupees"],
-                          label=lambda d: "Rs %s" % format(
-                              int(round(d["rupees"])), ","),
-                          note=lambda d: "%d room%s" % (
-                              d["n"], "" if d["n"] == 1 else "s"),
-                          colour=t["accent"]))
-    else:
-        h.append('<div class="ec-card ec-calm" style="margin-top:14px">%sNo '
-                 'room with a unit sat empty in these %d days, or the loop was'
-                 ' not running to see it.</div>' % (ov.TICK, days))
-    h.append("</div>")
+    h.append("</div></div>")
     return "".join(h)
 
 

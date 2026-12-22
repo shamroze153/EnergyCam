@@ -607,10 +607,20 @@ def main():
     check("five units cost five times one",
           rows[0]["units"] == 5 and rows[0]["rupees"] > rows[1]["rupees"] * 4,
           [(r["room"], round(r["rupees"])) for r in rows])
-    page = ev.analysis_page("light", rows, 10, 4, 1234, 1.2, 1, 2,
-                            (67, 81, "18:30–22:30"), 73, 32)
-    check("the analysis page names the room to start with",
-          "Where to start" in page and "Marketing" in page)
+    got = {"rooms": {"Cafe": (551.0, 7.3), "Mosque": (363.0, 6.5)}}
+    page = ev.analysis_page("light", (67, 81, "18:30–22:30"), 73, 32, got,
+                            rows, {"HR Room": 1, "Marketing": 3})
+    first, second = page.split("2. Look in on the round")
+    check("first the rooms a camera saw cool nobody, dearest first, in rupees",
+          first.index("Cafe") < first.index("Mosque") and "Rs 551" in first)
+    check("then the ones no camera reads, in hours and never in rupees",
+          "Marketing" in second and "2 ACs not read" in second
+          and "Rs" not in second.split("What a unit costs")[0]
+          .replace("not rupees", ""))
+    check("a room whose every AC is read is not one to look in on",
+          "HR Room" not in second)
+    check("nothing seen: it says so", "None seen" in ev.analysis_page(
+        "dark", (67, 81, "x"), None, 0, {"rooms": {}}, [], {}))
     check("and counts bills, not months", "32 bills" in page)
 
     # Units an hour, reading to reading (17 Nov): the weekend and Monday's

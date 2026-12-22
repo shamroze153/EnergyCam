@@ -189,6 +189,17 @@ def main():
         ["waste"]["change"], None)
     check("  what every room's ACs cost is set beside the week before as it "
           "was", round(savings.scoreboard(was + now)["rs"]["change"]), 0)
+    few = {"now": 173.0, "before": 40.0, "change": 107.0,
+           "same": (27.0, 13.0, 3)}
+    check("Rs 13 to Rs 27 a day is no worse and no better", savings.told(few),
+          0.0)
+    check("  a third more on hundreds of rupees is, a tenth is not",
+          (savings.told({"now": 400.0, "before": 300.0, "change": 33.3,
+                         "same": None}),
+           savings.told({"now": 330.0, "before": 300.0, "change": 10.0,
+                         "same": None}),
+           savings.told({"now": 1.0, "before": None, "change": None})),
+          (33.3, 0.0, None))
     check("no week before: no change, said as such",
           savings.scoreboard(this)["save"]["change"], None)
     # 17 Nov: twenty hours watched, a whole day -- but the laptop slept at

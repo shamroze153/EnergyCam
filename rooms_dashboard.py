@@ -2294,15 +2294,11 @@ def solar_month_form(now, solar, since=None):
 
 
 def show_analysis(df, recent, now):
-    """Where the empty, cooled hours are, and what they would cost.
-
-    The three sources are not equal and the page says so. The bills are
-    settled; the meter readings are ours and measured; what the cameras give
-    becomes money only through an assumption that has not been replaced
-    yet. This page is the third, kept honest, and ends with the rooms to
-    fix first -- which is what it is for.
-    """
+    """The rooms to start with: the ones a camera saw cooling nobody, in
+    rupees, and the ones no camera reads that stood empty, in hours."""
     import analysis_view as av
+    import campus_view
+    import energy_rooms as er
     import energy_view as ev
 
     assumptions = load_assumptions()
@@ -2317,18 +2313,14 @@ def show_analysis(df, recent, now):
         history = load_history(days=8)
     except psycopg2.Error:
         history = recent
-    # Seven days of events, not the last day's: this said "last 7 days"
-    # over twenty-five hours of history.
-    since = now - pd.Timedelta(days=7)
-    rows = ev.top_rooms(history, df, since, now, window, assumptions,
-                        hours=load_hours())
-    peak_h = sum(r["peak_hours"] for r in rows)
-    off_h = sum(r["hours"] for r in rows) - peak_h
-    rupees = sum(r["rupees"] for r in rows)
-    after = (sum(r["after_hours"] for r in rows),
-             sum(r["after_rupees"] for r in rows))
-    cooled = df[df["has_unit"] & df["alerts"]]
-    known = int(cooled["ac_state"].notna().sum()) if len(cooled) else 0
+    try:
+        got = er.seen_week(week_ledgers(now.tz_convert(PKT),
+                                        LINK_BASE.get("campus")),
+                           lambda a, b: {})
+    except psycopg2.Error:
+        got = None
+    rows = ev.top_rooms(history, df, now - pd.Timedelta(days=7), now, window,
+                        assumptions, hours=load_hours())
     bill_rate, months = (av.tariff_from_bills(bills, True, meters)
                          if len(bills) and len(meters) else (None, 0))
     rates = (float(assumptions.get("tariff_rs_per_kwh", 67)),
@@ -2336,20 +2328,29 @@ def show_analysis(df, recent, now):
              "%s\u2013%s" % (assumptions.get("peak_start", "?"),
                              assumptions.get("peak_end", "?")))
     st.markdown(ev.analysis_page(
-        LINK_BASE.get("theme") or "dark", rows, off_h, peak_h, rupees,
-        float(assumptions.get("unit_kw", 1.2)), known, len(cooled), rates,
-        bill_rate, months, after=after), unsafe_allow_html=True)
+        LINK_BASE.get("theme") or DEFAULT_THEME, rates, bill_rate, months, got,
+        rows, campus_view.calibrated_counts()), unsafe_allow_html=True)
 
-    if "gf_basement" in set(df.get("meter", pd.Series(dtype=object))
-                            .dropna()):
-        st.warning(
-            "October's ground-floor bill charged fixed charges on a **maximum"
-            " demand of 38 kW** against a **sanctioned 19**: Rs 47,500 where"
-            " 19 kW would cost Rs 23,750. **Rs 285,000 a year.**\n\nA"
-            " different lever from everything above: not fewer units, but"
-            " fewer things drawing at the same instant. Starting the units"
-            " floor by floor instead of all at ten would cut it with nothing"
-            " used less.", icon="\u26a1")
+    # Fixed charges go by the highest half hour of the month, over what was
+    # sanctioned: this campus's meters on the latest bill (campus_bills.csv).
+    try:
+        import campus_bills
+        import save_ideas
+        names = str(LINK_BASE.get("campus") or "")
+        rows_ = [r for r in campus_bills.load() or []
+                 if names.startswith(r["campus"][:3])]
+        over = save_ideas.over_mdi(rows_) if rows_ else []
+    except Exception:                                       # noqa: BLE001
+        let_pass.note()
+        over = []
+    if over:
+        st.info("**Start the ACs floor by floor, not all at once.** On the "
+                "latest bill %d meter%s drew more at one moment than K-Electric"
+                " sanctioned (%s): about Rs %s a month in fixed charges."
+                % (len(over), "" if len(over) == 1 else "s",
+                   ", ".join("%s +%.0f kW" % (o[0], o[2]) for o in over[:4]),
+                   format(int(round(sum(o[3] for o in over))), ",")),
+                icon="\u26a1")
 
 
 @st.cache_data(ttl=900, show_spinner=False, max_entries=8)

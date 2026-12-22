@@ -368,7 +368,7 @@ def compose(data):
     tiles_.append(tile(
         "Could have been saved, a day", rs(s["now"]),
         ("%s<br>%s" % (savings.against(s, rs),
-                       change_html(s["change"], "better", "worse")))
+                       change_html(savings.told(s), "better", "worse")))
         if s["change"] is not None else
         "the week before was not watched enough to compare yet", RED))
     tiles_.append(tile(
@@ -559,7 +559,9 @@ def compose(data):
     if s["now"] is not None:
         lines.append("A usual day %s%s; a month at this pace %s." % (
             strip(rs(s["now"])),
-            (" (%s, %+.0f%%)" % (strip(savings.against(s, rs)), s["change"]))
+            (" (%s, %s)" % (strip(savings.against(s, rs)),
+                            "%+.0f%%" % s["change"] if savings.told(s)
+                            else "about the same"))
             if s["change"] is not None else "",
             strip(rs(s["now"] * 30))))
     if m:

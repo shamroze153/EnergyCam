@@ -1490,7 +1490,8 @@ def page(theme, title, rows, base, compare=None, compare_label="",
                      "%s worth%s" % (_rs(t["rs"]), cmp_html)))
     h.append(ev.tile("Ran with nobody in", _rs(t["waste_rs"]),
                      "%s kWh that could have been saved" % format(
-                         int(round(t["waste_kwh"])), ","), "crit"))
+                         int(round(t["waste_kwh"])), ","),
+                     "crit" if t["waste_rs"] >= 1 else ""))
     read_share = (100.0 * t["measured_kwh"] / t["kwh"]) if t["kwh"] else 0
     h.append(ev.tile("Measured by camera", "%.0f%%" % read_share,
                      "of these kWh; the rest is assumed from when people "

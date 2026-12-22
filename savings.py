@@ -122,6 +122,19 @@ def compare(this, before, key, ok=whole, read=False):
             "days": sum(1 for d in this if ok(d)), "days_before": n_before}
 
 
+def told(c):
+    """compare()'s change in rupees a day, or 0.0 ("about the same") where it
+    is too little to call better or worse: the CEO view's rule. 23 Dec: Rs 13
+    to Rs 27 a day stood there as "107% worse"."""
+    import facility_manager as fm
+    import proof
+    if c.get("change") is None:
+        return None
+    now, was = (c.get("same") or (c["now"], c["before"]))[:2]
+    least = max(proof.SAME_WITHIN * was, fm.WASTE_LEAST_RS)
+    return 0.0 if abs(now - was) < least else c["change"]
+
+
 def against(c, rs):
     """The week before in words, of the rooms that can be set beside it. `rs`
     writes rupees."""
@@ -305,7 +318,7 @@ def scoreboard_page(theme, sb):
            _rs(s["now"]),
            against(s, _rs) if s["change"] is not None else
            "the week before was not watched enough to compare yet",
-           chip(s["change"], "better", "worse")))
+           chip(told(s), "better", "worse")))
     tiles = []
     m = sb.get("meters")
     if m:
@@ -337,8 +350,8 @@ def scoreboard_page(theme, sb):
         hero, '<div class="en-tiles" style="margin-top:14px">',
         "".join(tiles), "</div>",
         '<div class="en-note">The meters fall with the weather and the solar '
-        "panels as well as with anything done in the rooms: November is cooler "
-        "than October, which is why the same month a year ago is beside it. "
+        "panels as well as with anything done in the rooms, which is why the "
+        "same month a year ago is beside them. "
         "The part that is Disrupt Workplace's is the red figure — what was spent "
         "cooling nobody. An AC no camera reads is reckoned by the day's heat, "
         "as 140-H's own meters say, so a cooler week costs less. A usual day "
