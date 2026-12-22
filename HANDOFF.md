@@ -21,7 +21,10 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    Commons, Marketing, 141 Room 25 in the morning; c. DONE: ACs by eye, 35 readings, none wrong (141 Room 20
    ch1's bright plate in infrared is not its display); d. DONE: truth.yaml, trust_view.py under every tab;
    e. gate_count itself with the new finder only after that (31 of 31 by eye with the old one).
-2. [ ] Names: name_check.py holds a name its desk's faces speak against (22 Dec: 9 held). Tried for more proof and
+2. [~] DONE 22 Dec 13:45, his "front gate se lelena": gate_groups.py sorts the gates' faces into people with no
+   names, then puts each group to the photos (docs/truth.md); 96.3% of the machines' own faces named (90.5%), right
+   99.3%; a night job before "whose desk each day"; the live cameras keep the last six gate faces (no better there).
+   Names: name_check.py holds a name its desk's faces speak against (22 Dec: 12 held). Tried for more proof and
    not better than AdaFace alone: LVFace-B and ArcFace R100 (one face right 38% against 51%; blends no gain),
    centring the cameras' look out, WCCN. AdaFace on the Intel graphics at f32 is exact now (135 ms a face
    against ~1,000 on the processor): worth putting in adaface.py with a self-check, for the night's jobs.

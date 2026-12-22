@@ -61,6 +61,9 @@ def steps(day):
         ("things taken for people", [py, "fixed_things.py"], 10 * 60),
         ("faces to numbers", [py, "desk_ada.py", "embed"], 2 * 3600),
         ("desk pictures' faces", [py, "desk_ada.py", "pics"], 2 * 3600),
+        # 22 Dec: the gates' faces sorted into people with no names first, so
+        # nobody's reference holds a stranger's (gate_groups; 20 s)
+        ("who walks through the gates", [py, "gate_groups.py"], 10 * 60),
         ("whose desk each day", [py, "seat_days.py"], 20 * 60),
         ("face references", [py, "desk_ada.py", "refs"], 20 * 60),
         # 22 Dec: whose face is really in each named chair -- a name the

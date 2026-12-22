@@ -57,6 +57,12 @@ PHOTO_BAR = 0.20
 # plainly somebody else's (DENIED_*); the desks of seat_days first. Learnt to
 # 16 Dec, tried on 17-21 Dec: right 95.9% -> 97.6%, nobody lost.
 DENIED_BY, DENIED_LEAD = 0.35, 0.10
+# 22 Dec: who they are at the gates (gate_groups: the middle of everything the
+# gates have of them, sorted with no names) in place of their last six gate
+# faces. On 1,269 faces the machines named, learnt from later days only: named
+# 90.5% -> 95.7%, right 99.2% -> 99.3%; and no stranger can sit in a reference
+# (two people's had one).
+SIGHT_PART = 0.30               # of such a reference, confirmed sightings
 SIGHTS = "sights.npz"
 SIGHT_SCORE, SIGHT_LEAD = 0.52, 0.12
 SIGHT_EACH = 4                  # pictures a person, the surest of the week
@@ -329,22 +335,34 @@ def denied(vec, eid, refs, by=DENIED_BY, lead=DENIED_LEAD):
     return own < 0.0 or (other >= by and other >= own + lead)
 
 
-def references(sightings=False):
-    """{employee code: unit vector} -- the photo and the gate faces; with
-    `sightings`, averaged with their confirmed faces in our other cameras."""
+def references(sightings=False, walks=True):
+    """{employee code: unit vector} -- the photo and who they are at the gates
+    (gate_groups; without a group of their own, their last gate faces); with
+    `sightings`, averaged with their confirmed faces in our other cameras.
+    `walks=False`: the last gate faces for everybody. A face that belongs to
+    a stranger's group, or a colleague's, is left out of either."""
+    import gate_groups
     photos, gate = _load("photos.npz"), _load("gate.npz")
+    found = gate_groups.load()
     refs = {}
     for p, v in photos.items():
         refs.setdefault(k(os.path.basename(p)[:-4]), []).append(v)
     for eid, paths in gate_crops().items():
         faces_ = [gate[p] for p in paths if p in gate]
         faces_ = agreed((refs.get(eid) or [None])[0], faces_)
+        if found is not None:
+            faces_ = [v for v in faces_ if not found.anothers(v, eid)]
         if faces_:
             refs.setdefault(eid, []).extend(faces_)
     out = {}
     for eid, vs in refs.items():
         m = np.mean(vs, axis=0)
         out[eid] = m / (np.linalg.norm(m) + 1e-9)
+    known = {}
+    if found is not None and walks:
+        known = found.references({k(os.path.basename(p)[:-4]): v
+                                  for p, v in photos.items()})
+        out.update(known)
     if sightings:
         seen = {}
         for p, v in _load(SIGHTS).items():
@@ -352,7 +370,22 @@ def references(sightings=False):
                             []).append(v)
         for eid, vs in own_faces(seen, out).items():
             m = np.mean([out[eid]] + vs, axis=0)
+            if eid in known:
+                s = np.mean(vs, axis=0)
+                m = (1.0 - SIGHT_PART) * out[eid] \
+                    + SIGHT_PART * s / (np.linalg.norm(s) + 1e-9)
             out[eid] = m / (np.linalg.norm(m) + 1e-9)
+    return out
+
+
+def photo_only(refs):
+    """The people whose reference is their directory photo and nothing else:
+    no gate has shown us their face."""
+    out = set()
+    for p, v in _load("photos.npz").items():
+        e = k(os.path.basename(p)[:-4])
+        if e in refs and float(refs[e] @ v) >= 0.999 * np.linalg.norm(v):
+            out.add(e)
     return out
 
 
@@ -398,7 +431,11 @@ def write_refs():
     for the loop's sightings (cctv_faces.ada_refs)."""
     import desks_data
     import seat_days
-    refs = references(sightings=True)
+    # 22 Dec: the last gate faces here, not gate_groups' middles: on our other
+    # cameras (852 looks at known desks, learnt to 16 Dec, tried on 17-22) the
+    # middles named 18.1% for 17.0%, right 94.2% for 95.2% -- no better at the
+    # same right. A stranger's face is left out of these too.
+    refs = references(sightings=True, walks=False)
     roster = {k(r["employee_id"]): r["employee_id"]
               for r in desks_data.load_roster()}
     ids = [e for e in refs if e in roster]

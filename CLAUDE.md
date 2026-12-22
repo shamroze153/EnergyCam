@@ -99,7 +99,8 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`,
 `test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
 `test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
-`test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`.
+`test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`,
+`test_gate_groups.py`.
 
 Office use (21 Dec, Shamroze: "jo internationally bari companies mein hota hai
 ... hum miss kar rahe hain"): the Rooms section's tab, `office_use.py` (pure)
@@ -575,6 +576,20 @@ the same job now also
   people/desk_pick.pdf, numbered on from the review PDF; his reply "21B, 24A"
   -> `python desk_pick.py --answer 21B,24A`. Never named by the machine: by eye
   2 of 7 such "sure" ones were wrong (the sitter may be in no list).
+* Who walks through the gates (22 Dec, Shamroze: "front gate se le lena, aaj
+  picture match kar lenge entrance se"; `gate_groups.py`, a night job, 20 s,
+  before "whose desk each day"): the gates' faces of 45 days sorted into people
+  with NO names first, then each group's middle put to the photos (theirs 0.40
+  by 0.12; nobody on the list under 0.35 with no lead; else unsure, used for
+  nothing) -> people/ada_groups.npz. `desk_ada.references` takes a person's
+  photo and that middle; `gate_ada.everybody` lets the 49 nobodies stand in the
+  row, so a guard is never the nearest colleague. On the machines' own 1,269
+  faces 90.5% -> 96.3% named, 99.3% right; 150 groups of 150 the same as by OUT
+  punch, hair changed or not. The live cameras (`write_refs`) and desk_assign
+  keep `walks=False`: no better there, and their bars were measured so. Two
+  people's references had held a stranger. A gate day's names outlive its
+  pictures (`gate_ada.crops`, `row_of`), and a past day's file is written only
+  when it changes.
 * Every name against its faces (22 Dec, Shamroze: "ghalti na kar do, kisi ki
   pic kisi ke saath na milao"; `name_check.py`, a night job right after the
   references): each named desk's faces of 14 days against everybody's photo and
@@ -585,6 +600,8 @@ the same job now also
   asked in the review PDF; a "right", or naming it again by hand, puts it back.
   A desk with under 20 faces in those days is judged on its older ones too, from
   the day after the name was given (`evidence`; proven 61 -> 68 the same day).
+  Held only where the faces are somebody's in particular, and never somebody
+  known by the studio photo alone for being unlike it (`judge`, `lead`, `met`).
   6,759 wrong names given on purpose: none proven, 0.5% backed. First look, 170
   names: 61 proven, 25 backed, 7 against, 77 with no face that says anything --
   most names were given by punch times or by hand, so never say "97% right" of

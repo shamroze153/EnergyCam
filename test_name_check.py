@@ -36,6 +36,20 @@ check("the clear faces are another's: against, even with the person near",
 check("faces like nobody: silent, never against",
       nc.judge(-0.11, 447, 0.13, 0, 0, 0, 61), "silent")
 check("a handful of faces: none", nc.judge(0.0, 300, 0.6, 0, 3, 3, 4), "none")
+check("few faces, like two people as much as one: silent, not against",
+      nc.judge(0.11, 109, 0.32, 0, 1, 3, 20, lead=0.01), "silent")
+check("  somebody's in particular: against",
+      nc.judge(0.10, 105, 0.35, 0, 2, 5, 14, lead=0.09), "against")
+check("  of hardly any faces not even then, unless three are plainly theirs",
+      [nc.judge(0.10, 105, 0.35, 0, n, 3, 6, lead=0.09) for n in (1, 3)],
+      ["silent", "against"])
+check("  somebody known by the studio photo alone is not held for being "
+      "unlike it; where the faces are another's, still",
+      [nc.judge(0.20, 27, 0.42, 0, 25, 68, 244, lead=0.05, met=False),
+       nc.judge(0.20, 27, 0.42, 0, 60, 68, 244, lead=0.05, met=False)],
+      ["silent", "against"])
+check("a clear face or two of the person named: never against",
+      nc.judge(0.18, 13, 0.32, 2, 0, 2, 24, lead=0.09), "silent")
 
 print("-- names against faces")
 rng = np.random.default_rng(3)

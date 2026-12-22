@@ -14,6 +14,13 @@ BAR 0.45 and a lead of GAP 0.10 over the next person, 67% named, 99.3%
 right. On 141's turnstile after the export: 907 of 2,525 faces named (93
 people), against 68 live; 16 checked by eye, none clearly wrong.
 
+22 Dec: the references are now who people are at the gates (gate_groups), and
+the people who are nobody on the list stand among them under no name
+(`everybody`). On the same 1,269 crops, learnt from later days: 96.3% named
+(90.5% with their last six gate faces), 99.3% right. On 21 Dec 139 people named
+at the gates where 126 were; and the two who had been going in and out on a
+stranger's face no longer do.
+
 A name here is one more face for face_marks (people/entrance_ada/<day>.csv:
 time, recorder, channel, employee_id, score, margin, stem) -- a camera
 day still needs two faces two hours apart (productivity_view). Numbers
@@ -28,7 +35,9 @@ Prints counts only, never a name.
 """
 import csv
 import glob
+import io
 import os
+import re
 import sys
 import time
 from datetime import datetime, timedelta
@@ -58,10 +67,30 @@ def name(vec, ids, refs):
     return (int(o[0]), b, g) if b >= BAR and g >= GAP else None
 
 
-def crops(day, prefix=None):
+def everybody(ref, walks=None):
+    """(codes, unit rows) a face is put to: the references {code: vector}, and
+    under "" the people who walk through the gates and are nobody on the list
+    -- a guard is then nearest to himself, and named as nobody."""
+    ids = sorted(ref)
+    refs = np.array([ref[i] for i in ids], np.float32)
+    if walks is not None and len(walks.nobody):
+        refs = np.concatenate([refs, walks.nobody])
+        ids = ids + [""] * len(walks.nobody)
+    return ids, refs
+
+
+def crops(day, prefix=None, known=()):
     """The day's gate rows the live reading left unknown and whose crop is
-    kept: [(row, path)] -- prefix "cd_" for 141's, "" for 140-H's."""
+    kept, or whose numbers are (`known`, the cache's paths): [(row, path)] --
+    prefix "cd_" for 141's, "" for 140-H's. (22 Dec: the gate's file and its
+    crops go after two weeks, and with them went that day's names: 3 to 5 Dec
+    stood empty. The numbers stay, and their names say when and where.)"""
     path = os.path.join(ENTRANCE, day + ".csv")
+    if known and not os.path.exists(path):
+        rows = ((row_of(p), p) for p in sorted(known))
+        return [(r, p) for r, p in rows if r and (
+            prefix is None or r["recorder"].startswith("cd_")
+            == (prefix == "cd_"))]
     out = []
     try:
         with open(path, newline="", encoding="utf-8") as fh:
@@ -73,11 +102,23 @@ def crops(day, prefix=None):
                 if r.get("status") == "named" or not r.get("stem"):
                     continue
                 p = os.path.join(ENTRANCE, day, r["stem"] + ".jpg")
-                if os.path.exists(p):
+                if p in known or os.path.exists(p):
                     out.append((r, p))
     except (OSError, csv.Error):
         pass
     return out
+
+
+def row_of(crop):
+    """The gate's row of a kept face, from its crop's name
+    ("102502-2_ch06_unknown.jpg"); None where it says no time or camera."""
+    from entrance_watch import CAMERAS
+    stem = os.path.basename(crop)[:-4]
+    m = re.match(r"(\d\d)(\d\d)(\d\d)(?:-\d+)?_ch(\d+)_", stem)
+    rec = {ch: r for r, ch in CAMERAS}.get(int(m.group(4))) if m else None
+    return {"time": ":".join(m.groups()[:3]), "recorder": rec,
+            "channel": str(int(m.group(4))), "status": "unknown",
+            "stem": stem} if rec else None
 
 
 def _load(day):
@@ -102,7 +143,7 @@ def run_day(day, emb, ids, refs, roster, prefix=None):
     every name found (both campuses' rows kept). Returns (faces read,
     named)."""
     got, none = _load(day)
-    rows = crops(day)
+    rows = crops(day, known=got)
     todo = [p for r, p in rows if p not in got and p not in none and (
         prefix is None or str(r.get("recorder") or "").startswith("cd_")
         == (prefix == "cd_"))]
@@ -124,13 +165,29 @@ def run_day(day, emb, ids, refs, roster, prefix=None):
                       "employee_id": roster[ids[hit[0]]],
                       "score": "%.3f" % hit[1], "margin": "%.3f" % hit[2],
                       "stem": r.get("stem", "")})
-    os.makedirs(OUT, exist_ok=True)
-    with open(os.path.join(OUT, day + ".csv"), "w", newline="",
-              encoding="utf-8") as fh:
-        w = csv.DictWriter(fh, FIELDS)
-        w.writeheader()
-        w.writerows(sorted(named, key=lambda x: x["time"]))
+    write(os.path.join(OUT, day + ".csv"),
+          sorted(named, key=lambda x: x["time"]))
     return len(got), len(named)
+
+
+def write(path, rows):
+    """The day's names -- left alone where nothing changed: a past day's board
+    is worked out again when its files are written (progress_track._made_of),
+    and the night writes every day since the export."""
+    text = io.StringIO(newline="")
+    w = csv.DictWriter(text, FIELDS)
+    w.writeheader()
+    w.writerows(rows)
+    new = text.getvalue().encode("utf-8")
+    try:
+        with open(path, "rb") as fh:
+            if fh.read() == new:
+                return False
+    except OSError:
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "wb") as fh:
+        fh.write(new)
+    return True
 
 
 def default_days(today=None):
@@ -194,6 +251,7 @@ def desks_too(days, now=None, clock=time.time):
 def main(argv):
     import desk_ada
     import desks_data
+    import gate_groups
     limit = None
     if "--limit" in argv:
         i = argv.index("--limit")
@@ -214,9 +272,7 @@ def main(argv):
     days = [a for a in argv if a[:2] == "20"] or default_days()
     roster = {desk_ada.k(r["employee_id"]): r["employee_id"]
               for r in desks_data.load_roster()}
-    ref = desk_ada.references()
-    ids = sorted(ref)
-    refs = np.array([ref[i] for i in ids], np.float32)
+    ids, refs = everybody(desk_ada.references(), gate_groups.load())
     emb = desk_ada.Embedder(threads=threads or 8, ov_threads=threads)
     t0 = time.time()
     # 141 first (its live reading names least), then 140-H; newest first

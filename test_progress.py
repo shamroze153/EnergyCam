@@ -3504,10 +3504,11 @@ def check_night_jobs():
     import night_jobs as nj
     names = [n for n, _, _ in nj.steps("2026-12-01")]
     check("night: the AC cameras' check first (a minute), then the steps",
-          names[:9],                       # 2 Dec: the desks before the replays
+          names[:10],                      # 2 Dec: the desks before the replays
           ["AC cameras still reading", "things taken for people",
            "faces to numbers",
-           "desk pictures' faces", "whose desk each day", "face references",
+           "desk pictures' faces", "who walks through the gates",
+           "whose desk each day", "face references",
            "every name against its faces",
            "desk check", "one-to-one desk names"])
     check("night: the AC check reads the night's own day",
@@ -3520,7 +3521,7 @@ def check_night_jobs():
            ["2026-12-01", "09:30"]])
     check("night: desks by face alone right after the one-to-one names, "
           "then the gates' faces",
-          names[9:11], ["desks by face alone", "gate faces read again"])
+          names[10:12], ["desks by face alone", "gate faces read again"])
     check("night: the gate's votes (90 s) before the replays, which run to "
           "the morning",
           names.index("desks by the gate's votes")
@@ -3846,14 +3847,14 @@ def check_night_jobs():
         nj.os.replace = real_replace
     check("night: a locked record is written in place, the run goes on",
           (wrote, kept), (True, {"state": "running"}))
-    res = night(0.6)                       # 36 min a step: all by 08:00
+    res = night(0.55)                      # 33 min a step: all by 08:18
     check("night: a failed step is logged and the next still runs",
-          (res[7].startswith("failed"), res[8], len(res),
-           sum(1 for r in res if r == "ok")), (True, "ok", 15, 14))
+          (res[8].startswith("failed"), res[9], len(res),
+           sum(1 for r in res if r == "ok")), (True, "ok", 16, 15))
     res = night(2)                         # two hours: the morning comes
     check("night: nothing new starts after the morning",
           (res[5], sum(1 for r in res if r.startswith("left"))),
-          ("left for the next night (morning)", 10))
+          ("left for the next night (morning)", 11))
     check("night: the record says done, and a dead run is no block",
           (_json.load(open(path))["state"],
            nj.already_running(path)), ("done", False))

@@ -139,7 +139,8 @@ def propose(campus=CAMPUS, now=None):
     codes = [d["code"] for d in desks]
     by_day = {day: dm.lines(desks, day) for day in days}
     Z = dm.scores(pu, by_day, *dm.WINDOWS.get(campus))
-    refs = {k(e): v for e, v in desk_ada.references().items()}
+    # its bars were measured with these references (1 Dec), so it keeps them
+    refs = {k(e): v for e, v in desk_ada.references(walks=False).items()}
     dv = desk_ada.desk_vectors()
     named = {d["code"]: k(e) for d, e, _ in dm.named_desks()
              if d["recorder"] in recs}

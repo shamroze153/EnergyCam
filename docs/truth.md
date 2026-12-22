@@ -79,7 +79,41 @@ was found wrong. Five of the "off" were too dark or small for the eye to be sure
 It says nothing of the units no camera reads (about 85 of 134), nor of the hours
 a unit is unread: at dusk, in infrared without a night calibration, in glare.
 
+## Who is at the gate -- 22 Dec 2026, afternoon
+
+The gates kept 59,600 faces since 3 December. Sorted with no names first (gate_groups.py: faces
+of one person fall together) they are 280 people often there: 217 plainly on the list by the
+average of all their faces against the directory photos, 49 plainly nobody on it (guards,
+visitors, riders), 14 unsure and used for nothing; 60 more are known from a few faces. Where the
+attendance machines had named faces of the same group by people's own OUT punches, it was the same
+person in 150 groups of 150.
+
+On 1,269 faces the machines named between 17 Nov and 2 Dec, with references learnt from 3 to 22
+December alone:
+
+| A person is known by | named | right |
+| --- | --- | --- |
+| the directory photo | 65.9% | 99.3% |
+| and their last six gate faces (until today) | 90.5% | 99.2% |
+| and the middle of their own group | 96.3% | 99.3% |
+
+The eye was wrong here, not the machine: of 40 people newly named on a day, looked at beside
+their photo, several seemed somebody else -- long hair where the photo has short, white where it
+is black. The machines' punches say they are who the group says.
+
+Found by it: two people's references held a stranger's face, and that stranger went in and out
+under their names on 16 days and on 9. Gone. And 3 to 5 December had no gate names left at all (a
+day's names went with its pictures after two weeks): back, 161, 158 and 36 people. People named at
+the gates on 21 December: 127 before, 141 now; 17 December 132 and 146.
+
 ## Names of desks -- 22 Dec 2026
+
+Afternoon, with those references: 75 proven, 21 backed, 8 against, 31 like nobody, 35 with hardly
+a face; 12 held in all. 2,026 wrong names on purpose: none proven, 0.6% backed. A name is held only
+where the faces are somebody's in particular: "not like the person named" alone would have held 2
+to 4% of right names at desks with 5 to 10 faces. A desk named by its faces' average (0.45 by 0.10):
+42 of the known desks, all 42 right (37 before); the desk of the day 216 named, 211 the desk's owner
+(198 and 194 before; the others may well have sat there).
 
 Noon: desks with few faces are judged on their older days too: 68 proven, 27
 backed, 9 against (held), 32 like nobody, 34 with hardly a face. The morning:
