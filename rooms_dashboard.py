@@ -6482,7 +6482,9 @@ def _done():
     # hai"): one quiet line, opened by a tap
     import trust_view
     guarded("How right it is", lambda: st.markdown(trust_view.fold(
-        mode, trust_view.load(), campus), unsafe_allow_html=True))
+        mode, trust_view.load(presence=bool(
+            view == "Progress" and st.session_state.get("progress_in"))),
+        campus), unsafe_allow_html=True))
     guarded("The footer", lambda: st.markdown(brand_footer(mode),
                                               unsafe_allow_html=True))
     _BOOT.empty()

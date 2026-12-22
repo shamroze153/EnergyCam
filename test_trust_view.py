@@ -24,13 +24,18 @@ def check(what, got, want=True):
 
 print("-- the measured rows")
 rows = tv.load()
+every = tv.load(presence=True)
 check("truth.yaml: every row is read, each with a day not to come",
-      (len(rows), all(r["day"] <= date.today() for r in rows)),
+      (len(every), all(r["day"] <= date.today() for r in every)),
       (open(tv.FILE, encoding="utf-8").read().count("\n- short:") + 0, True))
 check("each campus has its own gate, and the rest are both's",
       [[r["short"] for r in tv.for_campus(rows, c)]
        for c in ("140-H", "141-C/D")],
       [["People", "AC", "Gate", "Rupees"]] * 2)
+check("who is at a desk is said on the Presence page only", (
+    [r["short"] for r in every if r not in rows],
+    any("desk" in (r["what"] + r["said"]).lower() for r in rows)),
+    (["Desks"], False))
 check("the gates are not one another's",
       {r["campus"] for r in rows if r["short"] == "Gate"},
       {"140-H", "141-C/D"})

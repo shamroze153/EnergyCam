@@ -12,12 +12,12 @@
     In use or empty was right in all 24.
 - short: AC
   what: AC on or off
-  right: 35
-  of: 35
+  right: 57
+  of: 57
   day: 2026-12-22
   said: >-
-    Readings held against the picture. Only for the units a camera can read;
-    the others say "unknown", never "off".
+    Every unit a camera reads, an "on" and an "off" of the day held against
+    its picture. The units no camera reads say "unknown", never "off".
 - short: Gate
   what: In and out at the gate
   campus: 140-H
@@ -42,3 +42,15 @@
   said: >-
     A unit's rating, half the time running, at K-Electric's rate. No single AC
     has a meter of its own. The bills and the meters are as they were read.
+- short: Desks
+  what: At the desk or not
+  presence: true
+  right: 51
+  of: 53
+  day: 2026-12-22
+  said: >-
+    Looks at 39 named desks between 10:00 and 21:00, judged by eye before the
+    camera's word was opened; four more were too unclear to judge. No empty
+    chair was called taken. Two people were missed, one behind the back of a
+    chair and one in black in a dark corner, so hours at a desk come out
+    rather short than long.

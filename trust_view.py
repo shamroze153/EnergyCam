@@ -25,8 +25,14 @@ def _day(d):
     return d if isinstance(d, date) else date.fromisoformat(str(d))
 
 
-def load(path=FILE):
-    """The rows of truth.yaml that can be read; [] without the file."""
+def load(path=FILE, presence=False):
+    """The rows of truth.yaml that can be read; [] without the file. One
+    marked `presence:` (who is at a desk) comes only where it is asked for:
+    the Presence page, behind its own password."""
+    return [r for r in _load(path) if presence or not r.get("presence")]
+
+
+def _load(path):
     try:
         stamp = (path, os.stat(path).st_mtime_ns)
     except OSError:

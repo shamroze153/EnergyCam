@@ -170,3 +170,25 @@ From the seat notes of 21 and 22 December and the pictures kept beside them.
 * Tried and left out: a place that has not changed since the picture before is a thing. Among the faint it is
   (18 of 19 under 0.15), but that is one in twenty; among the sure ones it is a person as often as not (somebody
   still, half behind a screen). Of the boxes over 0.30, still things are 3 in 1,000.
+
+## At the desk or not -- 22 Dec 2026, judged on 23 Dec, night
+
+57 looks at 39 of the named desks, on the 12 cameras that also see an AC (their frames are kept every ten
+minutes, so the very picture the desk was read from is there). Only the desk's place was ringed. By eye before
+the machine's word was opened: 53 sure, 51 of them the same; 4 not sure and left out of the figure.
+
+* "Sat at", 24 of the 53: all right. "Empty", 29: 27 right.
+* The two missed: somebody behind a tall chair, only a head and an arm to be seen, and somebody in black before
+  a dark desk. So 24 of the 26 who sat were seen: hours at a desk come out rather short than long.
+* The four not sure, looked at again with the machine's boxes drawn (so no longer blind): its word fits all four.
+* It says nothing of the desks on cameras without an AC, nor of whose desk it is (the names, above).
+* On 24 Nov the same was about 80%, of 36. The people finder, one desk a person, and codes kept by place
+  came since.
+* Looked for, one chair under two codes: over 12 days, 40 pairs of codes lie on each other in the picture, and
+  every pair used often enough to tell is sat at by two people at once at times. So none was found. Eight pairs
+  with a named desk among them are taken together less often than two far desks of the same camera: there the
+  sitter may now and then be given to the chair behind. Not measured further.
+
+## ACs, every unit -- 22 Dec 2026, judged on 23 Dec, night
+
+57 pictures: every calibrated unit's "on" and "off" of the day, as far as it had both. None wrong; 8 units ran.
