@@ -912,11 +912,13 @@ def gate_block(g):
     # begun after midday has no morning arrivals in it, but counts them all
     # as they leave. Say that, and never the bare difference.
     more = came - went
+    # 22 Dec: in less out is how many MORE are inside than at midnight, not
+    # how many are inside (people sleep, guard and work here through it)
     if whole:
-        net = ("%d still inside, by the gate" % more if more > 0 else
-               "Everybody who came in has gone out" if not more else
-               "%d more out than in: they were inside before midnight"
-               % -more)
+        net = ("%d more inside than at midnight, by the gate" % more
+               if more > 0 else
+               "As many inside as at midnight, by the gate" if not more else
+               "%d fewer inside than at midnight, by the gate" % -more)
     elif since and went > came:
         net = ("OUT is higher because counting began at %s: those who came "
                "before that are only counted as they leave. From midnight it "

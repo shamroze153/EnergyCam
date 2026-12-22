@@ -185,7 +185,8 @@ check("a count begun after midday says why OUT is higher",
       "OUT is higher because counting began at 13:55" in late
       and "more out than in" not in late)
 whole = ov.gate_block({"in": 90, "out": 60, "since": "00:00", "hours": {}})
-check("a whole day says who is still inside", "30 still inside" in whole)
+check("a whole day: beside midnight, not how many are inside",
+      "30 more inside than at midnight" in whole)
 
 print()
 print("%d failed" % len(fails) if fails else "all passed")

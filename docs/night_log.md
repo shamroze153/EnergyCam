@@ -2160,3 +2160,21 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   decorator left on it when a function was moved in the morning. Fixed, with a test that no
   cached function draws. "People in, AC off" is no fault on a day under 24 C.
 
+### 22 Dec, 23:35 (the rest of the pages, read through)
+
+* "In the office" had the street in it. 140-H's "Entry Area" (nvr1 ch 1) looks at the
+  road before the gate, the guards under their umbrellas: 3 to 5 people an hour of the
+  day. Two of 141 Main Entrance's three cameras (cd_nvr1 ch 17, 21) are the road before
+  that one: 3.9 at an hour with 2.6 at the turnstile. Both are outside now ("141 Street
+  by the Main Gate" is new); loop restarted 23:13. The past days' rows are as they were.
+* Camera health: "240 dropped out this week" was the whole four weeks; this week 2.
+* Today: "10 people in 16 of 62 rooms" -> "in 10 of 40 rooms" (the street, the car parks
+  and the plant are no rooms). A face named hours ago no longer asks HR for an export.
+* One room: a usual day "05:10 to 21:37" for the Board Room began with whoever was still
+  in after midnight; now by the AC timetable's measure (11:30 to 20:30).
+* The issue register: 58 "open now", 27 of them not found any more. One nobody took up
+  is over after three looks at its own campus without it, and opens again if it is back.
+* Five tests' check() passed whatever came when it was given "came, wanted" (a tuple is
+  true). It compares now: two expectations had gone stale, the code was right both times.
+* Read with no error box, no nan, nothing off the side: every tab of both campuses but
+  the ones behind a password.

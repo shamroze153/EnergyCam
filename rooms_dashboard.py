@@ -4103,9 +4103,17 @@ def cached_ledger(start_iso, end_iso, campus=None):
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
-def cached_ledger_past(start_iso, end_iso, campus=None):
-    """The same, for a stretch that has ended: six hours, it will not move."""
+def _ledger_past(start_iso, end_iso, campus, version):
     return _ledger(start_iso, end_iso, campus)
+
+
+def cached_ledger_past(start_iso, end_iso, campus=None):
+    """The same, for a stretch that has ended: six hours, it will not move.
+
+    22 Dec: unless the code or the rooms do (_ledger_version). Who comes when
+    went on saying Rs 683 for 141 Room 20 on Monday hours after the light and
+    flap rule had made it 358 on every other page."""
+    return _ledger_past(start_iso, end_iso, campus, LEDGER_VERSION)
 
 
 def _ledger_version():

@@ -738,8 +738,12 @@ def main():
     same("  more out than in: why, never the bare difference",
          ("OUT is higher because counting began at 17:00" in late,
           "3 more out" in late), (True, False))
-    same("  a whole day: who is still inside",
-         "89 still inside" in ov.gate_block(g), True)
+    same("  a whole day: more inside than at midnight, never \"N inside\"",
+         ("89 more inside than at midnight" in ov.gate_block(g),
+          "still inside" in ov.gate_block(g)), (True, False))
+    same("  a whole day with more out than in",
+         "75 fewer inside than at midnight" in ov.gate_block(
+             dict(g, **{"in": 631, "out": 706})), True)
     none = dict(io, inside=0, left=0, quiet=0, gate_line=g)
     same("  nobody known by face yet: the gate alone",
          ("Through the gate" in ov.presence_line(none),
