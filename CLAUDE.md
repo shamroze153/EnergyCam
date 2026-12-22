@@ -100,7 +100,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
 `test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
 `test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`,
-`test_gate_groups.py`.
+`test_gate_groups.py`, `test_ir_control.py`.
 
 Office use (21 Dec, Shamroze: "jo internationally bari companies mein hota hai
 ... hum miss kar rahe hain"): the Rooms section's tab, `office_use.py` (pure)
@@ -191,9 +191,18 @@ female-to-female wires, no breadboard. It learns "off", "26" and "24" from the
 real remote on its own page (WiFi "AC-Remote", 192.168.4.1), keeps them in the
 board's flash and sends them again; `/send?c=off&key=` and `/state` are for the
 loop. Compiled here (arduino-cli in the Arduino IDE's folder, IRremoteESP8266
-2.9.0), not yet run on a board. `ir_blaster/secrets.h` is git-ignored. Flashing is
-Shamroze's. The loop's side (empty and seen running: 26 in office hours, off after
-them; the camera confirms) is not built: do it when a board answers `/state`.
+2.9.0), not yet run on a board. `secrets.h` is git-ignored. Flashing is Shamroze's.
+* `ir_blaster/ir_blaster_5/`: the cheap board, five outputs (D1, D2, D6, D7, D8, each
+  through a 2N2222), one receiver on D5. `docs/ir_blaster.md`: parts, wiring, steps.
+* `ir_control.py` is the loop's side (22 Dec): empty longer than the room's own limit
+  and SEEN running -> 26 in office hours, off after; one more try where the camera
+  still sees it, never against a person who switched it on again, never a server
+  room. An AC no camera reads (91 of 143) gets only an off, after the office, half an
+  hour after the last person, and only with `unseen: true` (its OFF sent twice kept it
+  off). Which board serves which room: `ir_rooms.yaml` (local; the example shows the
+  shape). A DRY RUN until `IR_LIVE=1` in .env; without ir_rooms.yaml nothing at all.
+  `python ir_control.py --check` lists the rooms, then the boards; `ir/<date>.csv` what
+  was sent and what the camera saw after.
 
 Night alert with pictures (17 Dec, Shamroze: "rat 7 baje ke baad ... AC
 on hai room me koi na ho ... email kar diya karo ... tasveer ke saath ...

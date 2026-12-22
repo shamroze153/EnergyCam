@@ -1,0 +1,40 @@
+# Which board, and which of its outputs, serves which room's air conditioner
+# (ir_control.py). Copy this file to ir_rooms.yaml and fill it in: ir_rooms.yaml
+# stays on this laptop (git-ignored), because it holds the office's addresses.
+# Every room and address below is made up.
+#
+# With no ir_rooms.yaml yet, `python ir_control.py --check` lists the rooms where
+# a board can do something; with one, it says what is wrong in it and whether
+# each board answers.
+
+boards:
+  # the board's name: its address on the office WiFi.
+  # The name is the ROOM_NAME in that board's secrets.h, letter for letter: a
+  # board is asked its name before every command, so one that the WiFi has moved
+  # to another address never switches off somebody else's room.
+  Blue corridor: 192.0.2.11       # five outputs (ir_blaster_5.ino)
+  Green Room: 192.0.2.12          # one AC (ir_blaster.ino)
+
+rooms:
+  # the room's name in rooms.yaml, letter for letter: its board and output.
+  Blue Room:
+    - {board: Blue corridor, out: 1}
+
+  # Two ACs a camera can see running: an output for each. An AC no camera can
+  # read gets none: nobody could say whether it obeyed.
+  Blue Hall:
+    - {board: Blue corridor, out: 2}
+    - {board: Blue corridor, out: 3}
+
+  # ACs no camera can read: `unseen: true`, and they get only an "off", after
+  # the office, half an hour after the last person. Say it only of an AC whose
+  # remote's OFF you have sent TWICE, and it stayed off: some remotes only flip
+  # on and off, and would switch it on.
+  Grey Room:
+    unseen: true
+    outs:
+      - {board: Blue corridor, out: 4}
+
+  # The one-AC board has no `out:`.
+  Green Room:
+    - {board: Green Room}

@@ -55,6 +55,11 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    light meant to burn all night (empty 7 h of it)? Tomorrow's AC plan -- DONE 22 Dec as the night round (Office
    use tab): when to switch ON cannot be foreseen well enough (70 min early), when to walk and switch OFF can.
    To do: popular times.
+7. [~] AC remotes (his ask): ALL the software is there since 22 Dec 15:50 -- ir_control.py (in the loop, a dry run
+   that does nothing without ir_rooms.yaml), ir_blaster/ir_blaster_5/ (five ACs a board, compiled), docs/ir_blaster.md.
+   Waits on him: a KY-005 and a KY-022 for one pilot room with ONE AC a camera reads (141 Finance Room, Admin Room,
+   AutoOS), then steps 1-5 of the doc; IR_LIVE=1 only after some days of the dry run read right.
+8. [~] CEO screen (item 5): ceo_view.py, pictures sent 22 Dec 15:30; put on the page only when he says yes.
 
 ## 20 DEC RAAT 2 -- all night on its own (Shamroze, 16:00: "poori raat ... bagair permission")
 

@@ -2836,6 +2836,10 @@ def main():
         print(">> night picture mail off: %s" % safe_error(e))
     import ac_view
     ac_view_step = ac_view.Step()
+    # 22 Dec: the AC remotes (ir_control.py). Without an ir_rooms.yaml it does
+    # nothing at all; without IR_LIVE=1 in .env it only says what it would do.
+    import ir_control
+    ir_step = None if args.once else ir_control.Step(args.config)
 
     snapshots = bool(yaml.safe_load(open(args.config))
                      .get("snapshots", {}).get("enabled", False))
@@ -3033,6 +3037,16 @@ def main():
             log_cycle(rooms, now, cycle, elapsed)
             save_state(rooms, args.state, now)
             save_still_state(rooms, now=now)
+            if ir_step:
+                try:
+                    said = timed("AC remotes",
+                                 lambda: ir_step(rooms, now, hours))
+                    if said:
+                        print(">> AC remotes:\n" + said)
+                        if args.alerts and ir_step.live:
+                            deliver("AC remotes", said, brief=said)
+                except Exception as e:                      # noqa: BLE001
+                    print(">> AC remotes: %s" % safe_error(e))
             # 21 Dec (Shamroze: "view ... to verify", "phone par bhi
             # (blur)"): each act-now room's blurred picture for the Today
             # tab; guarded, it can never stop a pass
