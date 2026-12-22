@@ -47,6 +47,20 @@ EARLY_GAP = timedelta(minutes=30)
 # front page said 140-H's day began at "12:06 night".
 CARRY_GRACE = timedelta(minutes=30)
 
+# The working day opens at five; whoever was in before that is the night.
+# 23 Dec: 140-H's big offices are in use past midnight on most evenings, and
+# each of them was "from last night" for the whole of the next day: nobody
+# arrived there, and the median start of the rooms left over -- the meeting
+# rooms -- made the campus's day begin at three in the afternoon.
+DAY_OPENS_AT = 5
+# ... unless the night's stay runs on past this: then nobody saw it end, and
+# the room was in use since last night after all.
+NIGHT_OVER = 8
+# Back within this of the night's last visit, before NIGHT_OVER: the same
+# night still (22 Dec: Room 17 "first to arrive at 5:06 morning" -- whoever
+# had been there until ten to five).
+NIGHT_GAP = timedelta(hours=2)
+
 # Heartbeats further apart than this mean the loop was not running between.
 BEAT_GAP = timedelta(minutes=10)
 
@@ -221,11 +235,28 @@ def story(day, start):
         "busy_pct": (100.0 * busy / seen) if seen else None,
         "first_in": None, "carried": False, "unseen": False, "early": None,
         "starts": None, "peak": 0, "peak_at": None, "last_out": None,
-        "visits": len(found),
+        "visits": len(found), "night": None,
     }
     if not found:
         return result
 
+    result["last_out"] = found[-1][1]
+    most = max(found, key=lambda v: (v[2], -v[3].timestamp()))
+    result["peak"], result["peak_at"] = most[2], most[3]
+
+    # The night set apart from the day, where a day came after it. "night" is
+    # when its first visit began, if that was not last evening still going.
+    opens = start + timedelta(hours=DAY_OPENS_AT)
+    over = start + timedelta(hours=NIGHT_OVER)
+    k = sum(1 for v in found if v[0] < opens)
+    while 0 < k < len(found) and found[k][0] < over and \
+            found[k][0] - found[k - 1][1] < NIGHT_GAP:
+        k += 1
+    late, today = found[:k], found[k:]
+    if late and today and late[-1][1] <= over:
+        came = [v for v in late if v[0] > start + CARRY_GRACE]
+        result["night"] = came[0][0] if came else None
+        found = today
     result["first_in"] = found[0][0]
     result["carried"] = found[0][0] <= start + CARRY_GRACE
     # Already in when the cameras came on: the arrival was not seen. 18 Nov:
@@ -235,9 +266,6 @@ def story(day, start):
     if not result["carried"]:
         before = [s for s, _, a, b in day if b == found[0][0]]
         result["unseen"] = bool(before) and before[-1] == "unknown"
-    result["last_out"] = found[-1][1]
-    most = max(found, key=lambda v: (v[2], -v[3].timestamp()))
-    result["peak"], result["peak_at"] = most[2], most[3]
 
     first = found[0]
     rest = found

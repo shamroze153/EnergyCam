@@ -23,6 +23,7 @@ card's "are we on track this bill?". The Overview's surfaces with Today's
 own status colours, every text colour 4.5:1 or better (WCAG AA) on the
 card, the page and its own wash -- test_overview measures them.
 """
+import brand
 import come_back
 from overview import esc, OUTSIDE_ZONES as OUTSIDE, TOKENS as HOUSE
 
@@ -50,7 +51,9 @@ TODAY = {
              "crit": ("#ff7b72", "#2a1a19"), "warn": ("#f0b43c", "#282113"),
              "good": ("#4cc38a", "#15231c"), "info": ("#9db4d6", "#1e2125")},
 }
-FONT = "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"
+# the page's own letters (23 Dec: these cards alone had the system's), in
+# single quotes: they stand inside style="..."
+FONT = brand.FONT.replace('"', "'")
 
 
 def _t(mode):

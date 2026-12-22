@@ -415,9 +415,10 @@ def card(mode, got, campus, live=None, now=0, views=None, short=lambda r: r):
                              len(sure) - SHOWN,
                              "".join(row(r) for r in sure[SHOWN:])))
     if loose:
-        parts.append('<details class="cl-m"><summary>No usual time: %d rooms '
+        parts.append('<details class="cl-m"><summary>No usual time: %d room%s '
                      'whose evenings lie far apart</summary>%s</details>' % (
-                         len(loose), "".join(row(r) for r in loose)))
+                         len(loose), "" if len(loose) == 1 else "s",
+                         "".join(row(r) for r in loose)))
     wide = "".join(
         '<div class="cl-r"><b>%s</b>%s<div class="tx"><strong>half gone by %s'
         '</strong>, a quarter left from %s</div></div>' % (

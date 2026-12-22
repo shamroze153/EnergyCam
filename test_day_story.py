@@ -219,18 +219,48 @@ def main():
     check("and counts as one visit", s["visits"] == 1, s["visits"])
 
     # Occupied when the day began: carried over, never an arrival.
-    overnight = events([(at(-2), "occupied", 1), (at(6, 0), "empty", 0),
-                        (at(9, 0), "occupied", 3), (at(18, 0), "empty", 0)])
+    overnight = events([(at(-2), "occupied", 1), (at(6, 0), "empty", 0)])
     s = ds.story(ds.spells(overnight, DAY, END), DAY)
     check("a room busy at midnight is marked carried over", s["carried"])
     check("and that is not taken for an early visit", s["early"] is None)
+    # 23 Dec: ... but its own day begins when people come back to it.
+    # 140-H's big offices are in use past midnight on most evenings, and
+    # none of them had an arrival the next day.
+    back_at_9 = events([(at(-2), "occupied", 1), (at(1, 10), "empty", 0),
+                        (at(7, 0), "occupied", 1), (at(7, 20), "empty", 0),
+                        (at(9, 0), "occupied", 3), (at(18, 0), "empty", 0)])
+    s = ds.story(ds.spells(back_at_9, DAY, END), DAY)
+    check("in use past midnight, back at nine: the day starts at nine, "
+          "after the cleaner's early visit",
+          (s["carried"], s["starts"], s["early"] and s["early"]["from"],
+           s["first_in"], s["night"]) ==
+          (False, at(9, 0), at(7, 0), at(7, 0), None), s)
+    through = events([(at(-2), "occupied", 1), (at(11, 0), "empty", 0),
+                      (at(13, 0), "occupied", 3), (at(18, 0), "empty", 0)])
+    s = ds.story(ds.spells(through, DAY, END), DAY)
+    check("in use from midnight until eleven: carried over, and coming back "
+          "from lunch is no arrival",
+          (s["carried"], s["starts"]) == (True, DAY), s)
+    late_one = events([(at(-2), "occupied", 1), (at(4, 50), "empty", 0),
+                       (at(5, 6), "occupied", 1), (at(5, 40), "empty", 0),
+                       (at(9, 30), "occupied", 3), (at(18, 0), "empty", 0)])
+    s = ds.story(ds.spells(late_one, DAY, END), DAY)
+    check("back at 5:06 after leaving at ten to five: still the night, the "
+          "day starts at half past nine",
+          (s["carried"], s["starts"]) == (False, at(9, 30)), s)
+    guard = events([(at(-3), "empty", 0), (at(2, 0), "occupied", 1),
+                    (at(2, 30), "empty", 0), (at(9, 0), "occupied", 3),
+                    (at(18, 0), "empty", 0)])
+    s = ds.story(ds.spells(guard, DAY, END), DAY)
+    check("somebody in at two is the night, said apart from the day",
+          (s["carried"], s["starts"], s["night"]) ==
+          (False, at(9, 0), at(2, 0)), s)
 
     # 11 Nov: a night shift lost for seven minutes either side of midnight.
     # Seen again at 12:06, that is last night still going, not an arrival.
     shift = events([(at(-1), "occupied", 2), (at(-1) + timedelta(minutes=59),
                                               "empty", 0),
-                    (at(0, 6), "occupied", 1), (at(6, 40), "empty", 0),
-                    (at(10, 0), "occupied", 4), (at(18, 0), "empty", 0)])
+                    (at(0, 6), "occupied", 1), (at(6, 40), "empty", 0)])
     s = ds.story(ds.spells(shift, DAY, END), DAY)
     check("a night shift seen at 12:06 is carried over, not first in",
           s["carried"], s)

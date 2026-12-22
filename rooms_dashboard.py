@@ -3775,7 +3775,8 @@ def show_office_use(mode, df, now):
         desks = sum(int(s["seats"] or 0) for s in seating.load()["spaces"]
                     if s["campus"] == here and s["rooms"])
         f = office_use.figures(days, desks, today,
-                               set(inside[inside["has_unit"]]["room"]))
+                               set(inside[inside["has_unit"]]["room"]),
+                               now.tz_convert(PKT).hour)
         clean = office_use.cleaning(days, today, set(
             inside[inside["zone"] == "Server rooms"]["room"]))
         stack = office_stacking(days, today, inside, here)
@@ -4551,14 +4552,34 @@ def show_arrivals(df, now):
 
     later = []
     # ---- the time window: what happened inside it, per room -------------
-    rate_frac = max(0.0, min(w_b, pk_b) - max(w_a, pk_a)) / max(1e-9, w_b - w_a)
-    rate = (assumptions.get("peak_rs_per_kwh", 81) * rate_frac
-            + assumptions.get("tariff_rs_per_kwh", 67) * (1 - rate_frac))
-    kw = assumptions.get("unit_kw", 1.2)
+    def window_ledgers(starts):
+        """The AC ledger of every building for those days, inside the hours
+        picked: a finished day is kept an hour, today five minutes."""
+        upto, got = _to_5min(local_now), []
+        for start in starts:
+            a = start + pd.Timedelta(hours=w_a)
+            b = min(start + pd.Timedelta(hours=w_b), upto)
+            if b > a:
+                fn = (cached_ledger_past
+                      if start + pd.Timedelta(days=1) <= upto
+                      else cached_ledger)
+                got.append(fn(a.tz_convert("UTC").isoformat(),
+                              b.tz_convert("UTC").isoformat(), None))
+        return got
+
     # Money is worked out room by room whichever way the page is grouped:
     # a department with one room busy is "busy", but the empty room next
     # door is still cooling nobody, and that is the money.
-    win_rows, at_stake, empty_units_h, room_money = [], 0.0, 0.0, {}
+    # 23 Dec: what the cameras saw run, from the ledger. It was every empty
+    # minute at full power, though those very units are read: "up to Rs
+    # 9,666" on a day whose own ledger, further down, said Rs 0.
+    import energy_rooms as er_
+    win_rows, wasted_rs, wasted_h, room_money = [], 0.0, 0.0, {}
+    try:
+        win_led = {r["room"]: r
+                   for r in er_.average(window_ledgers(win_days))}
+    except psycopg2.Error:
+        win_led = {}
     # 3 Dec (Shamroze's rule, every page): rupees only for a room whose
     # units a camera reads; a unit nobody reads is "not read", never money
     import campus_view as _cv
@@ -4568,16 +4589,13 @@ def show_arrivals(df, now):
         if a["busy_pct"] is None:
             continue
         units = int(room.get("ac_count") or 0) if room.get("has_unit") else 0
-        load = float(room.get("ac_load") or units) if units else 0.0
-        seen = units and known.get(room["room"], 0) >= units
-        if units and not seen:
+        if units and not known.get(room["room"], 0):
             unread.add(room["room"])
-        money = (a["empty_min"] / 60.0 * kw * load * rate
-                 if seen and room.get("alerts", True) else None)
-        if money:
-            at_stake += money
-            empty_units_h += a["empty_min"] / 60.0 * units
-            room_money[room["room"]] = money
+        lost = win_led.get(room["room"])
+        if lost and lost.get("seen_waste_rs") and room.get("alerts", True):
+            wasted_rs += lost["seen_waste_rs"]
+            wasted_h += lost.get("empty_on_h") or 0.0
+            room_money[room["room"]] = lost["seen_waste_rs"]
     for room, stories, windows, last in rows:
         a = ds.average_days(stories, windows)["window"]
         if a["busy_pct"] is None:
@@ -4608,30 +4626,18 @@ def show_arrivals(df, now):
         '<div style="font-size:1.1rem;font-weight:720;margin:6px 0 2px;">'
         '%s</div><div style="font-size:.74rem;color:%s;margin-bottom:8px;">'
         '%s · %s. Busy is the share of the window somebody was there;'
-        ' <b>empty</b> is per day; <b>Rs at stake</b> is that empty time'
-        ' multiplied by each room\'s units at %.1f kW and Rs %.0f a unit'
-        '%s -- only for rooms whose AC a camera reads ("not read": no'
-        ' camera sees the unit, so no rupees are guessed).%s</div>'
-        % (hour_pick, MUTED, label,
-           win_note or span_text, kw, rate,
-           " (the peak rate)" if rate_frac >= 0.999 else
-           " (blended with the peak rate)" if rate_frac > 0 else "",
+        ' <b>empty</b> is per day; <b>Rs wasted</b> is what the ACs a camera'
+        ' saw running cost while nobody was in ("not read": no camera sees'
+        ' the unit, so no rupees are guessed).%s</div>'
+        % (hour_pick, MUTED, label, win_note or span_text,
            " A department is busy while any of its rooms is, with its"
            " people added up across them; its Rs is still added up room by"
            " room, so an empty room beside a busy one still counts."
            if by_dept else ""),
         unsafe_allow_html=True))
-    if at_stake:
-        later.append(lambda: st.markdown(
-            '<div style="font-size:.85rem;margin-bottom:8px;">Rooms with a'
-            ' unit sat empty for <b>%.1f unit-hours</b> a day in this window'
-            ' — up to <b>Rs %s a day</b>, Rs %s over 30 days.</div>'
-            % (empty_units_h, format(int(round(at_stake)), ","),
-               format(int(round(at_stake * 30)), ",")),
-            unsafe_allow_html=True))
     later.append(lambda: st.markdown(table(
         [noun, "Busy", "Avg people", "Most", "Empty", "Brief visits",
-         "Last left", "Rs at stake"],
+         "Last left", "Rs wasted"],
         [r[2] for r in win_rows],
         ["left", "right", "right", "right", "right", "right", "left",
          "right"]), unsafe_allow_html=True))
@@ -4647,22 +4653,10 @@ def show_arrivals(df, now):
         rates = (float(assumptions.get("tariff_rs_per_kwh", 67) or 67),
                  float(assumptions.get("peak_rs_per_kwh", 81) or 81))
         duty = float(assumptions.get("ac_duty", 1.0) or 1.0)
-        upto = _to_5min(local_now)
-        days = []
-        for start in day_starts:
-            a = start + pd.Timedelta(hours=w_a)
-            b = min(start + pd.Timedelta(hours=w_b), upto)
-            if b > a:
-                # A finished day is kept an hour; today, five minutes.
-                fn = (cached_ledger_past
-                      if start + pd.Timedelta(days=1) <= upto
-                      else cached_ledger)
-                try:
-                    days.append(fn(
-                        a.tz_convert("UTC").isoformat(),
-                        b.tz_convert("UTC").isoformat(), None))
-                except psycopg2.Error:
-                    return
+        try:
+            days = window_ledgers(day_starts)
+        except psycopg2.Error:
+            return
         if not days:
             return
         rows_e = days[0] if len(days) == 1 else er.average(days)
@@ -4814,36 +4808,37 @@ def show_arrivals(df, now):
             else "")
     tiles = [
         first_tile,
-        ("The day started",
+        ("Half the rooms in use by",
          ds.clock_minutes(sorted(ds.minute_of_day(s["starts"])
                                  for _, s in stayed)[len(stayed) // 2])
          if stayed else "\u2014",
-         "median of the rooms seen arriving" if came_on
-         else "median across rooms"),
+         ("of the %d seen arriving" if came_on else
+          "of the %d used that day") % len(stayed) if stayed else ""),
         ("Busiest hour",
          "~%d people" % round(totals[busiest]) if totals[busiest] else "\u2014",
          "around %s" % ds.clock(day_starts[0] + pd.Timedelta(hours=busiest))
          if totals[busiest] else ""),
         # The window picked above, not always the peak (26 Nov: "Whole day"
-        # was titled "in the peak tariff"), and an upper bound -- every unit
-        # running while its room sat empty -- beside the cameras' own
-        # figure ("Empty, with the AC on") further down.
-        ("Empty rooms, %s" % (str(hour_pick).split(",")[0].lower()
-                              if hour_pick and hour_pick != "Whole day"
-                              else "all day"),
-         ("up to Rs %s" % format(int(round(at_stake)), ",")) if at_stake
+        # was titled "in the peak tariff").
+        ("AC on, nobody in" + (", " + str(hour_pick).split(",")[0].lower()
+                               if hour_pick and hour_pick != "Whole day"
+                               else ""),
+         "Rs %s" % format(int(round(wasted_rs)), ",") if win_led
          else "\u2014",
-         ("if every unit ran while its room was empty: %.0f unit-hours%s"
-          % (empty_units_h, ", yesterday" if win_note else ""))
-         if at_stake else "no room with a unit sat empty"),
+         ("%s seen by the cameras%s"
+          % (ds.spell(wasted_h * 60), ", yesterday" if win_note else ""))
+         if wasted_h * 60 >= 1 else
+         "none seen running" + (", yesterday" if win_note else "")),
     ]
+    # two by two on a phone: one a row, the four were a screen of their own
     st.markdown(
-        '<div style="display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 16px;">'
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,'
+        'minmax(150px,1fr));gap:10px;margin:4px 0 16px;">'
         + "".join(
-            '<div style="flex:1 1 180px;padding:12px 14px;border:1px solid %s;'
-            'border-radius:10px;background:%s;"><div style="font-size:.7rem;'
-            'color:%s;">%s</div><div style="font-size:1.55rem;font-weight:700;'
-            'color:%s;line-height:1.2;margin-top:2px;">%s</div>'
+            '<div style="min-width:0;padding:12px 14px;border:1px solid %s;'
+            'border-radius:14px;background:%s;"><div style="font-size:.74rem;'
+            'color:%s;">%s</div><div style="font-size:1.3rem;font-weight:650;'
+            'color:%s;line-height:1.25;margin-top:2px;">%s</div>'
             '<div style="font-size:.7rem;color:%s;margin-top:2px;">%s</div>'
             '</div>' % (LINE, SURFACE, MUTED, k, TEXT, v, MUTED, n)
             for k, v, n in tiles) + "</div>", unsafe_allow_html=True)
@@ -9702,7 +9697,8 @@ if view == "Overview":
                     unsafe_allow_html=True)
     except psycopg2.Error:
         pass
-    st.markdown(overview.walk_button(mode, len(walk), LINK_BASE),
+    st.markdown(overview.walk_button(mode, len(walk), LINK_BASE,
+                                     sum(1 for e in walk if e["sure"])),
                 unsafe_allow_html=True)
     # 3 Dec (UI pass): the page is four long parts -- 13,000 px on a phone,
     # the people at the very bottom. A row of chips goes straight to each.

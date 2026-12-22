@@ -123,6 +123,10 @@ check("the average and the peak against the desks",
       (round(f["use"], 2), round(f["use_peak"], 2)), (0.46, 0.72))
 check("desks to spare at the fullest, a tenth in hand", f["spare"], 12)
 check("Friday is the emptiest day", f["quietest"], 4)
+check("until ten in the morning it is today's own, never a weekend's",
+      (ou.next_day("2026-12-23", 3), ou.next_day("2026-12-23", 10),
+       ou.next_day("2026-12-19", 3)),
+      ("2026-12-23", "2026-12-24", "2026-12-21"))
 check("the next working day after a Friday is Monday",
       (ou.next_day("2026-12-18"), ou.next_day("2026-12-21")),
       ("2026-12-21", "2026-12-22"))

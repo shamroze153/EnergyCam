@@ -27,7 +27,7 @@ from campus_view import OUTSIDE_ZONES
 
 LOCAL = "Asia/Karachi"
 # A campus "opens" no earlier than this hour; anything before is the night.
-DAY_OPENS_AT = 5
+DAY_OPENS_AT = ds.DAY_OPENS_AT
 
 # Where people work, as opposed to where they pass through. A room in one of
 # these with no department written against it is its own department: at
@@ -205,6 +205,7 @@ def campus_summary(name, rooms, history, beats, now, stake=0.0,
             "headline": r.get("headline") or "",
             "sub": r.get("sub") or "",
             "ac": r.get("ac"), "has_unit": bool(r.get("has_unit")),
+            "on": r.get("ac_state") == "on",
             "day": day, "minutes": ds.by_minute(day, today),
             # Not watched on purpose (the 141 gym's ladies' hours): unknown
             # is the right answer there, not a camera that failed.
@@ -227,7 +228,7 @@ def campus_summary(name, rooms, history, beats, now, stake=0.0,
         day = ds.combine([m["day"] for m in members])
         story = ds.story(day, today)
         busy = sum(1 for m in members if m["status"] == "occupied")
-        starts, night = story["starts"], None
+        starts, night = story["starts"], story.get("night")
         # The front page's rule for the department's own day too: a stay
         # that starts before DAY_OPENS_AT is the night, not the day starting
         # (19 Nov: Disrupt Labs "In 1:06 night" -- one person seen for ten
@@ -715,6 +716,8 @@ margin-right:6px;border-radius:2px}
 .ec-walklink{align-self:flex-start;font-size:13.5px;font-weight:650;
 color:var(--crit)!important;padding:7px 14px;border-radius:99px;
 border:1.5px solid var(--crit-line);background:var(--crit-bg)}
+.ec-walklink.calm{color:var(--t2)!important;font-weight:600;
+border:1px solid var(--line);background:var(--s1)}
 .ec-h .t::before{content:"";display:inline-block;width:3px;height:15px;
 border-radius:2px;background:var(--accent);margin-right:10px;vertical-align:-2px}
 .ec-h .t{font-family:var(--serif);font-size:19px;font-weight:450;
@@ -1277,8 +1280,8 @@ def arrivals_block(a, theme="light"):
                 'white-space:nowrap">%s</div><div style="font-size:22px;'
                 'font-weight:600;letter-spacing:-.02em;color:var(--t1);'
                 'font-variant-numeric:tabular-nums;line-height:1.2">%s</div>'
-                '<div style="font-size:10.5px;color:var(--t3);white-space:'
-                'nowrap;overflow:hidden;text-overflow:ellipsis">%s</div></div>'
+                '<div style="font-size:10.5px;line-height:1.35;color:'
+                'var(--t3)">%s</div></div>'
                 % (k, v, s))
     early = min([d for d in crew if not shifts(d)] + ([whole] if whole else [])
                 or crew, key=lambda d: d["first"])
@@ -1466,10 +1469,13 @@ def welcome(summaries, theme, mark, live_text, healthy, when, base,
         # Its own link under the card -- a link inside the card's link is
         # not allowed -- straight to the campus's worth-a-look list.
         if s["walk"]:
-            h.append('<a target="_self" class="ec-walklink" href="%s">%s%d '
-                     'room%s worth a look &rarr;</a>'
-                     % (link(base, campus=s["name"], only="walk"), WARN,
-                        len(s["walk"]), "" if len(s["walk"]) == 1 else "s"))
+            words, sure = walk_words(len(s["walk"]),
+                                     sum(1 for e in s["walk"] if e.get("on")))
+            h.append('<a target="_self" class="ec-walklink%s" href="%s">%s%s '
+                     '&rarr;</a>'
+                     % ("" if sure else " calm",
+                        link(base, campus=s["name"], only="walk"),
+                        WARN if sure else "", words))
         # outside the card's link: its "every department" opens in place
         h.append(arrivals_block(arrivals.get(s["name"]), theme))
         h.append('</div>')
@@ -1509,16 +1515,30 @@ def walk_items(summary, live_waste, floors):
     return out
 
 
-def walk_button(theme, count, base):
+def walk_words(count, seen_on):
+    """(the button's words, red?). Red only where a camera sees an AC on in
+    an empty room. 23 Dec, three at night: "17 rooms worth a look" in red
+    over a page that said "All clear" -- 17 empty rooms, no AC seen on."""
+    if seen_on:
+        rest = count - seen_on
+        return ("%d empty room%s with the AC on%s"
+                % (seen_on, "" if seen_on == 1 else "s",
+                   " &middot; %d more worth a look" % rest if rest else ""),
+                True)
+    return ("%d empty room%s worth a look &middot; no AC seen on"
+            % (count, "" if count == 1 else "s"), False)
+
+
+def walk_button(theme, count, base, seen_on=0):
     """At the top of the campus page: one click to just the rooms to see."""
     if not count:
         return ""
+    words, sure = walk_words(count, seen_on)
     return (css(theme) + WALK_CSS +
-            '<div class="ec"><a target="_self" class="ec-walkbtn" href="%s">'
-            '%s<b>%d room%s worth a look right now</b><span>show only '
-            '%s &rarr;</span></a></div>'
-            % (esc(link(base, only="walk")), WARN, count,
-               "" if count == 1 else "s", "it" if count == 1 else "these"))
+            '<div class="ec"><a target="_self" class="ec-walkbtn%s" href="%s">'
+            '%s<b>%s</b><span>show only %s &rarr;</span></a></div>'
+            % ("" if sure else " calm", esc(link(base, only="walk")),
+               WARN if sure else "", words, "it" if count == 1 else "these"))
 
 
 def walk_page(theme, items, base):
@@ -1561,6 +1581,9 @@ padding:14px 18px;border-radius:14px;border:1.5px solid var(--crit-line);
 background:var(--crit-bg);color:var(--t1)!important;margin:6px 0 4px;
 font-size:15px}
 .ec-walkbtn span{margin-left:auto;color:var(--crit);font-weight:650}
+.ec-walkbtn.calm{border:1px solid var(--line);background:var(--s1)}
+.ec-walkbtn.calm b{font-weight:600}
+.ec-walkbtn.calm span{color:var(--accent)}
 .ec-h .ec-back{margin-left:auto;font-size:13px;color:var(--accent)!important}
 .ec-walklist{display:flex;flex-direction:column;gap:10px;margin-top:10px}
 .ec-walkcard{display:flex;align-items:center;gap:14px;padding:14px 16px;

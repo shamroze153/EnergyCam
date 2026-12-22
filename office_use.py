@@ -473,8 +473,10 @@ def miss(kn):
     return {"mean": median(am), "peak": median(ap), "n": len(am)}
 
 
-def next_day(today):
-    d = _date(today) + timedelta(days=1)
+def next_day(today, hour=24):
+    """The working day to come: today's own until ten in the morning (23
+    Dec: at three at night it spoke of the day after)."""
+    d = _date(today) + timedelta(days=0 if hour < 10 else 1)
     while d.weekday() > 4:
         d += timedelta(days=1)
     return d.strftime("%Y-%m-%d")
@@ -490,7 +492,7 @@ def _last(v, least):
     return got[-1] + 1 if got else None
 
 
-def figures(days, desks, today, ac_rooms=()):
+def figures(days, desks, today, ac_rooms=(), hour=24):
     """Everything the page says of one campus. `days`: {day: day_slots()} of
     finished days; `desks`: those in rooms a camera sees; `ac_rooms`: the
     rooms with a unit. None with fewer than five known days."""
@@ -518,7 +520,7 @@ def figures(days, desks, today, ac_rooms=()):
     said = [(m, k) for k, m in enumerate(wmean) if m is not None]
     if said:
         out["busiest"], out["quietest"] = max(said)[1], min(said)[1]
-    day = next_day(today)
+    day = next_day(today, hour)
     f = foresee(kn, day)
     if f:
         top = _day_peak(f)

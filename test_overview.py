@@ -323,6 +323,17 @@ def main():
         button = ov.walk_button(theme, len(items), {"campus": "Test"})
         check("%s: the button opens only those rooms" % theme,
               "only=walk" in button and "worth a look" in button)
+        # 23 Dec: red only where a camera sees an AC on in an empty room
+        seen = ov.walk_button(theme, 5, {"campus": "Test"}, 2)
+        check("%s: nothing seen on is a quiet button, two seen on a red one"
+              % theme, ('ec-walkbtn calm"' in button,
+                        "no AC seen on" in button,
+                        'ec-walkbtn calm"' in seen,
+                        "2 empty rooms with the AC on" in seen,
+                        "3 more worth a look" in seen,
+                        'ec-walklink calm"' in page) ==
+              (True, True, False, True, True, True), (button[-400:],
+                                                      seen[-400:]))
         check("%s: the front page's card links straight to the list" % theme,
               "only=walk" in page and "worth a look" in page)
         check("%s: no rooms, no button" % theme,

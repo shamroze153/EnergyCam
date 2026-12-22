@@ -1081,8 +1081,8 @@ SEV_KIND = {"critical": "crit", "high": "crit", "medium": "warn",
 
 def _tag(src, dark=False):
     c = (TAG_DARK if dark else TAG).get(src, "#bdbab0" if dark else "#64635d")
-    return ('<span style="display:inline-block;font:700 9.5px/1.6 system-ui,'
-            'sans-serif;letter-spacing:.04em;padding:0 5px;border-radius:4px;'
+    return ('<span style="display:inline-block;font-weight:700;font-size:9.5px;'
+            'line-height:1.6;letter-spacing:.04em;padding:0 5px;border-radius:4px;'
             'border:1px solid %s;color:%s;margin-right:4px">%s</span>'
             % (c, c, _esc(src)))
 
