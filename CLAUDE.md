@@ -85,6 +85,8 @@ fire-exit plan photos in `twin_scans/` (git-ignored).
 6. The 141 gym is ladies-only 15:00–20:00: its camera is never opened then
    (`private_hours` in rooms.yaml; `room_loop.fetch` and every tool honour
    it). Never work around it, and never keep a gym picture from those hours.
+   The file says 14:55-20:05, not 15:00-20:00: this laptop's clock is set by
+   nobody (136 s fast on 22 Dec, so its 20:00 was 19:57:44). Never narrow it.
 
 Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_dashboard.py`, `test_day_story.py`, `test_verify.py`,

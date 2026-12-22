@@ -2087,3 +2087,13 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   by 07:45) and 141-C Cafe Pantry (an office boy at 07:37): the page a pass behind. 141 Room 26 ch10: a
   jacket over a desk chair scored 0.53 at 07:50 -- at that chair 1-8 times a day since 15 Dec, a desk
   people use, so no ignore zone; fixed_things takes it if it keeps coming back. Nothing changed.
+
+* 22 Dec 15:00 round, a working afternoon, by eye: of 125 rooms 83 the same, 1 MISSED, 9 GHOST. Seven of
+  the ten were people coming or going; three were not in the room: a pool-table leg (Gaming Area ch 2), the
+  skyline (Solar Array ch 31), people behind glass (H Ground Floor Lobby xvr3 ch 10). 14 agreeing rooms
+  counted by hand: 10 exact, 27 of 30 people, in use or empty right in 13; one desk in 141 Room 21 missed
+  all day (from behind, dark on dark). 42 AC readings, none seen wrong; 141-C Cafe's tower 5 ran unread.
+* 22 Dec 19:36 zoned after two weeks of notes laid over each spot: those three, 141-C Cafe's wall mirror
+  (243 boxes) and Admin Room's CCTV screens (7). Basement's desk by the plants counted by ch 25 now (78
+  passes in four days against ch 23's 42). Tower 5's light box moved 2 px: 1.15-1.19 lit, 1.01 at most on
+  113 shut frames. The gym's hours 14:55-20:05: the clock is 136 s fast. Loop restarted 19:36.

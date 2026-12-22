@@ -57,9 +57,16 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    To do: popular times.
 7. [~] AC remotes (his ask): ALL the software is there since 22 Dec 15:50 -- ir_control.py (in the loop, a dry run
    that does nothing without ir_rooms.yaml), ir_blaster/ir_blaster_5/ (five ACs a board, compiled), docs/ir_blaster.md.
-   Waits on him: a KY-005 and a KY-022 for one pilot room with ONE AC a camera reads (141 Finance Room, Admin Room,
-   AutoOS), then steps 1-5 of the doc; IR_LIVE=1 only after some days of the dry run read right.
+   Waits on him: a KY-005 and a KY-022 for one pilot room with ONE AC a camera reads: Admin Room (AutoOS has two,
+   141 Finance Room five), then steps 1-5 of the doc; IR_LIVE=1 only after some days of the dry run read right.
 8. [~] CEO screen (item 5): ceo_view.py, pictures sent 22 Dec 15:30; put on the page only when he says yes.
+9. [x] The working afternoon by eye (22 Dec 15:00, docs/night_log.md): 83 of 125 rooms the same, 14 of the agreeing
+   ones counted by hand. Six things that were nobody are zoned, one Basement desk went to the camera that sees it,
+   141-C Cafe's tower 5 has its light, and the gym's hours have five minutes more at each end (the clock).
+   To do: a. 141 Room 21's right-hand desk (cd_nvr1 ch23) is seen from behind, dark on dark, by no finder: the
+   camera needs another angle -- "empty" there is not to be trusted. b. The second look's faint ones once more: by
+   that afternoon about 9 right of 19, against 26 of 32 in docs/truth.md -- count them on a full working day before
+   touching a bar. c. The clock itself (`w32tm /resync`) needs an administrator: Shamroze or IT.
 
 ## 20 DEC RAAT 2 -- all night on its own (Shamroze, 16:00: "poori raat ... bagair permission")
 

@@ -727,6 +727,11 @@ rooms:
     ac: visible
     in_view: 1              # units a camera shows, read or not (audit 19 Nov)
     ac_tons: [1]   # survey 12 Nov: Admin room, 1 ton Kenwood
+    # 22 Dec: people on the two CCTV screens on the wall, read as people in
+    # the room (7 times in two weeks). Nobody can be up there.
+    ignore:
+      9:
+        - [1515, 45, 1785, 525]  # the CCTV screens on the wall
     empty_after_minutes: 45
 
   - name: AutoOS
@@ -1358,7 +1363,13 @@ rooms:
     # 21 Dec: ch 14 looks through a glass wall into Marketing, and its people
     # were counted in the lobby too (their seats come and go with Marketing
     # ch 3's). 1280x720.
+    # 22 Dec, the afternoon audit: ch 10's left edge looks through glass into
+    # the meeting room, and its sitters were counted here (399 boxes in two
+    # weeks, the only "people" on 49 passes). The lobby's own people, at the
+    # water cooler too, are boxes that end lower. 1920x1080.
     ignore:
+      10:
+        - [0, 0, 375, 660]        # the meeting room, behind the glass
       14:
         - [450, 0, 640, 240]      # Marketing, behind the glass
     ac: none
@@ -1538,11 +1549,17 @@ rooms:
         - [0, 540, 1940, 1100]
         - [0, 0, 1940, 130]
         - [1517, 0, 1940, 540]
+        - [1290, 170, 1460, 240]   # 22 Dec: the second row's desk by the plants, ch 25's now
       24:
         - [634, 994, 960, 1100]
         - [557, 734, 691, 821]
+      # 22 Dec, the afternoon audit: that desk's sitter was left to ch 23,
+      # which sees a dark head over a monitor: 42 passes in four days where
+      # ch 25, facing them, had 78. So the wide box has a gap for it.
       25:
-        - [0, 0, 1940, 670]
+        - [0, 0, 1940, 540]
+        - [0, 540, 600, 670]
+        - [800, 540, 1940, 670]
         - [0, 670, 154, 1026]
     # 25 Nov: the far rows are read again, larger, in office hours
     # (room_loop.detect). On 24 Nov's recording a sitter at the window
@@ -1634,7 +1651,11 @@ rooms:
     # written where nobody sits and nobody walks through; chairs and
     # benches were left alone on purpose, because a zone on a chair
     # also hides the person sitting in it.
+    # 22 Dec: a leg of the pool table, 22x52, "in use" by itself on ten
+    # passes of the day (0.26-0.45); somebody beside it is four times that.
     ignore:
+      2:
+        - [284, 196, 316, 259]   # the pool table's near leg, 0.26-0.45
       8:
         - [511, 166, 527, 198]   # a blue bottle on the counter, 0.34
     ac: none
@@ -1850,6 +1871,10 @@ rooms:
         # boxes, not a band, so a person at the roof's far edge stays counted.
         - [350, 10, 385, 62]
         - [490, 28, 522, 66]
+      # 22 Dec: a thing on the skyline past the panels, 6x10, the only
+      # "person" on the roof on 20 passes in two weeks (0.26-0.67).
+      31:
+        - [364, 75, 388, 96]
       # 28 Nov 10:47 and 12:47 audits, GHOST both times: a blue tarp on the
       # ledge beside the blue water tanks, top left, 0.54 every pass, 25x19
       # px; a person standing there is taller than this box, still counted
@@ -2563,7 +2588,12 @@ rooms:
     # only, not a zone. Both seen too seldom in a row for the movement
     # check to take them. The box in full-size pixels since 21 Dec (it was
     # [440, 370, 476, 412] at 704x576).
+    # 22 Dec: ch 2's wall mirror gives the people at the tables a second time
+    # (243 boxes in two weeks). In front of it stands the tennis table; a
+    # person there is a box that goes well below the mirror.
     ignore:
+      2:
+        - [96, 167, 470, 475]      # the wall mirror
       14:
         - [1200, 694, 1298, 772]   # a bag left on a table, 0.25-0.47
     # 21 Dec: the bags are gone; nothing but people on 36 kept night frames.
@@ -2935,7 +2965,11 @@ rooms:
     # data from there then; mind their privacy"). The camera is not opened
     # at all in these hours -- by the loop or by any checking tool -- so no
     # frame, count or picture exists; the room reads unknown.
-    private_hours: ["15:00", "20:00"]
+    # The laptop's own clock is not set by the network and ran 136 s fast on
+    # 22 Dec, so at its 20:00 it was 19:57:44: five minutes more at each end,
+    # so the camera stays shut through the whole of 15:00-20:00 whichever way
+    # the clock is off. Never narrower than the ladies' hours themselves.
+    private_hours: ["14:55", "20:05"]
     # 12 Nov 00:15 night check: the running figure on the "Challenge
     # yourself" wall poster read as a person at 0.34. A poster on a wall.
     # 13 Nov 06:48 audit GHOST: weight plates on a machine at the back,
