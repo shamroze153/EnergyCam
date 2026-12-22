@@ -39,8 +39,32 @@ before knowing whose: 36 of the new one's 43 were real people in the room (4 of
 the 7 others the reflections in 141-C Cafe's glass), 14 of the old one's 27. In
 the loop's own path: 64 of 71, empty / occupied right in 24 of 24, 0.22 s.
 
-So the better finder misses fewer by day, takes a third of the chairs for people
-at night, and is four times quicker. The loop runs it since 22 Dec, 10:30.
+So the better finder misses fewer by day, and is four times quicker. The loop
+runs it since 22 Dec, 10:30.
+
+### Who is still missed, and the second look (22 Dec, noon)
+
+130 day pictures of 21 Dec, 344 people counted. Four other ways of looking (a
+lower bar, tiles, the mirrored picture, more contrast) proposed 58 more boxes;
+by eye 38 were real people: about one in ten was missed. Of the 344 the 76 least
+sure were looked at too: 4 were nobody (balloons, a chair, a reflection, a red
+jacket).
+
+| Counted beside the sure ones | brings back, of 38 | wrongly |
+|---|---|---|
+| faint (0.18) beside somebody sure, or very faint (0.10) where somebody sure sat minutes ago | 18 | 3 |
+| the same, and sure (0.25) in the mirrored picture: what runs | 26 | 6 |
+| tiles at 0.25 instead of the mirror | 27 | 8 |
+
+Then on 327 pictures of 22 Dec, not used to choose it: 145 people as before and
+14 more, 10 of them real (two of the others one helmet, which fixed_things
+learns). On the 24 counted pictures: 67 of 71 (YOLOv8s 61), exact in 20, empty or
+occupied right in 24. By night nothing of this: only the sure ones.
+
+At night, 00:00 to 05:30 on 20-22 Dec, 320 pictures of the AC cameras: 14 boxes at
+0.25 or more, every one a person (the CCTV room, guards). And in 34 night pictures
+where YOLOv8s had counted somebody past the rooms' stricter bars, 17 were empty and
+the new finder says so. So the bars set for it are read as 0.30 at most.
 
 ## ACs on or off -- 22 Dec 2026
 

@@ -254,7 +254,8 @@ def main(argv):
                     boxes = rl.detect(frame, model, room, k,
                                       conf=room.conf_for(after, k),
                                       imgsz=rl.DETECT_SIZE, iou=rl.DETECT_IOU,
-                                      after_hours=after)
+                                      after_hours=after,
+                                      when=when.timestamp())
                     counted = [b for b in boxes if not rl.ignored(
                         b, room.ignore.get(k),
                         getattr(room, "keep", {}).get(k))]

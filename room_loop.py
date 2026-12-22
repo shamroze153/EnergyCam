@@ -1398,23 +1398,69 @@ def one_each(boxes):
     return [boxes[i] for i in sorted(kept)]
 
 
+def remembered(room, key, when, sure=None):
+    """Where somebody sure was on this camera within people_finder.REMEMBER
+    of `when` (seconds): their boxes. With `sure`, this look's are kept."""
+    import people_finder
+    kept = getattr(room, "sure_at", None)
+    if kept is None:
+        kept = {}
+        try:
+            room.sure_at = kept
+        except AttributeError:
+            pass
+    near = [(t, b) for t, b in kept.get(key) or []
+            if abs(when - t) <= people_finder.REMEMBER]
+    if sure is not None:
+        kept[key] = near + [(when, list(sure))]
+    return [b for _, boxes in near for b in boxes]
+
+
+def with_faint(frame, model, room, key, boxes, conf, when=None):
+    """By day: the people found, and the faint ones the finder is right to
+    count beside them (people_finder.faint). Only with the graphics' finder,
+    and never in a room whose own bar was raised."""
+    import people_finder
+    if not isinstance(model, people_finder.Finder) \
+            or (conf or people_finder.SURE) > people_finder.SURE:
+        return boxes
+    here = [b for b in boxes if not ignored(
+        b, (getattr(room, "ignore", None) or {}).get(key),
+        (getattr(room, "keep", None) or {}).get(key))]
+    before = remembered(room, key, time.time() if when is None else when,
+                        here)
+    # every one counted is written down as at least COUNTED: this finder's
+    # 0.25 is a person nearly always, and a desk's notes count from 0.30
+    return [tuple(b[:4]) + (max(float(b[4]), people_finder.COUNTED),)
+            for b in boxes] + model.more(frame, here, before)
+
+
 def detect(frame, model, room, key, conf=None, imgsz=None, iou=None,
-           after_hours=False, find=None):
+           after_hours=False, find=None, when=None):
     """The people in one camera's picture: the whole frame, and in office
     hours each of the room's `zoom:` regions for this camera, read larger
     (far desks: a seated person half behind a chair is a few dozen pixels).
     Not at night: a far chair in infrared read larger is a person too.
 
     Without the camera's known things (fixed_things.py, 22 Dec: a fire
-    extinguisher, the picture's own clock), whose box never moves."""
+    extinguisher, the picture's own clock), whose box never moves. And by
+    day with the faint ones beside them (with_faint); when: the picture's
+    own time in seconds, for a recording."""
     import fixed_things
     find = find or people_boxes
+    if after_hours and hasattr(type(model), "night_bar"):
+        conf = model.night_bar(conf)
     boxes = one_each(find(frame, model, conf=conf, imgsz=imgsz, iou=iou))
     regions = (getattr(room, "zoom", None) or {}).get(key)
     if not after_hours and regions:
         boxes = one_each(merge_boxes(boxes, zoom_boxes(
             frame, regions, model, conf, imgsz, iou, find=find)))
-    return fixed_things.drop(boxes, getattr(frame, "shape", (0, 0)), key)
+    shape = getattr(frame, "shape", (0, 0))
+    boxes = fixed_things.drop(boxes, shape, key)
+    if after_hours or find is not people_boxes:
+        return boxes
+    return fixed_things.drop(with_faint(frame, model, room, key, boxes, conf,
+                                        when), shape, key)
 
 
 def outside(boxes, zones):
@@ -2086,9 +2132,11 @@ def keep_evidence(room, frames, model, imgsz, iou, folder, now):
             continue
         # Evidence is only taken out of hours, so the night's bar applies.
         night = getattr(room, "conf_for", None)
+        bar = night(True) if night else room.conf
+        if hasattr(type(model), "night_bar"):
+            bar = model.night_bar(bar)
         boxes = [b for b in one_each(people_boxes(
-            wide, model, conf=night(True) if night else room.conf,
-            imgsz=imgsz, iou=iou))
+            wide, model, conf=bar, imgsz=imgsz, iou=iou))
                  if not ignored(b, room.ignore.get(key), getattr(room, "keep", {}).get(key))]
         if not boxes:
             continue

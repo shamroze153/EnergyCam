@@ -14,8 +14,10 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    71, empty / occupied right in 23 of 24. Pictures + counts kept in frames/truth/2026-12-21 (local).
    YOLO26m by OpenVINO on the graphics (models/try/yolo26m_openvino_model): 193 ms a picture against the
    loop's 800 on the processor. DONE 22 Dec 10:30: people_finder.py, in the loop (docs/truth.md). NEXT:
+   Noon: the second look (faint ones, the mirror, 12 minutes' memory) in room_loop.with_faint, 67 of 71.
    a. gate_count shares the graphics: its looks a second (people/gate/looks.json, 5 before) must stay over
-   2 through a working day; b. tonight things.json learns the new finder's own fixed things -- look at
+   2 through a working day; tonight `python check_room.py --all` once: the cameras with no AC have not been
+   seen at night with the new finder; b. tonight things.json learns the new finder's own fixed things -- look at
    Commons, Marketing, 141 Room 25 in the morning; c. DONE: ACs by eye, 35 readings, none wrong (141 Room 20
    ch1's bright plate in infrared is not its display); d. the page says how right it is;
    e. gate_count itself with the new finder only after that (31 of 31 by eye with the old one).

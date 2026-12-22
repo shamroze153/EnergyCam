@@ -34,6 +34,28 @@ SHAPES = ((736, 1280), (1280, 1280))
 PERSON = 0
 FAILS = 3
 
+# Somebody faint (22 Dec). Over 130 day pictures the finder at 0.25 saw 344
+# people, nearly all of them real, and missed 38 that a second look in some
+# other way found: heads over a monitor, dark clothes on a dark chair, faces
+# at the edge. Judged by eye, one by one: by day, beside somebody sure, a
+# faint one (BESIDE) or one sure in the mirrored picture (MIRROR) is real
+# nine times in ten; and a very faint one (FAINT) where somebody sure sat
+# minutes ago always was. Together 26 of the 38, for 6 that were not. Alone
+# in a room a faint one stays out: a chair must not make a room occupied.
+FAINT = 0.10
+BESIDE = 0.18
+MIRROR = 0.25
+SURE = 0.25
+SAME = 0.35                  # IoU: the same place
+REMEMBER = 12 * 60.0         # s that somebody sure is remembered
+COUNTED = 0.30               # what a faint one is written down as: at a desk
+#                              progress_data counts notes from 0.30
+# A room's stricter bar at night was set for YOLOv8, which took empty chairs
+# for people at up to 0.5. On 354 night pictures (20-22 Dec) this finder drew
+# nothing at 0.25 or more that was not a person; a bar of 0.55 would only
+# hide whoever works late behind a chair.
+NIGHT_BAR = 0.30
+
 _nets = {}
 _lock = threading.Lock()
 
@@ -84,6 +106,43 @@ def read(rows, k, left, top, w, h, conf):
     return sorted(out, key=lambda t: -t[4])
 
 
+def iou(a, b):
+    x = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
+    y = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
+    u = ((a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1])
+         - x * y)
+    return x * y / u if u > 0 else 0.0
+
+
+def _on(a, b):
+    """The two are one person: they overlap, or one's middle is in the
+    other."""
+    def mid(p, q):
+        x, y = (p[0] + p[2]) / 2.0, (p[1] + p[3]) / 2.0
+        return q[0] <= x <= q[2] and q[1] <= y <= q[3]
+    return iou(a, b) >= 0.3 or mid(a, b) or mid(b, a)
+
+
+def faint(low, mirrored, sure, before):
+    """The faint people to count beside `sure` (the ones counted). low: the
+    picture's boxes from FAINT up; mirrored: the mirrored picture's, turned
+    back; before: boxes of people sure here in the last minutes. Pure."""
+    want = []
+    for b in low:
+        if b[4] >= SURE:
+            continue
+        if (sure and b[4] >= BESIDE) or any(iou(b, p) >= SAME
+                                            for p in before):
+            want.append(b)
+    if sure:
+        want += [b for b in mirrored if b[4] >= MIRROR]
+    out = []
+    for b in sorted(want, key=lambda b: -b[4]):
+        if not any(_on(b, k) for k in list(sure) + out):
+            out.append(tuple(b[:4]) + (max(float(b[4]), COUNTED),))
+    return out
+
+
 class _Net:
     """One network on the Intel graphics; a request of its own a thread."""
 
@@ -119,6 +178,7 @@ class Finder:
     def __init__(self, make_slow, get=net):
         self._make, self._get = make_slow, get
         self._slow, self._mine = None, threading.Lock()
+        self._last = threading.local()      # the picture read last, a thread
         self.failed = 0
 
     def slow(self):
@@ -144,10 +204,15 @@ class Finder:
         if self.failed >= FAILS:
             return None
         try:
-            shape = shape_for(frame)
-            img, k, left, top = sheet(frame, shape)
             h, w = frame.shape[:2]
-            got = read(self._get(shape)(img), k, left, top, w, h, conf)
+            if getattr(self._last, "frame", None) is not frame:
+                shape = shape_for(frame)
+                img, k, left, top = sheet(frame, shape)
+                rows = [r for r in self._get(shape)(img) if r[4] >= FAINT]
+                self._last.frame, self._last.saw = frame, (rows, k, left, top)
+            # asked again of the same picture at another bar: read once
+            rows, k, left, top = self._last.saw
+            got = read(rows, k, left, top, w, h, conf)
         except Exception as e:                              # noqa: BLE001
             self.failed += 1
             print(">> the graphics' people finder failed (%s)%s" % (
@@ -156,6 +221,23 @@ class Finder:
             return None
         self.failed = 0
         return got
+
+    def night_bar(self, bar):
+        """A room's stricter bar at night, as this finder needs it."""
+        return min(bar, NIGHT_BAR) if bar and self.failed < FAILS else bar
+
+    def more(self, frame, sure, before):
+        """faint() on this picture: a second look at it, and at its mirror
+        where somebody sure is in it."""
+        if not sure and not before:
+            return []
+        low = self.people(frame, FAINT) or []
+        mirrored = []
+        if sure and low:
+            w = frame.shape[1]
+            mirrored = [(w - b[2], b[1], w - b[0], b[3], b[4]) for b in
+                        self.people(frame[:, ::-1].copy(), MIRROR) or []]
+        return faint(low, mirrored, sure, before)
 
 
 def load(weights=None):

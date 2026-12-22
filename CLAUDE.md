@@ -49,9 +49,15 @@ fire-exit plan photos in `twin_scans/` (git-ignored).
   `DASHBOARD_DATABASE_URL` (energycam_dashboard) reads room history.
 * **Detector** — people: YOLO26m on the Intel graphics by OpenVINO since
   22 Dec (`people_finder.py`, conf 0.25; the loop, verify_live, check_room,
-  places_replay). Measured by eye (docs/truth.md): fewer missed, a third of
-  the night ghosts, 0.2 s a picture. Networks in `models/people/` (local; a
-  new laptop: put yolo26m.pt there, `python people_finder.py --export`).
+  places_replay). Measured by eye (docs/truth.md): 67 of 71 people (YOLOv8s
+  61), nobody made up in 354 night pictures, 0.2-0.4 s a picture. By day the
+  faint ones beside somebody sure count too (`people_finder.faint`,
+  `room_loop.with_faint`: 0.18, or sure in the mirrored picture, or 0.10
+  where somebody sure was within 12 min; written down as 0.30); alone in a
+  room a faint one never does. A room's `conf_after_hours` is read as 0.30
+  at most (`night_bar`): those bars were for YOLOv8's chairs. Networks in
+  `models/people/` (local; a new laptop: put yolo26m.pt there, `python
+  people_finder.py --export`).
   Phones, screens, the blur's other classes, and people where the graphics
   fail: YOLOv8 **small** (`privacy_blur.DETECTOR`, imgsz 1280).
   `ENERGYCAM_DETECTOR=yolov8s.pt` in `.env` goes back to it for all.
