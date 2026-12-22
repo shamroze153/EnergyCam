@@ -872,6 +872,13 @@ rooms:
     zone: H entrance
     recorder: nvr1
     channels: [11, 16]
+    # 23 Dec, ten days of boxes drawn on the pictures: whoever stands in the
+    # garden or the porch, beyond the glass wall (42 boxes of 983)
+    ignore:
+      11:
+        - [1963, 441, 2560, 1440]
+      16:
+        - [398, 398, 754, 1366]
     # 7 Nov: a white unit high on the right of ch11, cut off by the top
     # of the frame, and a tall white cabinet on ch16 that may be a
     # floor-standing unit or may be a cupboard. Confirm on site before
@@ -2030,7 +2037,11 @@ rooms:
     # 11 Nov, field_audit 17:12: an empty black chair behind the glass on
     # the left of ch 27 scored 0.53 as a person. It is on the far side of
     # the partition, so nobody in this room ever sits there.
+    # 23 Dec: ch 7 hangs in the corridor and looks in through the glass; on 20
+    # of 303 looks the only person was somebody walking down that corridor.
     ignore:
+      7:
+        - [1184, 0, 1504, 640]
       27:
         - [100, 290, 250, 495]
     # 13 Nov 02:55 night evidence: an empty office chair on ch 27 at 0.30-
@@ -2971,6 +2982,8 @@ rooms:
     ignore:
       16:
         - [40, 20, 135, 200]     # beyond the door and the glass, the office
+        - [0, 50, 37, 235]       # and left of it, the same (23 Dec: 23 of 242
+                                 # looks had nobody else)
 
   - name: 141 Assembly Corridor
     dept: Shared
