@@ -211,11 +211,14 @@ def facts(room, now, room_cfg, assumptions, where=""):
         (room_cfg or {}).get("ac_count", 0) or 0)
     since = getattr(room, "empty_since", None)
     empty_min = room.empty_minutes(now) if since else None
+    import alerts
+    on = room.ac_on_since if since and alerts.started_later(room) else None
     end = until_morning(now)
     rate = rate_at(now, assumptions)
     duty = float((assumptions or {}).get("ac_duty", 1) or 1)
     return {"room": room.name, "where": where, "kw": kw, "units_on": n,
             "units": total or None, "since": since, "empty_min": empty_min,
+            "on_since": on,
             "rs_hour": kw * duty * rate, "rate": rate,
             "peak": is_peak(now, assumptions),
             "save": cost(kw, now, end, assumptions), "until": end,
@@ -245,7 +248,9 @@ def lines_for(f, now, assumptions=None):
     morning = "10:00 tomorrow" if f["until"].date() > now.date() else "10:00"
     return [
         "%s%s" % (f["room"], (" - " + f["where"]) if f["where"] else ""),
-        "Room %s. The camera sees %s running." % (empty, running),
+        "Room %s. The camera sees %s running%s." % (
+            empty, running, ", on since %s" % f["on_since"].strftime("%H:%M")
+            if f.get("on_since") else ""),
         "Costing about %s an hour now (%s)." % (_money(f["rs_hour"]), rate),
         "Switched off now, it saves about %s by %s." % (_money(f["save"]),
                                                         morning),
@@ -264,7 +269,8 @@ def picture_lines(f, now):
     morning = "10:00 tomorrow" if f["until"].date() > now.date() else "10:00"
     return [
         "%s%s" % (f["room"], ("  -  " + f["where"]) if f["where"] else ""),
-        "%s  |  %s" % (empty, running),
+        "%s  |  %s%s" % (empty, running, " since %s" % f[
+            "on_since"].strftime("%H:%M") if f.get("on_since") else ""),
         "About %s an hour  |  switch off now: save ~%s by %s" % (
             _money(f["rs_hour"]), _money(f["save"]), morning),
     ]

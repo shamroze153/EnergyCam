@@ -23,6 +23,7 @@ for name, module in (
                                               grab=lambda *a, **k: (None, "")))):
     sys.modules.setdefault(name, module)
 
+import alerts  # noqa: E402
 from alerts import Alerter, compose  # noqa: E402
 from room_loop import PKT, Room  # noqa: E402
 
@@ -71,6 +72,35 @@ def main():
     r.observe(0, 1, at(300))
     check("nor hours later, still the same period",
           names(a.consider([r], at(300))), [])
+
+    # 22 Dec: a room empty all night, its unit switched on in the morning
+    # before anybody is in -- the wait and the words count from the unit
+    def day(h, m=0):
+        return datetime.datetime(2026, 12, 22, h, m, tzinfo=PKT)
+    a2 = Alerter(gather_seconds=0, seen_only=True)
+    f = room(name="Finance")
+    f.observe(0, 1, day(1, 31), ac_state="off")
+    f.observe(0, 1, day(10, 22), ac_state="on")
+    check("a unit only just on in a long empty room is not mentioned",
+          names(a2.consider([f], day(10, 32))), [])
+    f.observe(0, 1, day(10, 50), ac_state=None)      # one look unread
+    f.observe(0, 1, day(11, 10), ac_state="on")
+    check("  it is once it has run its own wait",
+          names(a2.consider([f], day(11, 10))), ["Finance"])
+    said = alerts.line_for(f, day(11, 10))
+    check("  and the words say since when it is on, not only empty",
+          ("ON for 48 min" in said, "on since 10:22" in said,
+           "empty 9h 39m" in said), (True, True, True))
+    f.observe(0, 1, day(12), ac_state="off")
+    f.observe(0, 1, day(14), ac_state="on")
+    check("  switched off, and on again hours later, is said again",
+          names(a2.consider([f], day(15))), ["Finance"])
+    g = room(name="Left on")
+    g.observe(2, 1, T0, ac_state="on")
+    for m in (5, 10, 60):
+        g.observe(0, 1, at(m), ac_state="on")
+    check("a unit left on by those who went is worded as before",
+          "and its unit is ON" in alerts.line_for(g, at(60)), True)
 
     # Somebody walks in and leaves again, an hour after the last mention:
     # a genuinely new empty period, but inside the two-hour cooldown. This

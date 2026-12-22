@@ -76,9 +76,29 @@ def spell_wait(minutes):
     return "%dh" % hours if not rest else "%dh %dm" % (hours, rest)
 
 
+def started_later(room):
+    """The unit was seen to start well after the room fell empty."""
+    on, empty = getattr(room, "ac_on_since", None), room.empty_since
+    return bool(on and empty and (on - empty).total_seconds() > 300)
+
+
+def episode_of(room):
+    """What one mention covers: the room empty since then, or its unit seen
+    to start since then."""
+    return room.ac_on_since if started_later(room) else room.empty_since
+
+
 def line_for(room, now):
     """One room, in one line, saying only what is known about it."""
     waited = spell_wait(room.empty_minutes(now))
+    if room.ac_state == "on" and started_later(room):
+        # 22 Dec: "empty 9h, and its unit is ON" of a unit switched on ten
+        # minutes before was read as on since yesterday
+        return ("%s — its AC has been ON for %s with nobody in (on since"
+                " %s; the room empty %s). Switch it off."
+                % (room.name, spell_wait((now - room.ac_on_since)
+                                         .total_seconds() / 60.0),
+                   room.ac_on_since.strftime("%H:%M"), waited))
     if room.ac_state == "on":
         return ("%s — empty %s, and its unit is ON. Switch it off."
                 % (room.name, waited))
@@ -121,7 +141,7 @@ class Alerter:
             return False
         if not room.due_for_check(now, hours):
             return False
-        if self.episode.get(room.name) == room.empty_since:
+        if self.episode.get(room.name) == episode_of(room):
             return False                      # already said, same episode
         last = self.last_said.get(room.name)
         if last is not None and now - last < self.cooldown:
@@ -149,7 +169,7 @@ class Alerter:
         ready, self.waiting = self.waiting, []
         self.first_waited = None
         for room in ready:
-            self.episode[room.name] = room.empty_since
+            self.episode[room.name] = episode_of(room)
             self.last_said[room.name] = now
             if room.ac_state == "on":
                 self.open[room.name] = now

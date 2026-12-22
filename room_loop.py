@@ -710,6 +710,7 @@ class Room:
         self.empty_since = None
         self.detail = "not sampled yet"
         self.ac_state = None            # on / off / None when unmeasured
+        self.ac_on_since = None         # first seen running, till seen off
         self.ac_detail = "not calibrated"
         self.ac_units_on = None         # units seen running; None = not read
         self.recorded = None            # what the database last heard
@@ -760,6 +761,7 @@ class Room:
         is empty while somebody sits in the part of it nobody could see.
         """
         self.ac_state, self.ac_detail = ac_state, ac_detail
+        self.clock_ac(now)
         total = len(self.cameras)
         if answered == 0:
             self.status, self.people, self.empty_since = "unknown", None, None
@@ -836,6 +838,22 @@ class Room:
             return 0.0
         return (now - self.empty_since).total_seconds() / 60.0
 
+    def clock_ac(self, now):
+        """Keep since when the unit has been seen running. A look that could
+        not read it neither starts nor stops the clock."""
+        if self.ac_state == "on":
+            self.ac_on_since = self.ac_on_since or now
+        elif self.ac_state == "off":
+            self.ac_on_since = None
+
+    def cooled_minutes(self, now):
+        """Minutes the room has been empty with its unit seen running."""
+        empty = self.empty_minutes(now)
+        if self.ac_state != "on" or self.ac_on_since is None:
+            return empty
+        return min(empty, max(0.0, (now - self.ac_on_since).total_seconds()
+                              / 60.0))
+
     def due_for_check(self, now, hours=None):
         if not self.watched_for_waste:
             return False
@@ -845,8 +863,12 @@ class Room:
             # that is empty with the unit running, or empty with the unit
             # unread, is worth a look.
             return False
+        # 22 Dec, 10:32: 141 Finance Room, empty since 01:31, had its unit
+        # switched on at 10:22 for the day, and the alert went out ten minutes
+        # later saying "empty 9h, and its unit is ON" -- read as an AC on
+        # since yesterday. The wait counts from when both were true.
         wait = wait_before_reporting(self.empty_after, now, hours)
-        return wait is not None and self.empty_minutes(now) >= wait
+        return wait is not None and self.cooled_minutes(now) >= wait
 
 
 def widen(frame):
@@ -2293,6 +2315,8 @@ def save_state(rooms, path, now):
             "empty_since": (room.empty_since.isoformat()
                             if room.empty_since else None),
             "ac_state": room.ac_state,
+            "ac_on_since": (room.ac_on_since.isoformat()
+                            if room.ac_on_since else None),
             "ac_units_on": room.ac_units_on,
         }
     payload = {"saved_at": now.isoformat(), "rooms": known}
@@ -2337,6 +2361,8 @@ def load_state(rooms, path, max_gap_minutes):
         # .get, because a state file written before air conditioners were read
         # has no such key and should still load.
         room.ac_state = saved.get("ac_state")
+        room.ac_on_since = (datetime.fromisoformat(saved["ac_on_since"])
+                            if saved.get("ac_on_since") else None)
         room.ac_units_on = saved.get("ac_units_on")
         restored += 1
     print(">> carried %d room(s) over from %.0f min ago" % (restored, gap))
