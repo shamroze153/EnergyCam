@@ -2079,3 +2079,7 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   140-H Presence after 21 Dec's replay: whole day 25, hours 98, now and then 13, not seen 3 (of 139).
   Gate counting since 00:00 for its first whole day. Hosted page health ok. Free memory 0.8 GB with
   the 141 replay running (2.3 GB): no extra replay started beside it.
+* 22 Dec 05:46 round: 110 the same, none MISSED, 5 GHOST (Commons, 141 Lobby 1st floor, AutoOS,
+  H Backside, P1 Parking) -- all five turned occupied at the 05:44 pass and empty at 05:54: AutoOS's
+  05:40 picture shows a real person at its door, the rest the guards' dawn round, held by the
+  10-minute after-hours hold. None from the 02:02 or 03:46 rounds. Nothing changed.
