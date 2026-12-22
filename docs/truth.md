@@ -247,6 +247,12 @@ moment:
   that is a look every other day or so: nothing to say of one person from it.
 * Each pass is spared a close look at every third sitter and a pose network (YOLOv8 on the processor).
 
+## Every camera at once, at night -- 23 Dec 2026, 04:50
+
+`check_room.py --all`: 200 of 200 cameras answered, 9 boxes drawn. By eye 8 were people (guards in the street and at the
+gates, two of them in two cameras each, and somebody walking through 141's first floor lobby) and one a leg of the pool
+table, zoned since. Whom no camera drew was not looked for.
+
 ## ACs, every unit -- 22 Dec 2026, judged on 23 Dec, night
 
 57 pictures: every calibrated unit's "on" and "off" of the day, as far as it had both. None wrong; 8 units ran.

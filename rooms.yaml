@@ -1682,6 +1682,7 @@ rooms:
     ignore:
       2:
         - [284, 196, 316, 259]   # the pool table's near leg, 0.26-0.45
+        - [384, 228, 438, 304]   # its leg at the corner, 0.25-0.40 (23 Dec, 04:50)
       8:
         - [511, 166, 527, 198]   # a blue bottle on the counter, 0.34
     ac: none
