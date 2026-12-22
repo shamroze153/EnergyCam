@@ -123,6 +123,11 @@ def main():
     kinds = {(r["room"] or r["floor"], r["kind"]) for r in out["recs"]}
     check("recs: an under-used room", ("Office A", "under-used") in kinds,
           True)
+    room24 = dict(ledgers[0][1][0], room="Office A", basis="always")
+    cold = fi.build(PLACES, live, history(), seats,
+                    [(date(2026, 11, 30), [room24], False)], WORK)
+    check("recs: a room cooled round the clock is never under-used",
+          "Office A" in {r["room"] for r in cold["recs"]}, False)
     check("recs: a room at capacity", ("Office B", "near capacity") in kinds,
           True)
     check("recs: the ground floor has excess seats",

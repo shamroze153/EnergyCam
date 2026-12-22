@@ -59,6 +59,10 @@ def main():
     check("a room read on with no count is one unit, not three",
           r32["counted"], 1)
     check("  and says so", r32["exact"], False)
+    dim = dict(r32, state=None, running=0, seen=2, count=2)
+    check("a room not known to be off has no unit called off",
+          (live_ac.status_text(dim)[0], live_ac.dots(dim).count("unseen")),
+          ("none seen running &middot; not all can be read", 2))
     check("units out of view are not reported as off",
           live_ac.status_text(cafe)[0],
           "<b>5 running</b> &middot; 1 not readable")

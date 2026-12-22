@@ -338,16 +338,21 @@ def _since(t):
         return ""
 
 
-def since_yesterday(today, yday, week=None):
+def since_yesterday(today, yday, week=None, heat=None):
     """'What changed since yesterday' (the brief, D1.3), from the AC ledger's
     totals today so far and yesterday to the same clock ({"rs",
     "seen_waste_rs"} each) -- and, when given, last week to the same clock:
     [{"key", "label", "today", "yday", "week"}], only lines that have both
-    days. 1 Dec (Today v2): dicts, not tuples; page() takes either."""
+    days. 1 Dec (Today v2): dicts, not tuples; page() takes either.
+    heat: (today's mean in C, yesterday's): the estimate goes by it, so a
+    cooler day is not read as something saved (22 Dec)."""
     out = []
+    warm = ("" if not heat or None in heat else
+            "; %.0f\u00b0C today, %.0f\u00b0C yesterday" % tuple(heat))
     # "rs" is every unit's estimate, the unseen ones' guessed run time too:
     # said so, and never drawn beside a meter (the energy rule)
-    for key, label in (("rs", "AC so far today, all units (an estimate)"),
+    for key, label in (("rs", "AC so far today, all units (an estimate%s)"
+                        % warm),
                        ("seen_waste_rs", "AC seen running in empty rooms")):
         a, b = (today or {}).get(key), (yday or {}).get(key)
         if a is not None and b is not None:

@@ -282,6 +282,10 @@ def build(places, live, history, seats, ledgers, work, campus="140-H",
             "ac_on_seen": on_seen if inst else None,
             "waste_now": bool(inst and status == "empty" and any(
                 x.get("ac") == "on" for x in lv)),
+            # cooled round the clock: a room of machines, whatever desks the
+            # sheet gives it (22 Dec: "141 Data Centre: under-used")
+            "machines": any(r.get("basis") == "always" for n in names
+                            for _d, r, _s in by_led.get(n) or []),
             "hist": hist, "need": need(hist) if n_seats else None,
             "energy": en, "desks": mine_desks or None,
             # the desks the cameras find here (this laptop), against the
@@ -443,7 +447,8 @@ def recommendations(rooms, floors):
         return c is not None and s and c < 0.6 * s
     for name, r in rooms.items():
         h, s = r["hist"], r["seats"]
-        if not h or not s or h["days"] < LEAST_DAYS or s < 4:
+        if (not h or not s or h["days"] < LEAST_DAYS or s < 4
+                or r.get("machines")):
             continue
         ev = ("%d working days watched (%s to %s); the busiest moment 4 days "
               "in 5: %s people" % (h["days"], h["period"][0], h["period"][1],

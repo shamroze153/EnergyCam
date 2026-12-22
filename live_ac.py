@@ -144,7 +144,8 @@ def dots(r):
             marks.append("on" if i == 0 else "maybe")
         elif r["state"] == "on" and i < r["counted"]:
             marks.append("on")
-        elif r["state"] is None and r["running"] is None:
+        elif r["state"] is None:
+            # 22 Dec: not running, but not every one of them read either
             marks.append("unseen")
         else:
             marks.append("off")
@@ -173,8 +174,9 @@ def status_text(r):
             "%d seen, all off" % r["seen"]
     else:
         if r["running"] == 0:
-            what = "%d seen off &middot; %d not readable" % (
-                r["seen"], r["count"] - r["seen"])
+            # 22 Dec: it said "2 seen off, 0 not readable" of a room whose
+            # state was unknown because one of the two could not be read
+            what = "none seen running &middot; not all can be read"
         elif r["seen"] < r["count"]:
             # Read off, but units no camera sees may be running: the loop
             # reports that as unknown, and so does this.

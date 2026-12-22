@@ -9876,7 +9876,9 @@ def show_monitor(df, now):
         pass
     whole_days = [d for d in days if d[1] is not None]
     silent = figures.get("silent") or []
-    all_units = int(df.loc[df["has_unit"], "ac_count"].sum())
+    # with the rooms no camera is in, as on every other page (22 Dec)
+    all_units = (int(df.loc[df["has_unit"], "ac_count"].sum())
+                 + load_unwatched().get(campus, (0, 0.0))[0])
     read_n = sum(n for room_name, n in read.items()
                  if room_name in set(df["room"]))
     m = {
@@ -9974,7 +9976,9 @@ def show_today(df, now):
         changed = today_view.since_yesterday(
             er.totals(cached_ledger(_iso(midnight), _iso(to), campus)),
             er.totals(cached_ledger(_iso(midnight - pd.Timedelta(days=1)),
-                                    _iso(to - pd.Timedelta(days=1)), campus)))
+                                    _iso(to - pd.Timedelta(days=1)), campus)),
+            heat=[unread_duty(d, d + pd.Timedelta(minutes=1))[1]
+                  for d in (to, to - pd.Timedelta(days=1))])
     except Exception:                                       # noqa: BLE001
         pass
     # the night's own work (night_jobs.py), on the laptop only
