@@ -14,7 +14,9 @@ The rules (decide, a pure function):
     empty_after_minutes. An AC that could not be read on this pass is never
     told anything: nobody could say what came of it.
   * In office hours (rooms.yaml `hours`, working days) "26", outside them
-    "off". A room at 26 whose office day ends is told "off" then.
+    "off". A room at 26 whose office day ends is told "off" then. In office
+    hours too "off", never "26", to a room that emptied at a time of day when
+    usually nobody comes back within the hour (come_back.done).
   * One command to one emptiness. An AC still seen running LOOKS looks after
     an "off" gets one more try; then it is left, and that is said. After "26"
     it runs on, and no camera reads degrees: only a command the board did not
@@ -77,6 +79,7 @@ from urllib.parse import urlencode
 import yaml
 
 import alerts
+import come_back
 from schedule import PKT, in_operations
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -147,7 +150,8 @@ def facts(room, now, hours=None, spot=None):
         "all_on": bool(on) and on >= spot.get("units", 1),
         "unseen": bool(spot.get("unseen")),
         "empty": room.empty_minutes(now),
-        "office": in_operations(now, hours)}
+        "office": in_operations(now, hours) and not come_back.done(
+            room.name, room.empty_since)}
 
 
 def decide(seen, memo, now):

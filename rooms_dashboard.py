@@ -4226,90 +4226,6 @@ def past_workdays(today, month, n=10):
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
-def cached_ac_timings(day_iso):
-    """Recommended AC timings for every room with a unit, both campuses.
-
-    From the ten working days before day_iso: each room's people half hour
-    by half hour (ac_plan.plan), and for a room a camera reads, what its
-    units were seen doing (ac_plan.ran). Shared by Who comes when and the
-    front page's "Recommended AC timings" (Shamroze, 13 Nov), and cached for
-    six hours, keyed by the day: it walks every room through ten finished
-    days (3 Dec: half an hour made Who comes when a 45 s page twice an hour).
-    """
-    import ac_plan
-    import campus_view
-    import day_story as ds
-    import empty_view as evw
-
-    today = pd.Timestamp(day_iso).date()
-    rooms_cfg = load_rooms_config()
-    month = load_history(days=21)
-    if month.empty:
-        return []
-    starts = past_workdays(today, month)
-    if not starts:
-        return []
-    seen = load_beats(starts[0] - pd.Timedelta(minutes=15),
-                      starts[-1] + pd.Timedelta(days=1, minutes=15))
-    read = campus_view.calibrated_counts()
-    a = load_assumptions()
-    rate = float(a.get("tariff_rs_per_kwh", 67) or 67)
-    duty = float(a.get("ac_duty", 1.0) or 1.0)
-    hours = work_hours()
-    by_room = {n: r.sort_values("timestamp") for n, r in month.groupby("room")}
-    none = month.iloc[0:0]
-    items = []
-    for _, room in rooms_cfg.iterrows():
-        units = int(room.get("ac_count") or 0) if room.get("has_unit") else 0
-        if units < 1 or not room.get("alerts", True):
-            continue
-        mine = by_room.get(room["room"], none)
-        mins, ran_mins = [], []
-        stamps = list(mine["timestamp"]) if len(mine) else []
-        if read.get(room["room"]) and len(mine):
-            # Units seen running on each row: the count where written, 0 for
-            # a reading of off, unknown for no reading.
-            values = []
-            for _, r in mine.iterrows():
-                n = r.get("ac_units_on")
-                if n is not None and n == n:
-                    values.append(int(n))
-                elif r.get("ac_state") == "off":
-                    values.append(0)
-                elif r.get("ac_state") == "on":
-                    values.append(1)
-                else:
-                    values.append(None)
-        for s0 in starts:
-            s1 = s0 + pd.Timedelta(days=1)
-            mins.append(ds.by_minute(ds.spells(mine, s0, s1, seen), s0))
-            if read.get(room["room"]) and stamps:
-                i = max(0, sum(1 for t in stamps if t < s0) - 1)
-                j = sum(1 for t in stamps if t < s1)
-                ran_mins.append(ac_plan.units_minutes(
-                    stamps[i:j], values[i:j], s0, evw.watched(seen, s0, s1)))
-        ran = ac_plan.ran(ran_mins) if ran_mins else None
-        # Every unit read: the most ever seen running is enough for the
-        # busiest half hour (ac_plan.plan's cap). Part read, it is not.
-        cap = (max([n for _, _, n in ran if n] or [0]) or None) \
-            if ran and read.get(room["room"], 0) >= units else None
-        bands = ac_plan.plan(mins, units, hours, cap=cap)
-        if not bands:
-            continue
-        kw = float(room.get("unit_kw") or a.get("unit_kw", 1.2) or 1.2)
-        base = units * (hours[1] - hours[0])
-        items.append({
-            "room": room["room"], "campus": room.get("campus"),
-            "units": units, "read": int(read.get(room["room"], 0)),
-            "bands": bands, "ran": ran, "cap": cap,
-            "days": sum(1 for m in mins
-                        if sum(1 for v in m if v is not None) >= 720),
-            "saving_rs": (base - ac_plan.unit_hours(bands)) * kw * duty * rate})
-    items.sort(key=lambda i: (-i["saving_rs"], i["room"]))
-    return items
-
-
-@st.cache_data(ttl=6 * 3600, show_spinner=False)
 def cached_mdi(day_iso):
     """mdi_watch over the ten working days before day_iso: per meter (140-H)
     or block (141), the half hour when the most read units run at once, and
@@ -4369,8 +4285,8 @@ def ac_timings_button(mode):
     href = overview.link(dict(LINK_BASE, campus=None), only="actimes")
     return (overview.css(mode) + AC_TIMES_CSS +
             '<div class="ec"><a target="_self" class="ec-acbtn" href="%s">'
-            '<i>&#10052;</i><b>Recommended AC timings</b><span>when to run how'
-            ' many units, room by room, from what the cameras saw &rarr;'
+            '<i>&#10052;</i><b>AC hours</b><span>when each room&rsquo;s AC goes on'
+            ' and off, from when people are there &rarr;'
             '</span></a></div>' % overview.esc(href))
 
 
@@ -4879,85 +4795,36 @@ def show_ceo(mode):
         dict(LINK_BASE, campus=None))), unsafe_allow_html=True)
 
 
+def ac_hours_card(mode, where):
+    """One campus's AC timetable (ac_hours.py, 22 Dec), and the same as a
+    message for the people who switch the units. False with none learnt."""
+    import ac_hours
+    import floors_view
+    got = ac_hours.of(cached_come_back(int(time.time() // 1800)), where,
+                      pd.Timestamp.now(tz=PKT).strftime("%Y-%m-%d"))
+    html = ac_hours.page(mode, got, where, floors_view.on_floor)
+    if not html:
+        return False
+    st.markdown(html, unsafe_allow_html=True)
+    with st.expander("The same as a message for the facilities team, %s"
+                     % where):
+        st.code(ac_hours.message(got, where, floors_view.on_floor),
+                language=None)
+    return True
+
+
 def show_ac_timings(mode, today):
-    """Every room's recommended AC timings, both campuses (Shamroze, 13 Nov:
-    on the front page, one click -- the rooms whose AC a camera reads, with
-    what was observed, or every room with a unit)."""
-    import ac_plan
+    """Every room's AC hours, both campuses (Shamroze, 13 Nov; 22 Dec: "AC
+    kis time on karna chahiye ... aik hi cheez har room ka bana lo")."""
     back = overview.link(dict(LINK_BASE, campus=None))
     st.markdown(
         overview.css(mode) + '<div class="ec"><div class="ec-h"><span '
-        'class="t">Recommended AC timings</span><span class="c">both '
+        'class="t">AC hours, room by room</span><span class="c">both '
         'campuses</span><a target="_self" class="ec-back" href="%s">&larr; '
         'both campuses</a></div></div>' % overview.esc(back),
         unsafe_allow_html=True)
-    try:
-        every = cached_ac_timings(today.isoformat())
-    except psycopg2.Error as e:
-        st.error("Could not read the rooms (%s)." % type(e).__name__)
-        return
-    names = ["Rooms whose AC a camera reads", "Every room with an AC"]
-    if hasattr(st, "segmented_control"):
-        pick = st.segmented_control("Show", names, default=names[0],
-                                    key="actimes_scope") or names[0]
-    else:
-        pick = st.radio("Show", names, horizontal=True, key="actimes_scope")
-    items = [i for i in every if i["read"]] if pick == names[0] else every
-    if not items:
-        st.info("No room has enough days watched yet.")
-        return
-    hours = work_hours()
-    rate = float(load_assumptions().get("tariff_rs_per_kwh", 67) or 67)
-    colours = ac_timing_colours(mode)
-    days = max(i["days"] for i in items)
-    total = sum(max(0.0, i["saving_rs"]) for i in items)
-    best = max(items, key=lambda i: i["saving_rs"])
-
-    # Three numbers first, then one line of how, then the cards: whoever
-    # opens it reads the whole of it from the first screen (13 Nov).
-    def tile(label, value, note):
-        return ('<div style="flex:1 1 180px;background:%s;border:1px solid %s;'
-                'border-radius:14px;padding:12px 16px"><div style="font-size:'
-                '1.5rem;font-weight:740;color:%s;line-height:1.15">%s</div>'
-                '<div style="font-size:.72rem;color:%s;margin-top:3px">%s</div>'
-                '<div style="font-size:.66rem;color:%s">%s</div></div>'
-                % (SURFACE, LINE, TEXT, value, MUTED, label, FAINT, note))
-    st.markdown(
-        '<div style="display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 6px">'
-        '%s%s%s</div><div style="font-size:.76rem;color:%s;line-height:1.5;'
-        'margin:6px 0 4px">When people are usually in each room, from up to'
-        ' the last %d working day%s, and how many of its units that needs.'
-        ' The office runs %s to %s; after that one unit only where people'
-        ' are usually still there. Open a card for its whole day%s. Rs %.0f'
-        ' a unit.</div>'
-        % (tile("a day less, if followed", "Rs %s" % format(
-                    int(round(total)), ","),
-                "against every unit from %s to %s" % (
-                    ac_plan._clock(hours[0] * 60),
-                    ac_plan._clock(hours[1] * 60))),
-           tile("rooms", str(len(items)),
-                "whose AC a camera reads" if pick == names[0]
-                else "with an AC"),
-           tile("saves the most", overview.esc(best["room"]),
-                "about Rs %s a day" % format(int(round(best["saving_rs"])),
-                                             ",")),
-           MUTED, days, "" if days == 1 else "s",
-           ac_plan._clock(hours[0] * 60), ac_plan._clock(hours[1] * 60),
-           " and, in amber, what its units really did"
-           if pick == names[0] else "", rate),
-        unsafe_allow_html=True)
-    for camp in sorted({i["campus"] for i in items}):
-        mine = [i for i in items if i["campus"] == camp]
-        st.markdown(
-            '<div style="font-size:1rem;font-weight:740;color:%s;margin:'
-            '20px 0 0">%s <span style="font-weight:400;color:%s;font-size:'
-            '.78rem">&middot; %d room%s &middot; about Rs %s a day</span></div>'
-            % (TEXT, camp, MUTED, len(mine), "" if len(mine) == 1 else "s",
-               format(int(round(sum(max(0.0, i["saving_rs"])
-                                    for i in mine))), ",")),
-            unsafe_allow_html=True)
-        st.markdown(ac_plan.page(mine, colours, days, hours, rate,
-                                 heading=False), unsafe_allow_html=True)
+    if not any([ac_hours_card(mode, c) for c in campuses]):
+        st.info("The AC hours are worked out every night; there are none yet.")
 
 
 def ac_timing_colours(mode):
@@ -6121,32 +5988,9 @@ def show_arrivals(df, now):
     mode = LINK_BASE.get("theme") or "dark"
     mode = mode if mode in ("light", "dark") else "dark"
 
-    # ---- recommended AC timings (Shamroze, 13 Nov) --------------------------
-    # From the usual day, not the day picked above: the last ten working
-    # days, each room's people half hour by half hour, turned into how many
-    # of its units to run when. The arithmetic is in ac_plan.py, tested.
+    # ---- AC hours, one timetable a room (22 Dec; the cards of 13 Nov before)
     def recommended_ac():
-        import ac_plan
-        try:
-            every = cached_ac_timings(today.isoformat())
-        except psycopg2.Error:
-            return
-        here = {r["room"] for r in singles}
-        items = [i for i in every if i["room"] in here]
-        if not items:
-            return
-        hours = work_hours()
-        rate = float(assumptions.get("tariff_rs_per_kwh", 67) or 67)
-        colours = ac_timing_colours(mode)
-        days = max(i["days"] for i in items)
-        st.markdown(ac_plan.page(items[:8], colours, days, hours, rate),
-                    unsafe_allow_html=True)
-        if items[8:]:
-            with st.expander("The other %d rooms with a unit"
-                             % len(items[8:])):
-                st.markdown(ac_plan.page(items[8:], colours, days, hours,
-                                         rate, heading=False),
-                            unsafe_allow_html=True)
+        ac_hours_card(mode, campus)
 
     # ---- who comes when ----------------------------------------------------
     st.markdown(
@@ -7736,6 +7580,19 @@ def chat_context(df, now):
                                            floors_view.on_floor)
         return out
 
+    def ac_times():
+        # 22 Dec: when each room's AC goes on and off
+        import ac_hours
+        import floors_view
+        table = cached_come_back(int(time.time() // 1800))
+        out = []
+        for c in ([campus] if campus is not None else campuses):
+            out += ac_hours.chat_lines(
+                ac_hours.of(table, c, pd.Timestamp(local).strftime(
+                    "%Y-%m-%d")), c, floors_view.on_floor)
+        return out + ["[Open the timetable](%s)" % overview.link(
+            dict(LINK_BASE, campus=None), only="actimes")]
+
     def before_peak():
         import emergency
         return emergency.before_peak_lines(_live_all(), emergency.setup(),
@@ -7796,10 +7653,13 @@ def chat_context(df, now):
         except (TypeError, ValueError):
             d["units"] = None
         d["private"] = bool(_val(r, "private_now"))
+        import ac_hours
         import closing_time
-        return chatbot.room_lines(d, closing_time.room_line(
-            cached_come_back(int(time.time() // 1800)), name,
-            pd.Timestamp(local).strftime("%Y-%m-%d")))
+        table = cached_come_back(int(time.time() // 1800))
+        day = pd.Timestamp(local).strftime("%Y-%m-%d")
+        return chatbot.room_lines(d, " ".join(x for x in (
+            closing_time.room_line(table, name, day),
+            ac_hours.room_line(table, name, day)) if x))
 
     def today():
         snap = chat_snapshot(df)
@@ -7821,6 +7681,7 @@ def chat_context(df, now):
             "today": today, "cameras": cameras,
             "bills": bills, "bill_meters": bill_meters, "ac": ac,
             "hours": hours, "prices": prices, "empties": empties,
+            "ac_hours": ac_times,
             "tank": tank, "saving": saving, "mdi": mdi, "ideas": ideas,
             "headcount": headcount, "closing": closing,
             "before_peak": before_peak, "last_night": last_night,
@@ -8491,8 +8352,24 @@ def twin_ops(df, now, campus_):
                                  "text": str(e["text"])[:140],
                                  "status": e.get("status")}
                                 for e in es[:6]]
-    return {k: v for k, v in out.items()
-            if v["issues"] or v["asset"] or v["history"]}
+    # 22 Dec: when its AC goes on and off, and when it empties for the day
+    import ac_hours
+    import closing_time
+    table = cached_come_back(int(time.time() // 1800))
+    day = now.tz_convert(PKT).strftime("%Y-%m-%d")
+    hours = (ac_hours.of(table, campus_, day) or {}).get("rooms") or {}
+    empties = (closing_time.of(table, campus_, day) or {}).get("rooms") or {}
+    for room in set(hours) | set(empties):
+        s = slot(room)
+        if s is None:
+            continue
+        if room in hours:
+            s.setdefault("ac_hours", ac_hours.on_off(hours[room]))
+        if room in empties:
+            u = empties[room]
+            s.setdefault("empties", closing_time.words(u)
+                         if closing_time.steady(u) else "no usual time")
+    return {k: v for k, v in out.items() if any(v.values())}
 
 
 def twin_asset_history(df, now, campus_):

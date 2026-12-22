@@ -2117,3 +2117,17 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   departments empty for the day is on the Today tab (closing_time.py): HR Room about 18:40, by 19:00 on 8 evenings of
   10; AutoOS about 22:10; 140-H's ground floor half gone by 21:30. Each room gets one blurred picture once it has stood
   empty 15 minutes (closed_view.py).
+
+* **22 Dec, 22:30 (a night of my own).** Each room's AC has one timetable now, on from / off by (ac_hours.py; it took
+  the place of the cards of 13 Nov): HR Room 10:30-18:30, Basement 11:00-21:30, Marketing 10:30-22:00. On days it had not
+  seen, the hours hold 88 of 100 hours people spend in 140-H's rooms, 86 at 141 (a fixed 10:00-20:00: 82 and 80). It is in
+  the 3D's room card and the chat too.
+* 22:13 audit, 125 rooms, the first with the new finder at this hour: nobody missed. Seven rooms the page still had in use
+  (141 Finance Room, 141 Learning Center, 141 Lobby 1st floor, AutoOS, H Backside, H Basement Parking, Room 18) were empty
+  by eye: whoever was there had left within the last two passes. A motorbike parked in the basement parking (nvr1 ch13)
+  read as a person six times today, 0.26-0.58: no AC there, left as it is. Every detection on all 200 cameras at 22:23,
+  by eye: 52 of 53 are people, the other is that motorbike -- no chair, no coat.
+* The ACs a camera reads, every unit's own corner at 12:30, 16:00 and 20:00 by eye: "off all day" was true in the
+  Basement, Prompt Cafe, Mosque, Reception, Learning Center and 141 Room 32: displays dark, flaps shut. Marketing ran, at 26.
+  Still unread most of the day, flap open and no light in view: 141 Rooms 21 and 29, Room 18; 141 Room 27's camera is
+  swapped.

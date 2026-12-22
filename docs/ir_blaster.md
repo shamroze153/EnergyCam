@@ -6,8 +6,9 @@ hours, **off** outside them. The AC itself is not opened or wired to anything.
 
 **Buy for which rooms?** `python ir_control.py --check` lists them, in two kinds:
 
-* A camera can see the AC *running* (22 Dec 2026: 16 rooms, 28 ACs): 26 by day, off after the office, and
-  the camera confirms. Begin with these.
+* A camera can see the AC *running* (22 Dec 2026: 16 rooms, 28 ACs): 26 by day, off after the office
+  (and before it ends, where usually nobody comes back at that hour), and the camera confirms. Begin with
+  these.
 * No camera can read the AC, but one counts the people: with `unseen: true` in `ir_rooms.yaml` it gets an
   **off** after the office, half an hour after the last person, once. Nobody can confirm it, and 26 is
   never sent (it would switch on an AC that was off). Only for a remote whose OFF, sent twice, keeps the AC

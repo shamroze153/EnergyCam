@@ -14,6 +14,8 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    back) and closing_time.py + closed_view.py (when each room, floor and department empties, on the Today tab,
    with a blurred picture of each room once it has). To look at on 23 Dec evening: the pictures on the hosted
    page (it is behind his password: ask him), and steps.csv for "emptied rooms' pictures" (2 s each, 5 a pass).
+   DONE the same night: ac_hours.py, each room's AC on and off time (front door -> "AC hours"; the chat).
+   Not built, his call: sending that timetable or the evening's list to the facilities team on Slack.
 
 1. [~] Truth measured (docs/truth.md): people, 24 pictures counted blind on 22 Dec -- the machine sees 61 of
    71, empty / occupied right in 23 of 24. Pictures + counts kept in frames/truth/2026-12-21 (local).

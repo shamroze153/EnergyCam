@@ -3987,6 +3987,8 @@ function roomCard(name) {
   let s = kv('Floor', esc(r.floor)) + kv('Status now', r.status === 'not watched' ? '<span class="na">not watched</span>' : esc(r.status), 'live') +
     kv('People now', num(r.people), 'live') + kv('Seats installed', r.seats == null ? NA : r.seats + (r.shared ? ' <small>(shared space)</small>' : ''), 'sheet') +
     kv('Occupancy now', pc(pctNow), 'live') + kv('Empty seats now', r.seats != null && r.occupied_seats != null ? num(r.seats - r.occupied_seats) : NA, 'live');
+  const o = OPS && OPS[name];
+  if (o && o.empties) s += kv('Empties for the day', esc(o.empties), 'history');
   s += h ? kv('Peak recorded, usual day', num(h.peak), 'history') + kv('Most recorded', num(h.top), 'history') +
     kv('Average people', num(h.avg, 1), 'history') + kv('In use (share of the day)', pc(100 * h.busy), 'history') +
     kv('Busiest / quietest hour', hh(h.busiest_h) + ' / ' + hh(h.quietest_h), 'history') +
@@ -3997,6 +3999,7 @@ function roomCard(name) {
     a = kv('AC units', r.ac_units + ' <small>(' + r.ac_read + ' read by camera)</small>') +
       kv('Running now', r.ac_read ? (r.ac_on_seen ? r.ac_on_seen + ' seen on' : 'seen off') : '<span class="na">not read by a camera</span>', 'live') +
       (r.waste_now ? '<div class="warn">AC running with nobody in, now</div>' : '') +
+      (o && o.ac_hours ? kv('Its hours', esc(o.ac_hours), 'history') : '') +
       kv('Hours today', t ? num(t.hours != null ? t.hours : t.on_h, 1) + (t.assumed_on_h ? ' <small>(read units ' + num(t.on_h, 1) + ' h; unread units assumed ' + num(t.assumed_on_h, 1) + ' h)</small>' : '') : NA, est(t)) +
       kv('Energy today', t ? num(t.kwh, 1) + ' kWh' : NA, est(t)) +
       kv('Cost today', t ? rup(t.rs) : NA, est(t)) + kv('Peak hours (18:30–22:30) today', t ? rup(t.peak_rs) : NA, est(t)) +

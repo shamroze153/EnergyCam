@@ -241,11 +241,15 @@ def expected(rooms, at):
 
 def of(table, campus, today):
     """One campus's share of the night's table, or None (none, or too old)."""
+    return of_table(table, "closing", campus, today)
+
+
+def of_table(table, part, campus, today):
     try:
         if (datetime.strptime(today, "%Y-%m-%d") - datetime.strptime(
                 table["day"], "%Y-%m-%d")).days > OLD:
             return None
-        got = table["closing"][campus]
+        got = table[part][campus]
         return got if got["rooms"] else None
     except (KeyError, TypeError, ValueError):
         return None
@@ -253,7 +257,16 @@ def of(table, campus, today):
 
 # ----------------------------------------------------------------- the card
 
-CSS = """
+# the clock line and the headings, ac_hours.py's too
+AXIS_CSS = """
+.cl-x{display:grid;grid-template-columns:minmax(0,190px) 1fr minmax(0,250px);
+ gap:16px;font-size:.72rem;color:var(--t3);margin-top:8px}
+.cl-x div{position:relative;height:16px}
+.cl-x em{position:absolute;font-style:normal;transform:translateX(-50%)}
+.cl-x em:first-child{transform:none}
+.cl-s{font-size:.82rem;color:var(--t2);margin:18px 0 4px;font-weight:600}
+"""
+CSS = AXIS_CSS + """
 .cl-r{display:grid;grid-template-columns:minmax(0,190px) 1fr minmax(0,250px);
  gap:4px 16px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .cl-r b{font-weight:600;color:var(--t1);font-size:.92rem;overflow-wrap:anywhere}
@@ -268,14 +281,8 @@ CSS = """
  margin-left:-6px;background:var(--o5);box-shadow:0 0 0 2px var(--s1)}
 .cl-b s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--t1);
  opacity:.55}
-.cl-x{display:grid;grid-template-columns:minmax(0,190px) 1fr minmax(0,250px);
- gap:16px;font-size:.72rem;color:var(--t3);margin-top:8px}
-.cl-x div{position:relative;height:16px}
-.cl-x em{position:absolute;font-style:normal;transform:translateX(-50%)}
-.cl-x em:first-child{transform:none}
 .cl-m>summary{cursor:pointer;color:var(--o5);font-weight:600;font-size:.86rem;
  padding:12px 0 6px}
-.cl-s{font-size:.82rem;color:var(--t2);margin:18px 0 4px;font-weight:600}
 .cl-t{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
  gap:12px;margin-top:8px}
 .cl-t div{font-size:.8rem;color:var(--t2);line-height:1.4;min-width:0}

@@ -93,7 +93,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_integration.py`, `test_audit.py`, `test_ac_detect.py`,
 `test_meters.py`, `test_analysis.py`, `test_alerts.py`, `test_empty.py`,
 `test_live_ac.py`, `test_floors.py`, `test_energy_rooms.py`, `test_seats.py`,
-`test_ac_plan.py`, `test_seating.py`, `test_savings.py`, `test_progress.py`,
+`test_ac_hours.py`, `test_seating.py`, `test_savings.py`, `test_progress.py`,
 `test_places.py`, `test_faces.py`, `test_follow.py`, `test_management.py`,
 `test_meeting_rooms.py`, `test_floor_intel.py`, `test_proof.py`,
 `test_facility_manager.py`, `test_assets.py`, `test_wa_ops.py`,
@@ -133,6 +133,19 @@ kept in come_back.json under "closing".
   stay, blurred, never a private-hours room; progress/closed_view.json and the `_closed_view` progress_days
   row (heavy: every Progress query leaves it out, as `_ac_view`).
 * The chat: "ground floor kab khali hota hai", or a room's name.
+
+AC hours, one timetable a room (22 Dec, Shamroze: "AC kis time on karna chahiye, kis time kholna chahiye
+... aik hi cheez har room ka bana lo"): `ac_hours.py` (pure), learnt by the same night job and kept in
+come_back.json under "ac_hours"; on the page behind the front door's "AC hours" and under "Who comes when",
+in the chat ("ac kab band karna chahiye", or a room's name), and as a message to copy for the facilities
+team. It took the place of the cards of 13 Nov (ac_plan.py, removed).
+* On / off = the half hours when, on half of four weeks' working days, the room holds a quarter of its usual
+  fullest: the 08:00 cleaner and the last one at midnight do not make a room's hours. Outside them, while
+  somebody is in on half the days: one AC. Gaps up to an hour and a half are closed over.
+* On days it had not seen: the hours hold 88 of 100 hours people spend in 140-H's rooms (96 with the one-AC
+  hours; 10:00 to 20:00 holds 82), 141-C/D 86 (92; 80). Rooms used on under half the days: "only while used".
+* Under each bar, what a camera saw the units really do ("It ran 10:42 to 22:01"), and the hours of it with
+  nobody in. It is a timetable to work by, never an alert: whoever is there switches the AC as they like.
 
 CEO view (22 Dec, the strategy's item 5; Shamroze's "Ok" to its pictures): `?only=ceo`, the
 third pill on the front page. `ceo_view.py` (pure) picks and draws, `rooms_dashboard.ceo_figures`

@@ -194,6 +194,19 @@ def rules():
     r = empty_since(room(), at(13), at(14))
     check("  by rooms.yaml's own hours",
           what_of(ic.facts(r, at(14), early, SPOT), at(14)), "off")
+    # 22 Dec: where usually nobody comes back within the hour, off at once
+    import come_back
+    r = empty_since(room(), at(18, 30), at(19, 30))
+    row = [None] * 48
+    row[37] = .1
+    out = []
+    for table in (None, {"rooms": {r.name: row}},
+                  {"rooms": {r.name: [.8] * 48}}):
+        come_back.TABLE = table
+        out.append(what_of(ic.facts(r, at(19, 30), spot=SPOT), at(19, 30)))
+    come_back.TABLE = None
+    check("  a room usually done for the day by then: off, in office hours "
+          "too", out, ["26", "off", "26"])
     two = dict(SPOT, units=2)
     out = []
     for units, t in ((1, at(14)), (2, at(14)), (1, at(22))):
