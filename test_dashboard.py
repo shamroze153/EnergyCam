@@ -85,6 +85,10 @@ def load_helpers(source):
     return namespace
 
 
+# The page's own parts, each a file of plain functions (23 Dec).
+PARTS = ("room_facts",)
+
+
 def every_name_resolves(source, namespace):
     """The check that would have caught the deletion.
 
@@ -838,6 +842,14 @@ def main():
     late = defined_before_use(source)
     check("nothing is called above where it is defined", not late,
           "; ".join(late))
+    for part in PARTS:          # 23 Dec: what was taken out of the page
+        text = open(part + ".py", encoding="utf-8").read()
+        bare = [n for n in every_name_resolves(text, {})
+                if not n.startswith("__")]
+        check("%s stands by itself: every name it reads is its own" % part,
+              not bare, ", ".join(bare))
+        check("%s draws nothing by itself: no Streamlit in it" % part,
+              "import streamlit" not in text)
 
     # The entry ticket: what lets a link through the door without asking
     # for the password again (12 Nov, "Enter campus" asked every time).
@@ -1037,13 +1049,15 @@ def main():
           (58, 76.0))
     check("  and by size", dict(sizes), {1.0: 39, 1.5: 4, 2.0: 13, 2.5: 2})
 
-    wanted = ["figure_row", "money", "wasted_minutes", "against_baseline",
-              "hour_pattern", "pattern_row", "settles_at", "daily_spans",
-              "day_calendar", "status_row", "ac_pill", "room_card",
-              "header_band", "money_strip", "wordmark", "grade",
-              "show_room_day", "show_arrivals", "show_cameras", "show_stills",
-              "show_numbers", "head_count", "head_count_parts"]
-    missing = [n for n in wanted if "def %s(" % n not in source]
+    # 23 Dec: the rooms' own rules live in room_facts.py; six helpers of
+    # designs long gone, which nothing called, were taken out
+    wanted = ["figure_row", "money", "hour_pattern", "pattern_row",
+              "settles_at", "day_calendar", "status_row", "ac_pill",
+              "wordmark", "grade", "show_room_day", "show_arrivals",
+              "show_cameras", "show_stills", "show_numbers", "head_count",
+              "head_count_parts"]
+    parts = source + open("room_facts.py", encoding="utf-8").read()
+    missing = [n for n in wanted if "def %s(" % n not in parts]
     check("every view and helper is still here", not missing,
           ", ".join(missing))
 

@@ -347,27 +347,25 @@ from schedule import (AFTER_HOURS, DAY_NAMES, WEEKEND, WORKING,  # noqa: E402
 import come_back  # noqa: E402  (22 Dec: which rooms are done for the day)
 import overview  # noqa: E402  (the front pages: welcome and campus overview)
 import nav_sections  # noqa: E402  (9 Dec: six sections, each a row of chips)
+from room_facts import (drops_since, grade, head_count,  # noqa: E402
+                        head_count_parts, headcount_colour,
+                        hour_pattern, minutes_since, money,
+                        private_now, room_kind, run_started,
+                        settles_at, slot_people, slot_states, spell,
+                        split_by_day, STALE_AFTER_MINUTES,
+                        status_minutes, STRIP_HOURS, to_local,
+                        unit_off_started)
 
 PKT = timezone(timedelta(hours=5))
 
-# The loop beats every five minutes. Two missed beats is a real gap rather than
-# a slow cycle, and past that nothing here should be acted on: the tiles would
-# still be sitting in their last known state, looking perfectly current.
-# The loop beats once a minute, so three missed beats is something to say
-# out loud. This used to allow eleven, which was two missed beats when the
-# loop beat every five minutes -- the same judgement, at the new cadence.
-STALE_AFTER_MINUTES = 3
 
 SNAPSHOT_DIR = "snapshots"
 
-STRIP_HOURS = 8
-STRIP_SLOTS = 96                      # five minutes each
 
 # A day is the window a person actually reasons in: "nobody came in before
 # eleven", "it emptied at seven". Eight hours is right for a tile at a glance,
 # and far too short for the question of what a room's day looks like.
 DETAIL_HOURS = 24
-DETAIL_SLOTS = 288                    # five minutes each, again
 
 # Two palettes, one set of meanings. The same red means the same thing in
 # both; only the surface under it changes. They live together here because
@@ -470,10 +468,6 @@ use_theme("dark")
 
 RANK = {"Red": 0, "Amber": 1, "Cool": 2, "Fault": 3, "Green": 4}
 
-# How long somebody sits in a room with the unit off before it is worth
-# mentioning. Short enough to matter, long enough that walking in and not
-# having switched it on yet is not a fault.
-COLD_AFTER_MINUTES = 30
 # Inside first, outside last, and the channels that show nothing at the very
 # end. A zone not listed here still appears, sorted after these, so adding a
 # campus does not mean remembering to come back and edit this.
@@ -983,30 +977,6 @@ def work_hours():
     return h(op.get("start", "10:00"), 10.0), h(op.get("end", "20:00"), 20.0)
 
 
-def private_now(spec, now):
-    """Whether "15:00,20:00" (a room's private hours) covers now, Karachi;
-    several windows are "15:00,20:00,06:00,07:00" (ledger_data.rooms_frame,
-    3 Dec: only the first pair was read, so a second window -- which
-    room_loop.parse_private allows -- was ignored on the page).
-
-    The loop's own rule, room_loop.is_private, without importing the loop
-    (and OpenCV with it) into the page.
-    """
-    if not isinstance(spec, str) or "," not in spec:
-        return False
-    times = [t.strip() for t in spec.split(",")]
-    m = now.hour * 60 + now.minute
-    for a_, b_ in zip(times[0::2], times[1::2]):
-        try:
-            a, b = (int(t.split(":")[0]) * 60 + int(t.split(":")[1])
-                    for t in (a_, b_))
-        except ValueError:
-            continue
-        if (a <= m < b) if a <= b else (m >= a or m < b):
-            return True
-    return False
-
-
 @st.cache_data(ttl=900, show_spinner=False)
 def load_usual(rooms_key, today_iso, workdays=5):
     """Each room's usual day over the last few working days, for the floors.
@@ -1255,147 +1225,6 @@ def load_history(days=28):
 
 # ------------------------------------------------------------------ wording
 
-def to_local(series):
-    """Series.tz_convert converts the index; the values need .dt."""
-    return series.dt.tz_convert("Asia/Karachi")
-
-
-def minutes_since(when, now):
-    if pd.isna(when):
-        return None
-    return (now - when).total_seconds() / 60.0
-
-
-def spell(minutes):
-    """Forty-five minutes reads as a number; three hours should not."""
-    if minutes is None:
-        return "—"
-    minutes = int(minutes)
-    # "reported -1 min ago". The heartbeat is written by the machine at
-    # 140-H and this page may be running somewhere else entirely, so the
-    # two clocks are not the same clock and a minute of disagreement is
-    # ordinary. A negative age is that disagreement, not a reading from
-    # the future, and printing it as one makes the whole badge look broken.
-    if minutes <= 0:
-        return "under a min"
-    if minutes < 60:
-        return "%d min" % minutes
-    hours, rest = divmod(minutes, 60)
-    return "%dh" % hours if rest == 0 else "%dh %02dm" % (hours, rest)
-
-
-def run_started(recent, room, now):
-    """When the room's present state began.
-
-    Every change is a row, including a change in how many people are in the
-    room, so a room occupied all afternoon has many consecutive occupied rows.
-    The start of the state is the first of that run, not the last.
-    """
-    mine = recent[recent["room"] == room].sort_values("timestamp")
-    if mine.empty:
-        return pd.NaT
-    statuses = mine["status"].tolist()
-    stamps = mine["timestamp"].tolist()
-    started, current = stamps[-1], statuses[-1]
-    for index in range(len(statuses) - 2, -1, -1):
-        if statuses[index] != current:
-            break
-        started = stamps[index]
-    return started
-
-
-def unit_off_started(recent, room):
-    """When the room's unit was first read off in its present run of offs.
-
-    11 Dec (Shamroze: "141C cafe 11 ghante se off ... ye possible nahi"):
-    the "unit off for" line took the time people had been in the room --
-    the cafe, full since 09:13 -- while its towers had run until 17:30. A
-    row with no reading (None) ends the run: an off nobody saw is not
-    counted as off. NaT when the last reading is not an off.
-    """
-    if "ac_state" not in recent.columns:
-        return pd.NaT
-    mine = recent[recent["room"] == room].sort_values("timestamp")
-    states = mine["ac_state"].tolist()
-    stamps = mine["timestamp"].tolist()
-    if not states or states[-1] != "off":
-        return pd.NaT
-    started = stamps[-1]
-    for index in range(len(states) - 2, -1, -1):
-        if states[index] != "off":
-            break
-        started = stamps[index]
-    return started
-
-
-# The day's mean heat from which people without a running AC want one: at
-# 24 C the units no camera reads run nearly as those seen on (day_heat.py).
-WARM_DAY = 24.0
-
-
-def grade(row, now, hours=None):
-    """Colour, headline and the line under it, from occupancy and the unit.
-
-    Four outcomes rather than three once a unit has been calibrated:
-
-      unit on, people           in use, nothing to do
-      unit on, empty a while    waste, and that is the whole point
-      unit off, empty           ideal -- and emphatically not a room to send
-                                anybody to, which the old rule did
-      unit off, people a while  the opposite problem: somebody sitting in a
-                                room whose cooling is off, which nobody hears
-                                about until they complain
-
-    Where the unit has not been calibrated its state is None and the first
-    pair collapse into the old behaviour, which is what every room does today.
-    """
-    if row["status"] == "unknown" or pd.isna(row["status"]):
-        if pd.isna(row["timestamp"]):
-            return "Fault", "Not sampled", "the loop has not reached it"
-        return "Fault", "No answer", "camera did not reply"
-
-    unit = row["ac_state"] if pd.notna(row.get("ac_state")) else None
-
-    if row["status"] == "occupied":
-        people = int(row["people"]) if pd.notna(row["people"]) else 0
-        headline = "%d in here" % people
-        if unit == "off" and row.get("has_unit"):
-            sitting = minutes_since(row.get("occupied_since"), now)
-            # How long the unit itself has been read off (11 Dec: it was
-            # the people's time). A row built without it keeps the old rule.
-            off_for = (minutes_since(row.get("unit_off_since"), now)
-                       if "unit_off_since" in row else sitting)
-            both = (min(sitting, off_for)
-                    if sitting is not None and off_for is not None else None)
-            # 22 Dec: on a cool day an AC that is off is nobody's fault
-            heat = row.get("heat")
-            if heat is not None and heat == heat and heat < WARM_DAY:
-                return "Green", headline, ("unit off, a cool day (%.0f\u00b0C)"
-                                           % heat)
-            if both is not None and both >= COLD_AFTER_MINUTES:
-                return "Cool", headline, ("unit off for %s \u2014 faulty, or"
-                                          " nobody switched it on"
-                                          % spell(off_for))
-        return "Green", headline, row["caption"]
-
-    empty = minutes_since(row["empty_since"], now)
-    if unit == "off":
-        # Empty and already off. Sending somebody to check this room is the
-        # one thing this system must not do: it is the room that got it right.
-        return "Green", "Empty %s" % spell(empty), "unit already off"
-    headline = "Empty %s" % spell(empty)
-    # The same wait the loop uses, from the same file, so this page and the
-    # alerts can never disagree about which rooms want attention.
-    threshold = come_back.sooner(
-        wait_before_reporting(row["empty_after"], now, hours), row.get("room"),
-        row["empty_since"], unit == "on")
-    if not threshold or empty is None:
-        return "Green", headline, row["caption"]
-    if empty >= threshold * 2:
-        return "Red", headline, "long past %d min — check the AC" % threshold
-    if empty >= threshold:
-        return "Amber", headline, "past %d min — check the AC" % threshold
-    return "Green", headline, row["caption"]
 
 
 # ------------------------------------------------------------------ drawing
@@ -1405,81 +1234,6 @@ PERSON = ('<g transform="translate({x},{y})" fill="{c}">'
           '<path d="M5 11C1.7 11 0 13.6 0 17.2V26h10v-8.8C10 13.6 8.3 11 5 11z"/>'
           '</g>')
 
-def slot_states(recent, room, now, hours=STRIP_HOURS, slots=STRIP_SLOTS,
-                since=None):
-    """What each five-minute slot of the window held, oldest first.
-
-    One source of truth: the strip under a room and the hours counted up at
-    the top are the same arithmetic, so they cannot drift apart and start
-    telling different stories about the same afternoon.
-    """
-    mine = recent[recent["room"] == room]
-    if mine.empty:
-        return [None] * slots
-    start = since if since is not None else now - pd.Timedelta(hours=hours)
-    states = mine["status"].tolist()
-    # Seconds from the window start on both sides. Doing this in epoch
-    # integers looks tidier and is a trap: in pandas 3 a Series of timestamps
-    # converts to int64 in microseconds while Timestamp.value is nanoseconds,
-    # so the two scales differ by a thousand. Nothing raises -- every mark
-    # lands past every event, every slot takes the last known state, and the
-    # strip comes out one convincing block of a single colour. A wrong picture
-    # that looks right is worse than one that fails.
-    stamps = (mine["timestamp"] - start).dt.total_seconds().to_numpy()
-    span = (now - start).total_seconds()
-    marks = np.linspace(0, span, slots, endpoint=False)
-    where = np.searchsorted(stamps, marks, side="right") - 1
-    return [None if i < 0 else states[i] for i in where]
-
-
-def slot_people(recent, room, now, slots, since, until=None):
-    """People in each five-minute slot: the count written, 0 when empty,
-    None when nobody was watching, "later" for a slot still to come.
-
-    until: where the strip ends; the whole day (Shamroze, 12 Nov: "the full
-    24 hours, not a line that stops at now"). Without it, now.
-    """
-    end = until if until is not None else now
-    span = (end - since).total_seconds()
-    marks = np.linspace(0, span, slots, endpoint=False)
-    later = marks >= (now - since).total_seconds()
-    mine = recent[recent["room"] == room]
-    if mine.empty:
-        return ["later" if f else None for f in later]
-    stamps = (mine["timestamp"] - since).dt.total_seconds().to_numpy()
-    where = np.searchsorted(stamps, marks, side="right") - 1
-    status, people = mine["status"].tolist(), mine["people"].tolist()
-    out = []
-    for k, i in enumerate(where):
-        if later[k]:
-            out.append("later")
-        elif i < 0:
-            out.append(None)
-        elif status[i] == "occupied":
-            p = people[i]
-            out.append(int(p) if p is not None and p == p and p > 0 else 1)
-        elif status[i] == "empty":
-            out.append(0)
-        else:
-            out.append(None)
-    return out
-
-
-# Shamroze, 12 Nov, on One room's strip: few people red -- little movement --
-# more people another colour, and the count on it.
-HEADCOUNT = {"light": [(1, "#e5484d"), (2, "#f59e0b"), (4, "#5cc27a"),
-                       (7, "#1f8a4c")],
-             "dark": [(1, "#f0666b"), (2, "#f5a524"), (4, "#4fb873"),
-                      (7, "#2fa862")]}
-
-
-def headcount_colour(n, mode):
-    """1 red, 2-3 amber, 4-6 light green, 7+ dark green."""
-    colour = None
-    for least, c in HEADCOUNT.get(mode, HEADCOUNT["dark"]):
-        if n >= least:
-            colour = c
-    return colour
 
 
 def _h12(h):
@@ -1829,113 +1583,6 @@ def strip_svg(slots, height=7, radius=3):
             '%s</svg>' % (len(slots), height, radius, rects))
 
 
-def status_minutes(recent, room, start, now):
-    """Minutes spent in each state inside a window, by the clock.
-
-    The strips count five-minute slots, which is right for drawing and wrong
-    for arithmetic: a room occupied for seven minutes rounds to five or ten
-    depending on where the boundaries fall, and that error accumulates across
-    thirty rooms and a day. Figures that get multiplied into kilowatt-hours and
-    rupees are measured from the events themselves.
-    """
-    mine = recent[recent["room"] == room].sort_values("timestamp")
-    if mine.empty:
-        return {}
-    edges = list(mine["timestamp"]) + [now]
-    totals = {}
-    for index, state in enumerate(mine["status"]):
-        began, ended = max(edges[index], start), edges[index + 1]
-        if ended <= began:
-            continue
-        totals[state] = totals.get(state, 0.0) + \
-            (ended - began).total_seconds() / 60.0
-    return totals
-
-
-def crowd(count, colour, floor, left=44, step=19, room_width=248):
-    """People standing on the floor of a drawn room.
-
-    Past a point figures stop being countable and become a texture, so the
-    rest become a number. The cut-off is how many fit rather than a round
-    number: a crowded room should still look crowded.
-    """
-    if count <= 0:
-        return ""
-    fits = max(1, int((room_width - left - 28) // step))
-    shown = min(count, fits)
-    parts = [PERSON.format(x=left + i * step, y=floor - 26, c=colour)
-             for i in range(shown)]
-    if count > shown:
-        parts.append('<text x="%d" y="%d" font-size="12" font-weight="700"'
-                     ' fill="%s" opacity=".8">+%d</text>'
-                     % (left + shown * step + 2, floor - 6, colour,
-                        count - shown))
-    return "".join(parts)
-
-
-def wall_unit(state, colour, x=176, y=22):
-    """The air conditioner, on the wall where it actually hangs.
-
-    Three states, and the third is the honest one today: nothing has been
-    calibrated, so every unit is unknown. Drawing unknown the same as off would
-    hang a confident claim on the wall with no measurement behind it.
-    """
-    if state == "on":
-        return ('<g transform="translate(%d,%d)">'
-                '<ellipse cx="29" cy="31" rx="36" ry="21" fill="%s"'
-                ' opacity=".12"/>'
-                '<rect x="0" y="0" width="58" height="17" rx="4" fill="%s"'
-                ' stroke="%s" stroke-width="2"/>'
-                '<line x1="5" y1="12" x2="53" y2="12" stroke="%s"'
-                ' stroke-width="1.6"/>'
-                '<circle cx="51" cy="5.5" r="2.1" fill="%s"/>'
-                '<path d="M12 25q5 5 10 0t10 0t10 0" fill="none"'
-                ' stroke="%s" stroke-width="2" stroke-linecap="round"'
-                ' opacity=".8"/>'
-                '<path d="M16 33q5 4 10 0t10 0" fill="none" stroke="%s"'
-                ' stroke-width="1.8" stroke-linecap="round" opacity=".45"/>'
-                '</g>' % (x, y, AC_ON, ROOM_FILL, AC_ON, AC_ON, AC_ON,
-                          AC_ON, AC_ON))
-    if state == "off":
-        return ('<g transform="translate(%d,%d)" opacity=".7">'
-                '<rect x="0" y="0" width="58" height="17" rx="4" fill="%s"'
-                ' stroke="%s" stroke-width="2"/>'
-                '<line x1="5" y1="12" x2="53" y2="12" stroke="%s"'
-                ' stroke-width="1.6"/>'
-                '<circle cx="51" cy="5.5" r="2.1" fill="none" stroke="%s"'
-                ' stroke-width="1.4"/></g>'
-                % (x, y, ROOM_FILL, AC_OFF, AC_OFF, AC_OFF))
-    return ('<g transform="translate(%d,%d)" opacity=".42">'
-            '<rect x="0" y="0" width="58" height="17" rx="4" fill="none"'
-            ' stroke="%s" stroke-width="1.8" stroke-dasharray="4 3"/>'
-            '<text x="24" y="13" font-size="12" font-weight="700" fill="%s">?'
-            '</text></g>' % (x, y, colour, colour))
-
-
-def drawn_room(row, ink):
-    people = int(row["people"]) if pd.notna(row["people"]) else 0
-    if row["status"] != "occupied":
-        people = 0
-    state = row["ac_state"] if pd.notna(row["ac_state"]) else None
-    floor = 96
-    empty_label = "" if people else (
-        '<text x="46" y="%d" font-size="11.5" fill="%s" opacity=".38"'
-        ' letter-spacing="1.8">EMPTY</text>' % (floor - 8, ink["fg"]))
-    return """
-<svg viewBox="0 0 260 112" style="width:100%%;height:auto;display:block;">
-  <rect x="4" y="6" width="252" height="100" rx="11" fill="%s"
-        fill-opacity=".6" stroke="%s" stroke-width="1.6"/>
-  <line x1="14" y1="%d" x2="246" y2="%d" stroke="%s" stroke-width="2.4"
-        stroke-linecap="round"/>
-  <path d="M20 %d V34 a13 13 0 0 1 13-13" fill="none" stroke="%s"
-        stroke-width="1.8" stroke-linecap="round" opacity=".75"/>
-  %s %s %s
-</svg>""" % (ROOM_FILL, ink["edge"], floor, floor, ink["edge"], floor,
-             ink["edge"],
-             wall_unit(state, ink["fg"]), crowd(people, ink["fg"], floor),
-             empty_label)
-
-
 def linked(html, room):
     """Make a card open that room below.
 
@@ -1953,108 +1600,6 @@ def linked(html, room):
             'style="text-decoration:none;'
             'display:contents;">%s</a>'
             % (overview.link(LINK_BASE, room=room), html))
-
-
-def room_card(row, recent, now):
-    """A room with a unit in it. These are the ones that can cost money."""
-    ink = INK[row["level"]]
-    badge = ""
-    if row["level"] in ("Red", "Amber"):
-        badge = ('<span style="background:%s;color:#fff;font-size:.58rem;'
-                 'font-weight:800;letter-spacing:.09em;padding:3px 8px;'
-                 'border-radius:10px;">ACTION</span>' % ink["fg"])
-    return """
-<div style="flex:1 1 280px;max-width:340px;background:%s;border:1px solid %s;
-            border-top:4px solid %s;border-radius:13px;padding:13px 15px 14px;">
-  <div style="display:flex;justify-content:space-between;align-items:center;">
-    <span style="font-size:1.02rem;font-weight:680;color:%s;">%s</span>%s
-  </div>
-  <div style="font-size:.6rem;letter-spacing:.11em;color:%s;opacity:.55;
-              margin-bottom:2px;">%s &middot; %s</div>
-  %s
-  <div style="display:flex;justify-content:space-between;align-items:baseline;
-              margin-top:5px;">
-    <span style="font-size:1.3rem;font-weight:760;color:%s;">%s</span>
-    <span style="font-size:.7rem;color:%s;opacity:.6;">%s</span>
-  </div>
-  <div style="font-size:.78rem;color:%s;opacity:.85;">%s</div>
-  <div style="margin-top:9px;">%s</div>
-</div>""" % (ink["bg"], ink["edge"], ink["fg"], ink["fg"], row["room"], badge,
-             ink["fg"], row["zone"].upper(), row["unit_note"],
-             drawn_room(row, ink), ink["fg"], row["headline"], ink["fg"],
-             row["age"], ink["fg"], row["sub"],
-             strip_svg(row["slots"]))
-
-
-def lane(row):
-    """A room with no unit. The question is when it is used, not what it is now.
-
-    So the eight-hour band is the content here rather than a footnote, and no
-    room is drawn: a picture of an empty corridor answers nothing anybody
-    would ask about a corridor.
-    """
-    ink = INK[row["level"]]
-    people = int(row["people"]) if pd.notna(row["people"]) else 0
-    if row["status"] == "occupied" and people:
-        shown = min(people, 6)
-        now_cell = ('<svg width="%d" height="14" viewBox="0 0 %d 26">%s</svg>'
-                    % (shown * 8, shown * 14, "".join(
-                        PERSON.format(x=i * 14, y=0,
-                                      c=INK["Green"]["fg"])
-                        for i in range(shown))))
-        if people > shown:
-            now_cell += ('<span style="font-size:.68rem;color:%s;">+%d'
-                         '</span>' % (INK["Green"]["fg"], people - shown))
-    elif row["status"] == "unknown":
-        now_cell = ('<span style="font-size:.68rem;color:#8A8A8A;">no answer'
-                    '</span>')
-    else:
-        now_cell = ('<span style="font-size:.68rem;color:#7E888E;">%s</span>'
-                    % row["headline"].replace("Empty ", ""))
-    return """
-<div style="display:flex;align-items:center;gap:12px;padding:5px 2px;
-            border-bottom:1px solid #263139;">
-  <span style="flex:0 0 160px;font-size:.81rem;color:%s;white-space:nowrap;
-               overflow:hidden;text-overflow:ellipsis;">%s</span>
-  <span style="flex:1 1 auto;">%s</span>
-  <span style="flex:0 0 86px;text-align:right;display:flex;
-               justify-content:flex-end;align-items:center;gap:3px;">%s</span>
-</div>""" % (ink["fg"], row["room"], strip_svg(row["slots"], height=11,
-                                              radius=2), now_cell)
-
-
-def hour_axis(now):
-    """Hour marks under the lanes, so a band can be read as a time of day."""
-    start = (now - pd.Timedelta(hours=STRIP_HOURS)).tz_convert("Asia/Karachi")
-    ticks = []
-    for step in range(0, STRIP_HOURS + 1, 2):
-        when = start + pd.Timedelta(hours=step)
-        ticks.append('<span style="flex:1 1 0;text-align:%s;">%s</span>'
-                     % ("left" if step == 0 else
-                        ("right" if step == STRIP_HOURS else "center"),
-                        when.strftime("%H:%M")))
-    return ('<div style="display:flex;align-items:center;gap:12px;'
-            'padding:2px 2px 0;">'
-            '<span style="flex:0 0 160px;"></span>'
-            '<span style="flex:1 1 auto;display:flex;font-size:.62rem;'
-            'color:#7E888E;">%s</span>'
-            '<span style="flex:0 0 86px;text-align:right;font-size:.62rem;'
-            'color:#7E888E;">now</span></div>'
-            % "".join(ticks))
-
-
-def day_axis(now, since, step=4):
-    start = since.tz_convert("Asia/Karachi")
-    hours = max(1, int(round((now - since).total_seconds() / 3600)))
-    step = max(1, step if hours > step * 2 else max(1, hours // 4))
-    marks = list(range(0, hours, step)) + [hours]
-    ticks = "".join(
-        '<span style="flex:1 1 0;text-align:%s;">%s</span>'
-        % ("left" if at == 0 else ("right" if at == hours else "center"),
-           (start + pd.Timedelta(hours=at)).strftime("%H:%M"))
-        for at in marks)
-    return ('<div style="display:flex;font-size:.64rem;color:#7E888E;'
-            'margin-top:3px;">%s</div>' % ticks)
 
 
 def ac_pill(row):
@@ -2093,26 +1638,6 @@ def shown_ink(row):
         # grey is "AC not read".
         return dict(INK["Fault"], fg=TEXT)
     return ink
-
-
-def room_kind(row):
-    """What the Rooms tab's key calls a room: people / waste (a unit a
-    camera reads running, nobody in) / off / unread / none / silent."""
-    if row.get("status") == "unknown":
-        p = row.get("private_now")
-        return "private" if p is not None and pd.notna(p) and bool(p) \
-            else "silent"
-    people = row.get("people")
-    if row.get("status") == "occupied" and pd.notna(people) and people:
-        return "people"
-    if not row.get("has_unit"):
-        return "none"
-    state = row.get("ac_state")
-    if state == "on":
-        return "waste"
-    if state == "off":
-        return "off"
-    return "unread"
 
 
 ROOM_KINDS = (("people", "people in"), ("waste", "AC running, nobody in"),
@@ -2184,155 +1709,6 @@ def status_row(row):
              strip_svg(row["slots"], height=9, radius=2))
 
 
-def building_bar(df):
-    """Every room as one square: the campus settled before anyone scrolls."""
-    return "".join(
-        '<span title="%s &mdash; %s" style="width:17px;height:17px;'
-        'border-radius:4px;background:%s;opacity:%s;display:inline-block;">'
-        '</span>'
-        % (row["room"], row["headline"], shown_ink(row)["bar"],
-           "1" if row["level"] != "Green" else ".34")
-        for _, row in df.iterrows())
-
-
-def head_count_parts(df, beat_age):
-    """How many people the cameras can see in the campus, right now.
-
-    This was already on the campus page and nowhere else, under a label that
-    said "the cameras can see inside" -- true, but it never says the word
-    people, so sitting between two rupee figures it read as a third money
-    number and the one figure everybody actually wants was invisible. It now
-    says what it is, in words, and it says it on every view.
-
-    Three honesty rules, because a headcount is the easiest number on this
-    page to believe without thinking:
-
-      * A room nobody looked at contributes nobody. So the count is a floor,
-        not a total, and when any indoor room failed to answer it says so and
-        calls itself "at least".
-      * Outside is not inside. The gate and the car park are counted, but
-        separately -- a guard at the gate is not somebody leaving an air
-        conditioner running in a room.
-      * If the loop has gone quiet the figure is the last thing it saw, not
-        the present, and saying "right now" over a stale number would be a
-        lie the page tells on its own.
-    """
-    import campus_view
-
-    # Two headcounts: the office, which is everything indoors, and the
-    # perimeter. The street, the car parks and the smoking area used to be
-    # added into the one figure, which read 35 at night with a dozen people
-    # actually inside.
-    where = [campus_view.place(r, z) for r, z in zip(df["room"], df["zone"])]
-    df = df.assign(_place=where)
-    busy = df[df["status"] == "occupied"]
-    office = int(busy[busy["_place"] == "office"]["people"].fillna(0).sum())
-    outside = int(busy[busy["_place"] == "outside"]["people"].fillna(0).sum())
-    rooms_busy = int((busy["_place"] == "office").sum())
-    indoors = df[df["_place"] == "office"]
-    quiet = int((indoors["status"].isna()
-                 | (indoors["status"] == "unknown")).sum())
-
-    live = (beat_age is not None and beat_age <= STALE_AFTER_MINUTES)
-    label = "IN OFFICE RIGHT NOW" if live else "IN OFFICE WHEN LAST SEEN"
-    value = ("at least %d" % office) if quiet else str(office)
-
-    bits = ["%d room%s busy" % (rooms_busy, "" if rooms_busy == 1 else "s"),
-            "%d outside, not counted" % outside]
-    if quiet:
-        bits.append("%d room%s did not answer"
-                    % (quiet, "" if quiet == 1 else "s"))
-    return label, value, " \u00b7 ".join(bits)
-
-
-def head_count(df, beat_age):
-    """The same figure as a tile for the band at the top of the other views."""
-    label, value, note = head_count_parts(df, beat_age)
-    note = note.replace("\u00b7", "&#183;")
-
-    return """
-<div style="text-align:right;">
-  <div style="color:#6E7B82;font-size:.56rem;letter-spacing:.14em;">
-    %s</div>
-  <div style="color:#8FC7F0;font-size:1.34rem;font-weight:760;
-              line-height:1.15;">%s <span style="font-size:.78rem;
-              font-weight:600;color:#6E7B82;">people</span></div>
-  <div style="color:#5E6A70;font-size:.58rem;">%s</div>
-</div>
-<div style="width:1px;background:#2A3034;"></div>""" % (label, value, note)
-
-
-def money_strip(at_stake, saved, span, enough, people_html="",
-                stake_note="upper bound, not a bill"):
-    """Two figures, in the corner, with what each one actually is.
-
-    The left is an upper bound and says so on the tile: the empty time is
-    measured, whether the units ran is not. The right is a real difference or
-    it is nothing, and when it is nothing it says how many days short it is
-    rather than printing a zero that could be read as "we saved nothing".
-    """
-    if enough:
-        right = ("Rs %s" % format(abs(round(saved)), ","),
-                 "less than the first fortnight" if saved >= 0
-                 else "MORE than the first fortnight")
-    else:
-        right = ("%d more days" % max(1, round(BASELINE_DAYS * 2 - span)),
-                 "before a fortnight can be compared")
-    return """
-<div style="display:flex;gap:18px;align-items:flex-start;">
-  %s
-  <div style="text-align:right;">
-    <div style="color:#6E7B82;font-size:.56rem;letter-spacing:.14em;">
-      AT STAKE TODAY</div>
-    <div style="color:#F0C98B;font-size:1.34rem;font-weight:760;
-                line-height:1.15;">Rs %s</div>
-    <div style="color:#5E6A70;font-size:.58rem;">%s</div>
-  </div>
-  <div style="width:1px;background:#2A3034;"></div>
-  <div style="text-align:right;">
-    <div style="color:#6E7B82;font-size:.56rem;letter-spacing:.14em;">
-      SAVED SO FAR</div>
-    <div style="color:%s;font-size:1.34rem;font-weight:760;line-height:1.15;">
-      %s</div>
-    <div style="color:#5E6A70;font-size:.58rem;">%s</div>
-  </div>
-</div>""" % (people_html, format(round(at_stake), ","), stake_note,
-             "#8FD48A" if enough and saved >= 0 else "#6E7B82",
-             right[0], right[1])
-
-
-def header_band(campus, df, beat_age, mode="", money_html=""):
-    live = (beat_age is not None and beat_age <= STALE_AFTER_MINUTES)
-    pill = ('<span style="background:%s;color:%s;font-size:.73rem;'
-            'padding:5px 12px;border-radius:20px;white-space:nowrap;">'
-            '%s</span>'
-            % ("#1F3B22" if live else "#4A2020",
-               "#8FD48A" if live else "#F0A5A5",
-               ("&#9679; live &middot; reported %s ago" % spell(beat_age))
-               if live else ("&#9679; silent for %s" % spell(beat_age))))
-    return """
-<div style="background:%s;border:1px solid %s;border-radius:14px;
-            padding:16px 20px 14px;margin-bottom:14px;">
-  <div style="display:flex;justify-content:space-between;align-items:center;
-              flex-wrap:wrap;gap:10px;">
-    <div>
-      <span style="color:#6E7B82;font-size:.64rem;letter-spacing:.22em;">
-        DISRUPT WORKPLACE</span>
-      <div style="color:#F2F4F5;font-size:1.72rem;font-weight:760;
-                  line-height:1.1;">%s</div>
-    </div>
-    <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
-      %s%s</div>
-  </div>
-  <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:13px;">%s</div>
-  <div style="color:#5E6A70;font-size:.63rem;margin-top:9px;">
-    one square per room &middot; %d rooms &middot; %d cameras%s</div>
-</div>""" % (BAND, BAND_LINE, campus, money_html, pill,
-             building_bar(df), len(df),
-             int(df["cameras"].sum()),
-             (" &middot; %s" % mode) if mode else "")
-
-
 def figure_row(label, value, note, tone=None):
     """A number with its label under it, not over it.
 
@@ -2353,41 +1729,6 @@ def figure_row(label, value, note, tone=None):
 </div>""" % (SURFACE, LINE, tone or TEXT, value, MUTED, label, FAINT, note)
 
 
-def hour_pattern(week, room, now, days=7):
-    """For each hour of the day, on what share of days was this room in use?
-
-    Sampled at the middle of every hour of every day rather than counted from
-    events, because only changes are recorded: a room occupied from nine to six
-    leaves two rows, and counting rows would call it busy twice and idle for
-    the other seven hours. Sampling asks the state, which is the question.
-    """
-    mine = week[week["room"] == room]
-    if mine.empty:
-        return [None] * 24, 0
-    start = (now - pd.Timedelta(days=days)).normalize()
-    stamps = (mine["timestamp"] - start).dt.total_seconds().to_numpy()
-    states = mine["status"].tolist()
-    local_offset = 5 * 3600          # Pakistan, fixed, no daylight saving
-    counted = [0] * 24
-    busy = [0] * 24
-    for day in range(days):
-        for hour in range(24):
-            # middle of that hour, in local time, expressed as seconds since
-            # the window began
-            at = day * 86400 + hour * 3600 + 1800 - local_offset
-            if at < 0 or at > (now - start).total_seconds():
-                continue
-            index = int(np.searchsorted(stamps, at, side="right")) - 1
-            if index < 0:
-                continue
-            counted[hour] += 1
-            if states[index] == "occupied":
-                busy[hour] += 1
-    share = [None if counted[h] == 0 else busy[h] / counted[h]
-             for h in range(24)]
-    return share, max(counted)
-
-
 def pattern_row(name, share, fg):
     cells = "".join(
         '<span title="%02d:00" style="flex:1 1 0;height:15px;border-radius:2px;'
@@ -2401,60 +1742,6 @@ def pattern_row(name, share, fg):
             'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">%s'
             '</span><span style="flex:1 1 auto;display:flex;gap:1px;">%s</span>'
             '</div>' % (fg, name, cells))
-
-
-def settles_at(share, from_hour=12):
-    """The hour after which a room is reliably empty, or None if it never is.
-
-    "Reliably" is under one day in five. A room used on two afternoons out of
-    seven has no switch-off time worth setting, and saying otherwise would get
-    somebody's air conditioning turned off while they were sitting under it.
-    """
-    last = None
-    for hour in range(23, from_hour - 1, -1):
-        if share[hour] is None:
-            continue
-        if share[hour] >= 0.2:
-            return hour + 1 if hour < 23 else None
-        last = hour
-    return last if last is not None else None
-
-
-BASELINE_DAYS = 14          # a fortnight before, a fortnight after
-
-
-def wasted_minutes(events, rooms, since, until):
-    """Empty minutes across a set of rooms, between two moments."""
-    return sum(status_minutes(events, room, since, until).get("empty", 0.0)
-               for room in rooms)
-
-
-def money(minutes, assumptions):
-    kwh = minutes / 60.0 * assumptions.get("unit_kw", 1.2)
-    return kwh, kwh * assumptions.get("tariff_rs_per_kwh", 55)
-
-
-def against_baseline(history, rooms, now, assumptions):
-    """Compare the last fortnight with the fortnight before it.
-
-    This is the only honest route to a saving. A saving is a difference, and a
-    difference needs a before: without one, any figure put under the word
-    "saved" is a guess wearing a number's clothes. So the first fortnight
-    becomes the baseline and every fortnight after is measured against it.
-
-    Returns (rupees, days_of_history, enough). Until there are two fortnights
-    it returns how far off that is, and the page says so rather than showing a
-    zero that looks like failure or a figure that looks like success.
-    """
-    if history.empty:
-        return 0.0, 0, False
-    span = (now - history["timestamp"].min()).total_seconds() / 86400.0
-    if span < BASELINE_DAYS * 2:
-        return 0.0, span, False
-    cut = now - pd.Timedelta(days=BASELINE_DAYS)
-    before = wasted_minutes(history, rooms, cut - pd.Timedelta(days=BASELINE_DAYS), cut)
-    after = wasted_minutes(history, rooms, cut, now)
-    return money(before - after, assumptions)[1], span, True
 
 
 def room_ac_today(row, chosen, midnight, now, mode):
@@ -2652,53 +1939,6 @@ def show_room_day(df, recent, chosen, now):
            figure_row("Busiest it gets", usual["busiest"],
                       "usually %d" % usual["usually"])),
         unsafe_allow_html=True)
-
-
-def daily_spans(month, wanted, now):
-    """Per room and day: when the first person arrived and when it emptied.
-
-    The departure cannot come from the occupied rows. Only changes are
-    recorded, so a room used from ten to six leaves one occupied row at ten,
-    and taking the last of those as the departure collapses the whole day to a
-    single minute. It has to be the row AFTER the last occupied one -- the
-    moment the room went empty.
-
-    Spotted because the bars on this page came out a pixel wide. The same
-    mistake was already fixed on one room's own page and not here, which is
-    what happens when the same idea is written twice.
-    """
-    spans = []
-    wanted = set(wanted)
-    for room, events in month[month["room"].isin(wanted)].groupby("room"):
-        events = events.sort_values("timestamp").reset_index(drop=True)
-        local = to_local(events["timestamp"])
-        days = local.dt.date
-        for day, rows in events.groupby(days.values).groups.items():
-            rows = sorted(rows)
-            busy = [i for i in rows if events.loc[i, "status"] == "occupied"]
-            if not busy:
-                continue
-            arrives = local.iloc[busy[0]]
-            after = busy[-1] + 1
-            if after < len(events):
-                left = local.iloc[after]
-            else:
-                # Nothing recorded after it: still in use as far as we know.
-                left = min(to_local(pd.Series([now])).iloc[0],
-                           arrives.normalize() + pd.Timedelta(hours=23,
-                                                              minutes=59))
-            # Somebody staying past midnight belongs to the day they arrived,
-            # but the bar is drawn on a 24-hour scale, so it stops at the end
-            # of it rather than wrapping round to the start.
-            end_of_day = arrives.normalize() + pd.Timedelta(hours=23, minutes=59)
-            left = min(left, end_of_day)
-            spans.append({
-                "room": room, "day": day,
-                "arrives": arrives.hour * 60 + arrives.minute,
-                "leaves": max(left.hour * 60 + left.minute,
-                              arrives.hour * 60 + arrives.minute),
-                "busiest": int(events.loc[busy, "people"].max())})
-    return pd.DataFrame(spans)
 
 
 def wordmark(mode):
@@ -6355,22 +5595,6 @@ def show_arrivals(df, now):
                     unsafe_allow_html=True)
 
 
-def split_by_day(start, end):
-    """Minutes between two moments, split across the local days they fall in."""
-    out = {}
-    if end <= start:
-        return out
-    cursor = start
-    while cursor < end:
-        local = to_local(pd.Series([cursor])).iloc[0]
-        midnight = (local.normalize() + pd.Timedelta(days=1)).tz_convert("UTC")
-        step = min(midnight, end)
-        out[local.date()] = out.get(local.date(), 0.0) + \
-            (step - cursor).total_seconds() / 60.0
-        cursor = step
-    return out
-
-
 def day_calendar(month, rooms, now, coverage, days=28):
     """A square per day: how much air-conditioned room sat empty that day.
 
@@ -6427,18 +5651,6 @@ def day_calendar(month, rooms, now, coverage, days=28):
                  % (FAINT, ["Mon", "", "Wed", "", "Fri", "", "Sun"][weekday],
                     cells))
     return rows
-
-
-def drops_since(mine, since):
-    """How many times a room went silent since `since`, from its rows in
-    order: one a silence, however many rows it has. 22 Dec: the page called
-    the whole month's 240 "this week"."""
-    drops, previous = 0, None
-    for t, state in zip(mine["timestamp"], mine["status"]):
-        if state == "unknown" and previous != "unknown" and t >= since:
-            drops += 1
-        previous = state
-    return drops
 
 
 def show_cameras(df, now):
@@ -6985,31 +6197,6 @@ everything["slots"] = everything["room"].apply(
 everything = everything.sort_values(
     by=["level", "room"],
     key=lambda c: c.map(RANK) if c.name == "level" else c)
-
-
-def stake_caveat(rooms_in_figure):
-    """What the money figure is resting on, in one line.
-
-    The figure is empty room-hours multiplied by an assumed 1.2 kW and the
-    off-peak rate. The empty hours are measured. Everything else is not: it
-    assumes every one of these rooms had its unit running for every empty
-    minute, and for a room whose unit nobody has calibrated that is an
-    assumption, not a reading. With one unit measured out of forty-one, the
-    figure is almost entirely assumption -- which is fine for an upper bound
-    and dishonest as a headline, so the page says which it is and how far
-    the assumption reaches.
-    """
-    import campus_view
-
-    known = campus_view.calibrated_counts()
-    unread = sum(1 for r in rooms_in_figure if not known.get(r))
-    total = len(list(rooms_in_figure))
-    if not total:
-        return "nothing to count"
-    if unread:
-        return ("working hours · upper bound · %d of %d units unread,"
-                " assumed running" % (unread, total))
-    return "working hours · upper bound, not a bill"
 
 
 # A month of rows and two days of beats, read once a run and only by the
