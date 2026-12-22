@@ -3787,6 +3787,50 @@ def check_night_jobs():
           dfn.second_desks({"b.1-7": top_("e1", 0.6)}, {"b.1-1": "e1"},
                            lambda a, b: (0.0, 40), {"b.1-7": 3},
                            lambda c, e: 0.6), [])
+    # 22 Dec: whose a desk is, day after day (day_by_day, keeps, elsewhere)
+    e1_, e2_, blur = ax[0] + ax[5] * 0.4, ax[1] + ax[5] * 0.4, ax[5]
+    dd_ = dfn.day_by_day(
+        {("a.1-1", d): [e1_] * 3 + [blur] for d in "1234"}
+        | {("a.1-2", "1"): [e1_] * 4, ("a.1-2", "2"): [e2_] * 3 + [e1_],
+           ("a.1-2", "3"): [e2_] * 3, ("a.1-3", "1"): [blur]}, who, mats)
+    check("desks by day: days, clear faces, whose; a blur is no face",
+          (dd_["a.1-1"], dd_["a.1-2"], "a.1-3" in dd_),
+          ((4, 12, {"e1": (4, 12)}),
+           (3, 11, {"e1": (1, 5), "e2": (2, 6)}), False))
+    check("  theirs on most days and faces, not one several people use",
+          [dfn.keeps(dd_.get(c), e, n) for c, e, n in (
+              ("a.1-1", "e1", 3), ("a.1-2", "e2", 2), ("a.1-1", "e2", 1),
+              ("a.1-3", "e1", 1))], [True, False, False, False])
+    tops_ = {"a.1-1": (12, [("e1", 0.50), ("e3", 0.30)]),
+             "a.1-2": (11, [("e2", 0.50), ("e3", 0.30)])}
+    own_ = {"b.1-1": "e1", "b.1-2": "e2", "b.1-3": "e4"}
+    check("desks by day: never at the desk that bears their name, every day "
+          "at another: free to be named there",
+          (dfn.elsewhere(own_, dd_, tops_),
+           dfn.elsewhere(own_, dd_, tops_, {("b.1-1", "e1")}),
+           dfn.elsewhere(own_, dict(dd_, **{"b.1-1": (1, 2, {"e1": (1, 2)})}),
+                         tops_),
+           dfn.elsewhere(own_, dd_, {"a.1-1": (12, [("e1", 0.50),
+                                                    ("e3", 0.40)])})),
+          ({"e1": "b.1-1"}, {}, {}, {}))
+    lots = {"a.1-1": (12, [("e1", 0.38), ("e3", 0.20)]),
+            "a.1-2": (11, [("e2", 0.60), ("e3", 0.20)]),
+            "a.1-4": (9, [("e3", 0.60), ("e2", 0.20)])}
+    check("desks by face: a fair average is enough where the days say the "
+          "same, a good one is not where they do not",
+          {o["code"]: o["status"] for o in dfn.decide(lots, set(), (), dd_)},
+          {"a.1-1": "name", "a.1-2": "doubt"})
+    check("  of two desks theirs, the one with more of their days",
+          [(o["code"], o["status"]) for o in dfn.decide(
+              {"a.1-1": (12, [("e1", 0.50), ("e3", 0.20)]),
+               "a.1-5": (9, [("e1", 0.70), ("e3", 0.20)])}, set(), (),
+              dict(dd_, **{"a.1-5": (2, 6, {"e1": (2, 6)})}))],
+          [("a.1-1", "name")])
+    check("  to leave the desk that bears their name takes a wider lead",
+          [[o["status"] for o in dfn.decide(
+              {"a.1-1": (12, [("e1", 0.50), ("e3", x)])}, set(), (), dd_,
+              {"e1": "b.1-1"})] for x in (0.30, 0.39)],
+          [["name"], ["doubt"]])
     # ... a desk nobody sat at frees its person to be found elsewhere
     day = lambda m, w=400: {"in_min": m, "watched_min": w}    # noqa: E731
     homes = dfn.empty_homes(

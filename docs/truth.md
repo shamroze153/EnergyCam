@@ -115,6 +115,11 @@ to 4% of right names at desks with 5 to 10 faces. A desk named by its faces' ave
 42 of the known desks, all 42 right (37 before); the desk of the day 216 named, 211 the desk's owner
 (198 and 194 before; the others may well have sat there).
 
+14:00, after the desks were judged day by day as well: 84 proven of 171, 21 backed, 7 against, 26
+like nobody, 33 with hardly a face, 9 held. Ten desks got a name, five of them from the wrong
+desk: people whose face was at another desk on 4 of 5, 7 of 7, 11 of 11 days and never at the one
+that bore their name.
+
 Noon: desks with few faces are judged on their older days too: 68 proven, 27
 backed, 9 against (held), 32 like nobody, 34 with hardly a face. The morning:
 

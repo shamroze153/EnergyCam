@@ -560,6 +560,15 @@ the same job now also
   (PHOTO_BAR 0.20) and `denied` (a desk's faces plainly somebody else's) keep
   them out of `references` and people/ada_refs.npz: single looks named 4.9% ->
   14%, right 90% -> 91%; the live references right 95.9% -> 97.6%.
+* Whose a desk is, day after day (22 Dec, `desk_face_name.day_by_day`, `keeps`,
+  `elsewhere`): a name needs 3+ days (2 where the average is 0.45), 65% of the
+  desk's days with a clear face and 65% of those faces; then an average of 0.35
+  by 0.10 is enough. Known desks taken for unnamed: 36 of 36 right (29 before);
+  with the owner on no list, not one named. A desk several people use is
+  nobody's, whatever its average. And whoever was never seen at the desk that
+  bears their name, their face every day at another, is moved there (lead 0.15,
+  8+ faces, never a pair a person confirmed): ten such the first day, by eye
+  all right -- at two of the old desks sat a woman where the name was a man's.
 * A desk seen from above (22 Dec, `room_odds.py` + `desk_face_name.by_days` /
   `room_rows`, same night job): the room somebody works in is found from their
   machine punches against the rooms' own counts of 16 Nov-2 Dec (each IN raises

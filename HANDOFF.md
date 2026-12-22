@@ -24,7 +24,10 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
 2. [~] DONE 22 Dec 13:45, his "front gate se lelena": gate_groups.py sorts the gates' faces into people with no
    names, then puts each group to the photos (docs/truth.md); 96.3% of the machines' own faces named (90.5%), right
    99.3%; a night job before "whose desk each day"; the live cameras keep the last six gate faces (no better there).
-   Names: name_check.py holds a name its desk's faces speak against (22 Dec: 12 held). Tried for more proof and
+   DONE 14:00: desk_face_name judges a desk day after day (keeps) and moves whoever's face is every day at another
+   desk than the one named (elsewhere): 84 names proven (67 at noon). people/desk_names.csv as it was before:
+   the session's scratchpad people_before/ (local).
+   Names: name_check.py holds a name its desk's faces speak against (22 Dec: 9 held). Tried for more proof and
    not better than AdaFace alone: LVFace-B and ArcFace R100 (one face right 38% against 51%; blends no gain),
    centring the cameras' look out, WCCN. AdaFace on the Intel graphics at f32 is exact now (135 ms a face
    against ~1,000 on the processor): worth putting in adaface.py with a self-check, for the night's jobs.

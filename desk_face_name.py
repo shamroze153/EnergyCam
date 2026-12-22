@@ -47,6 +47,21 @@ are nobody's own -- so a name by itself needs a face of ROOM_SCORE and good
 odds of the room too (three such the first night, right by eye); the rest,
 from two days, go to the review PDF.
 
+22 Dec, afternoon, a desk is whose face is at it DAY AFTER DAY (day_by_day,
+keeps). The average of all its faces hides two things:
+  * a desk several people use has an average too. At 0.38 one was about to be
+    named for somebody who had been there on 3 of its 10 days. A name now needs
+    most of the desk's days and of its clear faces.
+  * people whose name stood on a desk where they had never been seen, their face
+    every day at another (elsewhere). While it was at the other one, somebody
+    sat at the desk that bore their name -- at two of them, by eye, a woman
+    where the name was a man's. Ten such on 22 Dec, right by eye every one;
+    those plain enough are moved without asking.
+And with the days behind it the average itself need only be DAY_BAR. On 96
+known desks taken for unnamed: 36 named and 36 right (29 before), 12 more to be
+asked, right too; with their owner taken out of the list, as if they were on
+none: not one named, not one asked.
+
 Named desks go to people/desk_names.csv (desks_data.save_desk_name) and
 people/named_by_face.csv (score, lead, pictures), so the card says "named
 by face" and a wrong one can be taken back. Prints desk codes and counts,
@@ -83,6 +98,14 @@ ASK_BEST = 0.30          # nobody nearer than this: faces that say nothing
 SECOND_BAR, SECOND_GAP, SECOND_PICS = 0.35, 0.10, 8
 SECOND_SLOTS, SECOND_AT_ONCE = 20, 0.05
 SECOND_SHARE = 0.75        # of the desk's clear faces theirs: no shared table
+# whose a desk is, day after day (day_by_day, keeps)
+CLEAR_FACE = 0.30          # a single face this like somebody (= seat_days')
+DAY_BAR = 0.35             # the average, where the days say the same
+KEEP_DAYS, KEEP_SHARE = 3, 0.65    # their days, of the desk's; and its faces
+#                            (0.60 let in a chair of the HR Room many use)
+SURE_DAYS = 2              # days where the average is BAR by itself
+MOVE_GAP, MOVE_FACES = 0.15, 8     # to take somebody from the desk that bears
+#                            their name: the lead, and their clear faces there
 OTHER_DAYS = 2             # somebody else at the desk, by the days' faces
 # a vote a day among the room's likely people (by_days, room_rows)
 VOTE_BAR, VOTE_GAP = 0.22, 0.08
@@ -202,6 +225,62 @@ def kept_by_another(owner, sat, near, least=OTHER_DAYS):
         if len(who[o]) >= least:
             out[c] = (o, len(who[o]))
     return out
+
+
+def day_by_day(per, ids, mat):
+    """{desk: (days with a clear face, clear faces, {employee: (days mostly
+    theirs, faces nearest to them)})}. per: {(desk, day): [vector]}; ids / mat:
+    everybody's references, unit rows. Pure."""
+    import numpy as np
+    out = {}
+    for (c, _), faces in per.items():
+        f = np.asarray(faces, np.float32)
+        if not len(f):
+            continue
+        s = (f / (np.linalg.norm(f, axis=1, keepdims=True) + 1e-9)) @ mat.T
+        near = s.argmax(axis=1)[s.max(axis=1) >= CLEAR_FACE]
+        if not len(near):
+            continue
+        days, n, who = out.get(c, (0, 0, {}))
+        for i, m in zip(*np.unique(near, return_counts=True)):
+            d, k = who.get(ids[i], (0, 0))
+            who[ids[i]] = (d + int(2 * m > len(near)), k + int(m))
+        out[c] = (days + 1, n + len(near), who)
+    return out
+
+
+def keeps(rec, e, days=KEEP_DAYS):
+    """Whether a desk (its day_by_day record) is e's, day after day. Pure."""
+    if not rec:
+        return False
+    n, faces, who = rec
+    d, k = who.get(e, (0, 0))
+    return d >= days and d >= KEEP_SHARE * n and k >= KEEP_SHARE * faces
+
+
+def elsewhere(owner, days, tops, checked=()):
+    """{employee: the desk that bears their name} of the people never seen at
+    it whose face keeps an unnamed desk: free to be named there. days:
+    day_by_day()'s; tops: {unnamed desk: (pictures, [(employee, score) best
+    first])}; checked: pairs a person confirmed, left alone. Pure."""
+    at = {}
+    for c, (n, top) in sorted(tops.items()):
+        if n < PICS or not top:
+            continue
+        e, s = top[0]
+        lead = s - (top[1][1] if len(top) > 1 else 0.0)
+        if s >= DAY_BAR and lead >= MOVE_GAP - 1e-9 \
+                and keeps(days.get(c), e) \
+                and days[c][2][e][1] >= MOVE_FACES:
+            at.setdefault(e, c)
+    out = {}
+    for c, e in sorted(owner.items()):
+        seen = (days.get(c) or (0, 0, {}))[2].get(e, (0, 0))[0]
+        if e in at and not seen and (c, e) not in checked:
+            out[e] = c
+    return {e: c for e, c in out.items()
+            if not any(o == e and d != c and (days.get(d) or (0, 0, {}))[2]
+                       .get(e, (0, 0))[0] for d, o in owner.items())}
 
 
 def second_desks(desks, owner, at_once, used, theirs=lambda c, e: 1.0):
@@ -331,11 +410,15 @@ def _kept(owner):
         and progress_data._near(at[a], at[b]))
 
 
-def decide(desks, taken, no=()):
+def decide(desks, taken, no=(), days=None, moved=()):
     """desks: {code: (pictures, [(employee, score), ...] best first, over
     everybody)}; taken: employees who hold a named desk; no: refused
-    (code, employee) pairs. Returns [{code, eid, score, gap, pics,
-    status: "name" | "doubt"}] -- pure, for the tests."""
+    (code, employee) pairs; days: day_by_day()'s, None to go by the averages
+    alone; moved: who would leave a desk that bears their name (elsewhere).
+    Returns [{code, eid, score, gap, pics, status: "name" | "doubt"}] --
+    pure, for the tests."""
+    def theirs(c, e):
+        return (((days or {}).get(c) or (0, 0, {}))[2]).get(e, (0, 0))
     best = {}
     for c, (n, top) in desks.items():
         if not top:
@@ -349,11 +432,28 @@ def decide(desks, taken, no=()):
     # how many desks want them
     want = {}
     for c, (e, s, gap, n) in best.items():
-        want.setdefault(e, []).append((s, c))
+        want.setdefault(e, []).append((s, c) if days is None
+                                      else (theirs(c, e), s, c))
     out = []
     for c, (e, s, gap, n) in sorted(best.items()):
         mine = sorted(want[e], reverse=True)
-        mutual = mine[0][1] == c
+        mutual = mine[0][-1] == c
+        if days is not None:
+            rec, (d, k) = days.get(c), theirs(c, e)
+            sure = keeps(rec, e) if e in moved else (
+                s >= BAR and keeps(rec, e, SURE_DAYS)) or keeps(rec, e)
+            if n >= PICS and mutual and sure and s >= DAY_BAR \
+                    and gap >= (MOVE_GAP if e in moved else GAP) - 1e-9:
+                status = "name"
+            elif s >= DOUBT_BAR and gap >= DOUBT_GAP and mutual and rec \
+                    and d >= SURE_DAYS and 2 * k >= rec[1]:
+                status = "doubt"
+            else:
+                continue              # several people's desk, or nobody's yet
+            out.append({"code": c, "eid": e, "score": round(float(s), 3),
+                        "gap": round(float(gap), 3), "pics": int(n),
+                        "status": status, "days": d, "of": rec[0]})
+            continue
         # 1e-9: 0.55 and 0.45 are 0.10 apart
         clear = len(mine) == 1 or mine[0][0] - mine[1][0] >= OWN_LEAD - 1e-9
         if s >= BAR and gap >= GAP and n >= PICS and mutual and clear:
@@ -529,14 +629,23 @@ def _board(max_h=48):
 
 
 def _look():
-    """What propose() and doubted() judge: the desks' faces, the people's,
-    the names, who is free to be named elsewhere, and the desks in use."""
+    """What propose() and doubted() judge: the desks' faces, all of them and
+    day by day, the people's, the names, who is free to be named elsewhere, and
+    the desks in use."""
     import desk_ada
     import desks_data
+    import numpy as np
+    import seat_days
     names = desks_data.load_desk_names()
     owner = {c: desk_ada.k(e) for c, (e, _) in names.items()}
     board = _board()
-    return {"refs": desk_ada.references(sightings=True),
+    refs = desk_ada.references(sightings=True)
+    now = dt.datetime.now()
+    per = seat_days.faces_of(
+        [(now - dt.timedelta(days=i)).strftime("%Y-%m-%d")
+         for i in range(seat_days.DAYS + 1)])
+    return {"refs": refs, "days": day_by_day(per, list(refs), np.array(
+                list(refs.values()), np.float32)),
             "vecs": desk_ada.desk_vectors(), "owner": owner,
             "homes": empty_homes(board, owner),
             "used": used_days(), "board": board, "kept": _kept(owner)}
@@ -547,19 +656,20 @@ def propose(look=None):
     own desk stands empty may be found at another one in use."""
     import desk_ada
     w = look or _look()
-    desks = {}
-    for c, (v, n) in w["vecs"].items():
-        if c in w["owner"] or "." not in c:
-            continue
-        top = desk_ada.ranked(v, w["refs"])
-        if top and top[0][0] in w["homes"] \
-                and w["used"].get(c, 0) < USED_DAYS:
-            continue                      # an old place nobody sits at now
-        desks[c] = (n, top)
-    got = decide(desks, set(w["owner"].values()) - set(w["homes"]),
-                 {(c, desk_ada.k(e)) for c, e in refused()})
+    tops = {c: (n, desk_ada.ranked(v, w["refs"]))
+            for c, (v, n) in w["vecs"].items()
+            if c not in w["owner"] and "." in c}
+    days = w.get("days")
+    moved = elsewhere(w["owner"], days, tops, _pairs(CHECKED)) if days else {}
+    homes = dict(w["homes"], **moved)
+    desks = {c: (n, top) for c, (n, top) in tops.items()
+             # an old place nobody sits at now
+             if not (top and top[0][0] in w["homes"] and top[0][0] not in moved
+                     and w["used"].get(c, 0) < USED_DAYS)}
+    got = decide(desks, set(w["owner"].values()) - set(homes),
+                 {(c, desk_ada.k(e)) for c, e in refused()}, days, moved)
     for o in got:
-        o["was"] = w["homes"].get(o["eid"], "")
+        o["was"] = homes.get(o["eid"], "")
     return got
 
 
@@ -627,12 +737,19 @@ def take_back(rows):
 
 
 def _settle(code, r, homes, at):
-    """Name a desk; the person's old one, standing empty, is let go."""
+    """Name a desk; the person's old one, standing empty or never theirs, is
+    let go, and so is one whose name was held for them (name_check)."""
     import desk_ada
     import desks_data
-    old = homes.get(desk_ada.k(r["employee_id"]))
-    if old and old != code:
+    import name_check
+    me = desk_ada.k(r["employee_id"])
+    held = [x["code"] for x in name_check.held_rows()
+            if desk_ada.k(x["employee_id"]) == me]
+    for old in [homes.get(me)] + held:
+        if not old or old == code:
+            continue
         desks_data.save_desk_name(old, "", "")
+        name_check.release(old, r["employee_id"])
         _append(MOVES, [old, code, r["employee_id"], at],
                 ["old", "new", "employee_id", "at"])
     desks_data.save_desk_name(code, r["employee_id"], r.get("name", ""))
