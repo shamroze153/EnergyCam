@@ -77,24 +77,59 @@ def seen_rooms(days):
     return {r["room"] for d in days for r in d[1] or [] if r.get("rs", 0) > 0}
 
 
+# What a camera saw wasted (waste, over) can only be set beside the week before
+# in the rooms whose AC it READ in both. 22 Dec: fifteen more rooms were read
+# from 16 Dec on, their waste was nought the week before because nobody could
+# see it, and the page said "97% worse" where the same rooms were 13% up.
+READ_LEAST_H = 7.0          # hours a week an AC is read (one a day): compared
+
+
+def read_rooms(days):
+    """The rooms whose AC a camera read READ_LEAST_H hours over `days`, or None
+    where the ledgers do not say (before 3 Dec)."""
+    hours = {}
+    for _, rows, _ in days or []:
+        for r in rows or []:
+            if r.get("ac_read_h") is not None:
+                hours[r["room"]] = hours.get(r["room"], 0.0) \
+                    + float(r["ac_read_h"])
+    return {r for r, h in hours.items() if h >= READ_LEAST_H} if hours \
+        else None
+
+
 # A week before with fewer days than this to go on gives no change at all.
 LEAST_DAYS = 3
 
 
-def compare(this, before, key, ok=whole):
+def compare(this, before, key, ok=whole, read=False):
     """This week's usual day against the week before's. The change is
     worked out on the rooms both weeks watched, so a room added since is
-    not "more"."""
+    not "more"; `read`: on those whose AC a camera read in both. "same": (the
+    usual day of those rooms now, before, how many rooms), or None."""
     a, b = per_day(this, key, ok), per_day(before, key, ok)
     n_before = sum(1 for d in before if ok(d))
-    change = None
+    change = same = None
     if a is not None and b and n_before >= LEAST_DAYS:
         both = seen_rooms(this) & seen_rooms(before)
+        now_read, was_read = read_rooms(this), read_rooms(before)
+        if read and now_read is not None and was_read is not None:
+            both &= now_read & was_read
         a_c, b_c = per_day(this, key, ok, both), per_day(before, key, ok, both)
         if b_c:
             change = 100.0 * (a_c / b_c - 1)
-    return {"now": a, "before": b, "change": change,
+            same = (a_c, b_c, len(both))
+    return {"now": a, "before": b, "change": change, "same": same,
             "days": sum(1 for d in this if ok(d)), "days_before": n_before}
+
+
+def against(c, rs):
+    """The week before in words, of the rooms that can be set beside it. `rs`
+    writes rupees."""
+    now, was, n = c.get("same") or (c["now"], c["before"], 0)
+    if c["now"] is not None and now is not None and abs(now - c["now"]) >= 1:
+        return ("in the %s read in both weeks %s, the week before %s" % (
+            "one room" if n == 1 else "%d rooms" % n, rs(now), rs(was)))
+    return "the week before %s" % rs(was)
 
 
 def bill_baselines(bills, codes, month):
@@ -142,11 +177,12 @@ def scoreboard(days, est=None, bills=None, window=(18.5, 22.5)):
         return peak_whole(d, window)
 
     out = {"this": this, "before": before,
-           "save": compare(this, before, save_rs),
-           "waste": compare(this, before, "waste_rs"),
-           "over": compare(this, before, "over_rs"),
+           "save": compare(this, before, save_rs, read=True),
+           "waste": compare(this, before, "waste_rs", read=True),
+           "over": compare(this, before, "over_rs", read=True),
            "peak": compare(this, before, "peak_rs", at_peak),
-           "peak_waste": compare(this, before, "peak_waste_rs", at_peak),
+           "peak_waste": compare(this, before, "peak_waste_rs", at_peak,
+                                 read=True),
            "rs": compare(this, before, "rs"),
            "kwh": compare(this, before, "kwh"),
            "meters": None}
@@ -264,8 +300,7 @@ def scoreboard_page(theme, sb):
            (" At this pace <b>%s a month</b>." % _rs(s["now"] * 30))
            if s["now"] is not None else "",
            _rs(s["now"]),
-           ("against %s the week before" % _rs(s["before"]))
-           if s["change"] is not None else
+           against(s, _rs) if s["change"] is not None else
            "the week before was not watched enough to compare yet",
            chip(s["change"], "better", "worse")))
     tiles = []

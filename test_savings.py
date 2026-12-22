@@ -167,6 +167,28 @@ def main():
     part = [day(8, [row("A", waste=5000, watched=6)])] + this[1:]
     check("a day the cameras saw six hours of is not a usual day",
           savings.scoreboard(before + part)["save"]["days"], 6)
+    # 22 Dec: a room whose AC a camera began to read only this week shows its
+    # waste for the first time -- that is not "more"
+    def read_day(n, hours, wastes):
+        return day(n, [dict(row(r, waste=w), ac_read_h=h) for (r, h), w in zip(
+            hours, wastes)])
+    was = [read_day(n, (("A", 8.0), ("B", 0.0)), (100.0, 0.0))
+           for n in range(1, 8)]
+    now = [read_day(n, (("A", 8.0), ("B", 8.0)), (110.0, 400.0))
+           for n in range(8, 15)]
+    c = savings.scoreboard(was + now)["waste"]
+    check("a room read since this week only is no change: the same rooms are "
+          "set beside each other", (c["now"], c["before"], round(c["change"]),
+                                    c["same"]),
+          (510.0, 100.0, 10, (110.0, 100.0, 1)))
+    check("  and the page says which",
+          savings.against(c, lambda v: "Rs %d" % v),
+          "in the one room read in both weeks Rs 110, the week before Rs 100")
+    check("  no room read in both: no change is given", savings.scoreboard(
+        [read_day(n, (("A", 0.0),), (1.0,)) for n in range(1, 8)] + now)
+        ["waste"]["change"], None)
+    check("  what every room's ACs cost is set beside the week before as it "
+          "was", round(savings.scoreboard(was + now)["rs"]["change"]), 0)
     check("no week before: no change, said as such",
           savings.scoreboard(this)["save"]["change"], None)
     # 17 Nov: twenty hours watched, a whole day -- but the laptop slept at
