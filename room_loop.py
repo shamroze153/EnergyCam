@@ -391,8 +391,14 @@ def safe_error(e):
 
 
 def connect():
+    # 22 Dec: with no limit a line that has gone dead held the pass for as
+    # long as Windows waits (minutes to connect, two hours for an answer);
+    # what was not written goes with the next pass
     return psycopg2.connect(os.environ["DATABASE_URL"],
-                            sslmode=os.getenv("DB_SSLMODE", "require"))
+                            sslmode=os.getenv("DB_SSLMODE", "require"),
+                            connect_timeout=15, keepalives=1,
+                            keepalives_idle=30, keepalives_interval=10,
+                            keepalives_count=3)
 
 
 def verify_database():

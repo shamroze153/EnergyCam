@@ -30,6 +30,9 @@
 
 ultralytics>=8.3,<9
 opencv-python>=4.10,<6   # the working camera PC runs 5.0.0.93; a <5 ceiling would downgrade it
+# the people finder and the gate count on the Intel graphics (people_finder.py,
+# gate_count.py) and the face networks; without it the loop falls back to YOLOv8
+openvino>=2026.4,<2027
 numpy>=1.26,<3
 fpdf2>=2.7,<3
 matplotlib>=3.8,<4
