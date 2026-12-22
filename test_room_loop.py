@@ -1952,6 +1952,44 @@ def main():
     check("rooms.yaml: every part is a real box on the room's own camera",
           wrong, [])
 
+    # 22 Dec: a restart in the middle of a hold does not empty the room
+    import tempfile as _tf
+    folder = _tf.mkdtemp()
+    path = os.path.join(folder, "room_state.json")
+    start = datetime.datetime.now(room_loop.PKT)
+    mins = lambda m: start + datetime.timedelta(minutes=m)
+    fresh = lambda: [room_loop.Room(dict(name=n, recorder="dvr2",
+                                         channels=[3], ac="none"))
+                     for n in ("Seen", "Missed once", "Empty")]
+    rooms = fresh()
+    for m, seen in ((-20, (2, 3, 0)), (-14, (2, 3, 0)), (-7, (2, 0, 0))):
+        for r, n in zip(rooms, seen):
+            r.observe(n, 1, mins(m))
+    before = [r.status for r in rooms]
+    room_loop.save_state(rooms, path, mins(-7))
+    again = fresh()
+    room_loop.load_state(again, path, 10)
+    for r in again:
+        r.observe(0, 1, mins(0))
+    check("the first pass after a restart holds a room somebody was in, and "
+          "empties one already missed once, from the first miss",
+          (before, [r.status for r in again],
+           [r.empty_since for r in again]),
+          (["occupied", "occupied", "empty"], ["occupied", "empty", "empty"],
+           [None, mins(-7), mins(-20)]))
+    import json as _json
+    with open(path) as fh:
+        old = _json.load(fh)
+    for v in old["rooms"].values():
+        for k in ("blank", "first_blank", "was_occupied"):
+            v.pop(k)
+    with open(path, "w") as fh:
+        _json.dump(old, fh)
+    again = fresh()
+    room_loop.load_state(again, path, 10)
+    check("a state written before that: in use is held, empty is empty",
+          [r.was_occupied for r in again], [True, True, False])
+
     print()
     if FAILURES:
         print("%d FAILURE(S):" % len(FAILURES))

@@ -2389,6 +2389,10 @@ def save_state(rooms, path, now):
             "ac_on_since": (room.ac_on_since.isoformat()
                             if room.ac_on_since else None),
             "ac_units_on": room.ac_units_on,
+            "blank": room.blank,
+            "first_blank": (room.first_blank.isoformat()
+                            if room.first_blank else None),
+            "was_occupied": room.was_occupied,
         }
     payload = {"saved_at": now.isoformat(), "rooms": known}
     tmp = path + ".tmp"
@@ -2435,6 +2439,15 @@ def load_state(rooms, path, max_gap_minutes):
         room.ac_on_since = (datetime.fromisoformat(saved["ac_on_since"])
                             if saved.get("ac_on_since") else None)
         room.ac_units_on = saved.get("ac_units_on")
+        # 22 Dec: the hold too (Room.observe: one pass with nobody seen does
+        # not empty a room). It was forgotten, so the first pass after a
+        # restart emptied every room whose people it happened to miss: 23
+        # rooms at 20:43, where a pass empties six or seven.
+        room.blank = int(saved.get("blank") or 0)
+        room.first_blank = (datetime.fromisoformat(saved["first_blank"])
+                            if saved.get("first_blank") else None)
+        room.was_occupied = bool(saved.get("was_occupied",
+                                           saved["status"] == "occupied"))
         restored += 1
     print(">> carried %d room(s) over from %.0f min ago" % (restored, gap))
 
