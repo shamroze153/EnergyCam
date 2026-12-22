@@ -107,6 +107,7 @@ def named_seats_missing(df, names, path=CODES):
 SEATS_NAMED = os.path.join("people", "seats_identified.csv")  # seat_faces
 BY_GATE = os.path.join("people", "desks_by_gate.csv")          # gate_match
 DESK_NAMES = os.path.join("people", "desk_names.csv")  # named on the tab
+HELD = os.path.join("people", "names_held.csv")        # name_check, 22 Dec
 ROSTER = os.path.join("people", "roster.csv")          # staff_faces
 DESK_PICS = os.path.join("frames", "desks")            # desk_watch, hourly
 
@@ -122,19 +123,35 @@ def load_roster(path=ROSTER):
                 if not r["name"].strip().lower().endswith("gadit")]
 
 
-def load_desk_names(path=DESK_NAMES):
+def load_desk_names(path=DESK_NAMES, held=False):
     """{desk code: (employee_id, name)} as named on the Progress tab, the
-    latest word for each ("" clears it)."""
+    latest word for each ("" clears it). A name the desk's own faces speak
+    against is held (name_check.py, HELD beside it): left out, unless `held`
+    asks for it or the desk was named again since."""
     import csv
     if not os.path.exists(path):
         return {}
-    out = {}
+    out, at = {}, {}
     with open(path, encoding="utf-8") as fh:
         for r in csv.DictReader(fh):
             if r["employee_id"]:
                 out[r["code"]] = (r["employee_id"], r["name"])
+                at[r["code"]] = r.get("at") or ""
             else:
                 out.pop(r["code"], None)
+    if held:
+        return out
+    try:
+        with open(os.path.join(os.path.dirname(path),
+                               os.path.basename(HELD)),
+                  encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                c = r.get("code")
+                if c in out and out[c][0] == r.get("employee_id") \
+                        and at[c] <= (r.get("at") or ""):
+                    del out[c]
+    except OSError:
+        pass
     return out
 
 

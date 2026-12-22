@@ -1812,8 +1812,21 @@ def by_face(path=None):
     return dict(zip(d["code"], d["employee_id"]))
 
 
+NAME_PROOF = os.path.join("people", "name_check.csv")   # = name_check.OUT
+
+
+def name_proof(path=NAME_PROOF):
+    """{desk code: name_check's last row}, {} where it never ran (read here:
+    the hosted page must not reach name_check's face modules)."""
+    try:
+        d = pd.read_csv(path, dtype=str).fillna("")
+        return {r["code"]: r for r in d.to_dict("records")}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
 def desk_people(people, hand, seats, rooms, roster=None, machine=None,
-                assigned=None, face=None):
+                assigned=None, face=None, proof=None):
     """The board's people for desks named by hand (desks_data.
     load_desk_names) whose employee progress.yaml does not already have,
     and that are not a listed person's own seat: [{code (the desk's), name,
@@ -1837,8 +1850,12 @@ def desk_people(people, hand, seats, rooms, roster=None, machine=None,
             else "by hand"
         asg = (assigned or {}).get(code)
         strength = asg[1] if asg and str(asg[0]) == str(eid) else ""
+        # 22 Dec: does the face in the chair bear the name out (name_check)?
+        pr = (proof or {}).get(code) or {}
         out.append({"code": code, "name": name or r.get("name", ""),
                     "how": how, "assigned": strength,
+                    "proof": pr.get("status", "") if str(pr.get(
+                        "employee_id")) == str(eid) else "",
                     "employee_id": str(eid),
                     "role": ", ".join(x for x in (r.get("designation"),
                                                   r.get("department")) if x),
@@ -1932,7 +1949,8 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
     everyone = list(cfg.get("people") or [])
     if cfg.get("auto_desks", True):
         everyone += desk_people(everyone, hand, seats, rooms, roster,
-                                by_attendance(), by_assignment(), by_face())
+                                by_attendance(), by_assignment(), by_face(),
+                                name_proof())
 
     def by_hand(person):
         for code, (eid, name) in hand.items():

@@ -58,6 +58,7 @@ MIN_DESK_MIN = 120              # desk minutes over the days, to judge
 CHECKS = os.path.join("people", "desk_checks.csv")
 DROPPED = os.path.join("people", "desk_names_dropped.csv")
 REJECTED = os.path.join("people", "desk_names_rejected.csv")  # review: no
+HELD = os.path.join("people", "names_held.csv")   # name_check: faces say no
 
 
 def punches(campus=attendance.CAMPUS, data=None):
@@ -180,9 +181,9 @@ def pair(z, line=STRONG):
 def refused(paths=None):
     """{(desk code, employee code)} never to be paired again: a "no" on a
     review (REJECTED, with a header) and the names the nightly check took
-    back (DROPPED, without one)."""
+    back (DROPPED, without one); and the names held now (HELD)."""
     out = set()
-    for path in paths or (REJECTED, DROPPED):
+    for path in paths or (REJECTED, DROPPED, HELD):
         if not os.path.exists(path):
             continue
         with open(path, newline="", encoding="utf-8") as fh:

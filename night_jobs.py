@@ -22,8 +22,9 @@ runs:
   5. gate_match                     desks by the gate's votes (before the
                                     replays since 17 Dec: they run to the
                                     morning and it was left out)
-  6. entrance_backfill <yesterday>  the gate's lunch and evening, from the
-     <today>                        recording, for tomorrow's faces
+  6. places_replay <today>, 140-H   the rest of it, until the morning (22
+     again                          Dec; entrance_backfill, which was here,
+                                    brought nobody the live watch had not)
 
 Nothing here is new judgment: every step is a tool that was run by hand
 and measured. Logged to people/night_jobs.log; how each step ended to
@@ -62,6 +63,9 @@ def steps(day):
         ("desk pictures' faces", [py, "desk_ada.py", "pics"], 2 * 3600),
         ("whose desk each day", [py, "seat_days.py"], 20 * 60),
         ("face references", [py, "desk_ada.py", "refs"], 20 * 60),
+        # 22 Dec: whose face is really in each named chair -- a name the
+        # faces speak against is held before anything is built on it
+        ("every name against its faces", [py, "name_check.py"], 15 * 60),
         # 2 Dec: the desks first -- on the first night the 140-H replay took
         # its whole four hours (09:30-12:25 of the day by 01:25), and the desk
         # check and the names, an hour's work, waited behind the replays
@@ -90,18 +94,15 @@ def steps(day):
         ("places from the recordings, 141-C/D",
          [py, "places_replay.py", day, "09:30", "21:00", "--campus", "141",
           "--skip", "cd_nvr3", "--one", "cd_nvr2"], 3 * 3600),
-        # yesterday too: a stretch the morning cut short resumes (the
-        # backfill skips every stretch already read)
-        ("the gate's lunch and evening",
-         [py, "entrance_backfill.py", _day_before(day), day, "--workers",
-          "2"], 5 * 3600),
+        # 22 Dec: what is left of the night goes on with 140-H's day (its
+        # marks: nothing twice). Until then it went to the gate's lunch and
+        # evening again (entrance_backfill, an hour and a half): the live
+        # watch reads that camera all day since, and on 16-18 Dec the
+        # backfill brought no new person and 6 to 24 passages. It stays by
+        # hand, for a day the live watch was down.
+        ("places from the recordings, 140-H, the rest",
+         [py, "places_replay.py", day, "09:30", "21:00"], 4 * 3600),
     ]
-
-
-def _day_before(day):
-    from datetime import timedelta
-    return (datetime.strptime(day, "%Y-%m-%d") - timedelta(days=1)).strftime(
-        "%Y-%m-%d")
 
 
 def seconds_to_morning(now):

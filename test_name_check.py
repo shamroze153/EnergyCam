@@ -1,0 +1,111 @@
+"""Is the named person the one who sits there (name_check.py).
+
+    python test_name_check.py
+"""
+import csv
+import os
+import tempfile
+
+import numpy as np
+
+import desks_data
+import name_check as nc
+
+fails = []
+
+
+def check(what, got, want=True):
+    ok = got == want
+    print("%s  %s%s" % ("ok  " if ok else "FAIL", what,
+                        "" if ok else "  got %r, want %r" % (got, want)))
+    if not ok:
+        fails.append(what)
+
+
+print("-- one name's status")
+check("first of everybody and clearly: proven",
+      nc.judge(0.50, 1, 0.20, 0, 0, 0, 20), "proven")
+check("most clear faces theirs: proven, whatever the mean says",
+      nc.judge(0.20, 3, 0.25, 8, 2, 10, 20), "proven")
+check("near the top, not clear: backed",
+      nc.judge(0.27, 2, 0.29, 0, 1, 1, 20), "backed")
+check("somebody else far ahead: against",
+      nc.judge(0.03, 104, 0.63, 0, 13, 13, 17), "against")
+check("the clear faces are another's: against, even with the person near",
+      nc.judge(0.22, 4, 0.28, 0, 9, 10, 40), "against")
+check("faces like nobody: silent, never against",
+      nc.judge(-0.11, 447, 0.13, 0, 0, 0, 61), "silent")
+check("a handful of faces: none", nc.judge(0.0, 300, 0.6, 0, 3, 3, 4), "none")
+
+print("-- names against faces")
+rng = np.random.default_rng(3)
+who = rng.normal(size=(40, 128)).astype(np.float32)
+who /= np.linalg.norm(who, axis=1, keepdims=True)
+ids = ["%05d" % i for i in range(40)]
+
+
+def seen(i, n, noise=0.05):
+    return [who[i] + rng.normal(size=128) * noise for _ in range(n)]
+
+
+faces = {"a.1-1": seen(1, 12), "a.1-2": seen(9, 12), "a.1-3": seen(3, 2),
+         "a.1-4": [rng.normal(size=128) for _ in range(12)]}
+names = {"a.1-1": ids[1], "a.1-2": ids[2], "a.1-3": ids[3], "a.1-4": ids[4],
+         "a.1-5": "99999"}
+rows = nc.judge_all(names, faces, ids, who, lambda f: f.mean(axis=0)
+                    / np.linalg.norm(f.mean(axis=0)))
+check("right, wrong, too few, and somebody with no picture",
+      [rows[c]["status"] for c in ("a.1-1", "a.1-2", "a.1-3", "a.1-5")],
+      ["proven", "against", "none", "none"])
+check("  noise never proves a name", rows["a.1-4"]["status"] != "proven")
+wrong = [nc.judge_all({c: ids[(i + s) % 40]}, faces, ids, who, lambda f:
+                      f.mean(axis=0) / np.linalg.norm(f.mean(axis=0)))
+         [c]["status"] for c, i in (("a.1-1", 1), ("a.1-2", 9))
+         for s in range(1, 40)]
+check("  78 wrong names on purpose: not one proven", "proven" in wrong, False)
+
+print("-- held, and let go")
+p2 = ("a.1-2", ids[2])
+check("against is held", nc.holds(rows, set(), set()), {p2})
+check("  a person said it is right: not held", nc.holds(rows, set(), {p2}),
+      set())
+quiet = {"a.1-2": dict(rows["a.1-2"], status="silent")}
+check("  held stays held while the faces say nothing",
+      (nc.holds(quiet, {p2}, set()), nc.holds(quiet, set(), set())),
+      ({p2}, set()))
+check("  held is let go once the faces speak for it", nc.holds(
+    {"a.1-2": dict(rows["a.1-2"], status="backed")}, {p2}, set()), set())
+
+with tempfile.TemporaryDirectory() as d:
+    path = os.path.join(d, "desk_names.csv")
+    held = os.path.join(d, os.path.basename(desks_data.HELD))
+
+    def write(p, rows_):
+        with open(p, "w", newline="", encoding="utf-8") as fh:
+            csv.writer(fh).writerows(rows_)
+
+    base = [["code", "employee_id", "name", "at"],
+            ["a.1-1", "00001", "N1", "2026-12-01 10:00:00"],
+            ["a.1-2", "00002", "N2", "2026-12-01 10:00:00"]]
+    write(path, base)
+    check("no file of held names: every name stands",
+          sorted(desks_data.load_desk_names(path)), ["a.1-1", "a.1-2"])
+    write(held, [["code", "employee_id", "why", "at"],
+                 ["a.1-2", "00002", "x", "2026-12-22 09:00:00"]])
+    check("a held name is as if not given, and never lost",
+          (sorted(desks_data.load_desk_names(path)),
+           desks_data.load_desk_names(path, held=True)["a.1-2"][0]),
+          (["a.1-1"], "00002"))
+    write(path, base + [["a.1-2", "00002", "N2", "2026-12-22 15:00:00"]])
+    check("  named again by hand since: it stands",
+          "a.1-2" in desks_data.load_desk_names(path))
+    write(path, base + [["a.1-2", "00007", "N7", "2026-12-22 08:00:00"]])
+    check("  the hold is on that person at that desk, on nobody else",
+          desks_data.load_desk_names(path)["a.1-2"][0], "00007")
+    nc.release("a.1-2", "2", held)
+    check("  released, by the number however it is written",
+          nc.held_rows(held), [])
+
+print()
+print("%d failed" % len(fails) if fails else "all passed")
+raise SystemExit(1 if fails else 0)

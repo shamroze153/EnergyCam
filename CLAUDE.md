@@ -80,7 +80,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`,
 `test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
 `test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
-`test_office_use.py`, `test_fixed_things.py`.
+`test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`.
 
 Office use (21 Dec, Shamroze: "jo internationally bari companies mein hota hai
 ... hum miss kar rahe hain"): the Rooms section's tab, `office_use.py` (pure)
@@ -513,6 +513,20 @@ the same job now also
   people/desk_pick.pdf, numbered on from the review PDF; his reply "21B, 24A"
   -> `python desk_pick.py --answer 21B,24A`. Never named by the machine: by eye
   2 of 7 such "sure" ones were wrong (the sitter may be in no list).
+* Every name against its faces (22 Dec, Shamroze: "ghalti na kar do, kisi ki
+  pic kisi ke saath na milao"; `name_check.py`, a night job right after the
+  references): each named desk's faces of 14 days against everybody's photo and
+  gate faces -- never against faces its own name put there. proven / backed /
+  against / silent / none, on the desk card and in people/name_check.csv.
+  "against" is HELD (people/names_held.csv): `desks_data.load_desk_names`
+  leaves it out, so nobody gets those hours and no gallery learns from it; it is
+  asked in the review PDF; a "right", or naming it again by hand, puts it back.
+  6,759 wrong names given on purpose: none proven, 0.5% backed. First look, 170
+  names: 61 proven, 25 backed, 7 against, 77 with no face that says anything --
+  most names were given by punch times or by hand, so never say "97% right" of
+  desk names: that figure is of single faces.
+* The gate's nightly backfill is gone from the night (22 Dec): over 16-18 Dec it
+  brought no new person; its time goes to the rest of 140-H's replay.
 * `python test_progress.py 2/4`: a quarter of that test, the four side by side.
 Tried and not built the same night: 141's turnstile faces under today's size
 (24 minutes at full size: 7 people named, 6 of them already known that day,

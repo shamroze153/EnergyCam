@@ -113,6 +113,10 @@ def refused():
                 out.add((r.get("code", ""), str(r.get("employee_id", ""))))
     except OSError:
         pass
+    # 22 Dec: and the names held now, never given back by a machine
+    import name_check
+    out |= {(r["code"], str(r["employee_id"]))
+            for r in name_check.held_rows()}
     return out
 
 
@@ -725,7 +729,9 @@ def answer(wrong, path=NUMBERED):
     with open(path, encoding="utf-8") as fh:
         rows = json.load(fh)
     wrong = {int(n) for n in wrong}
-    names = desks_data.load_desk_names()
+    # 22 Dec: with the held ones -- they are what is asked about
+    names = desks_data.load_desk_names(held=True)
+    import name_check
     homes = {attendance.code(r["employee_id"]): r["was"] for r in rows
              if r.get("was") in names}
     taken = {attendance.code(e) for e, _ in names.values()} - set(homes)
@@ -739,8 +745,10 @@ def answer(wrong, path=NUMBERED):
                     r["code"], ("",))[0]) == attendance.code(
                         r["employee_id"]):
                 desks_data.save_desk_name(r["code"], "", "")
+                name_check.release(r["code"], r["employee_id"])
             no.append(r["code"])
         elif r.get("now"):
+            name_check.release(r["code"], r["employee_id"])
             _append(CHECKED, [r["code"], r["employee_id"], at],
                     ["code", "employee_id", "at"])
         elif r["code"] not in names \

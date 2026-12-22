@@ -8,6 +8,24 @@ pending kaam ki list short Roman Urdu mein number ke saath do. Loop chal raha ho
 chalao; kuch start karna ho to command mujhe do. Credit kam hai: jo bana hua hai wahi use karo, lambi
 reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply/submit/payment nahi."
 
+## 22 DEC STRATEGY -- approved by Shamroze ("adopt kro"), work it in this order
+
+1. [ ] Truth measured: one day's sample checked by eye -- people counted in rooms, ACs on / off, names --
+   and each page says how right it is. (docs/accuracy.md, accuracy.py)
+2. [ ] Names: name_check.py holds a name its desk's faces speak against (22 Dec: 7 held). To do: after
+   ~14:00 again with today's faces; ONE PDF that replaces the two of last night (their 19 + 24 rows) --
+   the held ones, the other doubts, and each unnamed sitter by a clear picture from the FRONT GATE, not
+   the desk camera ("picture ajeeb hain"). Numbers once only, from 1.
+3. [~] The laptop: gate backfill out of the night (nobody new in 3 days), 140-H's replay finishes instead;
+   resume check every 2 h, not 30 min. To do: memory (0.8 GB free at night; the loop grows to 2.7 GB).
+4. [ ] Real rupees: an energy meter on 2-3 ACs (his to buy or borrow) against rating x duty 0.5; lights'
+   0.4 kW a room is a guess too.
+5. [ ] One screen for the CEO: what was wasted, where, who fixes it. rooms_dashboard.py (11,500+ lines) in
+   parts, page by page, tests green at every step. Front page's look: show him first.
+6. [ ] Then new: lights left on at night (proven: share of pixels with S>40 and V>40 at least 0.08 = lit; a
+   camera never in colour by day cannot say; 9 of 30 AC rooms lit all night on 21 Dec), popular times,
+   tomorrow's AC plan.
+
 ## 20 DEC RAAT 2 -- all night on its own (Shamroze, 16:00: "poori raat ... bagair permission")
 
 He asked: run the loop myself when needed; make AC calibration stronger; meter analysis "ajeeb" ->
