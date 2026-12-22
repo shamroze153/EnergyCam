@@ -81,6 +81,12 @@ photos = np.array([gg.unit(people[0] * 0.5 + away(1)[0]),
                    gg.unit(people[0] * 0.5 + away(1)[0])])
 near = gg.whose(np.array([people[0]]), [50], photos)
 check("like two photos alike: used for nothing", near[0][1], "unsure")
+side = away(4)
+side = gg.unit(side - (side @ people[0])[:, None] * people[0])
+fair = np.concatenate([gg.unit(people[0] * 0.40 + side[:1]), side[1:]])
+one = gg.whose(np.array([people[0]]), [50], fair)[0]
+check("not so near, but nobody else near: theirs",
+      (one[1], one[0], round(one[2], 2)), ("theirs", 0, 0.37))
 veil = gg.whose(np.array([people[0]]), [50], photos,
                 {0: Counter({1: 4})})
 check("  their own OUT punches say which one", veil[0][:2], (1, "theirs"))

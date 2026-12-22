@@ -24,9 +24,16 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
 2. [~] DONE 22 Dec 13:45, his "front gate se lelena": gate_groups.py sorts the gates' faces into people with no
    names, then puts each group to the photos (docs/truth.md); 96.3% of the machines' own faces named (90.5%), right
    99.3%; a night job before "whose desk each day"; the live cameras keep the last six gate faces (no better there).
+   ASKED 22 Dec 14:07, one PDF (people/session_handoff/Chehre_22_Dec.pdf, local; made by ask_pdf_22dec.py there),
+   numbers 1-65. 1-38 people at the gates who are on no photo (Chehre_22_Dec.json: "mid", the middle of their faces;
+   39-40 two desks): his answer is a name or "guard" -- to keep it, gate_groups.whose needs a third way to know a
+   group, by a saved named middle (0.72 = the same person); to be written when he answers. 41-55 desks: only the WRONG
+   numbers -> desk_face_name.answer([...], "people/session_handoff/Chehre_22_Dec_desks.json"), but only if he
+   answered that part at all: it names every row he does not call wrong. 56-65 done by the machine, wrong ones to undo.
+   31 people on the list have no directory photo: nobody can be known by face without one (HR could add them).
    DONE 14:00: desk_face_name judges a desk day after day (keeps) and moves whoever's face is every day at another
-   desk than the one named (elsewhere): 84 names proven (67 at noon). people/desk_names.csv as it was before:
-   the session's scratchpad people_before/ (local).
+   desk than the one named (elsewhere): 84 names proven (67 at noon). people/*.csv as they were before:
+   people/session_handoff/names_before_22dec/ (local).
    Names: name_check.py holds a name its desk's faces speak against (22 Dec: 9 held). Tried for more proof and
    not better than AdaFace alone: LVFace-B and ArcFace R100 (one face right 38% against 51%; blends no gain),
    centring the cameras' look out, WCCN. AdaFace on the Intel graphics at f32 is exact now (135 ms a face

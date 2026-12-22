@@ -46,7 +46,8 @@ MACHINES = os.path.join("people", "gate_machines")
 
 DAYS = 45               # the faces of so many days
 SAMPLE = 20000          # of the clearer faces, the ones that make the groups
-CLEAR = 40              # clearer: above this percentile of the lengths
+CLEAR = 40              # clearer: above this percentile of the lengths (the
+#                         gates' faces are kept at length one today: all of them)
 SAME = 0.55             # two clear faces of one person
 JOIN, NEXT = 0.50, 0.08  # a face belongs to a group: so like its middle, and
 #                         so much more than to the next one's
@@ -55,6 +56,9 @@ FEW = 4                 # faces alike before there is a group
 
 LEAST = 5               # faces of a group before it may be somebody
 THEIRS, LEAD = 0.40, 0.12       # its middle to their photo; before the next
+FAIR, FAIR_LEAD = 0.35, 0.15    # or not so near, but nobody else near at all:
+#                         known people, their own photo taken away, would so be
+#                         given to another in 1 of 217
 MANY = 10               # faces before a group may be nobody on the list
 NOBODY, NO_LEAD = 0.35, 0.08    # its best photo no better than this
 PUNCHES, AGREE, NOT_DENIED = 3, 0.8, 0.20   # named by the machines instead,
@@ -140,7 +144,8 @@ def whose(mids, count, photos, punched=None):
         lead = top - (float(s[o[1]]) if len(o) > 1 else -1.0)
         by = (punched or {}).get(i) or Counter()
         most = by.most_common(1)
-        if count[i] >= LEAST and top >= THEIRS and lead >= LEAD:
+        if count[i] >= LEAST and (top >= THEIRS and lead >= LEAD
+                                  or top >= FAIR and lead >= FAIR_LEAD):
             who, kind = int(o[0]), "theirs"
         elif most and most[0][1] >= PUNCHES \
                 and most[0][1] >= AGREE * sum(by.values()) \
