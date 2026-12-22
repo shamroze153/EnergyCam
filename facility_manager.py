@@ -557,8 +557,8 @@ def parts_failing(passed):
             "s" if one else ""),
         "The rest carries on without %s, so nothing else shows it." % (
             "it" if one else "them"),
-        "On the laptop, `python let_pass.py` says what was caught; it needs "
-        "a look at the code.", "IT",
+        "The evidence says where; on the laptop `python let_pass.py` lists "
+        "them all. It needs a look at the code.", "IT",
         [ev("%s, %s" % (p.get("file"), p.get("function")),
             "%s, %d times in %d hours" % (p.get("kind"), p.get("times") or 0,
                                           p.get("hours") or 0), "SYSTEM",

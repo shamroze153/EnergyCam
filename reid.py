@@ -21,6 +21,8 @@ import os
 
 import numpy as np
 
+import let_pass
+
 WEIGHTS = os.path.join("models", "osnet_ain_x1_0_msmt17_combineall.pth")
 SIZE = (128, 256)                       # width, height the network expects
 MEAN = np.array([0.485, 0.456, 0.406], np.float32)
@@ -57,6 +59,7 @@ def model():
         net.eval()
         _model["net"] = net
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         _model["failed"] = True
     return _model["net"]
 

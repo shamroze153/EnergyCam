@@ -31,6 +31,7 @@ from datetime import datetime, timedelta
 from urllib.parse import quote
 
 import entrance_watch as ew
+import let_pass
 
 # When people leave through the gate: lunch and smoke breaks, and home.
 WINDOWS = [("13:00", "15:30"), ("17:00", "22:00")]
@@ -163,7 +164,7 @@ def read_chunk(rec, channel, start, end, user, password, nets_for, out=None,
         try:
             w.look(frame, det, rec_net, ids, vecs, when, out)
         except Exception:                                   # noqa: BLE001
-            pass
+            let_pass.note()
     cap.release()
     STATS[(start.strftime("%Y-%m-%d"), start.strftime("%H%M"))] = {
         "drift": round(drift, 1), "clock": "stream" if by_stream else "wall",

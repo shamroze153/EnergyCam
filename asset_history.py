@@ -17,6 +17,8 @@ import csv
 import os
 from datetime import date, datetime
 
+import let_pass
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PLAN = os.path.join(HERE, "service_plan.yaml")
 # the FM team's service records: this laptop only (git-ignored)
@@ -38,6 +40,7 @@ def load_plan(path=PLAN):
         with open(path, encoding="utf-8") as f:
             return (yaml.safe_load(f) or {}).get("types") or {}
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return {}
 
 
@@ -48,6 +51,7 @@ def load_gensets(path=os.path.join(HERE, "gensets.yaml")):
         with open(path, encoding="utf-8") as f:
             return yaml.safe_load(f) or {}
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return {}
 
 

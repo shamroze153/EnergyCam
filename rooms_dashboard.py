@@ -47,6 +47,8 @@ def guarded(what, fn, *args, **kwargs):
         return fn(*args, **kwargs)
     except Exception as e:                                  # noqa: BLE001
         import traceback
+        import let_pass
+        let_pass.note()
         print(">> %s could not be drawn:\n%s" % (what, traceback.format_exc()),
               file=sys.stderr, flush=True)
         # where, never what: the error's kind and our own file and line
@@ -1892,6 +1894,7 @@ def _reading_form(now, meters, readings, solar):
     try:
         est = ev.month_estimate(readings, meters, (67.0, 81.0))
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         est = None
     usual = est["meters"] if est else {}
     lasts = {code: ev.last_reading(readings, code) for code in meters["code"]}
@@ -2531,6 +2534,7 @@ def load_solar(days=120):
             " WHERE taken >= now() - interval '%d days' ORDER BY taken"
             % days, conn)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return pd.DataFrame(columns=["taken", "kwh", "note"])
     finally:
         conn.close()
@@ -2774,6 +2778,7 @@ def _ledger_version():
                      sorted(campus_view.calibrated_counts().items())):
             h.update(str(part).encode("utf-8"))
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         files("rooms.yaml", "ac_units.yaml")
     return h.hexdigest()[:12]
 
@@ -2990,6 +2995,7 @@ def ac_now_button(mode):
         empty = everything["status"] != "occupied"
         n = int(((everything["ac_state"] == "on") & empty).sum())
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         n = 0
     badge = ('<b style="margin-left:2px;padding:1px 7px;border-radius:999px;'
              'background:#d97706;color:#fff;font-size:11.5px;font-weight:700"'
@@ -3126,6 +3132,7 @@ def ac_views():
         return ac_view_data.fresh(cached_ac_view(int(time.time() // 60)),
                                   time.time())
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return None
 
 
@@ -3189,6 +3196,7 @@ def show_emergency(mode):
                                    + "%02d" % (_pk.minute // 5 * 5),
                                    _pk.strftime("%Y-%m-%d"))
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         presence = {}
     at = None if last_beat is None or pd.isna(last_beat) else last_beat
     st.markdown(overview.css(mode) + emergency.page(
@@ -3291,6 +3299,7 @@ def fm_issues(df, now, where=None, days=None, quick=False):
         intel = None if quick else twin_intel(df, now, where)
         recs = (intel or {}).get("recs")
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         recs = None
     meeting_rows = None
     try:
@@ -3299,6 +3308,7 @@ def fm_issues(df, now, where=None, days=None, quick=False):
             local.date().isoformat(), where)
         meeting_rows = (got or {}).get("rows")
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         mr = None
     night = None
     try:
@@ -3321,11 +3331,12 @@ def fm_issues(df, now, where=None, days=None, quick=False):
                 t = t.tz_localize(PKT) if t.tzinfo is None else t
                 attendance_h = max(0.0, (now - t).total_seconds() / 3600.0)
         except Exception:                                   # noqa: BLE001
-            pass
+            let_pass.note()
     # the ACs to inspect (the Assets tab's attention score)
     try:
         assets_ = None if quick else asset_profiles(df, now, days)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         assets_ = None
     # the nightly AC cameras' check (laptop only: the kept frames are here),
     # this campus's rooms
@@ -3337,6 +3348,7 @@ def fm_issues(df, now, where=None, days=None, quick=False):
             trust = dict(trust, blocks=[b for b in trust.get("blocks") or []
                                         if b.get("room") in mine])
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         trust = None
     issues = fm.gather(
         rooms, beat_age, now, recorder_of=recorder_of, kw_on=kw_on,
@@ -3367,7 +3379,7 @@ def fm_issues(df, now, where=None, days=None, quick=False):
             _iso(midnight - pd.Timedelta(days=1)),
             _iso(to - pd.Timedelta(days=1)), where)).get("seen_waste_rs")
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
     judged = [r for r in rooms if not r["private"]]
     answering = sum(1 for r in judged if r["status"] in ("occupied", "empty"))
     unseen_units, _ = load_unwatched().get(where, (0, 0.0))
@@ -3695,6 +3707,7 @@ def savings_button(mode, campuses):
                 (" &middot; peak hours Rs %s a day" % format(
                     int(round(peak)), ",")) if peak else ""))
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         pass                     # the door still opens; it just says less
     href = overview.link(dict(LINK_BASE, campus=campuses[0]),
                          view="Savings & peak", scope="both")
@@ -3812,6 +3825,7 @@ def office_night(days, today, inside):
             rate=float(site.get("tariff_rs_per_kwh", 67) or 67),
             duty=float(site.get("ac_duty", 1) or 1))
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return None
 
 
@@ -3851,6 +3865,7 @@ def office_stacking(days, today, inside, campus):
             days, today, rooms, seats,
             rate=float(site.get("tariff_rs_per_kwh", 67) or 67), duty=duty)
     except Exception:
+        let_pass.note()
         return None
 
 
@@ -4127,7 +4142,7 @@ def show_savings(now):
         try:
             del st.query_params["scope"]
         except Exception:                                   # noqa: BLE001
-            pass
+            let_pass.note()
     elif st.session_state.get("savings_for") != here:
         # A campus switched in the bar above brings this tab with it.
         st.session_state["savings_campus"] = here if here in names \
@@ -4169,6 +4184,7 @@ def show_savings(now):
             [(d, er_tot(led), so) for d, led, so in days])),
             unsafe_allow_html=True)
     except Exception as e:                                  # noqa: BLE001
+        let_pass.note()
         st.caption("The before-and-after could not be worked out (%s)."
                    % type(e).__name__)
     # The scoreboard's seven days and today: the same "usual day" twice.
@@ -4257,6 +4273,7 @@ def show_campus_bills():
         import karachi_heat
         heat = karachi_heat.lines(rows)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         heat = []
     if heat:
         st.markdown("  \n".join(heat))
@@ -4273,7 +4290,7 @@ def show_campus_bills():
                 st.markdown("  \n".join(save_ideas.lines(
                     rows, karachi_heat.load(), made)))
             except Exception:                               # noqa: BLE001
-                pass
+                let_pass.note()
 
 
 def proof_line(campus):
@@ -4285,6 +4302,7 @@ def proof_line(campus):
         c = cached_proof(campus, local.strftime("%Y-%m-%d %H:")
                          + "%02d" % (local.minute // 10 * 10))
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return None
     b, a = c["before"], c["after"]
     if c["verdict"] == "too early" or not b.get("median"):
@@ -5656,6 +5674,7 @@ def front_figures(name):
             _ONCE[key] = _front_figures_cached(
                 name, beat, now.floor("min").isoformat(), bool(healthy))
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             _ONCE[key] = _front_figures(name)
     return _ONCE[key]
 
@@ -5684,6 +5703,7 @@ def _front_figures(name):
                                         _iso(_to_5min(local)), name)
                           ).get("seen_waste_rs", 0.0)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         note = "not worked out just now"
     return overview.campus_summary(
         name, here, events, beats_two_days(), now, stake=stake,
@@ -5776,6 +5796,7 @@ def cached_presence(bucket, day):
                                            now_min=now_min))
         return out
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return {}
 
 
@@ -5809,6 +5830,7 @@ def with_gate(presence, pk):
     try:
         gate = cached_gate(int(time.time() // 60), pk.strftime("%Y-%m-%d"))
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         gate = {}
     out = dict(presence or {})
     for name, g in gate.items():
@@ -5874,6 +5896,7 @@ def cached_dept_hours(bucket, what="hours"):
             out[name] = fn((p or {}).get("rows"), None, prv.crew_group)
         return out
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return {}
 
 
@@ -5890,6 +5913,7 @@ def bill_day(my_bills, a):
         try:
             got = be.bill_day_from(my_bills.to_dict("records"))
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             got = None
     return int(got or a.get("bill_day", ev.BILL_DAY) or ev.BILL_DAY)
 
@@ -5980,6 +6004,7 @@ def today_power(df, now, where=None):
                     ac[m] = (k + r["measured_kwh"],
                              u + int(r.get("read") or 0), n + 1)
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             ac = None
     my_bills = bills[bills["meter"].isin(codes)] if len(bills) else None
     cyc = ev.cycle_estimate(ds, mine, my_bills, now, bill_day(my_bills, a)) \
@@ -6012,6 +6037,7 @@ def today_power(df, now, where=None):
         try:
             out["bill_check"] = bill_check(ds, my_bills, mine)
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             out["bill_check"] = None
     return out
 
@@ -6101,6 +6127,7 @@ def chat_context(df, now):
                 after = t.dt.date > ms[-1]["end"]
                 sun = float(sol.loc[keep & after, "kwh"].astype(float).sum())
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             sun = None
         since = ("Since the last bill closed (%s)" % ms[-1]["end"].strftime(
             "%d %b").lstrip("0")) if ms and ms[-1].get("end") else ""
@@ -6135,6 +6162,7 @@ def chat_context(df, now):
             est = ev.month_estimate(readings, mine, (67.0, 81.0))
             return (est["meters"] if est else {}).get(code)
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             return None
 
     def save(code, value, at):
@@ -6170,6 +6198,7 @@ def chat_context(df, now):
         try:
             made = ev.solar_months(load_solar(400))
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             made = None
         return save_ideas.lines(cbl.load(), karachi_heat.load(), made)
 
@@ -6366,7 +6395,7 @@ def chat_snapshot(frame):
                     occupied=sum(int(f["rooms_busy"]) for f in figs),
                     rooms=sum(int(f["rooms_total"]) for f in figs))
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
     return snap
 
 
@@ -6375,10 +6404,12 @@ def _front_chat():
     try:
         nudge = chat_nudge()
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         nudge = None
     try:
         snap = chat_snapshot(everything)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         snap = None
     chatbot.render(lambda: chat_context(everything, now),
                    hours_ok=not ENERGY_ONLY, nudge=nudge, snap=snap)
@@ -6544,6 +6575,7 @@ def twin(mode, employees=None, height=640):
     try:
         latest = load_state()[0].to_dict("records")
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         latest = []
     data = twin_view.scene_data(b, latest, employees)
     components.html(twin_view.page(data, mode, height), height=height + 8)
@@ -6772,6 +6804,7 @@ def twin_intel(df, now, campus_):
                 if twin_cloud_stamp() else None
             people_at = twin_people_at(now) if desks else None
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             desks = people_at = None
     spaces = seating.load()["spaces"]
     out = fi.build(trm.campus_rooms(campus_), live, None,
@@ -6792,6 +6825,7 @@ def twin_intel(df, now, campus_):
             .get(campus_)
         out["headcount"] = (dw or {}).get("campus", {}).get("people")
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         out["headcount"] = None
     return out
 
@@ -7018,6 +7052,7 @@ def twin_live(campus_):
     try:
         rows, newest, quick = twin_live_rows(hosted)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         rows, newest, quick = {}, None, None
     if str(campus_).startswith("141"):
         quick = None                       # the quick look is 140-H's
@@ -7058,6 +7093,7 @@ def twin_photos(campus_):
         stamp = twin_cloud_stamp()
         cl = twin_clouds(stamp) if stamp else {}
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return {}
     return {room: {k: c[k] for k in ("cam", "gw", "gh", "g", "eye", "photo")}
             for room, c in cl.items()
@@ -7074,6 +7110,7 @@ def twin_live_fragment(campus_):
     try:
         data = twin_live(campus_)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return
     js = _json.dumps(data, separators=(",", ":")).replace("</", "<\\/")
     components.html("<script>try{window.parent.__twinLive=%s}catch(e){}"
@@ -7100,6 +7137,7 @@ def show_twin(df=None, now=None, campus_="140-H"):
         try:
             ua = st.context.headers.get("User-Agent", "")
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             ua = ""
         phone = twin_real.is_phone(ua)
         # 10 Dec audit: the building took 10-40 s to work out and the tab
@@ -7119,6 +7157,7 @@ def show_twin(df=None, now=None, campus_="140-H"):
             with st.spinner("Reading the floors' last two weeks ..."):
                 data["intel"] = twin_intel(df, now, campus_)
         except Exception as e:                              # noqa: BLE001
+            let_pass.note()
             data["intel"] = None
             st.caption("Floor intelligence could not be worked out (%s)."
                        % type(e).__name__)
@@ -7127,6 +7166,7 @@ def show_twin(df=None, now=None, campus_="140-H"):
         try:
             data["ops"] = twin_ops(df, now, campus_)
         except Exception as e:                              # noqa: BLE001
+            let_pass.note()
             data["ops"] = None
             st.caption("The issues and assets layer could not be worked "
                        "out (%s)." % type(e).__name__)
@@ -7134,6 +7174,7 @@ def show_twin(df=None, now=None, campus_="140-H"):
         try:
             data["hist"] = twin_asset_history(df, now, campus_)
         except Exception as e:                              # noqa: BLE001
+            let_pass.note()
             data["hist"] = {}
             st.caption("The assets' history could not be worked out (%s)."
                        % type(e).__name__)
@@ -7149,6 +7190,7 @@ def show_twin(df=None, now=None, campus_="140-H"):
             data["replay"] = dict(cached_replay(day.isoformat(), campus_),
                                   day=day.isoformat())
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             data["replay"] = None
         h = 980 if phone else 640
         # (the live layer takes only what was sent after this was drawn)
@@ -7187,6 +7229,7 @@ def show_twin_building():
     try:
         latest = load_state()[0].to_dict("records")
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         latest = []
     links = {r.get("name"): overview.link(LINK_BASE, room=r.get("name"))
              for r in plan.get("rooms") or []}
@@ -7206,6 +7249,7 @@ def show_twin_building():
             if os.path.exists("twin_cameras.yaml") else None) \
             if stamp else {}
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         people_at, desks_at = {}, {}
     data = twin_plan_view.scene_data(plan, latest, twin_ac_kinds(), links,
                                      clouds=twin_clouds(stamp) if stamp
@@ -7228,6 +7272,7 @@ def show_twin_building():
     try:
         ua = st.context.headers.get("User-Agent", "")
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         ua = ""
     h = twin_real.height_for(ua)
     components.html(twin_real.page(data, h), height=h + 8)
@@ -7356,7 +7401,7 @@ def show_profile(mode, e, emps, key, now=None, hours=(10.0, 20.0),
                                              progress_view.REPORT_VIEWS[0]),
                         unsafe_allow_html=True)
         except Exception:                                   # noqa: BLE001
-            pass
+            let_pass.note()
         show_building(mode, [p])
 
 
@@ -7657,6 +7702,7 @@ def show_productivity(mode, people, hours, now, campus="140-H"):
         try:
             visitors = attendance.visitors(prefix)
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             visitors = 0
     productivity_section(mode, emps, days, now.strftime("%d %b %H:%M"),
                          visitors, now, hours, campus, other)
@@ -7701,6 +7747,7 @@ def desk_scores(people, hours, now=None):
             s = progress_view.period_score(p, float(hours[0]),
                                            float(hours[1]), now)
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             s = None
         if s:
             out[eid.lstrip("0") or "0"] = s
@@ -7991,7 +8038,7 @@ def show_today(df, now):
             t = t.tz_localize(PKT) if t.tzinfo is None else t
             attendance_h = max(0.0, (now - t).total_seconds() / 3600.0)
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
     # what changed since yesterday (the brief's D1.3): the AC ledger today
     # so far against yesterday up to the same clock
     changed = []
@@ -8009,7 +8056,7 @@ def show_today(df, now):
             heat=[unread_duty(d, d + pd.Timedelta(minutes=1))[1]
                   for d in (to, to - pd.Timedelta(days=1))])
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
     # the night's own work (night_jobs.py), on the laptop only
     night = None
     try:
@@ -8076,7 +8123,7 @@ def show_today(df, now):
                                                   outside=outside),
                         unsafe_allow_html=True)
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
 
 
 FM_VIEW = "AI Facility Manager"
@@ -8152,6 +8199,7 @@ def show_facility_manager(df, now):
                 or st.session_state.get("progress_in")),
             model=fm_agent.pick_model())
     except Exception as err:                                # noqa: BLE001
+        let_pass.note()
         st.caption("Facility agent unavailable: %s" % type(err).__name__)
     # management's decision on one issue at a time, saved only on the
     # button (Shamroze, 24 Nov: one item at a time, never a grid)
@@ -8247,6 +8295,7 @@ def wa_derived():
     try:
         return cached_wa(os.path.getmtime(WA_DB))
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return None
 
 
@@ -8390,6 +8439,7 @@ def asset_profiles(df, now, days=None):
     try:
         _, ids = cached_asset_register(campus)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         ids = {}
     profiles = ai.ac_profiles(
         rooms_, cached_unit_book(), days,
@@ -8459,6 +8509,7 @@ def show_assets(df, now):
     try:
         reg_rows, _ = cached_asset_register(campus)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         reg_rows = []
     s = ai.summary(profiles, reg_rows)
     st.markdown(ai.page(mode, profiles, s, campus, when, energy_assets(df)),
@@ -8577,6 +8628,7 @@ def show_simulator(df, now):
             wf = sim.workforce((intel or {}).get("floors") or {}, add,
                                (intel or {}).get("headcount"))
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             wf = None
         if wf is None:
             notes.append("Workforce growth: today's headcount (the "
@@ -8832,6 +8884,7 @@ def show_management(df, now):
             _iso(midnight - pd.Timedelta(days=1)),
             _iso(_to_5min(local) - pd.Timedelta(days=1)), campus))
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         y_part = None
     money = mv.money_compare(er.totals(today_rows), y_part, yday_rows,
                              [r["kw"] * duty for r in running], rate, h_now)
@@ -8880,6 +8933,7 @@ def show_management(df, now):
     try:
         board = _board_people(now)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         board = []
     depts = _dept_lookup(now)
     mine = [dict(p, dept=depts.get(_code(p.get("employee_id"))))
@@ -9101,6 +9155,7 @@ def _dept_lookup(now):
                         r.get("department")
         return out
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return {}
 
 
@@ -9118,6 +9173,7 @@ def _solar_month(local):
     try:
         sol = load_solar(45)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return None
     if sol is None or not len(sol):
         return None
@@ -9408,7 +9464,7 @@ if wanted_view in VIEWS:
     try:
         del st.query_params["view"]
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
 
 
 def _leave_walk_list():
@@ -9417,7 +9473,7 @@ def _leave_walk_list():
         if "only" in st.query_params:
             del st.query_params["only"]
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
 
 
 def _go(target):
@@ -9519,10 +9575,12 @@ def _chat():
     try:
         nudge = chat_nudge()
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         nudge = None
     try:
         snap = chat_snapshot(df)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         snap = None
     chatbot.render(lambda: chat_context(df, now), hours_ok=not ENERGY_ONLY,
                    nudge=nudge, snap=snap)
@@ -9719,6 +9777,7 @@ if view == "Desks":
     try:
         show_meeting_rooms(mode, now.tz_convert(PKT).date(), campus)
     except Exception as e:                                  # noqa: BLE001
+        let_pass.note()
         st.caption("Meeting rooms could not be drawn (%s)." % type(e).__name__)
     _done()
 

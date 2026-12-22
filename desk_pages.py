@@ -9,6 +9,7 @@ import streamlit as st
 
 import overview
 from room_facts import PKT, _to_5min, stretch
+import let_pass
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -341,6 +342,7 @@ def show_seat_review(mode):
         import building
         rooms = building.cameras()
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         rooms = {}
     todo = [r for r in named
             if not reviews.get((r["recorder"], str(r["channel"]), str(r["x"]),

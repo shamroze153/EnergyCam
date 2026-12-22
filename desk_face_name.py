@@ -83,6 +83,8 @@ import json
 import os
 import sys
 
+import let_pass
+
 BAR = 0.45
 GAP = 0.10
 PICS = 5
@@ -648,6 +650,7 @@ def _board(max_h=48):
             return []
         return b.get("people") or []
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return []
 
 

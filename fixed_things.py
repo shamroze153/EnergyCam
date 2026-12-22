@@ -34,6 +34,8 @@ import json
 import os
 import sys
 
+import let_pass
+
 FILE = "things.json"
 SEEN = "things_seen.json"            # {id: last day it was left out}
 DAYS = 12                            # days of notes learnt from
@@ -207,6 +209,7 @@ def drop(boxes, shape, key, path=None, today=None):
             _met(met, today or dt.date.today().isoformat())
         return out
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return boxes
 
 

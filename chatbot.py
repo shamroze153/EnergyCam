@@ -25,6 +25,7 @@ import re
 from datetime import date, datetime, time, timedelta
 
 import brand
+import let_pass
 
 # 17 Dec, Shamroze on K-Electric's Kineto: "short and simple tm b esa
 # bnaya kro" -- short chips, a one-line greeting, short answers.
@@ -1021,6 +1022,7 @@ def _save(state, ctx):
                              "for readings. An administrator has to allow it "
                              "once."], menu
     except Exception as e:                                  # noqa: BLE001
+        let_pass.note()
         return new_state(), ["Not saved (%s). Please try again, or use the "
                              "form on the Energy page." % type(e).__name__], \
             menu
@@ -1440,7 +1442,7 @@ def render(make_ctx, hours_ok=True, nudge=None, snap=None):
                     try:
                         draw_chart(st, part)
                     except Exception:                       # noqa: BLE001
-                        pass
+                        let_pass.note()
             # shown by CSS only while the answer is being worked out
             st.markdown(TYPING, unsafe_allow_html=True)
         buttons = ss.get("chat_buttons")

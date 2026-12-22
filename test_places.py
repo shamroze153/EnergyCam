@@ -776,7 +776,7 @@ def check_guarded():
             names.add((node.module or "").split(".")[0])
     check("places_day needs no camera library: pandas and the project's "
           "pandas-only modules", sorted(names - set(sys.stdlib_module_names)),
-          ["attendance", "building", "desks_data", "pandas",
+          ["attendance", "building", "desks_data", "let_pass", "pandas",
            "progress_data"])
     text = open("places_day.py", encoding="utf-8").read().lower()
     check("and says 'at the desk', never 'productive'",

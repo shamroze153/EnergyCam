@@ -29,6 +29,8 @@ from email.message import EmailMessage
 from email.utils import formatdate
 from html import escape
 
+import let_pass
+
 PKT = timezone(timedelta(hours=5))
 STATE = "weekly_report_sent.json"      # local, ignored: the week last sent
 SEND_FROM_HOUR = 9                     # Monday, Karachi clock
@@ -161,6 +163,7 @@ def collect(now, url=None):
         import campus_bills
         ke = campus_bills.mail_lines(campus_bills.load())
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         ke = []
     return {"days": days, "sb": savings.scoreboard(days, est, bills,
                                                    av.peak_window(a)),
@@ -208,6 +211,7 @@ def meeting_week(rooms, events, beats, end):
             out[camp] = {"rows": rows}
         return out
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return {}
 
 

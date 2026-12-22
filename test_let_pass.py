@@ -130,11 +130,20 @@ def test_the_loop_tells():
     parts = ("progress_track progress_follow seat_faces desk_watch "
              "desk_activity cctv_faces entrance_watch face_sweep closed_view "
              "ac_view night_mail alerts twin_watch water_tank gate_count "
-             "gate_ada").split()
-    check("no part of the loop fails in silence",
+             "gate_ada adaface asset_history chatbot desk_face_name "
+             "desk_match desk_pages desks_data entrance_backfill faces "
+             "fixed_things places_day progress_data reid twin_rooms "
+             "weekly_report").split()
+    check("no part of the loop, of presence or of the page fails in silence",
           [(p, silent(open(p + ".py", encoding="utf-8").read()))
            for p in parts
            if silent(open(p + ".py", encoding="utf-8").read())], [])
+    page = open("rooms_dashboard.py", encoding="utf-8").read()
+    check("  the page: all but the demo's switch and a secret not set",
+          len(silent(page)), 2)
+    check("  and \"could not be drawn\" is written down",
+          "let_pass.note()" in page[page.index("def guarded("):
+                                    page.index("def boot_screen(")])
     check("the file never goes into git",
           "let_pass.csv" in open(".gitignore", encoding="utf-8").read())
 

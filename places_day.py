@@ -125,6 +125,7 @@ import time
 import pandas as pd
 
 import progress_data as pdx
+import let_pass
 
 KINDS = ("desk", "meeting", "cafe", "smoking", "prayer", "campus", "office",
          "corridor", "inside", "out", "unknown")
@@ -231,6 +232,7 @@ def campus_of(recorder):
         return HOME_141 if str(recorder or "") in desks_data.CAMPUS_141 \
             else HOME_140
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return HOME_141 if str(recorder or "").startswith("cd_") \
             else HOME_140
 
@@ -954,6 +956,7 @@ def _offset(day, data):
             import attendance
             off = attendance.clock_offset(day, data=data)
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             off = None
         _machines["offsets"][key] = float(off or 0.0)
     return _machines["offsets"][key]
@@ -1058,6 +1061,7 @@ def machines_for(employee_id, day, data=None, campus=None):
                 "known_until": known,
                 "offset_s": shift.total_seconds()}
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return None
 
 
@@ -1066,6 +1070,7 @@ def _plan():
         import building
         return building.load() or {}
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return {}
 
 
@@ -1083,6 +1088,7 @@ def _cams(path="rooms.yaml"):
             import building
             _rooms.update(stamp=stamp, cams=building.cameras(path))
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             return {}
     return _rooms["cams"]
 
@@ -1129,6 +1135,7 @@ def after_export(day):
         last = _machines.get("last")
         return last is not None and str(day) > last.strftime("%Y-%m-%d")
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return False
 
 
@@ -1235,7 +1242,7 @@ def named_people(cfg=None):
             rooms[c] = str(g["room"].iloc[0])
         roster = {r["employee_id"]: r for r in desks_data.load_roster()}
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
     everyone = list(cfg.get("people") or [])
     if cfg.get("auto_desks", True):
         everyone += pdx.desk_people(everyone, hand, seats, rooms, roster,

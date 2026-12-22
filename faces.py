@@ -29,6 +29,8 @@ import threading
 
 import numpy as np
 
+import let_pass
+
 DETECTOR =os.path.join("models", "face_detection_yunet_2023mar.onnx")
 RECOGNIZER = os.path.join("models", "face_recognition_sface_2021dec.onnx")
 GALLERY_DIR = os.path.join("progress", "faces")
@@ -64,6 +66,7 @@ def _load():
                                                  FACE_SCORE, 0.3, 50)
         _nets["rec"] = cv2.FaceRecognizerSF.create(RECOGNIZER, "")
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         _nets["failed"] = True
     return _nets["det"], _nets["rec"]
 
@@ -156,6 +159,7 @@ def _ada_net():
                 # loop's YOLO) left alone
                 _ada["net"] = adaface.AdaFace(ov_threads=2)
             except Exception:                               # noqa: BLE001
+                let_pass.note()
                 _ada["failed"] = True
         return _ada["net"]
 
@@ -203,6 +207,7 @@ def _scrfd_net():
                 import insight_ov
                 _scrfd["net"] = insight_ov.SCRFD(size=320, threads=2)
             except Exception:                               # noqa: BLE001
+                let_pass.note()
                 _scrfd["failed"] = True
         return _scrfd["net"]
 
@@ -242,6 +247,7 @@ def of_person_both(frame, box):
         try:
             face112 = find_strong(frame, box)
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             face112 = None
         if face112 is not None:
             v = feature_aligned(face112)

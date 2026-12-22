@@ -28,6 +28,8 @@ from collections import namedtuple
 
 import numpy as np
 
+import let_pass
+
 WEIGHTS = os.path.join("models", "adaface", "model.safetensors")
 
 
@@ -196,6 +198,7 @@ class AdaFace:
                        "INFERENCE_NUM_THREADS": int(self.ov_threads)}
             return core.compile_model(model, "CPU", cfg)
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             return None
 
     def embed_many(self, faces_bgr, unit=True):

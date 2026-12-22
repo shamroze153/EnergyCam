@@ -35,6 +35,8 @@ from datetime import datetime, timedelta
 import pandas as pd
 import yaml
 
+import let_pass
+
 CONFIG = "progress.yaml"
 SEATS = "seats"
 CYCLES = "cycles.csv"
@@ -225,6 +227,7 @@ def _memo_kept():
             if got.get("rules") == _rules():
                 kept = got["kept"]
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             kept = {}
         _memo.update(path=MEMO, kept=kept, changed=False)
     return _memo["kept"]
@@ -381,6 +384,7 @@ def seat_days(path=None):
                  "share": float(r["share"])}
                 for r in d.to_dict("records")]
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return []
 
 
@@ -395,6 +399,7 @@ def second_desks(path=None):
                 out.setdefault(attendance.code(r["employee_id"]),
                                []).append(r["second"])
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             return {}
     return out
 
@@ -1308,6 +1313,7 @@ def latest_board(day, hours, newer=(), path=None, now=None,
             b = pickle.load(fh)
         cfg_t = os.path.getmtime(CONFIG) if os.path.exists(CONFIG) else None
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return None
     now = now if now is not None else datetime.now().timestamp()
     if (b.get("day") != day or b.get("cfg") != cfg_t
@@ -1364,6 +1370,7 @@ def desk_face_hits(days, refs=ADA_REFS, pics=DESK_PICS):
         V = np.asarray(r["vecs"], np.float32)
         keys, P = list(p["keys"]), np.asarray(p["vecs"], np.float32)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return {}
     if not len(ids) or not len(keys):
         return {}
@@ -1494,6 +1501,7 @@ def nodesk_places(people, day, campus="140-H", count=5, roster=None,
                                                days, day, cams=cams,
                                                lines=mine)
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             continue
         if not per_day:
             continue
@@ -2037,6 +2045,7 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
         import building
         cams = building.cameras()
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         cams = {}
     # Desks named by hand on the tab (desks_data.load_desk_names) name the
     # five too, where progress.yaml has no name yet.
@@ -2057,6 +2066,7 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
         roster = {r["employee_id"]: r for r in desks_data.load_roster()} \
             if hand else {}
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         hand, seats, rooms, roster = {}, {}, {}, {}
     # whose faces were at which desk on each day (21 Dec, seat_days.py)
     sat, seat_of, second = [], {}, {}
@@ -2071,6 +2081,7 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
             desks_data.load(), {c: None for c in need if c not in seat_of}
         ).items()} if need else {})
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         sat, seat_of, second = [], {}, {}
 
     def notes_of(d):
@@ -2084,6 +2095,7 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
         import desk_match
         checks = desk_match.load_checks()
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         checks = {}
     everyone = list(cfg.get("people") or [])
     if cfg.get("auto_desks", True):
@@ -2122,7 +2134,7 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
             try:
                 person = with_seat_days(person, eid, sat, seat_of, notes_of)
             except Exception:                               # noqa: BLE001
-                pass
+                let_pass.note()
         summaries = week(person, days, hours, cache, files_of, (frm, to))
         state = {"state": "out", "label": "Not in today", "since": None,
                  "minutes": None, "place": ""}
@@ -2152,6 +2164,7 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
             the_day["segments"] = segments(the_day["line"])
             the_day.pop("line", None)
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             the_day = None
         try:
             past = history(person, today, history_days, folder, cache, stored,
@@ -2159,6 +2172,7 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
                            if acts else None,
                            files=lambda d, a=acts: files_of(d, a))
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             past = []
         out.append({
             "focus": the_day,
@@ -2216,6 +2230,7 @@ def places_of(person, employee_id, days, focus, cache=None, cams=None,
         return places_day.board(person, employee_id, days, focus, cache,
                                 cams, lines=lines)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return None, {}
 
 
@@ -2232,6 +2247,7 @@ def punches_of(employee_id, day):
         import attendance
         return attendance.day(employee_id, day)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return None
 
 
@@ -2292,6 +2308,7 @@ def photo_icon(employee_id, folder=None, size=ICON):
         buf = io.BytesIO()
         im.save(buf, "JPEG", quality=82, optimize=True)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return ""                  # a broken photo is no icon, not an error
     return "data:image/jpeg;base64," + base64.b64encode(
         buf.getvalue()).decode("ascii")
@@ -2447,6 +2464,7 @@ def attendance_payload(cfg, campus="140-H", start=10.0, people=None):
         gate = {k: v for k, v in productivity_view.gate_marks(
             [today]).items() if k in keep}
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         faces, gate = {}, {}
     return {"rows": out, "days": days, "faces": faces, "gate": gate,
             "board_people": board_people,

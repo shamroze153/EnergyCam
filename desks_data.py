@@ -29,6 +29,7 @@ from datetime import datetime
 import pandas as pd
 
 import progress_data as pdx
+import let_pass
 
 CAMPUS_140 = {"nvr1", "nvr4", "dvr2", "xvr3"}
 # 27 Nov (Shamroze: "141C/D ka banana shru kro ... camera ke through"):
@@ -480,6 +481,7 @@ def build(upto=None, count=20, folder=pdx.SEATS, out=OUT, desks=None,
         try:
             return dict(r, **extras(person, day, n, p, hours))
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             return r
     days = pdx.working_days(upto, count, folder)
     over = datetime.now().strftime("%Y-%m-%d")
@@ -499,6 +501,7 @@ def build(upto=None, count=20, folder=pdx.SEATS, out=OUT, desks=None,
                     pdx.kept_day("desk", day, d["code"], (files[day], made),
                                  lambda: one(person, day, cam))
             except Exception:                               # noqa: BLE001
+                let_pass.note()
                 continue
             rows.append(dict(r, code=d["code"], room=d["room"],
                              recorder=d["recorder"], channel=d["channel"],

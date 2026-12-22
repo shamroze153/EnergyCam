@@ -45,6 +45,7 @@ import pandas as pd
 import attendance
 import desks_data
 import progress_data as pdx
+import let_pass
 
 ARRIVE = (-4.0, 14.0)    # min after an IN punch a desk fills
 LEAVE = (-14.0, 4.0)     # min before an OUT punch a desk empties
@@ -407,6 +408,7 @@ def gate_faces():
         gate_match = importlib.import_module("gate_match")
         return gate_match.nightly_faces()
     except Exception as e:                                  # noqa: BLE001
+        let_pass.note()
         return "gate faces: not read (%s)" % type(e).__name__
 
 

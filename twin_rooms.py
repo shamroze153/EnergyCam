@@ -31,6 +31,7 @@ import json
 import os
 
 import twin_real
+import let_pass
 
 JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "twin_rooms.js")
 
@@ -734,6 +735,7 @@ def all_rooms():
     try:
         rest, gone = plan_rest(), removed_3d()
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         rest, gone = [], set()
     return [r for r in list(ROOMS) + rest if r.get("id") not in gone]
 
@@ -818,6 +820,7 @@ def room_colours(path=COLORS):
         import yaml
         return yaml.safe_load(open(path, encoding="utf-8")) or {}
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return {}
 
 
@@ -827,6 +830,7 @@ def campus_rooms(campus="140-H"):
         try:
             return campus_141()
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             return []
     return all_rooms()
 
@@ -1104,6 +1108,6 @@ def page(data, height=640, phone_height=420, js=None):
     try:  # 9 Dec: the fire drill (fire_drill.py), never in the 3D's way
         out = out.replace("</body>", __import__("fire_drill").script_tag() + "</body>")
     except Exception:  # noqa: BLE001
-        pass
+        let_pass.note()
     js = js.replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
     return out.replace("__JS__", js)
