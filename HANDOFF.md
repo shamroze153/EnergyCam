@@ -10,8 +10,11 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
 
 ## 22 DEC STRATEGY -- approved by Shamroze ("adopt kro"), work it in this order
 
-1. [ ] Truth measured: one day's sample checked by eye -- people counted in rooms, ACs on / off, names --
-   and each page says how right it is. (docs/accuracy.md, accuracy.py)
+1. [~] Truth measured (docs/truth.md): people, 24 pictures counted blind on 22 Dec -- the machine sees 61 of
+   71, empty / occupied right in 23 of 24. Pictures + counts kept in frames/truth/2026-12-21 (local).
+   To do: a. ~70 more pictures, some at night; b. YOLO26m (models/try/yolo26m.pt, hash checked, 66 of 71)
+   on the laptop's graphics by OpenVINO as gate_count does -- its speed at 1280, then its night ghosts,
+   before `privacy_blur.DETECTOR` changes; c. ACs on / off by eye the same way; d. the page says it.
 2. [ ] Names: name_check.py holds a name its desk's faces speak against (22 Dec: 7 held). To do: after
    ~14:00 again with today's faces; ONE PDF that replaces the two of last night (their 19 + 24 rows) --
    the held ones, the other doubts, and each unnamed sitter by a clear picture from the FRONT GATE, not
