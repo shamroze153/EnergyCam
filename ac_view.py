@@ -164,18 +164,19 @@ def save(data, path=LOCAL):
     os.replace(tmp, path)
 
 
-def publish(connect, data):
-    """The pictures to progress_days for the hosted page; never raises."""
+def publish(connect, data, code=CODE, day=None):
+    """The pictures to progress_days for the hosted page; never raises.
+    `code`, `day`: closed_view.py's row, kept under its evening's day."""
+    day = day or data["at"][:10]
     try:
         j = json.dumps(data, separators=(",", ":"))
         conn = connect()
         try:
             cur = conn.cursor()
-            cur.execute(UPSERT, (data["at"][:10], CODE, j, j))
+            cur.execute(UPSERT, (day, code, j, j))
             conn.commit()
             try:
-                cur.execute(CLEAR_OLD, (json.dumps(EMPTY), CODE,
-                                        data["at"][:10]))
+                cur.execute(CLEAR_OLD, (json.dumps(EMPTY), code, day))
                 conn.commit()
             except Exception:                               # noqa: BLE001
                 conn.rollback()

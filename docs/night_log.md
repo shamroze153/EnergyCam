@@ -2112,3 +2112,8 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   (come_back.py). Said "done" 175 times on days it had not seen: 18% came back. The alert goes after 10 minutes
   there, not 45. Who had left by the gate was tried too and does not help. 141 Room 32 (green carpet)'s AC, told of at
   20:35, was seen off at 21:21.
+
+* **22 Dec, 21:50.** The restart at 21:23 emptied no room falsely (23 the time before). When rooms, floors and
+  departments empty for the day is on the Today tab (closing_time.py): HR Room about 18:40, by 19:00 on 8 evenings of
+  10; AutoOS about 22:10; 140-H's ground floor half gone by 21:30. Each room gets one blurred picture once it has stood
+  empty 15 minutes (closed_view.py).

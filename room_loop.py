@@ -162,6 +162,7 @@ ANAMORPHIC = {(960, 1080): (1920, 1080), (960, 1088): (1920, 1088)}
 STATE_FILE = "room_state.json"
 SAID_FILE = "alerts_state.json"         # what has been said (alerts.Alerter)
 SNAPSHOT_DIR = "snapshots"
+CLOSED = None                # closed_view.Keeper, while the loop runs
 
 # How often to record that the loop is alive. The single-room system beat every
 # half hour, which it could afford: it wrote a row every thirty seconds, so a
@@ -2311,6 +2312,11 @@ def sweep(rooms, recorders, model, imgsz, iou, timeout, ac_units=None,
                 people, answered, keep, ac, why = examine(
                     room, frames.get(room.name, {}), model, imgsz, iou,
                     ac_units, after_hours=after)
+                if CLOSED is not None:
+                    try:
+                        CLOSED.offer(room, keep, people, datetime.now(PKT))
+                    except Exception:                   # noqa: BLE001
+                        pass            # a picture less, never a pass
                 keep_ac_frames(room, frames.get(room.name, {}), ac_units)
                 if on_frame is not None and keep is not None:
                     on_frame(room, keep)
@@ -2865,6 +2871,14 @@ def main():
         print(">> night picture mail off: %s" % safe_error(e))
     import ac_view
     ac_view_step = ac_view.Step()
+    # 22 Dec (Shamroze: "camera se tasveer bhi aani chahiye"): each room once
+    # it has emptied for the evening, blurred (closed_view.py)
+    global CLOSED
+    import closed_view
+    come_back.load(today=datetime.now(PKT).strftime("%Y-%m-%d"))
+    CLOSED = None if args.once else closed_view.Keeper(lambda: {
+        r for c in ((come_back.TABLE or {}).get("closing") or {}).values()
+        for r in c["rooms"]})
     # 22 Dec: the AC remotes (ir_control.py). Without an ir_rooms.yaml it does
     # nothing at all; without IR_LIVE=1 in .env it only says what it would do.
     import ir_control
@@ -3087,6 +3101,13 @@ def main():
                         None if args.no_db else connect))
                 except Exception as e:                      # noqa: BLE001
                     print(">> AC view pictures: %s" % safe_error(e))
+            if CLOSED is not None:
+                try:
+                    timed("emptied rooms' pictures", lambda: CLOSED.step(
+                        rooms, now, lambda f: anonymize(f, model),
+                        None if args.no_db else connect))
+                except Exception as e:                      # noqa: BLE001
+                    print(">> emptied rooms' pictures: %s" % safe_error(e))
 
             if not args.no_db:
                 changed = [r for r in rooms if r.state() != r.recorded]

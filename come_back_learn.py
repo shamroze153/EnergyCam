@@ -4,7 +4,9 @@
     python come_back_learn.py --show    what the last one says
 
 Reads the room counts (read only); writes come_back.json and the hosted
-page's `_come_back` row: rooms and shares, never a person."""
+page's `_come_back` row: rooms and shares, never a person. When each room and
+floor empties for the day (closing_time.py) is learnt from the same read and
+kept in the same file, under "closing"."""
 import json
 import os
 import sys
@@ -14,20 +16,34 @@ import come_back as cb
 
 
 def history(today):
-    """{day: {room: emptyings}} of the last DAYS working days the loop was
-    awake on, from the database (read only)."""
+    """({day: {room: emptyings}}, closing_time.learn's table) of the last DAYS
+    working days the loop was awake on, from the database (read only)."""
     import pandas as pd
     import psycopg2
 
+    import closing_time
     import day_story as ds
+    import floors_view
     import ledger_data as ld
+    import overview
     f = ld.rooms_frame()
-    names = list(f[f["has_unit"] & f["alerts"]
-                   & (f["private_hours"] == "")]["room"])
+    f = f[~f["zone"].isin(overview.OUTSIDE_ZONES) & (f["zone"] != "Unused")]
+    told = f["has_unit"] & f["alerts"] & (f["private_hours"] == "")
+    names = set(f[told]["room"])
+    # every indoor room: those with no AC only fill their floor
+    rooms = {}
+    for _, r in f.iterrows():
+        floor = floors_view.floor_of(r)
+        rooms[r["room"]] = {
+            "campus": r["campus"], "dept": r["dept"], "floor": floor,
+            "rank": floors_view.floor_rank(floor),
+            "ac": r["room"] in names and r["zone"] != "Server rooms"}
     midnight = pd.Timestamp(today, tz="Asia/Karachi")
     starts = [midnight - pd.Timedelta(days=i) for i in range(28, 0, -1)]
     starts = [s for s in starts if s.weekday() < 5][-cb.DAYS:]
-    end = midnight
+    # yesterday's night too: it ends this morning at 07:00
+    end = min(midnight + pd.Timedelta(hours=7),
+              pd.Timestamp.now(tz="Asia/Karachi").floor("min"))
     conn = psycopg2.connect(
         os.getenv("DASHBOARD_DATABASE_URL") or os.getenv("DATABASE_URL"),
         sslmode=os.getenv("DB_SSLMODE") or "require", connect_timeout=15)
@@ -42,15 +58,18 @@ def history(today):
     by_room = {n: r for n, r in events.groupby("room")}
     none, long = events.iloc[0:0], int((end - starts[0]).total_seconds() // 60)
     out = {s.strftime("%Y-%m-%d"): {} for s in starts}
-    for n in names:
+    whole = [{} for _ in starts]
+    for n in rooms:
         a = ds.by_minute(ds.spells(by_room.get(n, none), starts[0], end,
                                    beats), starts[0], long)
-        for s in starts:
+        for s, day in zip(starts, whole):
             i = int((s - starts[0]).total_seconds() // 60)
-            got = cb.emptyings(a[i:i + 1440 + 7 * 60])
+            day[n] = a[i:i + 1440 + 7 * 60]
+            got = cb.emptyings(day[n]) if n in names else None
             if got:
                 out[s.strftime("%Y-%m-%d")][n] = got
-    return {d: v for d, v in out.items() if v}
+    return ({d: v for d, v in out.items() if v},
+            closing_time.learn(whole, rooms))
 
 
 def main(argv):
@@ -61,7 +80,9 @@ def main(argv):
         import lights
         today = datetime.now(cb.PKT).strftime("%Y-%m-%d")
         try:
-            t = cb.table(history(today), today)
+            emptied, closing = history(today)
+            t = cb.table(emptied, today)
+            t["closing"] = closing
         except Exception as e:                              # noqa: BLE001
             # the kind only: a database error's text can hold its address
             print("come back: %s, nothing written" % type(e).__name__)
@@ -91,6 +112,12 @@ def main(argv):
         got = [r for r, v in t["rooms"].items() if v[s] <= cb.SURE]
         print("  %02d:00  %2d  %s" % (s // 2, len(got), ", ".join(got[:8])
                                      + (" ..." if len(got) > 8 else "")))
+    for campus, got in sorted((t.get("closing") or {}).items()):
+        print("%s: %d rooms' usual time, %d floors, %d departments; empty by"
+              " \"8 of 10\" on %s of %d evenings not seen" % (
+                  campus, len(got["rooms"]), len(got["floors"]),
+                  len(got["depts"]), "%d%%" % round(
+                      100 * (got["tried"][0] or 0)), got["tried"][1]))
     return 0
 
 

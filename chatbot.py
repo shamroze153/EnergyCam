@@ -43,6 +43,7 @@ CHOICES = [("today", "Today"),
 SAFETY = [("go:headcount", "Headcount now"),
           ("go:closing", "Closing checklist"),
           ("go:before_peak", "Before the peak"),
+          ("go:empties", "When rooms empty"),
           ("go:last_night", "Last night's AC")]
 
 GREETING = ("Hi 👋 I'm NEXA. Tap a chip, or type a room's name — "
@@ -119,6 +120,12 @@ KEYWORDS = {
     "closing": ["closing", "close", "checklist", "lock", "lockup", "chutti",
                 "closing checklist", "office band", "band karne se pehle",
                 "jane se pehle", "ghar jane"],
+    # 22 Dec: when a room, a floor or a department empties (closing_time.py)
+    "empties": ["khali hota", "khali hoti", "khali hote", "khali hojata",
+                "khali hojati", "khali ho jata", "khali ho jati",
+                "khali kab", "kab khali", "baje khali", "empties",
+                "empty when", "when empty", "rooms empty", "usually empty",
+                "empty for the day", "forecast"],
     "before_peak": ["prepeak", "before peak", "peak se pehle",
                     "peak say pehle", "peak se pehly", "before the peak",
                     "kya band karna", "kya band karun", "switch off"],
@@ -170,7 +177,8 @@ def intent(text):
     if best == 0:
         return "menu" if set(words) & MENU_WORDS else None
     # typed-only choices (no chip of their own) after the chips'
-    for key in [k for k, _ in CHOICES] + ["headcount", "before_peak",
+    for key in [k for k, _ in CHOICES] + ["empties", "headcount",
+                                          "before_peak",
                                           "closing", "last_night",
                                           "campus_bills", "heat", "ideas",
                                           "peak", "mdi",
@@ -845,6 +853,10 @@ def step(state, said, ctx):
                 return state, ["That is not on this page."], menu
             return state, ctx["cameras"](), [("go:today", "Today"),
                                              ("go:menu", "Main menu")]
+        if choice == "empties":
+            if not ctx.get("empties"):
+                return state, ["That is not on this page."], menu
+            return state, ctx["empties"](), menu
         if choice == "ac":
             return state, ctx["ac"](), menu
         if choice == "prices":

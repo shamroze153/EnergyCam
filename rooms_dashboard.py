@@ -4460,9 +4460,10 @@ def cached_lights(quarter):
     return _night_row(lights_view.LOCAL, lights_view.CODE)
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
-def cached_come_back(hour):
-    """Which rooms are done for the day when they empty (come_back.py)."""
+@st.cache_data(ttl=1800, show_spinner=False)
+def cached_come_back(half_hour):
+    """Which rooms are done for the day when they empty (come_back.py), and
+    when each usually empties (closing_time.py, under "closing")."""
     return _night_row(come_back.LOCAL, come_back.CODE)
 
 
@@ -4491,6 +4492,47 @@ def _night_row(path, code):
     if not one:
         return None
     return one[0] if isinstance(one[0], dict) else _json.loads(one[0])
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def cached_closed_view(five):
+    """The blurred picture of each room that has emptied this evening
+    (closed_view.py, 22 Dec)."""
+    import closing_time
+    return _night_row(closing_time.LOCAL, closing_time.CODE)
+
+
+def emptying(df, now, where):
+    """What closing_time draws from for one campus: its share of the night's
+    table, each room's state now, the evening's minute."""
+    import closing_time
+    local = now.tz_convert(PKT)
+    day, minute = closing_time.evening(local)
+    got = closing_time.of(cached_come_back(int(time.time() // 1800)), where,
+                          local.strftime("%Y-%m-%d"))
+    live = {}
+    for _, r in df.iterrows():
+        since = r.get("empty_since")
+        live[r["room"]] = (r.get("status"), closing_time.minute_of(
+            pd.Timestamp(since).tz_convert(PKT), day)
+            if day and since is not None and pd.notna(since) else None)
+    return got, live, minute, day
+
+
+def show_emptying(mode, df, now):
+    """When rooms, floors and departments empty for the day (22 Dec, Shamroze:
+    "mera HR kitne baje khali hota hai ... forecast ... camera se tasveer
+    bhi"), beside how they are now."""
+    import closing_time
+    import floors_view
+    got, live, minute, day = emptying(df, now, campus)
+    if not got:
+        return
+    views = None if ENERGY_ONLY else closing_time.fresh(
+        cached_closed_view(int(time.time() // 300)), day) if day else {}
+    st.markdown(closing_time.card(
+        mode, got, campus, live, minute, views, floors_view.on_floor),
+        unsafe_allow_html=True)
 
 
 def ac_views():
@@ -7034,7 +7076,7 @@ everything["occupied_since"] = everything["room"].apply(
     lambda r: run_started(_RECENT_BY_ROOM.get(r, _NO_ROWS), r, now))
 everything["unit_off_since"] = everything["room"].apply(
     lambda r: unit_off_started(_RECENT_BY_ROOM.get(r, _NO_ROWS), r))
-come_back.use(cached_come_back(int(time.time() // 3600)),
+come_back.use(cached_come_back(int(time.time() // 1800)),
               now.tz_convert(PKT).strftime("%Y-%m-%d"))
 graded = everything.apply(lambda r: grade(r, now, hours), axis=1)
 everything["level"] = [g[0] for g in graded]
@@ -7682,6 +7724,18 @@ def chat_context(df, now):
         return emergency.closing_lines(emergency.headcount(emergency_rows()),
                                        _live_all(), local)
 
+    def empties():
+        # 22 Dec: when each room, floor and department empties for the day
+        import closing_time
+        import floors_view
+        out = []
+        for c in ([campus] if campus is not None else campuses):
+            got, live, minute, _ = emptying(
+                everything[everything["campus"] == c], now, c)
+            out += closing_time.chat_lines(got, c, live, minute,
+                                           floors_view.on_floor)
+        return out
+
     def before_peak():
         import emergency
         return emergency.before_peak_lines(_live_all(), emergency.setup(),
@@ -7742,7 +7796,10 @@ def chat_context(df, now):
         except (TypeError, ValueError):
             d["units"] = None
         d["private"] = bool(_val(r, "private_now"))
-        return chatbot.room_lines(d)
+        import closing_time
+        return chatbot.room_lines(d, closing_time.room_line(
+            cached_come_back(int(time.time() // 1800)), name,
+            pd.Timestamp(local).strftime("%Y-%m-%d")))
 
     def today():
         snap = chat_snapshot(df)
@@ -7763,7 +7820,7 @@ def chat_context(df, now):
             "room_names": list(rooms_all["room"]), "room": room,
             "today": today, "cameras": cameras,
             "bills": bills, "bill_meters": bill_meters, "ac": ac,
-            "hours": hours, "prices": prices,
+            "hours": hours, "prices": prices, "empties": empties,
             "tank": tank, "saving": saving, "mdi": mdi, "ideas": ideas,
             "headcount": headcount, "closing": closing,
             "before_peak": before_peak, "last_night": last_night,
@@ -7971,12 +8028,13 @@ def cached_progress_cloud(bucket, day=None):
         # reads those, and they are the day's heaviest row)
         if day:
             cur.execute("SELECT code, payload, updated_at FROM progress_days"
-                        " WHERE day = %s AND code <> '_ac_view'", (day,))
+                        " WHERE day = %s AND code NOT IN ('_ac_view',"
+                        " '_closed_view')", (day,))
         else:
             cur.execute("SELECT code, payload, updated_at FROM progress_days"
                         " WHERE day = (SELECT max(day) FROM progress_days"
                         " WHERE code NOT IN ('_twin_live', '_ac_view', '_gate'))"
-                        " AND code <> '_ac_view'")
+                        " AND code NOT IN ('_ac_view', '_closed_view')")
         rows = cur.fetchall()
         cur.close()
     except psycopg2.Error:
@@ -10028,6 +10086,7 @@ def show_today(df, now):
         changed=changed)
     st.markdown(today_view.page(mode, s, campus, when, views=ac_views()),
                 unsafe_allow_html=True)
+    guarded("When rooms empty", lambda: show_emptying(mode, df, now))
     # 1 Dec (Shamroze: "in 2 floors ne itni bijli chalai ... expected units,
     # previous, 2024 aur 25"): the meters in one small table
     def _power():

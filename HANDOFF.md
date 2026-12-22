@@ -10,6 +10,11 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
 
 ## 22 DEC STRATEGY -- approved by Shamroze ("adopt kro"), work it in this order
 
+0. DONE 22 Dec 21:50, his evening asks: come_back.py (an AC told of after 10 minutes where usually nobody comes
+   back) and closing_time.py + closed_view.py (when each room, floor and department empties, on the Today tab,
+   with a blurred picture of each room once it has). To look at on 23 Dec evening: the pictures on the hosted
+   page (it is behind his password: ask him), and steps.csv for "emptied rooms' pictures" (2 s each, 5 a pass).
+
 1. [~] Truth measured (docs/truth.md): people, 24 pictures counted blind on 22 Dec -- the machine sees 61 of
    71, empty / occupied right in 23 of 24. Pictures + counts kept in frames/truth/2026-12-21 (local).
    YOLO26m by OpenVINO on the graphics (models/try/yolo26m_openvino_model): 193 ms a picture against the

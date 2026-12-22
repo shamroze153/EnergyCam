@@ -102,7 +102,8 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
 `test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
 `test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`,
-`test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`.
+`test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
+`test_closing_time.py`.
 
 Will anybody come back (22 Dec, Shamroze: "tumhe pata hoga kitne log ghar chale gaye ... bas ab AC
 band kar dena chahiye"): `come_back.py` (pure), learnt every night by `come_back_learn.py` (a night
@@ -118,6 +119,20 @@ job, 16 s) from 20 working days of the AC rooms' emptyings, into come_back.json 
 * Tried and left out: who has gone home (gate faces, names at desks). Rooms whose every named person had
   gone out of the gate filled again as often as the others: too few of a room are named.
 * A return is 25 minutes or more: one look with a passer-by holds a room about 12.
+
+When rooms empty for the day (22 Dec, Shamroze: "mera HR kitne baje khali hota hai ... forecast ...
+camera se tasveer bhi"): the Today tab's card, `closing_time.py` (pure), learnt by the same night job and
+kept in come_back.json under "closing".
+* Emptied for the day = the first time from 16:00 on that nobody works there for the next two hours. Said
+  of a room: the middle evening of four weeks, and by when on 8 evenings of 10 (on evenings not seen: so
+  on 77 of 100 at 140-H, 85 at 141-C/D). One exact minute is out by an hour, usually, and the weekday or the
+  last five days came no nearer, so none is promised; over 150 minutes apart = "no usual time".
+* Floors: half gone, a quarter left (usually within 30-45 minutes); departments of two rooms or more: when
+  the last of their rooms empties. Counts only, so it is in the energy edition too, without the pictures.
+* The picture (`closed_view.py`, in the loop): a room empty 15 minutes, 16:00-07:00 on a working day, one a
+  stay, blurred, never a private-hours room; progress/closed_view.json and the `_closed_view` progress_days
+  row (heavy: every Progress query leaves it out, as `_ac_view`).
+* The chat: "ground floor kab khali hota hai", or a room's name.
 
 CEO view (22 Dec, the strategy's item 5; Shamroze's "Ok" to its pictures): `?only=ceo`, the
 third pill on the front page. `ceo_view.py` (pure) picks and draws, `rooms_dashboard.ceo_figures`
