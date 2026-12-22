@@ -4835,14 +4835,24 @@ def cached_office_days(day_iso, names):
     if not starts:
         return {}
     seen = load_beats(starts[0] - pd.Timedelta(minutes=15),
-                      starts[-1] + pd.Timedelta(days=1, minutes=15))
+                      starts[-1] + pd.Timedelta(days=1, hours=8))
     mine = month[month["room"].isin(names)]
     by_room = {n: r for n, r in mine.groupby("room")}
     none = month.iloc[0:0]
-    return {s0.strftime("%Y-%m-%d"): office_use.day_slots({
-        n: ds.by_minute(ds.spells(by_room.get(n, none), s0,
-                                  s0 + pd.Timedelta(days=1), seen), s0)
-        for n in names}) for s0 in starts}
+    day = pd.Timedelta(days=1)
+
+    def minutes(n, s0, end):
+        return ds.by_minute(ds.spells(by_room.get(n, none), s0, end, seen), s0)
+    out = {}
+    for s0 in starts:
+        mins = {n: minutes(n, s0, s0 + day) for n in names}
+        got = office_use.day_slots(mins)
+        # the night after it too, till 07:00 (22 Dec: the night round)
+        got["night"] = {n: office_use.night_stays(m + minutes(
+            n, s0 + day, s0 + day + pd.Timedelta(hours=7)))
+            for n, m in mins.items()}
+        out[s0.strftime("%Y-%m-%d")] = got
+    return out
 
 
 def show_office_use(mode, df, now):
@@ -4864,13 +4874,47 @@ def show_office_use(mode, df, now):
         clean = office_use.cleaning(days, today, set(
             inside[inside["zone"] == "Server rooms"]["room"]))
         stack = office_stacking(days, today, inside, here)
-    st.markdown(office_use.page(mode, f, here, clean, stack),
+        night = office_night(days, today, inside)
+    st.markdown(office_use.page(mode, f, here, clean, stack, night),
                 unsafe_allow_html=True)
+    if night:
+        with st.expander("The night round as a message for the guard"):
+            st.code(office_use.night_text(night, here), language=None,
+                    wrap_lines=True)
     import lights_view
     left_on = lights_view.card(mode, cached_lights(int(time.time() // 900)),
                                here, today)
     if left_on:
         st.markdown(left_on, unsafe_allow_html=True)
+
+
+def office_night(days, today, inside):
+    """The night round (22 Dec): office_use.night_round over the campus's
+    rooms with an AC, server rooms aside. None where it cannot be told."""
+    import re
+
+    import floors_view
+    import office_use
+    try:
+        ac = inside[inside["has_unit"] & (inside["zone"] != "Server rooms")]
+        if "alerts" in ac:
+            ac = ac[ac["alerts"].fillna(True).astype(bool)]
+        rooms = {}
+        for _, r in ac.iterrows():
+            floor = floors_view.floor_of(r)
+            rooms[r["room"]] = {
+                "kw": float(r.get("unit_kw") or 0)
+                * int(r.get("ac_count") or 0), "floor": floor,
+                "rank": floors_view.floor_rank(floor),
+                "short": re.sub(r"^141(-[CD])? ", "",
+                                floors_view.on_floor(r["room"]))}
+        site = ledger_data.assumptions()
+        return office_use.night_round(
+            days, today, rooms,
+            rate=float(site.get("tariff_rs_per_kwh", 67) or 67),
+            duty=float(site.get("ac_duty", 1) or 1))
+    except Exception:                                       # noqa: BLE001
+        return None
 
 
 def office_stacking(days, today, inside, campus):

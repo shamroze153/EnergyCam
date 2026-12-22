@@ -116,6 +116,16 @@ hours). Counts only, so it is in the energy edition too.
 * Cleaning by use (22 Dec, `cleaning`): from the last finished working day, the
   rooms that hold half of its hours of people, those busier than their usual
   day, and those hardly anybody was in. Rooms only, never a cleaner or a name.
+* The night round (22 Dec, `night_round`, `rooms_dashboard.office_night`): the
+  three times a guard should walk (140-H 22:30, 01:00, 04:00) and past which
+  rooms, floor by floor, for an AC left on to run the least with nobody in: from
+  each room's emptyings 17:00-07:00 over four weeks (`day["night"]`,
+  `night_stays`). 7.3 h a room and night with no walk, 2.6 with three planned
+  from the nights before. 7 of 140-H's 19 AC rooms are in use at midnight, so
+  one walk at 22:00 leaves 5.7 h. The rupees rest on 10 of 32 evenings an AC a
+  camera could read ran on (`LEFT_ON`): small print only. Below it the same as a
+  message for the guard (`night_text`). An "AC ON" plan was tried first and left
+  out: in time on 80% of mornings it was 70 minutes early, usually.
 * A half hour counts only with 80% of the rooms read: 23 Nov and 2-4 Dec
   (recorders moved) are left out by it, never by hand.
 * Quiet days (22 Dec, Shamroze: "dekho dunya kya kar rahi hai"; the workplace

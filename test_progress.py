@@ -691,6 +691,7 @@ def check_campus_faces():
                    ["00010", "Ann One", "Engineer", "Tech", "Lab"],
                    ["00011", "Bo Two", "Manager", "GTM", "W"]],
                   open(raw, "w"))
+        pt_code = __import__("attendance").code
         rows = stf.make_roster(raw, os.path.join(folder, "roster.csv"))
         check("the roster leaves out the Gadits and repeats",
               [r["employee_id"] for r in rows], ["00010", "00011"])
@@ -700,6 +701,29 @@ def check_campus_faces():
             opener=lambda url: b"\xff\xd8 jpeg" if "00010" in url else b"<html>")
         check("a photo is kept only when it is a JPEG",
               (got, [f[0] for f in failed]), (1, ["00011"]))
+        # 22 Dec: brought up to date by Odoo's own directory
+        ours = [dict(zip(stf.FIELDS, [str(i), "N%d" % i, "Eng", "Tech", "Lab"]))
+                for i in range(10)]
+        od = [{"employee_id": "%05d" % i, "name": "N%d" % i,
+               "department": "X / Y"} for i in range(8)] + [
+            {"employee_id": "77", "name": "New One", "designation": "Writer",
+             "department": "Design / Brand", "unit": "Lab"},
+            {"employee_id": "T00003", "name": "Trainee", "department": "\u2014"},
+            {"employee_id": "row9", "name": "No Number"},
+            {"employee_id": "78", "name": "Some Gadit"}]
+        rows, new, left = stf.from_odoo(ours, od, {"9"}, pt_code)
+        check("Odoo's list: a newcomer comes in, a leaver goes, one a camera "
+              "still sees stays; ours keep their words",
+              ([r["employee_id"] for r in new], [r["employee_id"] for r in left],
+               len(rows), rows[0]["department"], new[0]["department"],
+               new[1]["department"]),
+              (["77", "T00003"], ["8"], 11, "Tech", "Design", ""))
+        try:
+            stf.from_odoo(ours, od[:3], set(), pt_code)
+            short = "taken"
+        except ValueError:
+            short = "refused"
+        check("  half a page read sends nobody away", short, "refused")
     finally:
         shutil.rmtree(folder)
     check("no portrait, no face", faces.of_photo(None), None)

@@ -19,7 +19,9 @@ counts alone (no face, no name):
   * quiet days (22 Dec, the workplace platforms' "stacking"): on each
     weekday, the rooms with an AC that are opened for one or two people
     while a room on the same floor is in use anyway -- seat them there and
-    those units stay off.
+    those units stay off;
+  * the night round (22 Dec): when the guard should walk, and past which
+    rooms, for an AC left on to run the least with nobody in.
 
 Pure: `day_slots` turns a campus's minutes into half hours, `figures` works
 everything out, `page` draws it. No Streamlit, no database.
@@ -53,6 +55,151 @@ STACK_FEW = 2
 STACK_OPEN_H = 2.0
 STACK_HOST = 3
 STACK_DAYS = 3
+
+
+# The night round (22 Dec). When to switch ACs ON was tried first and left out:
+# a room fills within an hour of its usual time at best, and a plan that is in
+# time on 80% of mornings has the AC on 70 minutes before anybody, usually. What
+# is lost at night is plain: 7 of 140-H's 19 rooms with an AC are still in use at
+# midnight, and an AC left on after them runs till the morning.
+NIGHT = (17 * 60, 31 * 60)      # minutes from the day's midnight: 17:00 to 07:00
+NIGHT_KNOWN = 0.80              # of it watched, or the room's night is not known
+NIGHT_GAP, NIGHT_STAY = 30, 20  # an emptiness, and a stay, shorter than this: none
+NIGHTS_LEAST = 5
+ROUND_FROM, ROUND_TO, ROUND_STEP = 18 * 60, 29 * 60, 30
+ROUND_WALKS = 3
+ROUND_LIST = 0.40               # of the nights a room turned empty before a walk
+# how often an AC runs on ten minutes after the last person: the rooms whose
+# unit a camera could read after dark (Mosque, Admin Room, 141-C Cafe), 24 Nov
+# to 21 Dec. The others' are not known.
+LEFT_ON = (10, 32)
+
+
+def night_stays(mins):
+    """[[from, to]] somebody was in the room in the NIGHT, minutes from the
+    day's midnight; [] nobody; None where too little was watched. `mins`: the
+    room's people a minute from that midnight on, None unwatched. Pure."""
+    a = (list(mins) + [None] * NIGHT[1])[NIGHT[0]:NIGHT[1]]
+    if sum(x is not None for x in a) < NIGHT_KNOWN * len(a):
+        return None
+    out, begin = [], None
+    for i, x in enumerate(a + [None]):
+        if x is not None and x >= 1:
+            begin = i if begin is None else begin
+        elif begin is not None:
+            if out and begin + NIGHT[0] - out[-1][1] < NIGHT_GAP:
+                out[-1][1] = i + NIGHT[0]
+            else:
+                out.append([begin + NIGHT[0], i + NIGHT[0]])
+            begin = None
+    return [s for s in out if s[1] - s[0] >= NIGHT_STAY]
+
+
+def _empties(nights, rooms):
+    """[(day, room, from, to, kW)] each time a room stood empty after somebody
+    had been in, till they were back or 07:00."""
+    out = []
+    for d, per in nights.items():
+        for r, stays in per.items():
+            for k, (_, b) in enumerate(stays or ()):
+                back = stays[k + 1][0] if k + 1 < len(stays) else NIGHT[1]
+                if r in rooms and back > b:
+                    out.append((d, r, b, back, float(rooms[r].get("kw")
+                                                     or 0) or 1.0))
+    return out
+
+
+def _walks(emp, walks=ROUND_WALKS):
+    """The times that leave an AC, left on each time, running the least with
+    nobody in (weighed by kW)."""
+    import itertools
+
+    import numpy as np
+    frm, to, kw = (np.array([e[i] for e in emp], float) for i in (2, 3, 4))
+    grid = list(range(ROUND_FROM, ROUND_TO + 1, ROUND_STEP))
+    wait = np.array([np.where((frm <= t) & (t < to), t - frm, to - frm)
+                     for t in grid])
+    best = min(itertools.combinations(range(len(grid)), walks),
+               key=lambda c: float((wait[list(c)].min(axis=0) * kw).sum()))
+    return [grid[i] for i in best]
+
+
+def _idle(emp, times):
+    """(kWh at full rating, hours a room and night by kW) an AC left on each time
+    would run with nobody in, with walks at `times`."""
+    kwh, kw = 0.0, {}
+    for d, r, a, b, w in emp:
+        t = [x for x in times if a <= x < b]
+        kwh += w * ((min(t) if t else b) - a) / 60.0
+        kw[(d, r)] = w
+    return kwh, kwh / (sum(kw.values()) or 1.0)
+
+
+def _by_floor(names, rooms):
+    """[(floor, [short names])] in the page's order of floors (`rank`); a room
+    with no floor given under "". rooms: {room: {"floor", "rank", "short"}}."""
+    got = {}
+    for r in names:
+        x = rooms.get(r) or {}
+        f = str(x.get("floor") or "")
+        got.setdefault((x.get("rank") or (), f), []).append(
+            str(x.get("short") or r))
+    return [(f, rs) for (_, f), rs in sorted(got.items())]
+
+
+def night_round(days, today, rooms, rate=None, duty=1.0):
+    """The night round of a campus: {"walks": [{"at": minute, "rooms": [(room,
+    share of the nights it turned empty since the walk before)], "floors":
+    _by_floor() of them}], "late":
+    [rooms in use through the last walk on most nights], "in_use": [(minute,
+    rooms in use)] by the hour, "of": rooms, "nights", "none" / "hours": an AC
+    left on runs so long with nobody in a room and night, with no walk and with
+    these; "tried": the same planned from the nights before; "rs": a night, by
+    LEFT_ON}. rooms: {room: {"kw", "floor", "rank", "short"}} those with an
+    AC. None with too few nights. Pure."""
+    nights = {d: {r: s for r, s in (v.get("night") or {}).items()
+                  if r in rooms and s is not None}
+              for d, v in days.items() if d < today}
+    nights = {d: v for d, v in nights.items()
+              if v and len(v) >= NIGHT_KNOWN * len(rooms)}
+    emp = _empties(nights, rooms)
+    if len(nights) < NIGHTS_LEAST or not emp:
+        return None
+    times = _walks(emp)
+    walks, before = [], NIGHT[0]
+    for t in times:
+        got = []
+        for r in rooms:
+            seen = [v[r] for v in nights.values() if r in v]
+            # empty at the walk, and somebody in it since the one before
+            n = sum(1 for s in seen if not any(a <= t < b for a, b in s)
+                    and any(before < b <= t for _, b in s))
+            if seen and n >= ROUND_LIST * len(seen):
+                got.append((r, n / float(len(seen))))
+        got.sort(key=lambda x: (-float(rooms[x[0]].get("kw") or 0), x[0]))
+        walks.append({"at": t, "rooms": got,
+                      "floors": _by_floor([r for r, _ in got], rooms)})
+        before = t
+    listed = {r for w in walks for r, _ in w["rooms"]}
+    late = sorted(r for r in rooms if r not in listed and sum(
+        any(a <= times[-1] < b for a, b in v[r])
+        for v in nights.values() if r in v) * 2 > sum(
+            r in v for v in nights.values()))
+    in_use = [(t, sum(any(a <= t < b for a, b in s)
+                      for v in nights.values() for s in v.values())
+               / float(len(nights))) for t in range(18 * 60, NIGHT[1], 60)]
+    tried, order = [], sorted(nights)
+    for i, d in enumerate(order):
+        old = [e for e in emp if e[0] < d]
+        now = [e for e in emp if e[0] == d]
+        if i >= NIGHTS_LEAST and now:
+            tried.append(_idle(now, _walks(old))[1])
+    (all_, none), (left, hours) = _idle(emp, ()), _idle(emp, times)
+    return {"walks": walks, "late": late, "in_use": in_use, "of": len(rooms),
+            "nights": len(nights), "none": none, "hours": hours,
+            "tried": (sum(tried) / len(tried), len(tried)) if tried else None,
+            "rs": (all_ - left) / len(nights) * duty * rate * LEFT_ON[0]
+            / LEFT_ON[1] if rate else None}
 
 
 def day_slots(rooms):
@@ -372,6 +519,9 @@ CSS = """
  14px}
 .ou-3 b{display:block;font-size:1.65rem;font-weight:300;letter-spacing:-.03em}
 .ou-3 span{color:var(--t3);font-size:.8rem;line-height:1.35;display:block}
+.ou-w b{color:var(--o5)}
+.ou-w span{color:var(--t2);font-size:.84rem;line-height:1.5;margin-top:3px}
+.ou-w em{font-style:normal;color:var(--t3);margin-right:3px}
 .ou-l{margin-top:12px;font-size:.9rem}
 .ou-l div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;
  border-top:1px solid var(--line)}
@@ -391,7 +541,8 @@ CSS = """
 .ou-c .bar{height:10px;border-radius:5px;background:var(--o1)}
 .ou-c .bar i{display:block;height:10px;border-radius:5px;background:var(--o4)}
 .ou-c span:last-child{color:var(--t2);text-align:right;white-space:nowrap}
-@media(max-width:760px){.ou-c{grid-template-columns:minmax(0,1fr) 84px 40px;
+@media(max-width:760px){.ou-w{grid-template-columns:1fr;gap:12px}
+ .ou-c{grid-template-columns:minmax(0,1fr) 84px 40px;
  gap:9px;font-size:.85rem}.ou-2{grid-template-columns:1fr;gap:0}
  .ou .box{padding:16px}.ou-g{grid-template-columns:28px repeat(14,1fr);
  font-size:.62rem;gap:1px}.ou-g .av{display:none}.ou-g i{height:28px}}
@@ -576,7 +727,67 @@ def _stacking_html(s):
                " (where the sheet has its desks)" if unknown else "")))
 
 
-def page(mode, f, campus, clean=None, stack=None):
+def _night_html(n):
+    """The night round's card."""
+    top = max([x for _, x in n["in_use"]] + [1.0])
+    at = [w["at"] for w in n["walks"]]
+    bars = "".join(
+        '<i%s style="height:%.0f%%" title="%s: %.0f of %d rooms in use"></i>'
+        % (' class="pk"' if any(t <= a < t + 60 for a in at) else "",
+           100.0 * x / top, _clock(t // 30), x, n["of"])
+        for t, x in n["in_use"])
+    ax = "".join("<span>%s</span>" % (_clock(t // 30)[:2] if i % 2 == 0 else "")
+                 for i, (t, _) in enumerate(n["in_use"]))
+    walks = "".join('<div><b>%s</b>%s</div>' % (
+        _clock(w["at"] // 30), "".join(
+            "<span>%s%s</span>" % ("<em>%s</em> " % esc(f) if f else "",
+                                   ", ".join(esc(r) for r in rs))
+            for f, rs in w["floors"]) or
+        "<span>whatever has emptied since</span>") for w in n["walks"])
+    late = {t: x for t, x in n["in_use"]}
+    rs = n.get("rs")
+    return (
+        '<div class="box"><div class="lab">Night round: three walks for the '
+        'guard</div><p class="say">People stay late here: <b>%d of %d rooms '
+        'with an AC</b> are still in use at midnight, and %d at 03:00. An AC '
+        'left on runs <b>%.1f hours</b> a night with nobody in if nobody looks '
+        'till the morning; with walks at these times, <b>%.1f</b>.</p><div class='
+        '"ou-f" style="height:84px">%s</div><div class="ou-x">%s</div><div '
+        'class="ou-3 ou-w">%s</div>%s<p class="say" style="font-size:.76rem;'
+        'color:var(--t3);margin-top:12px">Under each time, the rooms that have '
+        'often emptied since the walk before. From the counts of %d working '
+        'nights%s. Whether a unit is on, the guard sees: most units are in no '
+        'camera.%s</p></div>' % (
+            round(late.get(24 * 60, 0)), n["of"], round(late.get(27 * 60, 0)),
+            n["none"], n["hours"], bars, ax, walks,
+            '<p class="say">Usually still in use at the last walk: %s.</p>'
+            % ", ".join(esc(r) for r in n["late"]) if n["late"] else "",
+            n["nights"],
+            "; planned from the nights before only, %.1f hours over the last %d"
+            % n["tried"] if n.get("tried") else "",
+            "" if rs is None else
+            " Were one in three left on, as at the three rooms whose unit a "
+            "camera could read after dark (%d of %d evenings), the walks would "
+            "save about %s a night at the units&rsquo; rating, half the time "
+            "cooling: an estimate, less in winter." % (LEFT_ON + (_money(rs),))
+            ))
+
+
+def night_text(n, campus):
+    """The round as a message for the guard, plain and short."""
+    def clock(t):
+        h, m = (t // 60) % 24, t % 60
+        return "%d:%02d %s" % (h % 12 or 12, m, "AM" if h < 12 else "PM")
+    out = ["Raat ke chakkar, %s" % campus,
+           "Kamra khaali ho to AC aur light band karein."]
+    for w in n["walks"]:
+        out += ["", clock(w["at"])] + (
+            ["%s%s" % (f + ": " if f else "", ", ".join(rs))
+             for f, rs in w["floors"]] or ["jo kamre khaali ho gaye hon"])
+    return "\n".join(out)
+
+
+def page(mode, f, campus, clean=None, stack=None, night=None):
     """The campus's page, or a line saying what it waits for."""
     cls = "ec ou dk" if mode == "dark" else "ec ou"
     if not f:
@@ -613,6 +824,8 @@ def page(mode, f, campus, clean=None, stack=None):
         parts.append('<div class="ou-2">%s%s</div>' % (left, right))
     if f.get("next"):
         parts.append(_next_html(f["next"]))
+    if night:
+        parts.append(_night_html(night))
     if clean and clean["first"]:
         parts.append(_cleaning_html(clean))
     if stack and stack.get("best") is not None:

@@ -16,6 +16,9 @@ What lives where (all under people/, git-ignored, this laptop only):
     python staff_faces.py roster      people/roster_raw.json -> roster.csv
     python staff_faces.py photos      fetch the photos not yet here
     python staff_faces.py enroll      face numbers of every photo
+    python staff_faces.py odoo        22 Dec: the roster brought up to date by
+                                      Odoo's own directory, as last read into
+                                      people/odoo/roster.csv
 
 No name, ID or picture is ever written into the repository.
 """
@@ -71,6 +74,80 @@ def load_roster(path=ROSTER):
         return []
     with open(path, encoding="utf-8") as fh:
         return [r for r in csv.DictReader(fh) if not left_out(r["name"])]
+
+
+ODOO = os.path.join(FOLDER, "odoo", "roster.csv")
+LEFT = os.path.join(FOLDER, "left.csv")
+UNSEEN_DAYS = 14        # who is not in Odoo any more has left once no camera
+#                         has named them for so long
+
+
+def from_odoo(ours, theirs, seen, code=str):
+    """The roster as Odoo's directory has it now: (rows, added, left). Ours
+    keep their own words (department and the like); who is only in Odoo comes
+    in, its "Technology / Engineering" as "Technology"; who is not in Odoo
+    leaves, unless a camera named them lately (`seen`, codes). Nobody leaves
+    by a directory that was hardly read. Pure."""
+    there = {code(r["employee_id"]) for r in theirs}
+    if len(there & {code(r["employee_id"]) for r in ours}) < 0.8 * len(ours):
+        raise ValueError("Odoo's list has too few of ours: read it again")
+    left = [r for r in ours if code(r["employee_id"]) not in there
+            and code(r["employee_id"]) not in seen]
+    gone = {code(r["employee_id"]) for r in left}
+    have = {code(r["employee_id"]) for r in ours}
+    added = []
+    for r in theirs:
+        e = str(r["employee_id"]).strip()
+        if code(e) in have or not any(c.isdigit() for c in e) \
+                or e.startswith("row") or left_out(r["name"]):
+            continue
+        have.add(code(e))
+        added.append(dict(zip(FIELDS, [
+            e, r["name"], r.get("designation", ""),
+            (r.get("department") or "").split(" / ")[0].strip("\u2014 "),
+            (r.get("unit") or "").strip("\u2014 ")])))
+    return ([r for r in ours if code(r["employee_id"]) not in gone] + added,
+            added, left)
+
+
+def update_from_odoo(path=ODOO):
+    """people/roster.csv by Odoo's directory (from_odoo); who left is written
+    to people/left.csv and their desk is nobody's again. Prints counts."""
+    from datetime import datetime, timedelta
+
+    import attendance
+    import desks_data
+    import productivity_view
+    with open(path, encoding="utf-8") as fh:
+        theirs = list(csv.DictReader(fh))
+    now = datetime.now()
+    seen = {attendance.code(e) for e in productivity_view.face_marks(
+        [(now - timedelta(days=i)).strftime("%Y-%m-%d")
+         for i in range(UNSEEN_DAYS)])}
+    rows, added, left = from_odoo(load_roster(), theirs, seen,
+                                  attendance.code)
+    tmp = ROSTER + ".tmp"
+    with open(tmp, "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=FIELDS, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+    os.replace(tmp, ROSTER)
+    gone = {attendance.code(r["employee_id"]) for r in left}
+    new = not os.path.exists(LEFT)
+    with open(LEFT, "a", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        if new:
+            w.writerow(["employee_id", "name", "at"])
+        w.writerows([r["employee_id"], r["name"], now.strftime("%Y-%m-%d")]
+                    for r in left)
+    desks = [c for c, (e, _) in desks_data.load_desk_names(held=True).items()
+             if e and attendance.code(e) in gone]
+    for c in desks:
+        desks_data.save_desk_name(c, "", "")
+    print("roster: %d people; %d new from Odoo, %d left; desks that bore a "
+          "leaver's name: %d %s" % (len(rows), len(added), len(left),
+                                    len(desks), desks))
+    return rows, added, left
 
 
 def fetch_photos(roster=None, folder=PHOTOS, pause=0.15, opener=None):
@@ -136,6 +213,8 @@ def main(argv):
         print("photos fetched:", got, "failed:", len(failed))
         for eid, why in failed[:10]:
             print("  ", eid, why)
+    elif what == "odoo":
+        update_from_odoo()
     elif what == "enroll":
         ids, no_face = enroll()
         print("faces enrolled:", len(ids), "photos with no clear face:",

@@ -140,8 +140,76 @@ check("  unknown desks: still offered, and said so", ou.stacking(
 check("  days kept before 22 Dec (no busy): nothing", ou.stacking(
     days, "2026-12-21", rooms), None)
 
+print("-- the night round")
+
+
+def night(*stays):
+    """a day's minutes and the night's after it, somebody in at `stays`"""
+    return [1 if any(a <= i < b for a, b in stays) else 0
+            for i in range(31 * 60)]
+
+
+H = 60
+check("stays from 17:00 to 07:00: a short emptiness is none, nor a look in",
+      ou.night_stays(night((9 * H, 19 * H), (19 * H + 10, 21 * H),
+                           (23 * H, 23 * H + 10), (26 * H, 27 * H))),
+      [[17 * H, 21 * H], [26 * H, 27 * H]])
+check("  nobody all night; a night hardly watched is not known",
+      (ou.night_stays(night()), ou.night_stays([0] * 1440),
+       ou.night_stays([None] * 1860)), ([], None, None))
+nights = {}
+for k in range(8):
+    d0 = "2026-12-%02d" % (8 + k)
+    nights[d0] = {"night": {
+        "Early": [[17 * H, 21 * H + 20]], "Mid": [[17 * H, 24 * H + 50]],
+        "Guard": [[17 * H, 31 * H]],
+        "Twice": [[17 * H, 21 * H + 15], [25 * H, 27 * H + 45]]}}
+kw = {r: {"kw": 2.0} for r in ("Early", "Mid", "Guard", "Twice")}
+n = ou.night_round(nights, "2026-12-22", kw, rate=67, duty=0.5)
+check("three walks, each soon after rooms empty", [w["at"] for w in n["walks"]],
+      [21 * H + 30, 25 * H, 28 * H])
+check("  under each, the rooms that emptied since the one before",
+      [[r for r, _ in w["rooms"]] for w in n["walks"]],
+      [["Early", "Twice"], ["Mid"], ["Twice"]])
+check("  a room in use to the morning is said so, not walked to", n["late"],
+      ["Guard"])
+hours = [x / 3.0 for x in ((9 + 40 / 60.0) + (6 + 10 / 60.0)
+                           + (3.75 + 3.25), (10 + 10 + 15 + 15) / 60.0)]
+check("  hours with nobody in, unwalked and walked: a room and night",
+      (round(n["none"], 2), round(n["hours"], 2)),
+      tuple(round(x, 2) for x in hours))
+check("  tried on nights planned from those before them only",
+      (n["tried"][1], round(n["tried"][0], 2)), (3, round(hours[1], 2)))
+check("  rupees: those hours at the rating, for the share left on",
+      round(n["rs"]), round((hours[0] - hours[1]) * 3 * 2.0 * 0.5 * 67
+                            * ou.LEFT_ON[0] / ou.LEFT_ON[1]))
+check("  a big unit's walk weighs more", [w["at"] for w in ou.night_round(
+    nights, "2026-12-22", dict(kw, Mid={"kw": 50.0}))["walks"]][1], 25 * H)
+check("  four nights, or half the rooms unread: no round",
+      (ou.night_round(dict(list(nights.items())[:4]), "2026-12-22", kw),
+       ou.night_round({d0: {"night": dict(v["night"], Early=None, Mid=None)}
+                       for d0, v in nights.items()}, "2026-12-22", kw),
+       ou.night_round(days, "2026-12-21", kw)), (None, None, None))
+t = ou.night_text(n, "140-H").split("\n")
+check("the guard's message: the walks in plain hours", (t[0], t[3:7]), (
+    "Raat ke chakkar, 140-H", ["9:30 PM", "Early, Twice", "", "1:00 AM"]))
+on = ou.night_round(nights, "2026-12-22", {
+    "Early": {"kw": 9.0, "floor": "First floor", "rank": (0, 2), "short": "E"},
+    "Mid": {"kw": 2.0}, "Guard": {"kw": 2.0},
+    "Twice": {"kw": 2.0, "floor": "Ground floor", "rank": (0, 1)}})
+check("  floor by floor, in the page's order", (
+    on["walks"][0]["floors"], "Ground floor: Twice\nFirst floor: E" in
+    ou.night_text(on, "140-H")),
+    ([("Ground floor", ["Twice"]), ("First floor", ["E"])], True))
+
 print("-- the page")
 for mode in ("light", "dark"):
+    h = ou.page(mode, f, "140-H", None, None, n)
+    check("%s: the night round drawn, divs close" % mode, (all(w in h for w in (
+        "Night round", "21:30", "01:00", "Early, Twice",
+        "Usually still in use at the last walk: Guard")),
+        h.count("<div"), h.count("<span")),
+        (True, h.count("</div>"), h.count("</span>")))
     h = ou.page(mode, f, "140-H", None, s)
     check("%s: quiet days drawn, divs close" % mode, (
         "Quiet days" in h and "Fridays" in h and "Solo" in h

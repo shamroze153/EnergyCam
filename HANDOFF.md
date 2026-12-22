@@ -52,7 +52,9 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    parts, page by page, tests green at every step. Front page's look: show him first.
 6. [~] Then new: lights left on at night -- DONE 22 Dec (lights.py; the first look's "9 rooms all night" was
    mostly corridor light through glass: really 8 rooms for some hours, Rs ~600). Ask him: is 141-C Cafe's
-   light meant to burn all night (empty 7 h of it)? To do: popular times, tomorrow's AC plan.
+   light meant to burn all night (empty 7 h of it)? Tomorrow's AC plan -- DONE 22 Dec as the night round (Office
+   use tab): when to switch ON cannot be foreseen well enough (70 min early), when to walk and switch OFF can.
+   To do: popular times.
 
 ## 20 DEC RAAT 2 -- all night on its own (Shamroze, 16:00: "poori raat ... bagair permission")
 
