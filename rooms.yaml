@@ -756,6 +756,13 @@ rooms:
     ignore:
       10:
         - [255, 885, 447, 1080]  # a coil of cable on a box, 0.26-0.33
+        # 23 Dec, from twelve days of boxes drawn on the picture: the play
+        # area beyond the glass wall, and the corridor through the glass
+        # door. On 36 of 236 looks after hours nobody else was "in". Whoever
+        # is inside, by the door or in front of the glass, stands further
+        # down the picture: at most 0.73 of them lies in here
+        - [1470, 40, 1920, 640]
+        - [1105, 20, 1290, 440]
     # 13 Nov 02:58 night evidence: a tall dark office chair on the right of
     # ch 10 read as a person, 0.44 median and up to 0.67 (seat notes: 12
     # night passes from 00:18) -- likely 12 Nov's "first in at 2:38
