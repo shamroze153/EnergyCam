@@ -134,6 +134,43 @@ def main():
             W, H, n * 0.2)]
     check("the legs hidden behind the bar for a moment: one IN",
           ways == ["in"], ways)
+    # 22 Dec: 141's gate had 75 more out than in: whoever stood at the bar
+    # with a card, or behind the guard, was lost and then somebody new
+    bar = dict(GATE, bar=(0.25, 1.10), in_at=1.0, in_from=0.30, far=0.40)
+
+    def at_bar(ys, gone=(), gate=bar, dt=0.2, after=()):
+        c, out = g.Counter(gate), []
+        for n, y in enumerate(list(ys) + list(after)):
+            out += [w for w, _, _ in c.look(
+                [] if n in gone or y is None else [body(y)], W, H, n * dt)]
+        return out
+    come = list(range(240, 316, 6))                 # up to the bar
+    stand, on = [312] * 25, list(range(318, 361, 6)) + [360] * 3
+    hid = range(len(come), len(come) + 25)          # five seconds unseen
+    plain = {k: v for k, v in bar.items() if k != "bar"}
+    check("lost at the bar for five seconds, then in: nothing before",
+          at_bar(come + stand + on, hid, plain), [])
+    check("  one IN with a memory there",
+          at_bar(come + stand + on, hid), ["in"])
+    back = on[::-1] + stand + on                    # from inside, and back
+    check("  from inside to the bar, lost there, and back in: nothing",
+          at_bar(back, range(len(on), len(on) + 25)), [])
+    check("  forgotten after a while: nobody goes on from yesterday's",
+          len(at_bar(come + [None] * 60 + on[2:])), 0)
+    deep = dict(bar, way=[(0.5, 250 / 360.0), (0.5, 320 / 360.0)])
+    check("  behind the guard all along, first seen at the bar: one IN",
+          at_bar(range(290, 361, 5), gate=deep, after=[360] * 4), ["in"])
+    check("  first seen further in: nobody has come in",
+          at_bar(range(330, 361, 3), gate=deep, after=[360] * 4), [])
+    # 22 Dec, 12:34: round the wall's end and over the turnstile's own line
+    # in one step
+    both = dict(GATE, also=[{"way": GATE["way"], "lane": GATE["lane"]}])
+    c, ways = g.Counter(both), []
+    for n, y in enumerate(up + [None] * 14):
+        ways += [w for w, _, _ in c.look([body(y)] if y else [], W, H,
+                                         n * 0.16)]
+    check("out over two lines at once: one person, one OUT",
+          ways == ["out"], ways)
     # a lobby with two ways in, the second along the picture's left
     lobby = dict(GATE, lobby=True, also=[
         {"way": [(0.45, 0.80), (0.15, 0.80)],

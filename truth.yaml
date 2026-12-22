@@ -28,12 +28,13 @@
 - short: Gate
   what: In and out at the gate
   campus: 141-C/D
-  right: 128
-  of: 135
-  day: 2026-12-21
+  right: 79
+  of: 83
+  day: 2026-12-22
   said: >-
-    Every crossing on the recordings, checked by eye. Weaker after midnight,
-    when the guards stand at the turnstile.
+    Every crossing on two recordings of the day (noon and 3 pm) the counter
+    had not been fitted to, checked by eye. Weaker after midnight, when the
+    guards stand at the turnstile.
 - short: Rupees
   what: Rupees of waste
   estimate: true

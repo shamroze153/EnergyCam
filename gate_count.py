@@ -71,6 +71,8 @@ READY = True
 #          its own
 #   heads: the bar hides their legs: followed by the head (Counter.look)
 #   lobby: between the line and the street (Counter._told)
+#   bar:   the stretch of the way where people stop and are hidden: one lost
+#          there is known again (Counter._again)
 #   also:  more ways in, each with a line of its own; "by": "head" where
 #          the feet are below the picture
 # A person's place is the middle of the bottom of their box: their feet.
@@ -95,7 +97,7 @@ GATES = [
      "lane": [(0.29, 0.50), (0.47, 0.25), (0.81, 0.25), (0.81, 0.65),
               (0.585, 0.89), (0.47, 1.01), (0.29, 1.01)],
      "in_at": 1.0, "in_from": 0.30, "out_at": 0.22, "out_from": 0.90,
-     "far": 0.40, "heads": True, "lobby": True,
+     "far": 0.40, "heads": True, "lobby": True, "bar": (0.25, 1.10),
      "also": [{"by": "head",
                "way": [(290 / 640.0, 150 / 360.0), (375 / 640.0, 215 / 360.0)],
                "lane": [(0.28, 0.65), (0.47, 0.69), (0.585, 0.87),
@@ -115,6 +117,10 @@ HEAD_NEAR, HEAD_PACE = 0.2, 0.9      # of their height: how far a head may be fr
 #                          where it was, at once and per second ("heads")
 HOLD = 15.0              # s a crossing waits, where a lobby lies between the lines
 #                          and the street ("lobby"): see Counter._told
+AGAIN = 8.0              # s one lost at the bar is remembered there ("bar")
+ONCE = 2.0               # s in which the same way by two lines is one crossing
+DEEP = 1.30              # of the way: this far in, one first seen at the bar has
+#                          come in (Counter._again)
 
 
 # ------------------------------------------------------------- the counting
@@ -187,6 +193,7 @@ class Counter:
         # round its low wall), each with a line of its own
         self.parts = [gate] + [dict(gate, **a) for a in gate.get("also", [])]
         self.held = []          # tracks with a crossing that began to wait
+        self.lost = []          # let go at the bar, and for how long: AGAIN
         self.sure = sure        # looks in a row on a side before it counts
         self.tracks = []
         self.next = 1
@@ -195,12 +202,16 @@ class Counter:
         """One look's person boxes at time t (seconds): the crossings it
         settles, [("in" / "out", box, track)]."""
         done, boxes, self.held = [], one_each(boxes), []
+        self.lost = [k for k in self.lost if t - k["t"] <= AGAIN]
         for k in [k for k in self.tracks if t - k["t"] > GONE]:
             self.tracks.remove(k)
             if k.get("wait"):
                 done.append((k["wait"][0], k["box"], k))
+                k["wait"] = None
             elif self._gone(k):
                 done.append(("out", k["box"], k))
+            if self._at_bar(k):
+                self.lost.append(k)
         pairs = []
         for i, b in enumerate(boxes):
             for j, k in enumerate(self.tracks):
@@ -255,8 +266,56 @@ class Counter:
                           for _ in self.parts[1:]]}
             self.next += 1
             self._moves(k, b, w, h)
+            self._again(k, t, h)
             self.tracks.append(k)
         return done
+
+    def _at_bar(self, k):
+        bar = self.gate.get("bar")
+        return bool(bar and k.get("u") is not None
+                    and bar[0] <= k["u"] <= bar[1])
+
+    def _again(self, k, t, h):
+        """A person who comes into sight at the bar was mostly there before:
+        standing at the turnstile with their card, or behind the guard, they
+        are lost for longer than GONE, and were a new person when they went
+        on, first seen past the line -- so nobody had come in.
+
+        22 Dec: 141's gate said 75 more out than in at the day's end, the
+        room cameras 9 more in. By eye on eight recordings (2 h 25 min) 14
+        people had been missed, 12 of them coming in; this finds 13, and
+        nobody who was not there. So: the one lost nearest there in the last
+        AGAIN seconds goes on. With nobody lost there, they were hidden from
+        the start: the paving further in is in plain sight, the lobby's side
+        is not, so whoever then walks DEEP in has come in (_move)."""
+        bar = self.gate.get("bar")
+        if not bar or k.get("u") is None or not (
+                bar[0] <= k["u"] <= bar[1] + 0.35):
+            return
+        near = []
+        for q in self.lost + [q for q in self.tracks if q["t"] < t]:
+            gap, tall = t - q["t"], max(q["tall"], k["tall"], h / 4.0)
+            if not self._at_bar(q):
+                continue
+            d = (((k["head"][0] - q["head"][0]) ** 2
+                  + (k["head"][1] - q["head"][1]) ** 2) ** 0.5 * h / tall)
+            if d <= min(0.6 + 0.35 * gap, 1.6):
+                near.append((d + 0.05 * gap, q["id"], q))
+        if not near:
+            k["hid"] = k["u"] <= 0.95
+            return
+        q = min(near)[2]
+        self.lost = [x for x in self.lost if x is not q]
+        self.tracks = [x for x in self.tracks if x is not q]
+        for new, old in zip([k] + k["more"], [q] + q["more"]):
+            for end, better in (("lo", min), ("hi", max)):
+                if old[end] is not None and (new[end] is None or better(
+                        old[end], new[end]) == old[end]):
+                    new[end] = old[end]
+                    new["head_" + end] = old["head_" + end]
+        k["hid"], k["last"] = q.get("hid"), q["last"]
+        if q.get("wait"):
+            k["wait"] = q["wait"]
 
     def _moves(self, k, b, w, h):
         """The track's crossings in this look, over every way in:
@@ -264,7 +323,13 @@ class Counter:
         b, got = self._whole(k, b), []
         for n, (gate, on) in enumerate(zip(self.parts, [k] + k["more"])):
             way = self._move(k, along(b, w, h, gate), h, on, gate)
+            was = k.get("went")
             if way:
+                k["went"] = (way, n, k["t"])
+            # out round the wall's end and across the turnstile's own line in
+            # the same step: one person, once (22 Dec, 12:34; two of 470)
+            if way and not (was and was[0] == way and was[1] != n
+                            and k["t"] - was[2] <= ONCE):
                 got.append((way, n))
         return got
 
@@ -326,8 +391,10 @@ class Counter:
             k["hi"], k["head_hi"] = u, k["head"]
         way = None
         far = g.get("far", FAR)
-        if (u >= g.get("in_at", IN_AT) and u - k["lo"] >= far
-                and k["lo"] <= g.get("in_from", IN_FROM)):
+        if u - k["lo"] >= far and (
+                k["lo"] <= g.get("in_from", IN_FROM)
+                and u >= g.get("in_at", IN_AT)
+                or k.get("hid") and u >= DEEP):
             way = "in"
         elif (u <= g.get("out_at", OUT_AT) and k["hi"] - u >= far
                 and k["hi"] >= g.get("out_from", OUT_FROM)):
@@ -342,6 +409,7 @@ class Counter:
         if k["hits"] < self.sure:
             return None
         k["hits"], k["last"], k["lo"], k["hi"] = 0, way, u, u
+        k["hid"] = False
         k["head_lo"] = k["head_hi"] = k["head"]
         return way
 
@@ -683,10 +751,12 @@ class Watch(threading.Thread):
         folder = os.path.join(OUT, now.strftime("%Y-%m-%d"))
         os.makedirs(folder, exist_ok=True)
         k = 200.0 / crop.shape[1]
-        cv2.imwrite(os.path.join(folder, "%s_%s_%s.jpg" % (
-            now.strftime("%H%M%S"), "".join(
-                c if c.isalnum() else "_" for c in self.gate["campus"]), way)),
-            cv2.resize(crop, None, fx=k, fy=k))
+        name = "%s_%s_%s" % (now.strftime("%H%M%S"), "".join(
+            c if c.isalnum() else "_" for c in self.gate["campus"]), way)
+        path, n = os.path.join(folder, name + ".jpg"), 2
+        while os.path.exists(path):     # two at once are two pictures
+            path, n = os.path.join(folder, "%s_%d.jpg" % (name, n)), n + 1
+        cv2.imwrite(path, cv2.resize(crop, None, fx=k, fy=k))
 
     def _rate(self):
         gap = time.time() - self.last_rate

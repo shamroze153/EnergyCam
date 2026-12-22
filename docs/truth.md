@@ -128,3 +128,25 @@ photo: 61 proven, 25 backed, 7 against (held), 26 with faces like nobody, 51
 with hardly a face. Of 6,759 wrong names given on purpose none came out proven,
 0.5% backed, 48% against. By that, about 11 of the 170 were wrong names among
 those that can be judged at all; the 77 others are not known either way.
+
+## 141's gate, why it had more out than in -- 22-23 Dec 2026, night
+
+At the end of 22 December 141's gate said 72 more out than in; the rooms' cameras said the building was as
+it had been at midnight. Its turnstile was read again on recordings, every crossing by eye.
+
+* Missed: people who stop at the bar with their card, or stand behind the guard. They were out of sight for
+  longer than a track is kept (2 s), and were somebody new when they went on, first seen past the line. In the
+  morning 3 of 27 who came in. `gate_count.Counter._again` remembers one lost at the bar for 8 s there.
+* Counted twice: whoever comes round the end of the low wall and over the turnstile's own line in the same
+  step (2 of 470). Once now (`ONCE`).
+
+| | was | now | by eye |
+|---|---|---|---|
+| eight recordings it was made on (2 h 25 min) | 92 in, 110 out | 104 in, 110 out | 12 in and 2 out missed, 1 out twice |
+| 22 Dec 14:55, never seen by it | 27 / 22 | 27 / 22 | 27 / 22 |
+| 22 Dec 12:15, never seen by it | 20 / 13 | 21 / 11 | 21 / 11 (79 of 83 with the first) |
+
+What is wrong still, all in the 12:15 one: a woman in a shawl close under the camera, going round the wall
+and back (the finder is half sure of her); and one who came out and went round the wall 12 seconds later was
+an OUT and an IN, not a walk between the buildings. Tried and left out: carrying a person on by the finder's
+faint boxes (0.25-0.40): one more OUT, one true IN less. 140-H's two recordings: the same as before.

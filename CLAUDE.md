@@ -367,6 +367,12 @@ stream.
   its 17 right: guards and staff sit at the wall and stand at the turnstile.
 * A crossing needs the head to have moved too (`HEAD`), not only the box's
   feet.
+* 141's bar has a memory (23 Dec, `bar`, `Counter._again`): people stop there with
+  their card or stand behind the guard, were lost longer than a track is kept, and
+  went on as somebody new, first seen past the line -- 1 of 9 who came in, and the
+  day ended with 72 more out than in. One lost there is known again for 8 s; one
+  first seen there who walks well in (`DEEP`) has come in. Out by both lines in one
+  step is one person (`ONCE`). On two recordings it was not fitted to: 79 of 83.
 * OpenVINO alone on the Intel graphics (YOLO small, ~57 ms), and only when
   something moves (`Still`): a new laptop needs `python gate_count.py
   --export` once (models/gate/, git-ignored). As threads of the loop it made
@@ -478,6 +484,15 @@ hi achha lag raha tha ... emergency halka red ... khud designer samjho"):
 * Five taglines in its voice (`rooms_dashboard.BRAND_LINES`, e.g. "We do
   everything differently. Why not the office?"): on the curtain with the
   other lines, and one a day under the front door's figures.
+
+The street is outside (22 Dec, 23:00): 140-H's "Entry Area" and two of 141 Main
+Entrance's three cameras look at the road; they are "outside" rooms now ("141
+Street by the Main Gate" is new), never counted in the office. Issues nobody
+took up close by themselves after three looks at their campus without them, and
+open again if they come back (`issue_register`). A finished day's kept figures
+have the code's version in their key (`_ledger_past`): a new rule shows on every
+page at once. The gate card says "N more inside than at midnight", never "still
+inside": the count starts at midnight with whoever is in.
 
 Who comes when (17 Dec night, Shamroze: "kaunsa staff kitne baje aata
 hai ... AC kab kholne ... safai wale, office boy ... click karoon to list
@@ -683,6 +698,10 @@ the same job now also
   whose old name is itself wrong by eye. Three days, face 0.35, room 0.30 and a
   desk in use now = named; two days = the review PDF. A named desk whose days
   say somebody else is asked about there too. First night: 5 of 141 named.
+  That vote looks at the room's people only, so (22 Dec, 23:50) a desk somebody
+  else, of everybody, had on two of its days is asked about, never named
+  (`shared`): a desk in the Admin Room was one person's on two days and somebody
+  of another room's on three.
 * Desks seen only from the side (22 Dec, `desk_pick.py`): ~60 desks in use have
   one steady sitter (half the faces or more, 3+ days) who is like nobody's
   photo. Five likely people each, by that sitter's faces and the room's odds
@@ -723,6 +742,8 @@ the same job now also
 * The gate's nightly backfill is gone from the night (22 Dec): over 16-18 Dec it
   brought no new person; its time goes to the rest of 140-H's replay.
 * `python test_progress.py 2/4`: a quarter of that test, the four side by side.
+  Its publish check builds a dozen desks and writes its board and memo to a
+  folder of its own (22 Dec): before, it wrote over the laptop's real board.
 Tried and not built the same night: 141's turnstile faces under today's size
 (24 minutes at full size: 7 people named, 6 of them already known that day,
 for a whole core of the laptop). A camera at face height there, as at 140-H's
