@@ -198,6 +198,46 @@ def main():
     check("an empty room with its unit on is", names(a.consider([on], at(60))),
           ["Running"])
 
+    # 22 Dec: the loop is restarted, the memory is not.
+    import os
+    import tempfile
+    folder = tempfile.mkdtemp()
+    said, log = (os.path.join(folder, n) for n in ("said.json", "said.csv"))
+    first = Alerter(gather_seconds=0, seen_only=True)
+    first.consider([on], at(60))
+    first.keep(said)
+    again = Alerter(gather_seconds=0, seen_only=True)
+    check("a new run takes back what the last one said",
+          again.take_back(said, at(70)), 1)
+    check("and does not say it again",
+          names(again.consider([on], at(200))), [])
+    check("  (one that remembers nothing would)", names(Alerter(
+        gather_seconds=0, seen_only=True).consider([on], at(200))),
+        ["Running"])
+    on.observe(0, 1, at(210), "off", "1 unit(s) read")
+    on.observe(0, 1, at(212), "off", "1 unit(s) read")
+    check("switched off after the restart: told, by the first message's time",
+          [(n, round(m), how) for n, m, how in again.closed([on], at(212))],
+          [("Running", 152, "switched off")])
+    late = Alerter(seen_only=True)
+    check("a day later it is forgotten", (late.take_back(
+        said, at(60 + 25 * 60)), late.open), (0, {}))
+    with open(said, "w") as fh:
+        fh.write("{half a fi")
+    check("a damaged file, or none, is nothing said", [
+        Alerter().take_back(p, at(70)) for p in (said, said + "x")], [0, 0])
+    first.unsaid([on])
+    check("a message that did not go leaves nothing behind",
+          (first.episode, first.last_said, first.open), ({}, {}, {}))
+    lit = room(name='The "Lab"')
+    lit.observe(0, 1, T0, "on", "2 unit(s) read")
+    alerts.log_said([lit], at(60), log)
+    with open(log, encoding="utf-8") as fh:
+        rows = fh.read().splitlines()
+    check("each alert that went out is a line", (rows[0], rows[1].startswith(
+        "2026-11-05 22:00,\"The 'Lab'\",2026-11-05 21:00,"), len(rows)),
+        ("said_at,room,on_since,units_on", True, 2))
+
     # Server rooms and rooms with no unit never appear.
     a = Alerter(gather_seconds=0)
     never = room(name="UPS Room", alert="never", empty_after_minutes=None)

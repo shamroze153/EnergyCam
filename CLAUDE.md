@@ -253,6 +253,10 @@ saving bhi ... peak time to must"): `night_mail.py`.
   `cooled_minutes`), never the room's own emptiness: a unit switched on in
   the morning in a room empty all night was read as on for nine hours. A new
   kind of message needs a `brief` too.
+* 22 Dec: what has been said is kept over a restart (`Alerter.keep` / `take_back`,
+  alerts_state.json, a day at most): before, every restart told Slack again about every room, and
+  a unit switched off after it was never written down. Each alert that went out is a line in
+  alerts_said.csv, each one closed in alerts_log.csv (both local).
 * Restart the loop for it.
 
 Act-now picture (21 Dec, Shamroze: "view ... to verify", then "phone par

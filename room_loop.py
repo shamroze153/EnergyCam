@@ -71,7 +71,7 @@ from ac_detect import all_units  # noqa: E402
 import alerts
 from alerts import Alerter, compose, configured, deliver, why_not_configured
 import night_mail
-from alerts import compose_closed, log_closed
+from alerts import compose_closed, log_closed, log_said
 from concurrent.futures import ThreadPoolExecutor, as_completed  # noqa: E402
 
 from privacy_blur import DETECTOR, anonymize, people_boxes
@@ -159,6 +159,7 @@ PKT = timezone(timedelta(hours=5))
 ANAMORPHIC = {(960, 1080): (1920, 1080), (960, 1088): (1920, 1088)}
 
 STATE_FILE = "room_state.json"
+SAID_FILE = "alerts_state.json"         # what has been said (alerts.Alerter)
 SNAPSHOT_DIR = "snapshots"
 
 # How often to record that the loop is alive. The single-room system beat every
@@ -2801,6 +2802,11 @@ def main():
     # 3 Dec: only a unit a camera SEES running in an empty room, and a second
     # mail when the camera sees it off -- the loop closed
     alerter = Alerter(send=args.alerts, seen_only=True)
+    if args.alerts:
+        # 22 Dec: a restart says nothing twice
+        n = alerter.take_back(SAID_FILE, datetime.now(PKT))
+        if n:
+            print(">> %d room(s) already told about are not told again" % n)
     # 5 Dec: a recorder silent for SILENT_MINUTES is mailed about, once
     watch = RecorderWatch()
     cams_per = {}
@@ -3112,9 +3118,9 @@ def main():
                         # to let the room be mentioned again, rather than
                         # marking it told when nobody was told.
                         print(">> COULD NOT SEND ALERT: %s" % safe_error(e))
-                        for room in worth:
-                            alerter.episode.pop(room.name, None)
-                            alerter.last_said.pop(room.name, None)
+                        alerter.unsaid(worth)
+                    else:
+                        log_said(worth, now)
                 else:
                     print(">> would have sent: %s" % subject)
                     for line in body.splitlines()[2:2 + len(worth)]:
@@ -3131,6 +3137,8 @@ def main():
                         print(">> COULD NOT SEND: %s" % safe_error(e))
                 else:
                     print(">> would have sent: %s" % subject)
+            if args.alerts:
+                alerter.keep(SAID_FILE)
             gone, back = watch.step(used)
             told = compose_recorders(gone, back, recorders, cams_per,
                                      time.time())

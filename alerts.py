@@ -27,10 +27,11 @@ off. So:
 Off unless asked for. --alerts turns it on; without it the loop prints what
 it would have sent and sends nothing.
 """
+import json
 import os
 import smtplib
 import ssl
-from datetime import timedelta
+from datetime import datetime, timedelta
 from email.message import EmailMessage
 from email.utils import formatdate
 
@@ -169,6 +170,58 @@ class Alerter:
         self.done = []           # (room, minutes, how) not yet told
         self.last_done_sent = None
 
+    # 22 Dec: all of this lived in the loop's memory only, and the loop was
+    # restarted 53 times in three weeks: each time every room already told
+    # about was told about again, and one switched off after it was never
+    # written down as switched off -- the "how long until somebody acts" that
+    # the savings are judged by.
+    TIMES = ("episode", "last_said", "open")
+    ONCE = ("last_sent", "last_done_sent")
+
+    def keep(self, path):
+        """Write down what has been said, for the next run. Never raises."""
+        def iso(t):
+            return t.isoformat() if t is not None else None
+        d = {k: {r: iso(t) for r, t in getattr(self, k).items()}
+             for k in self.TIMES}
+        d.update({k: iso(getattr(self, k)) for k in self.ONCE})
+        d["done"] = [list(x) for x in self.done]
+        try:
+            with open(path + ".tmp", "w", encoding="utf-8") as fh:
+                json.dump(d, fh)
+            os.replace(path + ".tmp", path)
+        except (OSError, TypeError, ValueError):
+            pass
+
+    def take_back(self, path, now, within=timedelta(hours=24)):
+        """What the last run said, but for what is a day old: how many rooms.
+        A file that is not there or cannot be read is nothing said."""
+        def when(s):
+            return datetime.fromisoformat(s) if s else None
+        try:
+            with open(path, encoding="utf-8") as fh:
+                d = json.load(fh)
+            said = {r: when(t) for r, t in d["last_said"].items()}
+            fresh = {r for r, t in said.items() if t and now - t <= within}
+            got = {k: {r: when(t) for r, t in d[k].items() if r in fresh}
+                   for k in self.TIMES}
+            once = {k: when(d.get(k)) for k in self.ONCE}
+            done = [(str(r), float(m), str(how)) for r, m, how in
+                    d.get("done") or []]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return 0
+        for k, v in list(got.items()) + list(once.items()):
+            setattr(self, k, v)
+        self.done = done
+        return len(fresh)
+
+    def unsaid(self, rooms):
+        """The message did not go: the rooms may be mentioned again, and are
+        not waited for as if somebody had been told."""
+        for room in rooms:
+            for k in self.TIMES:
+                getattr(self, k).pop(room.name, None)
+
     def worth_saying(self, room, now, hours=None):
         if self.seen_only and room.ac_state != "on":
             return False
@@ -270,6 +323,26 @@ def compose_closed(done, now):
               % (name, how, spell_wait(minutes)) for name, minutes, how in done]
     lines += ["", "Seen by the cameras. Sent by Disrupt Workplace."]
     return subject, "\n".join(lines)
+
+
+def log_said(rooms, now, path="alerts_said.csv"):
+    """Each alert that reached somebody as a line: the room, since when its
+    unit was seen on with nobody in, how many units (alerts_log.csv has when
+    it went off). Never raises."""
+    try:
+        new = not os.path.exists(path)
+        with open(path, "a", encoding="utf-8") as fh:
+            if new:
+                fh.write("said_at,room,on_since,units_on\n")
+            for r in rooms:
+                since = episode_of(r)
+                fh.write('%s,"%s",%s,%s\n' % (
+                    now.strftime("%Y-%m-%d %H:%M"),
+                    str(r.name).replace('"', "'"),
+                    since.strftime("%Y-%m-%d %H:%M") if since else "",
+                    r.ac_units_on if r.ac_units_on is not None else ""))
+    except OSError:
+        pass
 
 
 def log_closed(done, now, path="alerts_log.csv"):
