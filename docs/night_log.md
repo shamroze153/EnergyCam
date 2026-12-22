@@ -2178,3 +2178,22 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   true). It compares now: two expectations had gone stale, the code was right both times.
 * Read with no error box, no nan, nothing off the side: every tab of both campuses but
   the ones behind a password.
+
+## 23 Dec, 01:20 (the night of 22-23 Dec, first half; Shamroze: "full control tumhare paas hai")
+
+* 141's gate had more out than in: people stop at the turnstile with their card or stand behind the guard, were
+  lost there and went on as somebody new, first seen past the line -- 1 of 9 who came in. The bar has a memory now,
+  and one person out over both lines is one OUT. Two recordings it was not fitted to: 79 of 83. Running since 00:48.
+* One person counted twice: a head, an arm or a back boxed inside the box of the same person with the chair. 159 on
+  22 Dec; 126 pairs looked at, all but five or six one person. Any box wholly inside another is the same person now
+  (docs/truth.md). The 24 pictures counted by hand: nobody lost.
+* People beyond the glass were counted in the room: AutoOS (the play area, 36 of 236 looks after hours had nobody
+  else), 141 Finance (its corridor and the cabin, 20 of 303), MR02 on the 2nd floor (23 of 242), 141 MR 02 (5 of
+  139), 140-H Reception (the garden). Zoned. All 46 AC cameras looked at with a week of boxes on them: at the Mosque,
+  Marketing, the IT store and MR01 whoever is by the edge is really in the room.
+* The 3D said "Live" over counts hours old when the loop was silent. It says how many places are read now, or "Not
+  live".
+* The faint ones' second look counted on a full day: 30 of 48 are people. It stays (docs/truth.md).
+* The ACs, 22 Dec, every calibrated unit's "on" and "off" by eye, 57 pictures: none wrong. 8 units ran (Finance,
+  Room 20's far one, Room 26's two, green carpet's right one, the cafe's towers 3 and 6, Marketing's Kenwood).
+* Zones and the one-box rule are read by the loop at its next start: after the night jobs (~06:50).
