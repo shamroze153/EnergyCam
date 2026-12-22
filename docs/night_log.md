@@ -2102,3 +2102,8 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   started one for real. The 20:35 alert for 141 Room 32 (green carpet) was right by eye (display lit, flap open in
   every frame from 19:16), but its light line, 32, lay on the lit display's own evening reading (30.4-36.1), so it
   came and went: 25 now (dark 20.0 at most over 2 days). An alert is looked at again before it goes.
+
+* **22 Dec, 20:50.** The first pass after a restart emptied 23 rooms (usually six or seven): "two passes with
+  nobody seen" was forgotten over a restart. Kept now; the next restart has it. Popular times on the Office use
+  tab: Prompt Cafe fullest 14:30-15:30 (about 11), 141-C Cafe 14:30-16:30 (about 15), the gym 20:00-22:30 of the
+  hours watched.

@@ -54,7 +54,8 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    mostly corridor light through glass: really 8 rooms for some hours, Rs ~600). Ask him: is 141-C Cafe's
    light meant to burn all night (empty 7 h of it)? Tomorrow's AC plan -- DONE 22 Dec as the night round (Office
    use tab): when to switch ON cannot be foreseen well enough (70 min early), when to walk and switch OFF can.
-   To do: popular times.
+   Popular times -- DONE 22 Dec 20:50 (Office use tab): the shared places by the half hour, beside the
+   number there now.
 7. [~] AC remotes (his ask): ALL the software is there since 22 Dec 15:50 -- ir_control.py (in the loop, a dry run
    that does nothing without ir_rooms.yaml), ir_blaster/ir_blaster_5/ (five ACs a board, compiled), docs/ir_blaster.md.
    Waits on him: a KY-005 and a KY-022 for one pilot room with ONE AC a camera reads: Admin Room (AutoOS has two,
@@ -76,8 +77,9 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    Scheduler, tried for real: the task started the loop and it lives on without it. Found on the way: an alert
    went out for a unit no longer read at that pass (looked at again now), and 141 Room 32 (green carpet)'s light
    line lay on the lit display itself (32 -> 25; two days replayed). Looked at the same way and left: 141-C Cafe's
-   towers 4 and 6, whose small light cannot be seen in the afternoon's glare (unread is right). To do: the
-   loop's memory -- 3.5 GB two minutes after a start, so it is loaded, not leaked.
+   towers 4 and 6, whose small light cannot be seen in the afternoon's glare (unread is right). DONE 20:50: a
+   restart emptied every room whose people its first pass missed (23 at 20:43, usually 6-7): the count of
+   passes with nobody seen is kept with the state now. To do: the loop's memory -- 3.5 GB two minutes after a start, so it is loaded, not leaked.
 
 ## 20 DEC RAAT 2 -- all night on its own (Shamroze, 16:00: "poori raat ... bagair permission")
 
