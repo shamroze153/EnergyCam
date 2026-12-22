@@ -428,7 +428,7 @@ def due(now, path=LOCAL):
     return day
 
 
-def publish(connect, data):
+def publish(connect, data, code=CODE):
     """The night to the hosted page, under the day it began on: that day has
     the loop's other rows already, so it never becomes a newest day."""
     j = json.dumps(data, separators=(",", ":"))
@@ -439,7 +439,7 @@ def publish(connect, data):
                     " updated_at) VALUES (%s, %s, %s::jsonb, now())"
                     " ON CONFLICT (day, code) DO UPDATE SET"
                     " payload = %s::jsonb, updated_at = now()",
-                    (data["day"], CODE, j, j))
+                    (data["day"], code, j, j))
         conn.commit()
         cur.close()
     finally:

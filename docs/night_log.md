@@ -2107,3 +2107,8 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   nobody seen" was forgotten over a restart. Kept now; the next restart has it. Popular times on the Office use
   tab: Prompt Cafe fullest 14:30-15:30 (about 11), 141-C Cafe 14:30-16:30 (about 15), the gym 20:00-22:30 of the
   hours watched.
+
+* **22 Dec, 21:30.** Shamroze's idea: a room's own last four weeks say whether anybody comes back when it empties
+  (come_back.py). Said "done" 175 times on days it had not seen: 18% came back. The alert goes after 10 minutes
+  there, not 45. Who had left by the gate was tried too and does not help. 141 Room 32 (green carpet)'s AC, told of at
+  20:35, was seen off at 21:21.

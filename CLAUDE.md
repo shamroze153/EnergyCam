@@ -102,7 +102,22 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
 `test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
 `test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`,
-`test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`.
+`test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`.
+
+Will anybody come back (22 Dec, Shamroze: "tumhe pata hoga kitne log ghar chale gaye ... bas ab AC
+band kar dena chahiye"): `come_back.py` (pure), learnt every night by `come_back_learn.py` (a night
+job, 16 s) from 20 working days of the AC rooms' emptyings, into come_back.json (local) and the
+`_come_back` progress_days row.
+* An empty room with its unit SEEN running, in a room that at this time of day is back in use within the
+  hour 25% of the time at most: told of after 10 minutes, not 45 (`sooner`; the loop and the page's
+  grade alike), and Slack and "Do now" say "usually nobody is back within the hour". On days it had not
+  seen: said 175 times, 18% came back. Not trusted (nothing changes) when that passes 35% or the table is
+  10 days old. Weekends: not said.
+* Before 18:00 no room is ever "done", at 19:00 five, at 21:00 seventeen. Until 19:00 60-80% of
+  emptied rooms are in use again within the hour.
+* Tried and left out: who has gone home (gate faces, names at desks). Rooms whose every named person had
+  gone out of the gate filled again as often as the others: too few of a room are named.
+* A return is 25 minutes or more: one look with a passer-by holds a room about 12.
 
 CEO view (22 Dec, the strategy's item 5; Shamroze's "Ok" to its pictures): `?only=ceo`, the
 third pill on the front page. `ceo_view.py` (pure) picks and draws, `rooms_dashboard.ceo_figures`

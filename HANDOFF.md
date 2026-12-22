@@ -55,7 +55,10 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    light meant to burn all night (empty 7 h of it)? Tomorrow's AC plan -- DONE 22 Dec as the night round (Office
    use tab): when to switch ON cannot be foreseen well enough (70 min early), when to walk and switch OFF can.
    Popular times -- DONE 22 Dec 20:50 (Office use tab): the shared places by the half hour, beside the
-   number there now.
+   number there now. Which rooms are done for the day when they empty -- DONE 22 Dec 21:30 (his idea;
+   come_back.py): the AC alert goes after 10 minutes there instead of 45. NEXT with it: ir_control may send
+   "off" and not "26" to such a room in office hours; rooms whose AC no camera reads are still never told of
+   (his rule) -- ask him whether an evening list of them is wanted.
 7. [~] AC remotes (his ask): ALL the software is there since 22 Dec 15:50 -- ir_control.py (in the loop, a dry run
    that does nothing without ir_rooms.yaml), ir_blaster/ir_blaster_5/ (five ACs a board, compiled), docs/ir_blaster.md.
    Waits on him: a KY-005 and a KY-022 for one pilot room with ONE AC a camera reads: Admin Room (AutoOS has two,

@@ -75,6 +75,7 @@ from alerts import compose_closed, log_closed, log_said
 from concurrent.futures import ThreadPoolExecutor, as_completed  # noqa: E402
 
 from privacy_blur import DETECTOR, anonymize, people_boxes
+import come_back
 from schedule import (WORKING, describe, in_operations, period,  # noqa: F401
                       wait_before_reporting)
 from test_camera import build_url, grab, split_host
@@ -875,7 +876,10 @@ class Room:
         # switched on at 10:22 for the day, and the alert went out ten minutes
         # later saying "empty 9h, and its unit is ON" -- read as an AC on
         # since yesterday. The wait counts from when both were true.
-        wait = wait_before_reporting(self.empty_after, now, hours)
+        # 22 Dec: sooner where the room's own weeks say nobody comes back now
+        wait = come_back.sooner(
+            wait_before_reporting(self.empty_after, now, hours), self.name,
+            self.empty_since, self.ac_state == "on")
         return wait is not None and self.cooled_minutes(now) >= wait
 
 
@@ -3102,6 +3106,7 @@ def main():
                         and prune_old_rows()):
                     last_sweep = time.time()
 
+            come_back.load(today=now.strftime("%Y-%m-%d"))
             worth = alerter.consider(rooms, now, hours)
             if worth:
                 subject, body = compose(worth, now, hours)

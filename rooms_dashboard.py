@@ -344,6 +344,7 @@ _fresh_modules()
 
 from schedule import (AFTER_HOURS, DAY_NAMES, WEEKEND, WORKING,  # noqa: E402
                       describe, split_by_period, wait_before_reporting)
+import come_back  # noqa: E402  (22 Dec: which rooms are done for the day)
 import overview  # noqa: E402  (the front pages: welcome and campus overview)
 import nav_sections  # noqa: E402  (9 Dec: six sections, each a row of chips)
 
@@ -1375,7 +1376,9 @@ def grade(row, now, hours=None):
     headline = "Empty %s" % spell(empty)
     # The same wait the loop uses, from the same file, so this page and the
     # alerts can never disagree about which rooms want attention.
-    threshold = wait_before_reporting(row["empty_after"], now, hours)
+    threshold = come_back.sooner(
+        wait_before_reporting(row["empty_after"], now, hours), row.get("room"),
+        row["empty_since"], unit == "on")
     if not threshold or empty is None:
         return "Green", headline, row["caption"]
     if empty >= threshold * 2:
@@ -4451,13 +4454,24 @@ def cached_ac_view(minute):
 
 @st.cache_data(ttl=900, show_spinner=False)
 def cached_lights(quarter):
-    """Last night's lights left on (lights.py, 22 Dec): the laptop's own
-    file, else the loop's progress_days row on the hosted page. Rooms, hours
-    and rupees; None when there is no night yet."""
-    import json as _json
+    """Last night's lights left on (lights.py, 22 Dec): rooms, hours and
+    rupees; None when there is no night yet."""
     import lights_view
+    return _night_row(lights_view.LOCAL, lights_view.CODE)
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def cached_come_back(hour):
+    """Which rooms are done for the day when they empty (come_back.py)."""
+    return _night_row(come_back.LOCAL, come_back.CODE)
+
+
+def _night_row(path, code):
+    """What a night job left: the laptop's own file, else its newest
+    progress_days row on the hosted page. None when there is none."""
+    import json as _json
     try:
-        with open(lights_view.LOCAL, encoding="utf-8") as fh:
+        with open(path, encoding="utf-8") as fh:
             return _json.load(fh)
     except (OSError, ValueError):
         pass
@@ -4467,7 +4481,7 @@ def cached_lights(quarter):
         try:
             cur = conn.cursor()
             cur.execute("SELECT payload FROM progress_days WHERE code = %s"
-                        " ORDER BY day DESC LIMIT 1", (lights_view.CODE,))
+                        " ORDER BY day DESC LIMIT 1", (code,))
             one = cur.fetchone()
             cur.close()
         finally:
@@ -7020,6 +7034,8 @@ everything["occupied_since"] = everything["room"].apply(
     lambda r: run_started(_RECENT_BY_ROOM.get(r, _NO_ROWS), r, now))
 everything["unit_off_since"] = everything["room"].apply(
     lambda r: unit_off_started(_RECENT_BY_ROOM.get(r, _NO_ROWS), r))
+come_back.use(cached_come_back(int(time.time() // 3600)),
+              now.tz_convert(PKT).strftime("%Y-%m-%d"))
 graded = everything.apply(lambda r: grade(r, now, hours), axis=1)
 everything["level"] = [g[0] for g in graded]
 everything["headline"] = [g[1] for g in graded]

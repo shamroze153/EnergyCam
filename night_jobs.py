@@ -57,6 +57,8 @@ def steps(day):
         # 27's, swapped, had been for days unnoticed) goes to the Facility
         # Manager (ac_trust.json)
         ("AC cameras still reading", [py, "ac_trust.py", day], 10 * 60),
+        # 22 Dec: which rooms are done for the day when they empty (a minute)
+        ("who comes back", [py, "come_back_learn.py"], 10 * 60),
         # 22 Dec: what the cameras took for people and never moved (seconds)
         ("things taken for people", [py, "fixed_things.py"], 10 * 60),
         ("faces to numbers", [py, "desk_ada.py", "embed"], 2 * 3600),

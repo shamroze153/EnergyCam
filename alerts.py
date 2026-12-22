@@ -126,8 +126,10 @@ def room_brief(room, now):
     when = "%s%s" % (waited, " (since %s)" % since.strftime("%H:%M")
                      if since else "")
     if room.ac_state == "on":
-        return ":red_circle: *%s*%sAC ON, nobody in%s%s" % (
-            room.name, DOT, DOT, when)
+        import come_back
+        return ":red_circle: *%s*%sAC ON, nobody in%s%s%s" % (
+            room.name, DOT, DOT, when, DOT + come_back.WORDS
+            if come_back.done(room.name, room.empty_since) else "")
     return ":large_yellow_circle: *%s*%sempty %s%scheck the AC by hand" % (
         room.name, DOT, when, DOT)
 

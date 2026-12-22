@@ -1232,7 +1232,7 @@ def check_entrance():
     # Only the configuration is read here -- no camera is ever opened.
     check("the gym's camera has its private hours; the gates have none",
           (ew.private_windows("cd_nvr2", 7), ew.private_windows("nvr1", 5),
-           ew.private_windows("cd_nvr2", 6)), ([(900, 1200)], [], []))
+           ew.private_windows("cd_nvr2", 6)), ([(895, 1205)], [], []))
     gym = ew.private_windows("cd_nvr2", 7)
     check("a stretch touching 15:00-20:00 is private; 13:50-14:40 is not",
           (eb.touches_private(gym, pd.Timestamp(DAY + " 14:30").to_pydatetime(),
@@ -3528,8 +3528,9 @@ def check_night_jobs():
     import night_jobs as nj
     names = [n for n, _, _ in nj.steps("2026-12-01")]
     check("night: the AC cameras' check first (a minute), then the steps",
-          names[:10],                      # 2 Dec: the desks before the replays
-          ["AC cameras still reading", "things taken for people",
+          names[:11],                      # 2 Dec: the desks before the replays
+          ["AC cameras still reading", "who comes back",
+           "things taken for people",
            "faces to numbers",
            "desk pictures' faces", "who walks through the gates",
            "whose desk each day", "face references",
@@ -3545,7 +3546,7 @@ def check_night_jobs():
            ["2026-12-01", "09:30"]])
     check("night: desks by face alone right after the one-to-one names, "
           "then the gates' faces",
-          names[10:12], ["desks by face alone", "gate faces read again"])
+          names[11:13], ["desks by face alone", "gate faces read again"])
     check("night: the gate's votes (90 s) before the replays, which run to "
           "the morning",
           names.index("desks by the gate's votes")
@@ -3926,12 +3927,12 @@ def check_night_jobs():
           (wrote, kept), (True, {"state": "running"}))
     res = night(0.55)                      # 33 min a step: all by 08:18
     check("night: a failed step is logged and the next still runs",
-          (res[8].startswith("failed"), res[9], len(res),
-           sum(1 for r in res if r == "ok")), (True, "ok", 16, 15))
+          (res[9].startswith("failed"), res[10], len(res),
+           sum(1 for r in res if r == "ok")), (True, "ok", 17, 16))
     res = night(2)                         # two hours: the morning comes
     check("night: nothing new starts after the morning",
           (res[5], sum(1 for r in res if r.startswith("left"))),
-          ("left for the next night (morning)", 11))
+          ("left for the next night (morning)", 12))
     check("night: the record says done, and a dead run is no block",
           (_json.load(open(path))["state"],
            nj.already_running(path)), ("done", False))
@@ -3951,7 +3952,7 @@ def check_night_jobs():
     nj.run("2026-12-01", run_step=late_step, clock=lambda: t6[0],
            path=path, log_path=log_path)
     check("night: at 06:40 a step's limit is cut to the morning (6600 s)",
-          (max(l for _, l in limits), limits[2][1]), (6600, 6600))
+          (max(l for _, l in limits), limits[3][1]), (6600, 6600))
     order = [a[1] for _, a, _ in nj.steps("2026-12-02")]
     check("night: what is left of it goes on with 140-H's day, and the gate "
           "is not read a second time",

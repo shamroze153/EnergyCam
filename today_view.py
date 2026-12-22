@@ -23,6 +23,7 @@ card's "are we on track this bill?". The Overview's surfaces with Today's
 own status colours, every text colour 4.5:1 or better (WCAG AA) on the
 card, the page and its own wash -- test_overview measures them.
 """
+import come_back
 from overview import esc, TOKENS as HOUSE
 
 LEVEL_ORDER = {"Red": 0, "Amber": 1, "Cool": 2, "Fault": 3}
@@ -240,6 +241,8 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
             ("empty since %s" % _since(r.get("empty_since")))
             if _since(r.get("empty_since")) else "",
             "sure: a camera sees the unit running",
+            come_back.WORDS if come_back.done(
+                r["room"], r.get("empty_since")) else "",
             ("about %s an hour" % _rs(kw(r) * rate)) if kw(r) else "",
             "Facilities") if x]
         todo.append(("high", r["room"],
