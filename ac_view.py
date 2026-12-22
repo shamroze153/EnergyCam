@@ -133,7 +133,8 @@ def build(rooms, now, ac_units, setup, blur, folder=night_mail.KEEP):
         # the main picture: the most units running, the newest on a tie
         main = max(seen, key=lambda x: (len(x[1]), x[2]))
         try:
-            seen = [(blur(img), marks, when) for img, marks, when in seen]
+            seen = [(blur(img, [b for b, _ in marks]), marks, when)
+                    for img, marks, when in seen]
         except Exception:                                   # noqa: BLE001
             let_pass.note()
             continue                 # unblurred is never kept or sent

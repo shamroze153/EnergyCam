@@ -406,7 +406,7 @@ def check_night_mail():
     check("the loop: in the window the mail is night_mail's, with pictures "
           "blurred by the loop's model, and the plain one if that fails",
           ("night_mail.in_window(" in src,
-           "blur=lambda f: anonymize(f, model)" in src,
+           "anonymize(f, model, keep=keep))" in src,
            "deliver(subject, body, to=to,\n" in src and
            "pictures=pictures, brief=short)" in src), (True, True, True))
     import email.message

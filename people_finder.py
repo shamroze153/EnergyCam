@@ -8,13 +8,18 @@ and the boxes only one of them drew looked at blind: 36 of the new one's 43
 were real people, 14 of the old one's 27.
 
 A Finder stands where a YOLO model stood. privacy_blur.people_boxes asks it
-for people(); anything else the loop wants of a model -- phones and screens
-near a desk, the blur's classes -- goes to the YOLOv8 it always went to, made
-only when first asked for. The graphics failing is no reason to stop: that
+for people(), and since 23 Dec the blur asks it for things(): the very YOLOv8s
+that has always found what is blurred, run by OpenVINO on the graphics too
+(the same boxes, a tenth of the time). YOLO26m alone does not do
+for the blur: of 370 people YOLOv8s blurred in 240 pictures it left some ten
+real ones clear. So both are asked. Anything else the loop wants of a model
+goes to YOLOv8 on the processor, made only when first asked for: with it comes
+PyTorch, half a gigabyte. The graphics failing is no reason to stop: that
 picture is read by YOLOv8, and after FAILS in a row every one is.
 
     python people_finder.py --export   once a machine: makes the networks
-                                       from models/people/yolo26m.pt
+                                       from models/people/yolo26m.pt and
+                                       yolov8s.pt
     python people_finder.py            says which finder this machine uses
 
 ENERGYCAM_DETECTOR in .env (yolov8s.pt, yolov8n.pt) goes back to YOLOv8.
@@ -33,6 +38,10 @@ SHA256 = "401cea9ab23ad19246ff7744859816bc599f350e93c9dd30367b6f0a0745d0b7"
 SHAPES = ((736, 1280), (1280, 1280))
 PERSON = 0
 FAILS = 3
+# privacy_blur's network, in the square size alone: a wide picture is as large
+# in it as in the wide one, and each network holds 300 to 500 MB
+BLUR = "yolov8s"
+BLUR_SHAPE = (1280, 1280)
 
 # Somebody faint (22 Dec). Over 130 day pictures the finder at 0.25 saw 344
 # people, nearly all of them real, and missed 38 that a second look in some
@@ -60,24 +69,30 @@ _nets = {}
 _lock = threading.Lock()
 
 
-def _folder(shape):
-    return os.path.join(FOLDER, "yolo26m_%dx%d_openvino_model" % shape)
+def _folder(shape, name="yolo26m"):
+    return os.path.join(FOLDER, "%s_%dx%d_openvino_model" % ((name,) + shape))
 
 
-def ready():
+def ready(name="yolo26m", shapes=SHAPES):
     """The networks have been made on this machine."""
-    return all(glob.glob(os.path.join(_folder(s), "*.xml")) for s in SHAPES)
+    return all(glob.glob(os.path.join(_folder(s, name), "*.xml"))
+               for s in shapes)
 
 
-def sheet(frame, shape):
+def sheet(frame, shape, grid=0):
     """The picture on a grey sheet of the network's size: (sheet, scale,
-    left, top)."""
+    left, top). grid: laid on the network's squares of that many pixels as
+    on a sheet cut to the picture (ultralytics' way): a box near the bar
+    hangs on it."""
     import cv2
     import numpy as np
     h, w = frame.shape[:2]
     k = min(shape[0] / float(h), shape[1] / float(w))
     nh, nw = max(1, int(round(h * k))), max(1, int(round(w * k)))
     top, left = (shape[0] - nh) // 2, (shape[1] - nw) // 2
+    if grid:
+        top, left = (((have - n) // 2 // grid) * grid + (-n % grid) // 2
+                     for have, n in ((shape[0], nh), (shape[1], nw)))
     out = np.full((shape[0], shape[1], 3), 114, np.uint8)
     out[top:top + nh, left:left + nw] = cv2.resize(frame, (nw, nh))
     return out, k, left, top
@@ -104,6 +119,29 @@ def read(rows, k, left, top, w, h, conf):
             out.append((int(round(a)), int(round(b)), int(round(d)),
                         int(round(e)), float(s)))
     return sorted(out, key=lambda t: -t[4])
+
+
+def read_v8(raw, k, left, top, w, h, conf, classes, same=0.7):
+    """YOLOv8's raw table (4 + 80 rows: middle, size, sure of each class; a
+    column a box) as [(x1, y1, x2, y2, sure, class)] in the picture's own
+    pixels, the way ultralytics reads it: a box's best class, then of boxes
+    of one class that overlap by `same` the surest. Pure."""
+    import numpy as np
+    cls = raw[4:].argmax(0)
+    sure = raw[4:].max(0)
+    keep = (sure >= conf) & np.isin(cls, list(classes))
+    m, cls, sure = raw[:4, keep], cls[keep], sure[keep]
+    x1 = np.clip((m[0] - m[2] / 2 - left) / k, 0, w)
+    y1 = np.clip((m[1] - m[3] / 2 - top) / k, 0, h)
+    x2 = np.clip((m[0] + m[2] / 2 - left) / k, 0, w)
+    y2 = np.clip((m[1] + m[3] / 2 - top) / k, 0, h)
+    out = []
+    for i in np.argsort(-sure, kind="stable"):
+        b = (float(x1[i]), float(y1[i]), float(x2[i]), float(y2[i]),
+             float(sure[i]), int(cls[i]))
+        if all(o[5] != b[5] or iou(o, b) <= same for o in out):
+            out.append(b)
+    return out
 
 
 def iou(a, b):
@@ -146,13 +184,13 @@ def faint(low, mirrored, sure, before):
 class _Net:
     """One network on the Intel graphics; a request of its own a thread."""
 
-    def __init__(self, shape):
+    def __init__(self, shape, name="yolo26m"):
         import openvino
         core = openvino.Core()
         if not any(d.startswith("GPU") for d in core.available_devices):
             raise RuntimeError("no Intel graphics")
         self.net = core.compile_model(
-            glob.glob(os.path.join(_folder(shape), "*.xml"))[0], "GPU",
+            glob.glob(os.path.join(_folder(shape, name), "*.xml"))[0], "GPU",
             {"PERFORMANCE_HINT": "LATENCY"})
         self.local = threading.local()
 
@@ -164,12 +202,12 @@ class _Net:
         return self.local.req.infer({0: x / 255.0})[self.net.output(0)][0]
 
 
-def net(shape):
+def net(shape, name="yolo26m"):
     """The network of that size, made once for the whole process."""
     with _lock:
-        if shape not in _nets:
-            _nets[shape] = _Net(shape)
-        return _nets[shape]
+        if (name, shape) not in _nets:
+            _nets[name, shape] = _Net(shape, name)
+        return _nets[name, shape]
 
 
 class Finder:
@@ -180,6 +218,7 @@ class Finder:
         self._slow, self._mine = None, threading.Lock()
         self._last = threading.local()      # the picture read last, a thread
         self.failed = 0
+        self.no_things = False              # the blur's network failed
 
     def slow(self):
         with self._mine:
@@ -221,6 +260,25 @@ class Finder:
             return None
         self.failed = 0
         return got
+
+    def things(self, frame, classes, conf):
+        """[(x1, y1, x2, y2, sure, class)]: what YOLOv8s finds of these
+        classes, or None where it cannot be asked on the graphics (then the
+        caller asks it on the processor: nothing goes out unblurred)."""
+        import privacy_blur
+        if self.no_things or privacy_blur.DETECTOR != BLUR + ".pt" \
+                or not ready(BLUR, (BLUR_SHAPE,)):
+            return None
+        try:
+            h, w = frame.shape[:2]
+            img, k, left, top = sheet(frame, BLUR_SHAPE, 32)
+            return read_v8(self._get(BLUR_SHAPE, BLUR)(img), k, left, top, w, h,
+                           conf, classes)
+        except Exception as e:                              # noqa: BLE001
+            self.no_things = True
+            print(">> the blur's network failed on the graphics (%s): on the "
+                  "processor from here on" % type(e).__name__, flush=True)
+            return None
 
     def night_bar(self, bar):
         """A room's stricter bar at night, as this finder needs it."""
@@ -268,12 +326,16 @@ def export():
             raise SystemExit("%s is not the file that was tried" % WEIGHTS)
     os.environ["YOLO_AUTOINSTALL"] = "False"
     from ultralytics import YOLO
-    for shape in SHAPES:
-        if glob.glob(os.path.join(_folder(shape), "*.xml")):
-            continue
-        made = YOLO(WEIGHTS).export(format="openvino", imgsz=shape, half=True)
-        shutil.move(str(made), _folder(shape))
-        print("made", _folder(shape))
+    for name, weights, shapes in (("yolo26m", WEIGHTS, SHAPES),
+                                  (BLUR, BLUR + ".pt", (BLUR_SHAPE,))):
+        for shape in shapes:
+            to = _folder(shape, name)
+            if glob.glob(os.path.join(to, "*.xml")):
+                continue
+            made = YOLO(weights).export(format="openvino", imgsz=shape,
+                                        half=True)
+            shutil.move(str(made), to)
+            print("made", to)
 
 
 if __name__ == "__main__":

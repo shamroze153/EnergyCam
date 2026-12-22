@@ -23,6 +23,7 @@ alignCrop gives exactly that, from YuNet's five points), RGB, scaled to
 """
 import json
 import os
+import threading
 import struct
 from collections import namedtuple
 
@@ -141,6 +142,7 @@ class AdaFace:
         self.net = None
         self.ov = None
         self.ov_threads = ov_threads
+        self.one = threading.Lock()
         self.weights = weights
         if openvino:
             self.ov = self._openvino()
@@ -213,7 +215,8 @@ class AdaFace:
         x = (x / 255.0 - 0.5) / 0.5
         x = np.ascontiguousarray(x.transpose(0, 3, 1, 2))
         if self.ov is not None:
-            v = np.asarray(self.ov(x)[0])
+            with self.one:                  # one request: a thread at a time
+                v = np.array(self.ov(x)[0])
         else:
             import torch
             with torch.no_grad():

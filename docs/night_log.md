@@ -2241,3 +2241,14 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
 * YOLO26m tried for it: 13-15 of 35 phones in a hand. A phone is in a hand in 2-4 looks of 100: too rare to say of one
   person. Not built.
 * `fm_issues`: what the CEO view does not ask for is no failure in let_pass.csv.
+
+## 23 Dec, 05:00 (the blur)
+
+* The blur left two spots of EVERY picture alone: the AC spots of one old conference room camera (ac_config). In 240
+  kept pictures 47 of 904 screens lay there and stayed clear, one near the middle of the picture. People were always
+  blurred. Now only the picture's own running AC is kept (`keep=`), and 1,625 of 1,626 boxes the old blur drew are covered.
+* Faint people (0.10 up) are blurred too; until now somebody the loop counted at 0.18 could go out clear. And one person
+  was found by eye whom neither network saw (white cap, dark clothes, dark chair, 141 Learning Center): an open laptop
+  with nobody found at it is blurred with the seat round it.
+* YOLO26m alone in the blur's place was tried: some ten real people of 370 clear. Not done. YOLOv8s runs on the graphics
+  instead, OSNet by OpenVINO (cosine 1.000000 of 96): PyTorch is out of the loop, 0.4 s a picture against 0.8.

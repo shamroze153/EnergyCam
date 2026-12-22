@@ -373,7 +373,7 @@ def compose(worth, now, ac_units, setup, folder=KEEP, blur=None):
         got = None
         if frame is not None and blur is not None:
             try:
-                frame = blur(frame)
+                frame = blur(frame, [b for b, _ in boxes or []])
             except Exception:                               # noqa: BLE001
                 let_pass.note()
                 frame = None                # unblurred is never sent

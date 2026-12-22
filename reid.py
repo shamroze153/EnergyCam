@@ -18,12 +18,17 @@ the day.
     reid.similarity(vecs[0], vecs[1])                   # -1 .. 1
 """
 import os
+import threading
 
 import numpy as np
 
 import let_pass
 
 WEIGHTS = os.path.join("models", "osnet_ain_x1_0_msmt17_combineall.pth")
+# The same network as OpenVINO's file, made from WEIGHTS the first time (23
+# Dec): the same numbers, without PyTorch in the loop's memory
+OV_MODEL = os.path.join("models", "osnet_ain_openvino", "osnet_ain.xml")
+THREADS = 4
 SIZE = (128, 256)                       # width, height the network expects
 MEAN = np.array([0.485, 0.456, 0.406], np.float32)
 STD = np.array([0.229, 0.224, 0.225], np.float32)
@@ -37,27 +42,72 @@ def available():
     return os.path.exists(WEIGHTS)
 
 
+def _torch_net():
+    """PyTorch's network. Weights are read with weights_only=True: tensors
+    only, nothing in the file can run."""
+    import torch
+
+    import reid_osnet
+    net = reid_osnet.osnet_ain_x1_0(num_classes=1, pretrained=False)
+    state = torch.load(WEIGHTS, map_location="cpu", weights_only=True)
+    state = state.get("state_dict", state)
+    state = {(k[7:] if k.startswith("module.") else k): v
+             for k, v in state.items() if "classifier" not in k}
+    missing, unexpected = net.load_state_dict(state, strict=False)
+    bad = [k for k in missing if not k.startswith("classifier")]
+    if bad or unexpected:
+        raise RuntimeError("weights do not fit: %s %s"
+                           % (bad[:3], unexpected[:3]))
+    net.eval()
+    return net
+
+
+def _openvino():
+    """crops -> numbers by OpenVINO, or None where it is not installed."""
+    try:
+        import openvino as ov
+    except ImportError:
+        return None
+    try:
+        core = ov.Core()
+        if not os.path.exists(OV_MODEL):
+            import torch
+            made = ov.convert_model(_torch_net(), example_input=torch.randn(
+                1, 3, SIZE[1], SIZE[0]))
+            made.reshape([-1, 3, SIZE[1], SIZE[0]])
+            os.makedirs(os.path.dirname(OV_MODEL), exist_ok=True)
+            ov.save_model(made, OV_MODEL, compress_to_fp16=False)
+        net = core.compile_model(core.read_model(OV_MODEL), "CPU",
+                                 {"PERFORMANCE_HINT": "LATENCY",
+                                  "INFERENCE_NUM_THREADS": THREADS})
+        one = threading.Lock()              # one request: a thread at a time
+
+        def run(x):
+            with one:
+                return np.array(net(x)[0])
+        return run
+    except Exception:                                       # noqa: BLE001
+        let_pass.note()
+        return None
+
+
+def _torch():
+    import torch
+    net = _torch_net()
+
+    def run(x):
+        with torch.no_grad():
+            return net(torch.from_numpy(x)).numpy()
+    return run
+
+
 def model():
-    """The network, loaded once. Weights are read with weights_only=True:
-    tensors only, nothing in the file can run."""
+    """crops (n, 3, 256, 128) -> (n, 512), made once: OpenVINO, else
+    PyTorch; None where neither can."""
     if _model["net"] is not None or _model["failed"]:
         return _model["net"]
     try:
-        import torch
-
-        import reid_osnet
-        net = reid_osnet.osnet_ain_x1_0(num_classes=1, pretrained=False)
-        state = torch.load(WEIGHTS, map_location="cpu", weights_only=True)
-        state = state.get("state_dict", state)
-        state = {(k[7:] if k.startswith("module.") else k): v
-                 for k, v in state.items() if "classifier" not in k}
-        missing, unexpected = net.load_state_dict(state, strict=False)
-        bad = [k for k in missing if not k.startswith("classifier")]
-        if bad or unexpected:
-            raise RuntimeError("weights do not fit: %s %s"
-                               % (bad[:3], unexpected[:3]))
-        net.eval()
-        _model["net"] = net
+        _model["net"] = _openvino() or _torch()
     except Exception:                                       # noqa: BLE001
         let_pass.note()
         _model["failed"] = True
@@ -84,7 +134,6 @@ def embed(frame, boxes):
     net = model()
     if net is None or not len(boxes):
         return out
-    import torch
     crops, idx = [], []
     for i, b in enumerate(boxes):
         c = _crop(frame, b)
@@ -93,8 +142,7 @@ def embed(frame, boxes):
             idx.append(i)
     if not crops:
         return out
-    with torch.no_grad():
-        v = net(torch.from_numpy(np.stack(crops))).numpy()
+    v = net(np.stack(crops))
     v /= np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-6)
     out[idx] = v
     return out

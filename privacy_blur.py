@@ -1,7 +1,6 @@
 import cv2
 
 import people_finder
-from ac_config import AC_UNITS
 
 # YOLOv8 (COCO) class IDs
 PERSON = 0
@@ -45,7 +44,6 @@ BLOCKS_ACROSS = 8   # jitna kam number, utna strong blur
 # default because the snapshot becomes hard to read; use FIXED_ZONES instead.
 BACKGROUND_PIXELATE = False
 BACKGROUND_BLOCKS_ACROSS = 96   # lower = blurrier picture
-KEEP_AC_SHARP = True
 AC_SHARP_PADDING = 40
 
 
@@ -66,28 +64,30 @@ def _blur_region(frame, x1, y1, x2, y2):
     frame[y1:y2, x1:x2] = _pixelate(frame[y1:y2, x1:x2], BLOCKS_ACROSS)
 
 
-def _ac_zones(frame):
-    """Rectangles around each AC (LED + flap) that stay sharp."""
-    h, w = frame.shape[:2]
-    zones = []
-    for cfg in AC_UNITS.values():
-        xs = [cfg["led_roi"][0], cfg["led_roi"][2], cfg["flap_roi"][0], cfg["flap_roi"][2]]
-        ys = [cfg["led_roi"][1], cfg["led_roi"][3], cfg["flap_roi"][1], cfg["flap_roi"][3]]
-        x1, y1 = max(0, min(xs) - AC_SHARP_PADDING), max(0, min(ys) - AC_SHARP_PADDING)
-        x2, y2 = min(w, max(xs) + AC_SHARP_PADDING), min(h, max(ys) + AC_SHARP_PADDING)
-        if x2 > x1 and y2 > y1:
-            zones.append((x1, y1, x2, y2))
-    return zones
-
-
-def _mostly_inside_ac(x1, y1, x2, y2, ac_zones, ratio=0.5):
-    area = max(1, (x2 - x1) * (y2 - y1))
-    for (ax1, ay1, ax2, ay2) in ac_zones:
-        ix = max(0, min(x2, ax2) - max(x1, ax1))
-        iy = max(0, min(y2, ay2) - max(y1, ay1))
-        if ix * iy / area >= ratio:
+def _is_the_ac(box, keep, ratio=0.5):
+    """The box lies over one of the picture's own AC spots (its light or
+    flap): what was taken for a screen is the unit itself."""
+    for (ax1, ay1, ax2, ay2) in keep:
+        ix = max(0, min(box[2], ax2) - max(box[0], ax1))
+        iy = max(0, min(box[3], ay2) - max(box[1], ay1))
+        if ix * iy >= ratio * max(1, (ax2 - ax1) * (ay2 - ay1)):
             return True
     return False
+
+
+def _at_the_laptop(box, people):
+    """An open laptop with nobody found at it: the box and its own size again
+    on every side, where whoever uses it sits. 21 Dec, 141 Learning Center:
+    somebody in a white cap and dark clothes on a dark chair, hands on the
+    keys, whom neither network saw at any bar."""
+    x1, y1, x2, y2 = box[:4]
+    r = max(x2 - x1, y2 - y1)
+    wide = (x1 - r, y1 - r, x2 + r, y2 + r)
+    for p in people:
+        if min(p[2], wide[2]) > max(p[0], wide[0]) \
+                and min(p[3], wide[3]) > max(p[1], wide[1]):
+            return tuple(box[:4])
+    return wide
 
 
 def count_people(frame, model, conf=None, imgsz=None, iou=None):
@@ -135,22 +135,44 @@ def people_boxes(frame, model, conf=None, imgsz=None, iou=None):
 
 
 
-def anonymize(frame, model, conf=None):
+def anonymize(frame, model, conf=None, keep=()):
     """Returns a COPY of the frame with people, screens, keyboards, phones and
-    fixed zones blurred. The rest of the room stays clear."""
+    fixed zones blurred. The rest of the room stays clear. keep: this very
+    picture's AC spots, [(x1, y1, x2, y2)], never blurred for a screen.
+
+    Until 23 Dec the spots were those of one old conference room camera
+    (ac_config), whatever the camera: two places of every picture, one near the
+    middle, where a screen stayed clear."""
     out = frame.copy()
-    results = model(out, classes=BLUR_CLASSES, conf=conf or DETECT_CONF, imgsz=DETECT_IMGSZ, verbose=False)
-    ac_zones = _ac_zones(out)
-    # people the graphics' finder sees and YOLOv8 does not are blurred too
+    bar = conf or DETECT_CONF
+    things, people = None, []
+    # people the graphics' finder sees and YOLOv8 does not are blurred too, the
+    # faint ones the loop counts beside somebody sure among them (23 Dec: until
+    # then a head over a monitor was counted, and left clear). A faint one on an
+    # AC is the AC.
     if isinstance(model, people_finder.Finder):
-        for b in model.people(frame, conf or DETECT_CONF) or []:
-            _blur_region(out, *b[:4])
-    for box, cls in zip(results[0].boxes.xyxy.tolist(), results[0].boxes.cls.tolist()):
-        x1, y1, x2, y2 = map(int, box)
+        for b in model.people(frame, min(bar, people_finder.FAINT)) or []:
+            if b[4] >= bar or not _is_the_ac(b, keep):
+                _blur_region(out, *b[:4])
+                people.append(b)
+        # a little lower than the bar on the processor: the same network,
+        # but a box at the very bar may fall on either side of it
+        things = model.things(frame, BLUR_CLASSES, bar * 0.8)
+    if things is None:
+        got = model(frame, classes=BLUR_CLASSES, conf=bar, imgsz=DETECT_IMGSZ, verbose=False)[0].boxes
+        things = [tuple(b) + (s, c) for b, s, c in zip(got.xyxy.tolist(), got.conf.tolist(), got.cls.tolist())]
+    people += [b for b in things if int(b[5]) == PERSON]
+    for b in things:
+        x1, y1, x2, y2 = map(int, b[:4])
+        cls = b[5]
         # The AI sometimes mistakes an AC unit for a TV/monitor. Never blur an AC
         # because of a non-person box; people are always blurred.
-        if int(cls) != PERSON and _mostly_inside_ac(x1, y1, x2, y2, ac_zones):
+        if int(cls) != PERSON and _is_the_ac(b, keep):
             continue
+        if int(cls) == LAPTOP:
+            wide = _at_the_laptop(b, people)
+            if not _is_the_ac(wide, keep):
+                x1, y1, x2, y2 = map(int, wide)
         _blur_region(out, x1, y1, x2, y2)
     for (x1, y1, x2, y2) in FIXED_ZONES:
         _blur_region(out, x1, y1, x2, y2)
@@ -158,7 +180,8 @@ def anonymize(frame, model, conf=None):
     if not BACKGROUND_PIXELATE:
         return out
     final = _pixelate(out, BACKGROUND_BLOCKS_ACROSS)
-    if KEEP_AC_SHARP:
-        for (x1, y1, x2, y2) in ac_zones:
-            final[y1:y2, x1:x2] = out[y1:y2, x1:x2]   # people over an AC stay strongly blurred
+    for (x1, y1, x2, y2) in keep:         # people over an AC stay strongly blurred
+        x1, y1 = max(0, int(x1) - AC_SHARP_PADDING), max(0, int(y1) - AC_SHARP_PADDING)
+        x2, y2 = int(x2) + AC_SHARP_PADDING, int(y2) + AC_SHARP_PADDING
+        final[y1:y2, x1:x2] = out[y1:y2, x1:x2]
     return final

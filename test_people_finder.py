@@ -174,12 +174,81 @@ one = mark.copy()
 f.people(one, .25), f.people(one, .10), f.people(one.copy(), .25)
 check("one picture asked at two bars is read once", len(seen), 2)
 
+print("-- the blur's own network, on the graphics")
+raw = np.zeros((84, 5), np.float32)              # middle, size, 80 classes
+raw[:4, 0], raw[4 + 62, 0] = (400, 664, 200, 100), .8        # a screen
+raw[:4, 1], raw[4 + 62, 1] = (404, 664, 200, 100), .5        # the same again
+raw[:4, 2], raw[4 + 63, 2] = (404, 664, 200, 100), .4        # another class
+raw[:4, 3], raw[4 + 62, 3] = (900, 664, 100, 100), .1        # under the bar
+raw[:4, 4], raw[4 + 56, 4] = (900, 664, 100, 100), .9        # a chair
+check("a class's surest box, each class by itself, no chair",
+      [(tuple(round(v) for v in b[:4]), round(b[4], 1), b[5]) for b in
+       pf.read_v8(raw, 1280 / 1920., 0, 264, 1920, 1080, .25,
+                  pb.BLUR_CLASSES)],
+      [((450, 525, 750, 675), .8, 62), ((456, 525, 756, 675), .4, 63)])
+_, k_, left_, top_ = pf.sheet(wide, (1280, 1280), 32)
+_, k2_, left2_, top2_ = pf.sheet(wide, (736, 1280))
+check("a wide picture lies on the square sheet's grid as on its own",
+      (k_ == k2_, (left_ - left2_) % 32, (top_ - top2_) % 32), (True, 0, 0))
+
 print("-- blurring")
 grain = np.random.default_rng(1).integers(0, 255, wide.shape, np.uint8)
 out = pb.anonymize(grain, pf.Finder(Yolo, get=lambda s: lambda img: rows[:1]))
 check("somebody only the graphics' finder sees is blurred too",
       (bool((out[400:500, 150:250] != grain[400:500, 150:250]).mean() > .9),
        bool((out[900:, 900:] == grain[900:, 900:]).all())), (True, True))
+
+ready_ = pf.ready
+pf.ready = lambda *a, **k: True
+Yolo.made = 0
+
+
+def both(shape, name="yolo26m"):
+    return lambda img: raw if name == pf.BLUR else rows[:0]
+
+
+noise = np.random.default_rng(2).integers(0, 255, wide.shape, np.uint8)
+out = pb.anonymize(noise, pf.Finder(Yolo, get=both))
+check("a screen is blurred by the graphics, YOLOv8 not even made",
+      (bool((out[560:640, 500:700] != noise[560:640, 500:700]).mean() > .9),
+       Yolo.made), (True, 0))
+out = pb.anonymize(noise, pf.Finder(Yolo, get=both),
+                   keep=[(580, 590, 620, 610)])
+check("  not where the picture's own AC light is in it",
+      bool((out == noise).all()), True)
+
+
+raw2 = np.zeros((84, 1), np.float32)
+raw2[:4, 0], raw2[4 + 63, 0] = (640, 640, 100, 60), .8       # a laptop
+
+
+def laptop(shape, name="yolo26m"):
+    return lambda img: raw2 if name == pf.BLUR else one_[:]
+
+
+one_ = rows[:0]
+out = pb.anonymize(noise, pf.Finder(Yolo, get=laptop))
+beside = (slice(420, 480), slice(960, 1000))     # behind it, by its height
+check("an open laptop, nobody found at it: blurred where they would sit",
+      bool((out[beside] != noise[beside]).mean() > .9), True)
+one_ = np.array([[660, 342, 700, 382, .8, 0]], np.float32)
+out = pb.anonymize(noise, pf.Finder(Yolo, get=laptop))
+check("  somebody found there: the laptop's own box",
+      bool((out[beside] == noise[beside]).all()), True)
+
+
+def lost(shape, name="yolo26m"):
+    if name == pf.BLUR:
+        raise RuntimeError("device lost")
+    return lambda img: rows[:0]
+
+
+f = pf.Finder(Yolo, get=lost)
+out = pb.anonymize(noise, f)
+check("  its network failing: YOLOv8 on the processor blurs",
+      (bool((out[2:40, 1:30] != noise[2:40, 1:30]).mean() > .9), Yolo.made,
+       f.no_things), (True, 1, True))
+pf.ready = ready_
 
 print()
 print("%d failed" % len(fails) if fails else "all passed")

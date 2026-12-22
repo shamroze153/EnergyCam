@@ -718,7 +718,7 @@ def check_night_picture(ok):
            night_mail.running_boxes(lit, units["Room 9"]) == [box])
         subject, body, pics = night_mail.compose(
             [room], now, units, setup, folder=keep,
-            blur=lambda f: blurred.append(1) or f)
+            blur=lambda f, keep=(): blurred.append(keep) or f)
         ok("one picture, JPEG, blurred first; the subject names the room "
            "and its cost an hour (%s)" % subject,
            len(pics) == 1 and pics[0][1][:2] == b"\xff\xd8" and blurred
@@ -728,7 +728,7 @@ def check_night_picture(ok):
            "saves about Rs" in body and "picture attached" in body)
         subject, body, pics = night_mail.compose(
             [room], now, units, setup, folder=keep,
-            blur=lambda f: 1 / 0)
+            blur=lambda f, keep=(): 1 / 0)
         ok("  a blur that fails sends no picture, never an unblurred one",
            pics == [] and "no picture" in body)
         # 20 Dec (Shamroze: "masjid ka AC off hota, but flap khule reh
@@ -748,7 +748,7 @@ def check_night_picture(ok):
            == [(box, "flap")])
         subject, body, pics = night_mail.compose(
             [room], now, flap_units, setup, folder=keep,
-            blur=lambda f: f)
+            blur=lambda f, keep=(): f)
         ok("  the mail says an open flap can be an AC off at the breaker",
            len(pics) == 1 and "switched off at the breaker" in body)
         ir = np.zeros((300, 300, 3), np.uint8)
@@ -766,6 +766,11 @@ def check_night_picture(ok):
         check_ac_view(ok, room, units, setup, keep, now, lit)
     finally:
         shutil.rmtree(keep, ignore_errors=True)
+
+
+def night_mail_boxes(frame, block):
+    import night_mail
+    return night_mail.running_boxes(frame, block)
 
 
 def check_ac_view(ok, room, units, setup, keep, now, lit):
@@ -787,20 +792,23 @@ def check_ac_view(ok, room, units, setup, keep, now, lit):
        [r.name for r in ac_view.due([room, busy, SimpleNamespace(
            name="Off", status="empty", ac_state="off")])] == ["Room 9"])
     data = ac_view.build([room], now, units, setup,
-                         lambda f: blurred.append(1) or f, folder=keep)
+                         lambda f, keep=(): blurred.append(keep) or f,
+                         folder=keep)
     pic = data["rooms"].get("Room 9") or {}
     ok("one picture, blurred first, JPEG, the frame's own time (21:25)",
        blurred and base64.b64decode(pic.get("jpg", ""))[:2] == b"\xff\xd8"
        and pic.get("at", "").startswith("2026-12-17T21:25"))
+    ok("  the blur is told that picture's own running unit, no other spot",
+       blurred == [night_mail_boxes(lit, units["Room 9"])])
     ok("  a blur that fails keeps no picture, never an unblurred one",
-       ac_view.build([room], now, units, setup, lambda f: 1 / 0,
+       ac_view.build([room], now, units, setup, lambda f, keep=(): 1 / 0,
                      folder=keep)["rooms"] == {})
     shut = np.zeros((300, 300, 3), np.uint8)
     shut[:, :, 2] = 150
     off_units = {"Room 9": dict(units["Room 9"], units=[dict(
         units["Room 9"]["units"][0], led_roi=[10, 10, 22, 25])])}
     ok("  a frame that does not show the unit running is not shown",
-       ac_view.build([room], now, off_units, setup, lambda f: f,
+       ac_view.build([room], now, off_units, setup, lambda f, keep=(): f,
                      folder=keep)["rooms"] == {})
     ok("  the words: no 'saved by 10:00' by day, the rupees an estimate",
        ac_view.words(night_mail_facts(room, now, setup), now)[-1]
@@ -812,14 +820,14 @@ def check_ac_view(ok, room, units, setup, keep, now, lit):
     path = os.path.join(tempfile.mkdtemp(), "ac_view.json")
     step = ac_view.Step()
     calls = []
-    first = step([room], now, units, setup, lambda f: f, folder=keep,
+    first = step([room], now, units, setup, lambda f, keep=(): f, folder=keep,
                  path=path, connect=lambda: calls.append(1) or 1 / 0)
     ok("step: written on a change; a failed send is tried again next pass",
        first and json.load(open(path))["rooms"].keys() == {"Room 9"}
        and step.last is None)
-    step([room], now, units, setup, lambda f: f, folder=keep, path=path)
+    step([room], now, units, setup, lambda f, keep=(): f, folder=keep, path=path)
     ok("  and not rewritten when nothing changed",
-       step([room], now, units, setup, lambda f: f, folder=keep,
+       step([room], now, units, setup, lambda f, keep=(): f, folder=keep,
             path=path) is False)
     s = today_view.summary([{"room": "Room 9", "level": "Red",
                              "has_unit": True, "ac_state": "on",
@@ -833,7 +841,7 @@ def check_ac_view(ok, room, units, setup, keep, now, lit):
                                                  "now"))
     src = open("room_loop.py", encoding="utf-8").read()
     ok("the loop blurs with its own model, guarded",
-       "lambda f: anonymize(f, model)," in src and "ac_view_step(" in src
+       "anonymize(f, model, keep=keep)" in src and "ac_view_step(" in src
        and ">> AC view pictures:" in src)
 
 

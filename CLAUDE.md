@@ -78,8 +78,13 @@ fire-exit plan photos in `twin_scans/` (git-ignored).
   at most (`night_bar`): those bars were for YOLOv8's chairs. Networks in
   `models/people/` (local; a new laptop: put yolo26m.pt there, `python
   people_finder.py --export`).
-  Phones, screens, the blur's other classes, and people where the graphics
-  fail: YOLOv8 **small** (`privacy_blur.DETECTOR`, imgsz 1280).
+  The blur (23 Dec, `privacy_blur.anonymize`): YOLOv8 **small** on the graphics too (`Finder.things`,
+  models/people/yolov8s_*; the same boxes as on the processor) AND YOLO26m's people from 0.10 up: neither
+  alone finds everybody the other does. `keep=` is that very picture's running AC spots, the only thing never
+  blurred for a screen (before: one old camera's spots on every picture, so 5 screens of 100 stayed clear).
+  An open laptop with nobody found at it is blurred with the seat round it. People where the graphics
+  fail: YOLOv8s on the processor (`privacy_blur.DETECTOR`, imgsz 1280), made only then: PyTorch is no
+  longer in the loop (the body network `reid.py` runs by OpenVINO, models/osnet_ain_openvino).
   `ENERGYCAM_DETECTOR=yolov8s.pt` in `.env` goes back to it for all.
 
 ## Rules that are never bent

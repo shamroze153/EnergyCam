@@ -1,7 +1,7 @@
 from ultralytics import YOLO
 import cv2
 import threading
-from ac_config import check_ac_status, detect_light_mode
+from ac_config import AC_UNITS, check_ac_status, detect_light_mode
 from privacy_blur import anonymize, count_people
 import numpy as np
 import smtplib
@@ -388,7 +388,8 @@ def send_email(subject, message_text, image_frame=None):
         # (never send an unblurred snapshot). Snapshot lives only in memory,
         # it is never written to disk.
         try:
-            safe_frame = anonymize(image_frame, model)
+            safe_frame = anonymize(image_frame, model, keep=[
+                u[k] for u in AC_UNITS.values() for k in ("led_roi", "flap_roi")])
         except Exception as e:
             print(f">> Blur failed, snapshot NOT attached: {e}")
             safe_frame = None

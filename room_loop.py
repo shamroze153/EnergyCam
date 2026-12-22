@@ -3125,7 +3125,7 @@ def main():
                 try:
                     timed("AC view pictures", lambda: ac_view_step(
                         rooms, now, ac_units, night_setup,
-                        lambda f: anonymize(f, model),
+                        lambda f, keep=(): anonymize(f, model, keep=keep),
                         None if args.no_db else connect))
                 except Exception as e:                      # noqa: BLE001
                     print(">> AC view pictures: %s" % safe_error(e))
@@ -3169,7 +3169,7 @@ def main():
                             now, night_setup.get("assumptions")):
                         subject, body, pictures = night_mail.compose(
                             worth, now, ac_units, night_setup,
-                            blur=lambda f: anonymize(f, model))
+                            blur=lambda f, keep=(): anonymize(f, model, keep=keep))
                         to = night_mail.recipients()
                         short = night_mail.brief(worth, now, night_setup)
                 except Exception as e:                      # noqa: BLE001
