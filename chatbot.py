@@ -47,7 +47,7 @@ SAFETY = [("go:headcount", "Headcount now"),
 
 GREETING = ("Hi 👋 I'm NEXA. Tap a chip, or type a room's name — "
             "\"creative room\", \"finance\".")
-HELP_KEYS = ("about", "how", "peak", "pages", "3d", "privacy")
+HELP_KEYS = ("about", "how", "peak", "pages", "3d", "right", "privacy")
 
 # Keywords per choice, English and Roman Urdu. Matched as whole words
 # (after lower-casing); a phrase counts double. Order breaks ties.
@@ -105,6 +105,10 @@ KEYWORDS = {
            "3d kahan"],
     "privacy": ["privacy", "private", "picture", "pictures", "photo",
                 "photos", "safe", "gym", "data safe"],
+    # 22 Dec: how right the numbers are (trust_view.py, truth.yaml)
+    "right": ["accuracy", "accurate", "reliable", "trust", "bharosa",
+              "how right", "how accurate", "how correct", "kitna sahi",
+              "kitne sahi", "kitni sahi", "sahi number", "sahi numbers"],
     # 17 Dec night: night and safety (emergency.py)
     "safety": ["safety", "security", "guard", "guards", "suraksha",
                "night and safety", "safety and night"],
@@ -171,7 +175,7 @@ def intent(text):
                                           "campus_bills", "heat", "ideas",
                                           "peak", "mdi",
                                           "about", "how", "3d", "pages",
-                                          "privacy", "prices", "tank",
+                                          "privacy", "right", "prices", "tank",
                                           "cameras"]:
         if scores[key] == best:
             return key

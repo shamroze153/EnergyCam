@@ -191,7 +191,8 @@ HI = {"peak": (18.5, 22.5), "links": {"3D": "?campus=140-H&view=3D",
 state, out = talk("go:help", "go:peak", "go:3d", "go:pages",
                   c=ctx(help_info=HI))
 ok("help: short, with topics", len(out[0][0]) == 1 and
-   [b[0] for b in out[0][1]][:6] == ["go:" + k for k, _ in chat_help.TOPICS])
+   [b[0] for b in out[0][1]][:len(chat_help.TOPICS)] ==
+   ["go:" + k for k, _ in chat_help.TOPICS])
 ok("peak: 6:30 pm - 10:30 pm, off-peak 20 hours",
    "6:30 pm – 10:30 pm" in out[1][0][0] and "20 hours" in out[1][0][1])
 ok("peak: our MDI one tap away", ("go:mdi", "Peak (MDI)") in out[1][1])

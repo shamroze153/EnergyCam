@@ -99,7 +99,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_tank.py`, `test_fire_drill.py`, `test_campus_bills.py`,
 `test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
 `test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
-`test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`.
+`test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`.
 
 Office use (21 Dec, Shamroze: "jo internationally bari companies mein hota hai
 ... hum miss kar rahe hain"): the Rooms section's tab, `office_use.py` (pure)
@@ -125,6 +125,16 @@ hours). Counts only, so it is in the energy edition too.
   stay off; Rs = units x rating x duty x the hours somebody was in (estimate).
   Meeting rooms and stores are neither moved nor moved into. First run: 140-H
   one room (Tuesdays), 141-C/D 3-4 rooms a day, ~Rs 430-730 a day.
+
+How right the page is (22 Dec, the strategy: "har page ke saath likha ho ke wo
+kitne % sahi hai"): `truth.yaml` holds what was measured against somebody looking
+at the pictures (people, ACs, each gate; rupees say they are an estimate);
+`trust_view.fold` draws it as one quiet line under every campus tab (`_done`),
+opened by a tap, and the chat answers "how accurate" / "kitna sahi" from it.
+Never a figure nobody checked by eye; change a row only after measuring again.
+Names at desks are not in it (presence is behind its own password). The same day
+"no picture leaves the building" became "unblurred": since 21 Dec the act-now
+rooms' blurred pictures do.
 
 Lights left on (22 Dec; `lights.py`, its card `lights_view.py` at the end of
 the Office use tab, on the hosted page by the `_lights` progress_days row):

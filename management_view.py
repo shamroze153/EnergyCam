@@ -675,7 +675,7 @@ def trust(p):
             'class="t">%sEvidence &amp; Trust</div></div><div class="mp-rows">'
             '%s</div><div class="mp-note">Counts are what the cameras see; '
             'unknown stays unknown. Estimates say so. No camera picture leaves '
-            'the building.</div></div></div>' % (icon("shield", C["cyan"], 22),
+            'the building unblurred.</div></div></div>' % (icon("shield", C["cyan"], 22),
                                                  rows))
 
 

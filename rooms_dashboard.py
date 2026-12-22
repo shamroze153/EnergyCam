@@ -179,7 +179,7 @@ def brand_footer(mode):
         "font-style:italic;font-size:14px;color:%s;margin:6px 0 4px'>%s"
         "</div><div style='font-size:11.5px;color:%s'>Occupancy, cooling and "
         "energy, read from the cameras already on the walls &middot; no "
-        "picture leaves the building</div></div>"
+        "camera picture leaves the building unblurred</div></div>"
         % (brand.FONT, brand.HORIZON, brand.SERIF, ink, muted, brand.FONT,
            brand.SERIF, muted,
            line.replace("<b>", "<b style='color:%s;font-weight:500'>"
@@ -7534,6 +7534,11 @@ def _done():
     """A campus tab is drawn: its signature under it, the curtain lifted,
     the run ended (20 Dec, Shamroze: "Disrupt k chezen lao ... touch ae
     disrupt ka ... make it international")."""
+    # 22 Dec (the strategy: "har page ke saath likha ho ke wo kitne % sahi
+    # hai"): one quiet line, opened by a tap
+    import trust_view
+    guarded("How right it is", lambda: st.markdown(trust_view.fold(
+        mode, trust_view.load(), campus), unsafe_allow_html=True))
     guarded("The footer", lambda: st.markdown(brand_footer(mode),
                                               unsafe_allow_html=True))
     _BOOT.empty()
@@ -11295,8 +11300,8 @@ with st.sidebar:
             stretch(st.button, nav_sections.label(target), key="side_" + target,
                     on_click=_go, args=(target,),
                     type="primary" if target == current else "secondary")
-    st.caption("Counts are what the cameras see. No picture leaves the "
-               "building.")
+    st.caption("Counts are what the cameras see. No camera picture leaves "
+               "the building unblurred.")
 
 
 

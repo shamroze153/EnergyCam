@@ -1,0 +1,43 @@
+# How right the page's numbers are, measured against somebody looking at the
+# pictures (docs/truth.md and CLAUDE.md say how each was done). The page shows
+# them under every tab ("How right are these numbers?", trust_view.py), the chat
+# on "how accurate". Change a row only after measuring again, with its day.
+- short: People
+  what: People in a room
+  right: 67
+  of: 71
+  day: 2026-12-22
+  said: >-
+    71 people counted by eye in 24 pictures; the cameras' count had 67 of them.
+    In use or empty was right in all 24.
+- short: AC
+  what: AC on or off
+  right: 35
+  of: 35
+  day: 2026-12-22
+  said: >-
+    Readings held against the picture. Only for the units a camera can read;
+    the others say "unknown", never "off".
+- short: Gate
+  what: In and out at the gate
+  campus: 140-H
+  right: 31
+  of: 31
+  day: 2026-12-21
+  said: Every crossing on the recordings, checked by eye.
+- short: Gate
+  what: In and out at the gate
+  campus: 141-C/D
+  right: 128
+  of: 135
+  day: 2026-12-21
+  said: >-
+    Every crossing on the recordings, checked by eye. Weaker after midnight,
+    when the guards stand at the turnstile.
+- short: Rupees
+  what: Rupees of waste
+  estimate: true
+  day: 2026-12-22
+  said: >-
+    A unit's rating, half the time running, at K-Electric's rate. No single AC
+    has a meter of its own. The bills and the meters are as they were read.

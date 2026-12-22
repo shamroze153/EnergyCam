@@ -19,7 +19,7 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    2 through a working day; tonight `python check_room.py --all` once: the cameras with no AC have not been
    seen at night with the new finder; b. tonight things.json learns the new finder's own fixed things -- look at
    Commons, Marketing, 141 Room 25 in the morning; c. DONE: ACs by eye, 35 readings, none wrong (141 Room 20
-   ch1's bright plate in infrared is not its display); d. the page says how right it is;
+   ch1's bright plate in infrared is not its display); d. DONE: truth.yaml, trust_view.py under every tab;
    e. gate_count itself with the new finder only after that (31 of 31 by eye with the old one).
 2. [ ] Names: name_check.py holds a name its desk's faces speak against (22 Dec: 9 held). Tried for more proof and
    not better than AdaFace alone: LVFace-B and ArcFace R100 (one face right 38% against 51%; blends no gain),

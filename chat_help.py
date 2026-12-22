@@ -13,7 +13,7 @@ href}, "campus": "140-H"}.
 
 TOPICS = [("about", "About"), ("how", "How it works"),
           ("peak", "Peak hours"), ("pages", "Pages & links"),
-          ("3d", "3D"), ("privacy", "Privacy")]
+          ("3d", "3D"), ("right", "How right?"), ("privacy", "Privacy")]
 
 # KE's A2-B time-of-use rates on the Nov-26 bills (before tax and the fixed
 # charge; every A2-B meter of both campuses had these, and Rs 71-85 a unit
@@ -48,7 +48,14 @@ def answer(key, info=None):
                 "2. An AI model counts the people in it, on the laptop.",
                 "3. The AC's display or louvre says on or off.",
                 "4. **Empty + AC on** → an alert and the rupees it costs.",
-                "Only numbers go to the page; no picture leaves the laptop."]
+                "Numbers go to the page. The only pictures: empty rooms with "
+                "the AC on, blurred first."]
+    if key == "right":
+        import trust_view
+        rows = info.get("truth")
+        return trust_view.lines(trust_view.for_campus(
+            trust_view.load() if rows is None else rows,
+            info.get("campus"))) or ["Not measured yet."]
     if key == "peak":
         a, b = info.get("peak") or (18.5, 22.5)
         return ["**Peak:** %s – %s, every day (our setting; KE shifts it "
@@ -76,8 +83,9 @@ def answer(key, info=None):
                 "On a phone: walk mode, and turn the phone to look around.",
                 "Open it: %s" % link(info, "3D", "3D")]
     if key == "privacy":
-        return ["No camera picture leaves the office laptop: the page gets "
-                "counts only.",
+        return ["The page gets counts. The only camera pictures that leave "
+                "the office laptop are of empty rooms with the AC on, blurred "
+                "first.",
                 "The 141 gym's camera is never opened 15:00–20:00.",
                 "Bills and meters: no account or meter numbers on the page."]
     return ["Anything about EnergyCam, A to Z. Pick a topic 👇"]

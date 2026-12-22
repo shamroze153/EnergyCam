@@ -545,7 +545,7 @@ def compose(data):
         'why the same month a year ago stands beside the last bill. CO₂ '
         'is the kWh at the grid\'s factor (%s), an average, not a '
         'measurement. No '
-        'picture leaves the building.<br>Sent by Disrupt Workplace every Monday '
+        'camera picture leaves the building unblurred.<br>Sent by Disrupt Workplace every Monday '
         'morning.</td></tr>' % (INK3, whole_days, s["days_before"],
                                 escape(carbon.SOURCE)),
         "</table></td></tr></table></body></html>"])
