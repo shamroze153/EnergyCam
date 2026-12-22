@@ -37,6 +37,40 @@ check("each room's fullest office half hour, half hours in use and read",
       d["busy"], {"Big": (6.0, 20, 20), "Late": (1.0, 20, 20),
                   "Dark": (0.0, 0, 0)})
 
+print("-- popular times")
+check("a shared place's day by the half hour, an office's not kept",
+      {r: (v[24], v[44], v[2]) for r, v in ou.day_slots({
+          "Prompt Cafe": mins(6), "HR Room": mins(6),
+          "141 Gym": [None] * 1440})["places"].items()},
+      {"Prompt Cafe": (6.0, 0.0, 0.0), "141 Gym": (None, None, None)})
+
+
+def cafe(rush, gym=False):
+    v = [0.0] * 48
+    v[27], v[28], v[29], v[30], v[31] = rush / 2, rush, rush, 6.0, 3.0
+    if gym:
+        v[30:40] = [None] * 10
+    return v
+
+
+shared, d0 = {}, datetime(2026, 12, 7)
+for i in range(14):
+    shared[(d0 + timedelta(days=i)).strftime("%Y-%m-%d")] = {"places": {
+        "Prompt Cafe": cafe(10.0 if i else 40.0), "141 Gym": cafe(4.0, True),
+        "Commons": [0.5] * 48}}
+shared["2026-12-21"] = {"places": {"Prompt Cafe": cafe(99.0)}}
+p = ou.popular(shared, "2026-12-21")
+check("the fullest first, one that never fills left out, today not in it",
+      [(x["room"], x["top"]) for x in p],
+      [("Prompt Cafe", 10.0), ("141 Gym", 4.0)])
+check("  one odd day does not move it; the rush, and when it is quieter",
+      (p[0]["rush"], p[0]["calm"]), ((28, 30), 31))
+check("  quieter behind hours nobody watches: not said", p[1]["calm"], None)
+check("  days it does not know: nothing",
+      ou.popular({"2026-12-07": shared["2026-12-07"]}, "2026-12-21"), [])
+check("  a day kept before this was added: nothing, no fault",
+      ou.popular({"2026-12-07": {"heads": []}}, "2026-12-21"), [])
+
 print("-- cleaning by use")
 week = {}
 for k in range(14, 19):
@@ -210,6 +244,17 @@ for mode in ("light", "dark"):
         "Usually still in use at the last walk: Guard")),
         h.count("<div"), h.count("<span")),
         (True, h.count("</div>"), h.count("</span>")))
+    h = ou.page(mode, f, "140-H", None, None, None, p,
+                {"Prompt Cafe": 12, "141 Gym": 0}, 28)
+    check("%s: popular times drawn, divs close" % mode, (all(w in h for w in (
+        "Popular times", "Fullest 14:00 to 15:00, about 10 people.",
+        "Quieter from 15:30.", "of the hours watched, about 4", "Now 12</span>, usually 10.", "not watched",
+        "Now 0</span>, usually 4.")), h.count('class="on"'),
+        h.count("<div"), h.count("<span"), h.count("<i")),
+        (True, 2, h.count("</div>"), h.count("</span>"), h.count("</i>")))
+    h = ou.page(mode, f, "140-H", None, None, None, p, {"Prompt Cafe": 1}, 4)
+    check("  at 02:00 it says nothing of now", "Now " not in h
+          and 'class="on"' not in h)
     h = ou.page(mode, f, "140-H", None, s)
     check("%s: quiet days drawn, divs close" % mode, (
         "Quiet days" in h and "Fridays" in h and "Solo" in h

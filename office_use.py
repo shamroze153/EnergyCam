@@ -21,12 +21,16 @@ counts alone (no face, no name):
     while a room on the same floor is in use anyway -- seat them there and
     those units stay off;
   * the night round (22 Dec): when the guard should walk, and past which
-    rooms, for an AC left on to run the least with nobody in.
+    rooms, for an AC left on to run the least with nobody in;
+  * popular times (22 Dec), as a map shows them for a shop: the cafes, the
+    gym, the gaming area and the like by the half hour, when each is fullest
+    and from when it is quieter.
 
 Pure: `day_slots` turns a campus's minutes into half hours, `figures` works
 everything out, `page` draws it. No Streamlit, no database.
 """
 import math
+import re
 from datetime import datetime, timedelta
 from statistics import median
 
@@ -55,6 +59,15 @@ STACK_FEW = 2
 STACK_OPEN_H = 2.0
 STACK_HOST = 3
 STACK_DAYS = 3
+
+
+# Popular times (22 Dec): the places everybody shares, by their names.
+SHARED = re.compile(r"Cafe$|Commons|Gaming|Mosque|Gym|Sitting Area|"
+                    r"Learning Center|Pantry")
+POP = (16, 47)           # drawn from 08:00 to 23:30
+POP_DAYS = 5             # days a half hour must be known on
+POP_LEAST = 2.0          # people at its fullest, or its times say nothing
+POP_RUSH, POP_CALM = 0.70, 0.40     # of its fullest: the rush, and past it
 
 
 # The night round (22 Dec). When to switch ACs ON was tried first and left out:
@@ -208,10 +221,12 @@ def day_slots(rooms):
     rooms with somebody in], "few": {room: evening half hours with 1 to FEW
     people}, "used": {room: (hours of people in it, hours read)}, "busy":
     {room: (its fullest office half hour, office half hours with somebody
-    in, office half hours read)}}."""
+    in, office half hours read)}, "places": {shared room: [48 people or
+    None]}}."""
     heads, read, open_, few = [0.0] * SLOTS, [0] * SLOTS, [0] * SLOTS, {}
-    used, busy = {}, {}
+    used, busy, places = {}, {}, {}
     for name, mins in rooms.items():
+        line = [None] * SLOTS
         seen = [x for x in mins if x is not None]
         used[name] = (round(sum(seen) / 60.0, 1), round(len(seen) / 60.0, 1))
         top, on, rd = 0.0, 0, 0
@@ -220,6 +235,7 @@ def day_slots(rooms):
             if len(v) < 10:
                 continue
             m = sum(v) / float(len(v))
+            line[s] = round(m, 1)
             read[s] += 1
             heads[s] += m
             if WORK[0] <= s < WORK[1]:
@@ -231,8 +247,62 @@ def day_slots(rooms):
                 if EVENING[0] <= s < EVENING[1] and m <= FEW:
                     few[name] = few.get(name, 0) + 1
         busy[name] = (round(top, 1), on, rd)
+        if SHARED.search(name):
+            places[name] = line
     return {"heads": [round(h, 1) for h in heads], "read": read,
-            "open": open_, "few": few, "used": used, "busy": busy}
+            "open": open_, "few": few, "used": used, "busy": busy,
+            "places": places}
+
+
+def _usual(lines):
+    """[48] the middle day of each half hour, None where too few know it. The
+    middle of all the days was nearer the next one than the same weekday's
+    or the mean (22 Dec, seven places over their last ten days)."""
+    out = []
+    for s in range(SLOTS):
+        v = [x[s] for x in lines if x[s] is not None]
+        out.append(median(v) if len(v) >= POP_DAYS else None)
+    return out
+
+
+def popular(days, today):
+    """The shared places by the half hour, the fullest first: [{"room",
+    "usual": [48], "top", "rush": (from, to), "calm": the half hour it is
+    quieter from (POP_CALM of its fullest), or None, "miss": how many people a day is usually out from
+    it, on the days behind us}]."""
+    past = {d: v.get("places") or {} for d, v in sorted(days.items())
+            if d < today and _date(d).weekday() < 5}
+    out = []
+    for room in sorted({r for v in past.values() for r in v}):
+        lines = [v[room] for v in past.values() if room in v]
+        usual = _usual(lines)
+        seen = [(usual[s], -s) for s in range(*POP) if usual[s] is not None]
+        top, at = max(seen) if seen else (0, 0)
+        if top < POP_LEAST:
+            continue
+        full = lambda s: POP[0] <= s < POP[1] and usual[s] is not None \
+            and usual[s] >= POP_RUSH * top
+        a = b = -at
+        while full(a - 1):
+            a -= 1
+        while full(b + 1):
+            b += 1
+        calm = None
+        for s in range(b + 1, POP[1]):
+            if usual[s] is None:
+                break                       # not watched: it cannot be said
+            if usual[s] <= POP_CALM * top:
+                calm = s
+                break
+        off = []
+        for i in range(POP_DAYS, len(lines)):
+            was = _usual(lines[:i])
+            off += [abs(lines[i][s] - was[s]) for s in range(*POP)
+                    if lines[i][s] is not None and was[s] is not None]
+        out.append({"room": room, "usual": usual, "top": top,
+                    "rush": (a, b + 1), "calm": calm,
+                    "miss": sum(off) / len(off) if off else None})
+    return sorted(out, key=lambda p: (-p["top"], p["room"]))
 
 
 def cleaning(days, today, skip=()):
@@ -541,7 +611,20 @@ CSS = """
 .ou-c .bar{height:10px;border-radius:5px;background:var(--o1)}
 .ou-c .bar i{display:block;height:10px;border-radius:5px;background:var(--o4)}
 .ou-c span:last-child{color:var(--t2);text-align:right;white-space:nowrap}
-@media(max-width:760px){.ou-w{grid-template-columns:1fr;gap:12px}
+.ou-ps{display:grid;grid-template-columns:1fr 1fr;gap:20px 28px;margin-top:
+ 16px}
+.ou-p{min-width:0}
+.ou-p b{font-weight:600;color:var(--t1);font-size:.95rem}
+.ou-p p{margin:2px 0 0;color:var(--t2);font-size:.84rem;line-height:1.45}
+.ou-p .nw{color:var(--o5);font-weight:600;white-space:nowrap}
+.ou-p .bs{display:flex;gap:2px;align-items:flex-end;height:56px;margin-top:8px;
+ border-bottom:1px solid var(--line)}
+.ou-p .bs i{flex:1 1 0;background:var(--o3);border-radius:3px 3px 0 0;
+ min-height:1px}
+.ou-p .bs i.on{background:var(--o5)}
+.ou-p .bs i.no{background:repeating-linear-gradient(135deg,var(--line) 0 2px,
+ transparent 2px 6px);height:100%;border-radius:0}
+@media(max-width:760px){.ou-ps{grid-template-columns:1fr}.ou-w{grid-template-columns:1fr;gap:12px}
  .ou-c{grid-template-columns:minmax(0,1fr) 84px 40px;
  gap:9px;font-size:.85rem}.ou-2{grid-template-columns:1fr;gap:0}
  .ou .box{padding:16px}.ou-g{grid-template-columns:28px repeat(14,1fr);
@@ -650,6 +733,52 @@ def _evening_html(e):
             'font-size:.8rem;padding-bottom:3px">Rooms with an AC, most often '
             'open for one or two people after 20:00</div>%s</div>' % few
             if few else ""))
+
+
+def _popular_html(pop, live=None, slot=None):
+    """`live`: {room: people now}; `slot`: the half hour it is now."""
+    places = []
+    for p in pop:
+        u, (a, b) = p["usual"], p["rush"]
+        say = "Fullest %s to %s%s, about %d people." % (
+            _clock(a), _clock(b), " of the hours watched" if any(
+                u[s] is None for s in range(*POP)) else "", round(p["top"]))
+        if p["calm"] is not None:
+            say += " Quieter from %s." % _clock(p["calm"])
+        n = (live or {}).get(p["room"])
+        now = ""
+        if n is not None and slot is not None and POP[0] <= slot < POP[1] \
+                and u[slot] is not None:
+            now = ' <span class="nw">Now %d</span>, usually %d.' % (
+                n, round(u[slot]))
+        bars = "".join(
+            '<i class="no" title="%s: not watched"></i>' % _clock(s)
+            if u[s] is None else
+            '<i%s style="height:%.0f%%" title="%s: about %d"></i>' % (
+                ' class="on"' if s == slot and now else "",
+                100.0 * u[s] / p["top"], _clock(s), round(u[s]))
+            for s in range(*POP))
+        axis = "".join("<span>%s</span>" % (
+            "%d:00" % (s // 2) if s % 8 == 0 else "") for s in range(*POP))
+        places.append(
+            '<div class="ou-p"><b>%s</b><p>%s%s</p><div class="bs" role="img" '
+            'aria-label="%s by the half hour, 08:00 to 23:30">%s</div><div '
+            'class="ou-x">%s</div></div>' % (
+                esc(p["room"]), say, now, esc(p["room"]), bars, axis))
+    off = [p["miss"] for p in pop if p["miss"] is not None]
+    small = "The middle day of the last four weeks, working days only."
+    if off:
+        small += " A half hour is usually within %d %s of it." % (
+            math.ceil(max(off)),
+            "person" if math.ceil(max(off)) == 1 else "people")
+    if any(p["usual"][s] is None for p in pop for s in range(*POP)):
+        small += " Striped: not watched."
+    return (
+        '<div class="box"><div class="lab">Popular times</div><p class="say">'
+        'When the shared places fill. Go before or after the rush; clean once '
+        'it is quieter.</p><div class="ou-ps">%s</div><p class="say" style="'
+        'font-size:.76rem;color:var(--t3);margin-top:14px">%s</p></div>' % (
+            "".join(places), small))
 
 
 def _cleaning_html(c):
@@ -787,7 +916,8 @@ def night_text(n, campus):
     return "\n".join(out)
 
 
-def page(mode, f, campus, clean=None, stack=None, night=None):
+def page(mode, f, campus, clean=None, stack=None, night=None, pop=None,
+         live=None, slot=None):
     """The campus's page, or a line saying what it waits for."""
     cls = "ec ou dk" if mode == "dark" else "ec ou"
     if not f:
@@ -824,6 +954,8 @@ def page(mode, f, campus, clean=None, stack=None, night=None):
         parts.append('<div class="ou-2">%s%s</div>' % (left, right))
     if f.get("next"):
         parts.append(_next_html(f["next"]))
+    if pop:
+        parts.append(_popular_html(pop, live, slot))
     if night:
         parts.append(_night_html(night))
     if clean and clean["first"]:

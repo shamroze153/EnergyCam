@@ -5173,8 +5173,14 @@ def show_office_use(mode, df, now):
             inside[inside["zone"] == "Server rooms"]["room"]))
         stack = office_stacking(days, today, inside, here)
         night = office_night(days, today, inside)
-    st.markdown(office_use.page(mode, f, here, clean, stack, night),
-                unsafe_allow_html=True)
+        pop = office_use.popular(days, today)
+    here_now = now.tz_convert(PKT)
+    live = {r["room"]: int(r["people"]) for _, r in inside.iterrows()
+            if r["status"] in ("occupied", "empty")
+            and pd.notna(r["people"])}
+    st.markdown(office_use.page(
+        mode, f, here, clean, stack, night, pop, live,
+        here_now.hour * 2 + here_now.minute // 30), unsafe_allow_html=True)
     if night:
         with st.expander("The night round as a message for the guard"):
             st.code(office_use.night_text(night, here), language=None,

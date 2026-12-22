@@ -143,6 +143,11 @@ hours). Counts only, so it is in the energy edition too.
   camera could read ran on (`LEFT_ON`): small print only. Below it the same as a
   message for the guard (`night_text`). An "AC ON" plan was tried first and left
   out: in time on 80% of mornings it was 70 minutes early, usually.
+* Popular times (22 Dec, `popular`): the shared places (`SHARED`, by name: cafes, gym,
+  gaming area, mosque, pantries, Learning Center) by the half hour, the middle day of four
+  weeks (nearer the next day than the same weekday's or the mean), beside the number there
+  now. A place under 2 people at its fullest is left out; the gym's private hours are drawn
+  striped, "not watched".
 * A half hour counts only with 80% of the rooms read: 23 Nov and 2-4 Dec
   (recorders moved) are left out by it, never by hand.
 * Quiet days (22 Dec, Shamroze: "dekho dunya kya kar rahi hai"; the workplace
