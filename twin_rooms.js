@@ -3865,9 +3865,16 @@ function drawBar() {
     D.rooms.filter(r => (r.level || 0) === lvl).forEach(r => add(r.name.replace('140-H ', ''), view === r.name, () => wk ? walkSt.toRoom(r.name) : show(r.name)));
   }
 }
-// with many places the chip is one line: everybody counted, in how many places
-document.getElementById('live').innerHTML = '<b>&#9679; Live</b> · ' +
-  D.rooms.reduce((s, r) => s + (r.people || 0), 0) + ' people counted in ' + D.rooms.filter(r => r.people).length + ' of ' + D.rooms.length + ' places';
+// with many places the chip is one line: everybody counted, in how many of the
+// places a camera read. 23 Dec: a place nobody reads is said, never a zero, and
+// with none read at all (the loop stopped) the chip does not say Live
+function chipText() {
+  const read = D.rooms.filter(r => r.people != null), off = D.rooms.length - read.length;
+  if (!read.length) return '<b style="color:#9aa4b1">&#9679; Not live</b> · no camera reading now';
+  return '<b>&#9679; Live</b> · ' + read.reduce((s, r) => s + r.people, 0) + ' people in ' +
+    read.filter(r => r.people).length + ' of ' + read.length + ' places' + (off ? ' · ' + off + ' not read' : '');
+}
+document.getElementById('live').innerHTML = chipText();
 // 1 Dec: a touch screen's words (a phone has no scroll wheel and no click)
 const how = document.getElementById('how');
 if (coarse && how) how.innerHTML = 'Drag to turn &middot; pinch to zoom &middot; <b>tap a glow</b>';
@@ -5559,9 +5566,8 @@ function liveChip() {
   const el = document.getElementById('live'); if (!el) return;
   if (phOn) { const p = liveL && liveL.photos && liveL.photos[phOn];
     el.innerHTML = '<b>&#9679; Camera</b> · ' + esc(phOn) + ' · ' + (p && phJpg === p.jpg ? 'picture of ' + esc(p.at) : 'the empty room (its 3D photo)'); return; }
-  const n = D.rooms.reduce((s, r) => s + (r.people || 0), 0), k = D.rooms.filter(r => r.people).length,
-    cam = D.rooms.filter(r => r.src === 'camera').length;
-  el.innerHTML = '<b>&#9679; Live</b> · ' + n + ' people in ' + k + ' of ' + D.rooms.length + ' places' +
+  const cam = D.rooms.filter(r => r.src === 'camera').length;
+  el.innerHTML = chipText() +
     (liveL ? ' · ' + (cam ? 'cameras ' : 'last pass ') + esc(cam ? liveL.at : (liveL.pass_at || liveL.at)) : '');
 }
 function acGlow(name) {

@@ -115,6 +115,14 @@ def main():
           (lv["Entrance"]["p"], lv["Entrance"]["ac"]), (3, "none"))
     check("a room not known stays unknown",
           (lv["Street"]["p"], lv["Street"]["st"]), (None, "unknown"))
+    check("the loop beating: its rows stand, however old the last change",
+          tw.standing(rows, 90.0), rows)
+    check("the loop silent for longer than KEEP: nothing is live",
+          {(v["p"], v["st"], v["ac"]) for v in tw.live_view(
+              SPECS, tw.standing(rows, tw.KEEP + 60.0), None).values()}
+          <= {(None, "unknown", "unknown"), (None, "unknown", "none")}, True)
+    check("the silence not known: the rows as they are",
+          tw.standing(rows, None), rows)
     check("a place the pass has no row for is unknown",
           (lv["Nowhere"]["p"], lv["Nowhere"]["st"]), (None, "unknown"))
     quick = {"places": {"AutoOS": {"n": 2, "ts": 990, "age": 12.0,

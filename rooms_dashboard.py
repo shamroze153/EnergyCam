@@ -8526,6 +8526,8 @@ def twin_live_rows(hosted):
         cur.execute("SELECT DISTINCT ON (room) room, status, people, ac_state,"
                     " timestamp FROM room_events ORDER BY room, timestamp DESC")
         got = cur.fetchall()
+        cur.execute("SELECT max(timestamp) FROM heartbeat")
+        beat = (cur.fetchone() or (None,))[0]
         quick = None
         if hosted:
             cur.execute("SELECT payload, extract(epoch FROM now() - updated_at)"
@@ -8549,7 +8551,8 @@ def twin_live_rows(hosted):
     rows = {r[0]: (r[1], None if r[2] is None else int(r[2]), r[3], age(r[4]))
             for r in got}
     newest = max((r[4] for r in got if r[4] is not None), default=None)
-    return rows, newest, quick
+    import twin_watch
+    return twin_watch.standing(rows, age(beat)), newest, quick
 
 
 def twin_live(campus_):

@@ -276,6 +276,15 @@ def ages(d, row_age, most=STALE, keep=KEEP):
     return dict(d, places=out, age=round(row_age, 1))
 
 
+def standing(rows, beat_s, most=KEEP):
+    """The latest pass's rows, or none of them once the loop has been silent
+    for `most` seconds: room_events keeps changes only, so a row stands for as
+    long as the loop goes on looking and no longer (23 Dec: with the loop
+    stopped the 3D went on saying "Live" over hours-old counts). A silence not
+    known (None) leaves them."""
+    return {} if beat_s is not None and beat_s > most else rows
+
+
 def live_view(specs, rows, quick):
     """{place: {"p", "st", "ac", "src", "age", "pts"}}: what the 3D shows of
     each place now -- the quick look's count and floor points where it is
