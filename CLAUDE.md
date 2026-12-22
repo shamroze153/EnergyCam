@@ -539,7 +539,9 @@ in people/ada_cache/gate_unknown/) reads the gates' unknown crops again with
 AdaFace at 0.45 / 0.10 (67% named, 99.3% right on 1,269 machine-named gate
 crops; 141's turnstile 68 -> 907 named) into people/entrance_ada/<day>.csv,
 which face_marks reads. Since 21 Dec by day too: `room_loop.gate_names_today`
-starts it for today every 40 min, 09:30-23:20, a process of its own (before,
+starts it for today every 20 min, 08:00-23:00 since 22 Dec, a process of its
+own (~30 s; `desks_too`: then today's desk pictures, whose desk today, and every
+2 h name_check) (before,
 "Seen today" and In / Out showed two thirds of the people until the night). A day named but not 2 h apart is "seen" (in that
 day, hours not known: no hours, no arrival, the chart's dot says "seen").
 Counts (17 Dec, 01:00): 140-H 140 of 150 with a camera day, 141-C/D 147

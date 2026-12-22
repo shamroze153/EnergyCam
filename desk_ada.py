@@ -26,6 +26,7 @@ import glob
 import json
 import os
 import sys
+import time
 
 import cv2
 import numpy as np
@@ -111,9 +112,21 @@ class Embedder:
 
 def _save(name, d):
     os.makedirs(CACHE, exist_ok=True)
-    np.savez(os.path.join(CACHE, name), keys=np.array(list(d)),
-             vecs=np.array(list(d.values()), np.float32) if d
-             else np.zeros((0, 512), np.float32))
+    # beside it, then swapped in: read by day too since 22 Dec, while the
+    # loop and the page read the same file
+    path = os.path.join(CACHE, name)
+    with open(path + ".tmp", "wb") as fh:
+        np.savez(fh, keys=np.array(list(d)),
+                 vecs=np.array(list(d.values()), np.float32) if d
+                 else np.zeros((0, 512), np.float32))
+    for left in range(20, -1, -1):
+        try:
+            os.replace(path + ".tmp", path)
+            return
+        except PermissionError:           # somebody is reading it this moment
+            if not left:
+                raise
+            time.sleep(0.5)
 
 
 def _load(name):

@@ -106,6 +106,40 @@ with tempfile.TemporaryDirectory() as d:
     check("  released, by the number however it is written",
           nc.held_rows(held), [])
 
+print("-- as people come in (gate_ada.desks_too)")
+import desk_ada                                              # noqa: E402
+import gate_ada                                              # noqa: E402
+import seat_days                                             # noqa: E402
+from datetime import datetime                                # noqa: E402
+did = []
+kept = (desk_ada.embed_desk_pictures, seat_days.run, nc.run,
+        gate_ada.NAMES_LOOKED)
+desk_ada.embed_desk_pictures = lambda: did.append("pics")
+nc.run = lambda *a: did.append("names")
+
+
+def broken(days):
+    did.append("seats %s" % days[0])
+    raise OSError("locked")
+
+
+seat_days.run = broken
+try:
+    with tempfile.TemporaryDirectory() as d:
+        gate_ada.NAMES_LOOKED = os.path.join(d, "n.csv")
+        ran = gate_ada.desks_too(["2026-12-22"], datetime(2026, 12, 22, 11))
+        check("pictures, desks, names; one failing stops none",
+              (did, ran), (["pics", "seats 2026-12-22", "names"],
+                           ["the desks' pictures", "every name"]))
+        open(gate_ada.NAMES_LOOKED, "w").close()
+        del did[:]
+        gate_ada.desks_too(["2026-12-22"], datetime(2026, 12, 22, 22, 45))
+        check("  near the night's own reading no pictures; names looked at a "
+              "moment ago wait", did, ["seats 2026-12-22"])
+finally:
+    (desk_ada.embed_desk_pictures, seat_days.run, nc.run,
+     gate_ada.NAMES_LOOKED) = kept
+
 print()
 print("%d failed" % len(fails) if fails else "all passed")
 raise SystemExit(1 if fails else 0)

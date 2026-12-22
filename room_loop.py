@@ -2427,8 +2427,10 @@ def desk_match_nightly(now, state=DESK_MATCH_STARTED, start=None):
 # the people (84 at 23:00 where a finished day has 105). The same job, for
 # today alone, now runs by day too: a process of its own, below normal,
 # never two at once, only the faces since the last run (gate_ada's cache).
-GATE_NAMES_EVERY = 40 * 60
-GATE_NAMES_HOURS = ("09:30", "23:20")
+# 22 Dec (Shamroze: "jaise jaise log aayen milate jao, dono campus"): from
+# 08:00, every 20 minutes, the desks' own faces with it (gate_ada.desks_too)
+GATE_NAMES_EVERY = 20 * 60
+GATE_NAMES_HOURS = ("08:00", "23:00")
 GATE_NAMES = {"at": 0.0, "proc": None}
 
 

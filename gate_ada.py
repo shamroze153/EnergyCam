@@ -40,6 +40,7 @@ GAP = 0.10
 ENTRANCE = os.path.join("people", "entrance")
 OUT = os.path.join("people", "entrance_ada")
 CACHE = os.path.join("people", "ada_cache", "gate_unknown")
+NAMES_LOOKED = os.path.join("people", "name_check.csv")   # = name_check.OUT
 FIELDS = ["time", "recorder", "channel", "employee_id", "score", "margin",
           "stem"]
 
@@ -148,6 +149,48 @@ def default_days(today=None):
     return out[::-1]
 
 
+PICS_UNTIL = "22:30"         # the night's own reading starts at 23:30
+CHECK_EVERY = 2 * 3600       # s between looks at every name, by day
+
+
+def desks_too(days, now=None, clock=time.time):
+    """By day, after the gate's faces: who sits at the desks, as they come
+    in (22 Dec, Shamroze: "jaise jaise log aayen milate jao"). Today's desk
+    pictures are read, each desk's day named by its faces (seat_days), and
+    every couple of hours every name is put to its desk's faces (name_check).
+    One failing never stops the next. Returns what ran, for the tests."""
+    now = now or datetime.now()
+
+    def pics():
+        import desk_ada
+        desk_ada.embed_desk_pictures()
+
+    def seats():
+        import seat_days
+        seat_days.run(days)
+
+    def names():
+        import name_check
+        name_check.run()
+    steps = [("the desks' pictures", pics)] \
+        if now.strftime("%H:%M") < PICS_UNTIL else []
+    steps.append(("whose desk today", seats))
+    try:
+        due = clock() - os.path.getmtime(NAMES_LOOKED) >= CHECK_EVERY
+    except OSError:
+        due = True
+    if due:
+        steps.append(("every name", names))
+    ran = []
+    for what, step in steps:
+        try:
+            step()
+            ran.append(what)
+        except Exception as e:                              # noqa: BLE001
+            print("%s: not this time (%s)" % (what, type(e).__name__))
+    return ran
+
+
 def main(argv):
     import desk_ada
     import desks_data
@@ -186,8 +229,8 @@ def main(argv):
             print("%s %s: faces read %d, named %d (both campuses)"
                   % (day, "141" if prefix else "140-H", n, k))
     if seats:
-        import seat_days
-        seat_days.run(days)
+        del emb
+        desks_too(days)
     print("done")
 
 
