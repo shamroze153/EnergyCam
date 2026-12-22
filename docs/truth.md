@@ -212,6 +212,9 @@ right -- but the strips between two looks, taken where it said somebody had left
   new one differ, mixed and judged blind: of 40 now "at the desk", 33 were, 2 were not, 5 could not be told. Of 20 now
   "away" that were not, 10 were empty and 9 were sat at: there it errs as often as not, but it is 41 looks in two days
   against 455 the other way.
+* What is still missed: of 11 looks where somebody sat in plain view and had no note, ten were of 21 December, before
+  the new people finder (22 Dec, 10:30); put to the same pictures now, it finds the sitter in the four that had been
+  found nothing at all. The eleventh, a man leaning on his hand, no finder sees.
 * The seat notes are kept two weeks, so days before 9 December stay as they were kept: about a third too short from
   7 December, less from 27 November.
 

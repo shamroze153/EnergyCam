@@ -651,6 +651,26 @@ def check_face_sweep():
           (["09:30", "10:00", "10:30"], ["09:45", "10:15"],
            ["09:35", "09:40", "09:50", "09:55", "10:05", "10:10", "10:20",
             "10:25"], 13))
+    # 23 Dec: its pictures come in the order asked, never more than a few
+    # on their way or waiting (all 63 of a moment were, 700 MB of them)
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    asked, read, most = [], [], 0
+
+    def grab(k):
+        asked.append(k)
+        time.sleep(0.02 if k == 0 else 0.0)
+        return None if k == 3 else "picture %d" % k
+    with ThreadPoolExecutor(2) as pool:
+        for k, frame in pr.in_turn(pool, grab, range(9), 4):
+            read.append((k, frame))
+            time.sleep(0.005)
+            most = max(most, len(asked) - len(read))
+    check("the replay's pictures come in turn, a few ahead at most",
+          ([k for k, _ in read], read[3][1], read[8][1], most <= 4),
+          (list(range(9)), None, "picture 8", True))
+    check("and none asked for, none given", list(pr.in_turn(
+        None, grab, [], 4)), [])
     cams = [(r.name, k) for r, k in fs.cameras(rooms)]
     check("141's cafe and meeting room first (twice a round), its lobby; "
           "never the gym",

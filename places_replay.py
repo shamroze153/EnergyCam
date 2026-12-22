@@ -37,10 +37,12 @@ priority, so the loop's passes come first.
 """
 import argparse
 import csv
+import itertools
 import os
 import sys
 import threading
 import time
+from collections import deque
 from datetime import timedelta
 
 import replay_day as rd
@@ -117,6 +119,28 @@ def mark(day, rows, folder=OUT):
     with open(os.path.join(folder, "%s_done.csv" % day), "a", newline="",
               encoding="utf-8") as fh:
         csv.writer(fh).writerows(rows)
+
+
+def in_turn(pool, grab, keys, most):
+    """(key, its picture), in the order given: asked for ahead, but never
+    more than `most` on their way or waiting to be read. 23 Dec: all 63 of a
+    moment were asked for at once, and the ones that came early were held."""
+    jobs, todo = deque(), iter(keys)
+
+    def ask():
+        for k in todo:
+            jobs.append((k, pool.submit(grab, k)))
+            if len(jobs) >= most:
+                return
+    ask()
+    while jobs:
+        k, job = jobs.popleft()
+        frame = job.result()
+        del job
+        yield k, frame
+        frame = None
+        if len(jobs) < most:
+            ask()
 
 
 def low_priority():
@@ -243,14 +267,15 @@ def main(argv):
                         first[k[0]] = k
                 got = {k: pool.submit(grab, t, k).result()
                        for k in first.values()}
-                jobs = {k: pool.submit(grab, t, k) for k, _ in batch
-                        if k not in got}
                 after = not rl.in_operations(when, hours)
                 rows, n = [], 0
-                for k, room in batch:
-                    # taken out as it is read: 63 pictures held to the end of
-                    # every moment were 700 MB (23 Dec)
-                    frame = got.pop(k) if k in got else jobs.pop(k).result()
+                rooms_of = dict(batch)
+                late = in_turn(pool, lambda k: grab(t, k),
+                               [k for k, _ in batch if k not in got],
+                               3 * args.streams)
+                for k, frame in itertools.chain(
+                        ((k, got.pop(k)) for k in list(got)), late):
+                    room = rooms_of[k]
                     if frame is None:
                         continue
                     boxes = rl.detect(frame, model, room, k,

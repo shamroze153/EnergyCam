@@ -2197,3 +2197,16 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
 * The ACs, 22 Dec, every calibrated unit's "on" and "off" by eye, 57 pictures: none wrong. 8 units ran (Finance,
   Room 20's far one, Room 26's two, green carpet's right one, the cafe's towers 3 and 6, Marketing's Kenwood).
 * Zones and the one-box rule are read by the loop at its next start: after the night jobs (~06:50).
+
+## 23 Dec, 03:10 (the same night, second half so far)
+
+* Hours at a desk were a third too short since 7 December, and nothing had said so. Found by looking at named desks'
+  pictures by eye. The rules of a day lean on one pass touching the next; the loop had come to need 3-4 minutes
+  between two, so each look stood alone. Fixed (progress_data.BETWEEN, BLINK), measured blind (docs/truth.md). Also
+  settle.py: somebody in full view whose box's foot lay off the desk's point. The hosted page follows from the
+  loop's next restart; finished days are worked out again once then (a few minutes).
+* A pass had batches of ten rooms and each ended with its slowest camera (one took 57 s): 160 of a pass's 490 s by
+  day. Now a room is counted as soon as its own pictures are in. Tried on the real cameras: 201 of 201 answered.
+  To see in cycles.csv after the restart.
+* rooms_dashboard.py in parts, let_pass.csv, "Who sits where" mended, every tab of both campuses opened: none broken.
+* The night's replay sat on 4.5 GB: from its next start one copy of the face network and six pictures held, not 63.

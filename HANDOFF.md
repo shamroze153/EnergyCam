@@ -19,8 +19,12 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
   each part (`PARTS`) and that every "..." % (...) of the project has as many values as places: "Who sits where"
   had one too many and had not drawn for weeks. NEXT, the same way: show_arrivals (680 lines), show_management.
 * Memory: AdaFace keeps one copy of its network (1,003 -> 448 MB a process); the replay lets each picture go.
-* AFTER THE NIGHT JOBS (~06:50): restart the loop once (rooms.yaml's new zones, the one-box rule, AdaFace); then
-  its memory, one loop, the gate counter back.
+* Presence: hours at a desk were a third too short since 7 December (docs/truth.md, "why its hours were too short");
+  fixed in progress_data.passes / timeline and settle.py. Days before 9 December cannot be worked out again.
+* A pass has no batches any more (room_loop.sweep): a slow camera holds up nobody else.
+* AFTER THE NIGHT JOBS (~08:30): restart the loop once (rooms.yaml's new zones, the one-box rule, AdaFace, the hours at
+  a desk, the pass without batches, let_pass.csv); then one loop, its memory, the gate counter back, cycles.csv's
+  waiting_s (was 160 by day), `python let_pass.py`.
 * To ask him, with the next PDF: desk xvr3.5-10 (its name was moved there from xvr3.8-2 by the machine).
 
 ## 22 DEC STRATEGY -- approved by Shamroze ("adopt kro"), work it in this order
