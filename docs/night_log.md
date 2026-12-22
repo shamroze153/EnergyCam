@@ -2083,3 +2083,7 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   H Backside, P1 Parking) -- all five turned occupied at the 05:44 pass and empty at 05:54: AutoOS's
   05:40 picture shows a real person at its door, the rest the guards' dawn round, held by the
   10-minute after-hours hold. None from the 02:02 or 03:46 rounds. Nothing changed.
+* 22 Dec 07:46 round: 109 the same, none MISSED, 3 GHOST. 141 Admin Room (3 real people at 07:35, gone
+  by 07:45) and 141-C Cafe Pantry (an office boy at 07:37): the page a pass behind. 141 Room 26 ch10: a
+  jacket over a desk chair scored 0.53 at 07:50 -- at that chair 1-8 times a day since 15 Dec, a desk
+  people use, so no ignore zone; fixed_things takes it if it keeps coming back. Nothing changed.
