@@ -22,8 +22,19 @@ by eye first, blind, the machine's figure opened only after.
   would come from.
 * One camera's picture, not the room's figure on the page: a room of several
   cameras has more chances.
-* 24 pictures are few. Before the detector is changed: more of them, night
-  pictures too (chairs in infrared), and its speed on the laptop's graphics.
+* 24 pictures are few. Before the detector is changed: more of them.
+
+The same day, both on the laptop's Intel graphics (OpenVINO, 1280x736):
+
+| | YOLOv8s | YOLO26m |
+|---|---|---|
+| a picture on the graphics (on the processor, as the loop does: 800 ms) | 65 ms | 193 ms |
+| people in the 24 pictures, 0.25, no zones | 62 | 66 |
+| boxes in 126 pictures of 00:30 to 04:30, hardly anybody in, 0.25, no zones | 33 | 11 |
+| cameras of 50 with such a box | 14 | 3 |
+
+So the better finder misses fewer by day, takes a third of the chairs for people
+at night, and is four times quicker than what runs now.
 
 ## Names of desks -- 22 Dec 2026
 
