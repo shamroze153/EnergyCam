@@ -248,7 +248,9 @@ def main(argv):
                 after = not rl.in_operations(when, hours)
                 rows, n = [], 0
                 for k, room in batch:
-                    frame = got[k] if k in got else jobs[k].result()
+                    # taken out as it is read: 63 pictures held to the end of
+                    # every moment were 700 MB (23 Dec)
+                    frame = got.pop(k) if k in got else jobs.pop(k).result()
                     if frame is None:
                         continue
                     boxes = rl.detect(frame, model, room, k,
