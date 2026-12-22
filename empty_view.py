@@ -195,48 +195,52 @@ def minutes(a, b):
     return (b - a).total_seconds() / 60.0
 
 
-DAY_FROM = 5             # an office's night ends at five: who is in at 00:18
-#                          is yesterday's last one, not today's first
-
-
 def usual_day(events, room, now, beats, days=28):
-    """A room's usual working day, 05:00 to 05:00: {"days", "first", "last",
-    "earliest", "latest", "busiest", "usually"}, minutes from midnight (past
-    1440 = after it), the middle one of the working days it was used on in
-    the last four weeks; today, not over yet, is left out. 22 Dec: "first
-    arrival" was the first row after midnight, 05:10 for the Board Room, and
-    "last to leave" when the last person was first seen, not when they went.
-    A stay of under ten minutes is a passer-by."""
-    alive = watched(beats, pd.Timestamp(now) - pd.Timedelta(days=days + 2),
-                    pd.Timestamp(now))
+    """A room's usual working day by the last four weeks: {"days" it was used
+    on, "in_use" and "few" [[from, to]] in minutes from midnight (past 1440 =
+    after it), "busiest", "usually"}. The same hours as the AC timetable's
+    (ac_hours.plan): a quarter of its usual fullest, on half the days. 22 Dec:
+    "first arrival" was the first row after midnight -- 05:10 for the Board
+    Room -- and Marketing, never quite empty at night, came at six and left
+    at four. Today, not over yet, is left out."""
+    import ac_hours
+    end = pd.Timestamp(now)
+    alive = watched(beats, end - pd.Timedelta(days=days + 1), end)
     mine = events[events["room"] == room].sort_values("timestamp")
-    today = (pd.Timestamp(now).tz_convert(PKT)
-             - pd.Timedelta(hours=DAY_FROM)).normalize()
-    got = []
+    today, got, most = end.tz_convert(PKT).normalize(), [], []
+    stamps = [t.tz_convert(PKT) for t in mine["timestamp"]]
+    states = [None if _kind(s) == "unknown" else 0 if s != "occupied"
+              else int(p) if p == p and p else 1
+              for s, p in zip(mine["status"], mine["people"])]
     for k in range(1, days + 1):
         d = today - pd.Timedelta(days=k)
         if d.weekday() > 4:
             continue
-        a = d + pd.Timedelta(hours=DAY_FROM)
-        b = a + pd.Timedelta(days=1)
-        used = [(x, y) for kind, x, y in segments(
-            mine, room, [(a.tz_convert("UTC"), b.tz_convert("UTC"))], alive)
-            if kind == "occupied" and minutes(x, y) >= 10]
-        if not used:
-            continue
-        seen = mine[(mine["timestamp"] >= a) & (mine["timestamp"] < b)
-                    & (mine["status"] == "occupied")]["people"].dropna()
-        got.append((minutes(d, used[0][0]), minutes(d, used[-1][1]),
-                    int(seen.max()) if len(seen) else 1))
-    if not got:
+        size = ac_hours.SLOTS * 30
+        mins, seen = [None] * size, [None] * size
+        i = max(0, bisect_right(stamps, d) - 1)
+        while i < len(stamps) and minutes(d, stamps[i]) < size:
+            x = max(0, int(minutes(d, stamps[i])))
+            y = size if i + 1 == len(stamps) else \
+                min(size, int(minutes(d, stamps[i + 1])))
+            mins[x:y] = [states[i]] * max(0, y - x)
+            i += 1
+        for a, b in alive:
+            x, y = max(0, int(minutes(d, a))), min(size, int(minutes(d, b)))
+            if y > x:
+                seen[x:y] = mins[x:y]
+        own = [p for p in seen[7 * 60:] if p]
+        if len(own) >= 10:                  # less is somebody passing
+            most.append(max(own))
+        halves = ac_hours.halves(seen)
+        if sum(h is not None for h in halves[20:40]) >= 10:
+            got.append(halves)              # a day the loop slept is no day
+    if not most:
         return {"days": 0}
-
-    def middle(v):
-        return float(pd.Series(v).median())
-    first, last, most = zip(*got)
-    return {"days": len(got), "first": middle(first), "last": middle(last),
-            "earliest": min(first), "latest": max(last),
-            "busiest": max(most), "usually": int(round(middle(most)))}
+    full, few = ac_hours.plan(got)
+    return {"days": len(most), "in_use": ac_hours.stretches(full),
+            "few": ac_hours.stretches(few), "busiest": max(most),
+            "usually": int(round(pd.Series(most).median()))}
 
 
 def ledger(events, rooms, windows, alive):

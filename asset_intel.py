@@ -314,7 +314,8 @@ def page(mode, profiles, s, campus, when, energy_assets=None):
         " Maintenance history: not connected (Odoo), never made up."
     out.append('<div style="font-size:14.5px;color:%s;margin:0 0 8px">%s'
                '</div>' % (t["t2"], _esc(
-                   "%d units; a camera reads %d of them, and %d room%s can be "
+                   "%d units in the rooms with a camera; it reads %d of "
+                   "them, and %d room%s can be "
                    "scored. %d assets in the 3D's register."
                    % (s["units"], s["read"], s["scored"],
                       "" if s["scored"] == 1 else "s", s["assets"]) + hist)))

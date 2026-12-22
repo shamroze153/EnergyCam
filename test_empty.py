@@ -149,19 +149,19 @@ def main():
           True)
     check("and owns up to the unwatched hour", "not watched" in html, True)
 
-    # 22 Dec: a room's usual day runs 05:00 to 05:00 and ends when the last
-    # one goes. Mon 9 to Thu 12 Nov: in at 10, one stays past midnight on the
-    # Tuesday; a cleaner of five minutes at 8 is nobody's first.
+    # 22 Dec: a room's usual day, by the AC timetable's measure. Mon 9 to Tue
+    # 17 Nov: six people 10 to 20, one of them till 01:00; a cleaner at 8.
     rows_ = []
-    for d, came, went in ((9, 10, 20), (10, 11, 24.5), (11, 9, 19)):
-        rows_ += [("Den", pkt(8, day=d), "occupied"),
-                  ("Den", pkt(8, 5, day=d), "empty"),
-                  ("Den", pkt(came, day=d), "occupied"),
-                  ("Den", pkt(0, day=d) + pd.Timedelta(hours=went), "empty")]
-    ud = evw.usual_day(events(rows_), "Den", pkt(15, day=12), None)
-    check("a usual day: the middle of the days it was used",
-          (ud["days"], ud["first"] / 60, ud["last"] / 60, ud["earliest"] / 60,
-           ud["latest"] / 60), (3, 10.0, 20.0, 9.0, 24.5))
+    for d in (9, 10, 11, 12, 13, 16, 17):
+        base = pkt(0, day=d)
+        for h, n in ((8, 1), (8.1, 0), (10, 6), (20, 1), (25, 0)):
+            rows_.append({"room": "Den", "people": n, "ac_state": None,
+                          "timestamp": base + pd.Timedelta(hours=h),
+                          "status": "occupied" if n else "empty"})
+    ud = evw.usual_day(pd.DataFrame(rows_), "Den", pkt(15, day=18), None)
+    check("a usual day: its hours, who stays on, and never the cleaner",
+          ud, {"days": 7, "in_use": [[600, 1200]], "few": [[1200, 1500]],
+               "busiest": 6, "usually": 6})
     check("a room never used has no usual day",
           evw.usual_day(events([("Den", pkt(1, day=9), "empty")]), "Den",
                         pkt(15, day=12), None), {"days": 0})

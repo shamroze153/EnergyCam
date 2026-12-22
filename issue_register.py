@@ -112,10 +112,12 @@ def _minus(day, n):
     return d.isoformat()
 
 
-def observe(reg, issues, day):
+def observe(reg, issues, day, campus=None):
     """Record today's issues. Returns True when the register changed (the
     caller saves only then). A resolved issue seen on a later day than it
-    was resolved opens again."""
+    was resolved opens again. campus: whose page was opened -- the register
+    is both campuses', and a day only 140-H's was looked at says nothing of
+    141's issues (22 Dec)."""
     day = _day(day)
     changed = False
     book = reg.setdefault("issues", {})
@@ -126,6 +128,12 @@ def observe(reg, issues, day):
         looked.append(day)
         reg["looked"] = sorted(looked)[-KEEP_DAYS:]
         changed = True
+    if campus:
+        mine = reg.setdefault("looked_at", {}).setdefault(campus, [])
+        if day not in mine:
+            mine.append(day)
+            reg["looked_at"][campus] = sorted(mine)[-KEEP_DAYS:]
+            changed = True
     for i in issues:
         key = i["key"]
         e = book.get(key)
@@ -165,14 +173,36 @@ def observe(reg, issues, day):
     return changed
 
 
-def verify(reg, day):
+def _looked(reg, e, campus_of):
+    """The days an issue's own campus was looked at; any look, for one that
+    is of no campus (the night's jobs) or before looks were kept apart."""
+    c = campus_of(e.get("room")) if campus_of and e.get("room") else None
+    return reg.get("looked_at", {}).get(c, []) if c else reg.get("looked", [])
+
+
+def verify(reg, day, campus_of=None):
     """The data's check of a resolved issue: not found again on
     VERIFY_DAYS days the page was opened since it was resolved -> verified
-    (by the system, logged). Returns the keys verified now."""
+    (by the system, logged). Returns the keys moved now. And one nobody
+    took up (open, reviewed) that is not found on as many days any more is
+    over by itself -> resolved (22 Dec: 27 of the 58 "open now" were such, a
+    recorder back for a fortnight among them); found again, it opens again."""
     day = _day(day)
-    looked = reg.get("looked", [])
     done = []
     for key, e in reg.get("issues", {}).items():
+        looked = _looked(reg, e, campus_of)
+        if e.get("status", "open") in ("open", "reviewed"):
+            since = max(e.get("last_seen") or "", e.get("status_day") or "")
+            after = [d for d in looked if d > since]
+            if since and len(after) >= VERIFY_DAYS:
+                e.setdefault("log", []).append({
+                    "at": day, "by": "system", "from": e.get("status", "open"),
+                    "to": "resolved", "assignee": e.get("assignee", ""),
+                    "note": "not found any more on %d checked days" % len(
+                        after)})
+                e["status"], e["status_day"] = "resolved", day
+                done.append(key)
+            continue
         if e.get("status") != "resolved":
             continue
         since = e.get("status_day") or ""

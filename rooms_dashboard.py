@@ -2634,17 +2634,21 @@ def show_room_day(df, recent, chosen, now):
                    " for a usual day." % (usual["days"],
                                           "" if usual["days"] == 1 else "s"))
         return
-    clock = lambda m: "%02d:%02d" % divmod(int(round(m)) % 1440, 60)
+    def spans(v):
+        return ", ".join("%02d:%02d\u2013%02d:%02d" % (
+            divmod(a % 1440, 60) + divmod(b % 1440, 60)) for a, b in v)
     st.markdown(
         '<div style="font-size:.84rem;font-weight:650;margin:16px 0 6px;">'
         'On a usual day <span style="font-weight:400;color:#8A949A;">'
-        '(the middle of the %d working days it was used)</span></div>'
+        '(%d working days of the last four weeks)</span></div>'
         '<div style="display:flex;gap:11px;flex-wrap:wrap;">%s%s%s</div>'
         % (usual["days"],
-           figure_row("First in", clock(usual["first"]),
-                      "from 05:00 on; earliest %s" % clock(usual["earliest"])),
-           figure_row("Last to leave", clock(usual["last"]),
-                      "latest %s" % clock(usual["latest"])),
+           figure_row("In use", spans(usual["in_use"]) or "\u2014",
+                      "at no hour on half the days" if not usual["in_use"]
+                      else "its AC hours too" if row.get("has_unit")
+                      else "on half the days or more"),
+           figure_row("One or two people", spans(usual["few"]) or "\u2014",
+                      "outside those hours, on half the days"),
            figure_row("Busiest it gets", usual["busiest"],
                       "usually %d" % usual["usually"])),
         unsafe_allow_html=True)
@@ -10085,8 +10089,10 @@ def show_facility_manager(df, now):
             reg = ir.load()
             # today's issues recorded; resolved ones the rules have not
             # found again for VERIFY_DAYS checked days verified (Phase 4)
-            changed = ir.observe(reg, issues, day)
-            if ir.verify(reg, day) or changed:
+            changed = ir.observe(reg, issues, day, campus)
+            cfg = load_rooms_config()
+            home = dict(zip(cfg["room"], cfg["campus"]))
+            if ir.verify(reg, day, home.get) or changed:
                 ir.save(reg)
             states = {i["key"]: ir.view(reg, i["key"], day) for i in issues}
             cmp_ = ir.compare(reg, [i["key"] for i in issues], day) or {}

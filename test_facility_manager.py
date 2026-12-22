@@ -604,13 +604,33 @@ def test_action_centre():
           ir.verify(reg, "2026-12-04"), [])
     ir.observe(reg, [crit], "2026-12-05")
     check("three checked days without it: verified by the system, logged",
-          (ir.verify(reg, "2026-12-05"), reg["issues"]["l"]["status"],
+          ("l" in ir.verify(reg, "2026-12-05"), reg["issues"]["l"]["status"],
            reg["issues"]["l"]["log"][-1]["by"]),
-          (["l"], "verified", "system"))
+          (True, "verified", "system"))
     ir.observe(reg, [low], "2026-12-06")
     check("found again after verification: open again, said so",
           (reg["issues"]["l"]["status"], reg["issues"]["l"]["reopened"]),
           ("open", True))
+    # 22 Dec: 27 of 58 "open now" were not found any more, a recorder back for
+    # a fortnight among them. Three looks at its own campus without it: over
+    reg2 = ir.empty()
+    far = dict(low, key="far", where={"room": "141 Far"})
+    home = {"141 Far": "141-C/D"}.get
+    ir.observe(reg2, [far], "2026-12-02", "141-C/D")
+    for d in ("2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"):
+        ir.observe(reg2, [], d, "140-H")
+    check("looks at the other campus say nothing of it",
+          (ir.verify(reg2, "2026-12-06", home),
+           reg2["issues"]["far"]["status"]), ([], "open"))
+    for d in ("2026-12-07", "2026-12-08", "2026-12-09"):
+        ir.observe(reg2, [], d, "141-C/D")
+    check("three looks at its own without it: over by itself, logged",
+          (ir.verify(reg2, "2026-12-09", home),
+           reg2["issues"]["far"]["status"],
+           reg2["issues"]["far"]["log"][-1]["by"]),
+          (["far"], "resolved", "system"))
+    ir.observe(reg2, [far], "2026-12-10", "141-C/D")
+    check("found again: open again", reg2["issues"]["far"]["status"], "open")
     t = __import__("today_view")._t("light")
     html = fm.action_html("light", ir.action_centre(reg, "2026-12-06"),
                           "2026-12-06")

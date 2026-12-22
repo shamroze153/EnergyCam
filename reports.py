@@ -239,7 +239,7 @@ def build(kind, label, cur, prev, campus, notes=None):
     a = cur.get("assets")
     if a:
         secs.append({"title": "Assets (now)", "rows": [
-            ("AC rooms / units / read by a camera", "%d / %d / %d" % (
+            ("AC rooms with a camera / their units / read by it", "%d / %d / %d" % (
                 a["rooms"], a["units"], a["read"]), "", "CAMERA"),
             ("Scored / need a look", "%d / %d" % (
                 a["scored"], a["high"] + a["medium"]), "", "CAMERA"),
