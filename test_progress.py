@@ -1682,6 +1682,16 @@ def check_publish():
             boards[day_] = real_build(cfg_, day_, hours_, now=now, **kw)
         return boards[day_]
     pdx.build = build_once
+    # 22 Dec: of a dozen desks, not all 280 (two minutes), and its files here:
+    # the laptop's own page reads the real board, the loop the real memo
+    import desks_data
+    real_names = desks_data.load_desk_names
+    held = pdx.BOARD, pdx.MEMO, pt.nodesk
+    pdx.BOARD = os.path.join(scratch, "board.pkl")
+    pdx.MEMO = os.path.join(scratch, "memo.pkl")
+    pt.nodesk = lambda *a, **k: {}
+    desks_data.load_desk_names = lambda *a, **k: dict(
+        sorted(real_names(*a, **k).items())[:12])
     try:
         pt._published.update(at=0.0, missing=False, told=False)
         sent = pt.publish(lambda: Conn(cur), clock=lambda: 1e9)
@@ -1724,6 +1734,8 @@ def check_publish():
               (sent, pt._published["missing"]), (False, True))
     finally:
         pdx.build = real_build
+        pdx.BOARD, pdx.MEMO, pt.nodesk = held
+        desks_data.load_desk_names = real_names
         pt._published.clear()
         pt._published.update(old)
         pdx.HISTORY = old_history
@@ -3597,6 +3609,14 @@ def check_night_jobs():
               (3, 6, 0.40, 0.50), (3, 7, 0.40, 0.50), (3, 3, 0.30, 0.50),
               (3, 3, 0.40, 0.10), (2, 2, 0.40, 0.50), (1, 1, 0.60, 0.90))],
           ["name", "", "doubt", "doubt", "doubt", ""])
+    # 22 Dec, the Admin Room: named by_days for one, and somebody of another
+    # room had it on three of its five days
+    check("  a desk somebody else had on two days is asked about, not named",
+          [dfn.shared(r, "e1") for r in (
+              (5, 31, {"e1": (2, 14), "e2": (3, 14)}),
+              (4, 8, {"e1": (4, 8)}),
+              (5, 27, {"e1": (4, 22), "e2": (1, 5)}), None)],
+          [True, False, False, False])
     one_ = [{"code": "a.1-1", "eid": "e1", "status": "name"},
             {"code": "a.1-2", "eid": "e2", "status": "doubt"},
             {"code": "a.1-3", "eid": "e3", "status": "doubt"}]

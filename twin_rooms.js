@@ -2996,8 +2996,8 @@ function livePanel() {
   const rs = show.reduce((s, r) => s + r.rs, 0), kwh = show.reduce((s, r) => s + r.kwh, 0);
   let h = '<div style="font-size:16px;font-weight:800">' + esc(title) + '</div>' +
     '<div class="mut">' + (many ? show.length + ' places — click any asset' : 'assets — click for detail') + '</div>' +
-    '<div class="tot"><div class="k">' + esc(title).toUpperCase() + ' · ELECTRICITY TODAY</div>' +
-    '<div class="v">' + fmt(rs) + '</div><div class="s"><span>' + kwh.toFixed(1) + ' units</span><span>@ Rs ' + Math.round(D.tariff) + '/unit</span></div></div>';
+    '<div class="tot"><div class="k">' + esc(title).toUpperCase() + ' · WHAT IS LISTED HERE, TODAY</div>' +
+    '<div class="v">' + fmt(rs) + '</div><div class="s"><span>' + kwh.toFixed(1) + ' units, an estimate</span><span>@ Rs ' + Math.round(D.tariff) + '/unit</span></div></div>';
   for (const r of show) {
     const st = (r.people == null ? 'people: not known' : r.people + (r.people === 1 ? ' person' : ' people') + ' counted now' +
       (r.src === 'camera' && r.age != null ? ' <small>(camera, ' + Math.round(r.age) + ' s ago)</small>' : '')) +

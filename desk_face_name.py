@@ -477,6 +477,18 @@ def decide(desks, taken, no=(), days=None, moved=()):
     return out
 
 
+def shared(rec, e, least=OTHER_DAYS):
+    """Whether somebody else, of everybody, had a desk (its day_by_day
+    record) on `least`+ of its days. Pure.
+
+    22 Dec, the night's names: a desk in the Admin Room was named by_days
+    for one of the room's people, theirs on two days -- and on three
+    somebody's who is not of that room, whom by_days never looks at. A desk
+    two people use is nobody's by the machine: it is asked about."""
+    return bool(rec) and any(o != e and d >= least
+                             for o, (d, _) in rec[2].items())
+
+
 def by_days(days, ids, mat, likely, placed):
     """Who sat there, a vote a day: [(person, days for them, days with a
     clear face, mean of their best face a day, mean lead)], best first.
@@ -575,6 +587,8 @@ def room_rows(look, got, today=None):
                 continue
             chance = odds[e][room]
             st = room_status(n, clear, score, chance)
+            if st == "name" and shared((look.get("days") or {}).get(c), e):
+                st = "doubt"
             if now:
                 if st == "name" and now in refs and (c, now) not in checked:
                     f = np.concatenate([np.asarray(x, np.float32)
