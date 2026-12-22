@@ -424,8 +424,11 @@ def app_chrome(mode):
         " .stApp [data-testid='stCheckbox'] label:has(input:not(:checked))"
         " > span + div { background: %(surface)s !important;"
         " border: 1.5px solid %(muted)s !important; }"
+        # (the circle, not the words beside it: newer Streamlit keeps both in
+        # one box, and every unchosen word stood in a frame, 23 Dec)
         " .stApp [data-testid='stRadio'] label:has(input:not(:checked))"
-        " > div:first-of-type > div { background: %(surface)s !important;"
+        " > div:first-of-type > div:not([data-testid])"
+        " { background: %(surface)s !important;"
         " box-shadow: inset 0 0 0 1.5px %(muted)s !important; }"
         " .stApp [data-testid='stRadio'] label:has(input:not(:checked))"
         " > div:first-of-type > div > div { background: transparent"

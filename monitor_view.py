@@ -318,7 +318,8 @@ def page(theme, m, series):
         '</div><div class="pair"><div><div class="k">An hour, so far</div>'
         '<div class="v">%s</div></div><div><div class="k">Solar, last day'
         '</div><div class="v">%s</div></div></div></div>'
-        % (acc, _rs(today), crit, _rs(waste), _rs(yday),
+        % (acc, _rs(today), crit if waste >= 1 else "inherit", _rs(waste),
+           _rs(yday),
            _rs(today / max(nh + 1, 1)),
            ("%s kWh" % _n(last[2])) if last and last[2] else "&ndash;"),
         '<div class="card chart"><h4>AC by the hour, last 24 hours'

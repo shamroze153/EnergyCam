@@ -5210,125 +5210,32 @@ def show_stills(cooled, now):
 
 
 def show_numbers(df, cooled, recent, now):
-    """What the empty cooled-room time would amount to, and the week behind it.
+    """What the cameras saw run in empty rooms, and the week behind it.
 
-    Every figure here is conditional and the page says so out loud. How long
-    each air-conditioned room stood empty is measured. Whether its unit was
-    running is not, because none is calibrated. So this answers "if they were
-    running, how much is sitting on the table", which is the question worth
-    asking before anyone spends a Saturday moving cameras, and is not the same
-    claim as a saving.
+    23 Dec: until now every empty minute at full power ("if every unit had
+    run": Rs 81,646 of nights), from the days when no unit was read at all.
+    Rupees are for what a camera saw run, on every page (Shamroze, 1 Dec);
+    the empty hours stand beside them as hours.
     """
-    assumptions = load_assumptions()
     month = month_rows()
     day_start = now - pd.Timedelta(hours=DETAIL_HOURS)
 
-    # Rooms whose cooling is a choice. The server rooms have units and are
-    # empty of people nearly always, so counting their empty hours here put
-    # them at the top of the waste list and inflated every figure under it --
-    # with time that is not waste at all, but the thing keeping the equipment
-    # alive. A number that goes into a business case cannot include it.
+    # Rooms whose cooling is a choice: a server room is empty of people nearly
+    # always, and its cold is what keeps the equipment alive.
     discretionary = cooled[cooled["alerts"]]
-    empty_minutes = sum(
-        status_minutes(recent, room, day_start, now).get("empty", 0.0)
-        for room in discretionary["room"])
-    kwh = empty_minutes / 60.0 * assumptions.get("unit_kw", 1.2)
-    rupees = kwh * assumptions.get("tariff_rs_per_kwh", 55)
-    co2 = kwh * assumptions.get("co2_kg_per_kwh", 0.45)
+    import energy_rooms as er_n
+    mode = LINK_BASE.get("theme") or DEFAULT_THEME
+    try:
+        got = er_n.seen_week(
+            week_ledgers(now.tz_convert(PKT), LINK_BASE.get("campus")),
+            lambda a, b: split_by_period(a, b, hours))
+        st.markdown(er_n.seen_week_page(mode, got, (WORKING, AFTER_HOURS,
+                                                    WEEKEND), LINK_BASE),
+                    unsafe_allow_html=True)
+    except psycopg2.Error as e:
+        st.error("Could not load the week (%s)." % type(e).__name__)
 
-    # Tree-YEARS, with no multiplying by 365. Projecting one day's carbon
-    # across a year turned 89 kg into "1,544 trees" -- a number nobody would
-    # believe and nobody should.
-    trees = co2 / max(assumptions.get("co2_kg_per_tree_year", 21), 1)
-
-    st.markdown(
-        '<div style="display:flex;align-items:baseline;gap:10px;'
-        'margin:0 0 3px;"><span style="font-size:1.1rem;font-weight:720;">'
-        'What that empty time is worth</span>'
-        '<span style="font-size:.72rem;color:#8A949A;">last %dh</span></div>'
-        '<div style="font-size:.76rem;color:#8A949A;margin-bottom:10px;'
-        'max-width:980px;">An upper bound, not a saving, and a loose one. The'
-        ' empty time is measured; whether any unit was running is not, because'
-        ' none is calibrated. It covers the night as well, when the units are'
-        ' presumably already off, so the real figure is well below this. Read'
-        ' it as <b>if every unit in those rooms had run through all of it</b>,'
-        ' at %s kW each and Rs %s a unit.</div>'
-        % (DETAIL_HOURS, assumptions.get("unit_kw", 1.2),
-           assumptions.get("tariff_rs_per_kwh", 55)), unsafe_allow_html=True)
-
-    # ---- which hours the money is actually in -----------------------------
-    #
-    # A room left cooling through a lunch break costs about fifty rupees. The
-    # same room left cooling from eight at night until ten the next morning
-    # costs about nine hundred, and across a weekend about four thousand. One
-    # night is worth eighteen lunch breaks and one weekend eighty-three.
-    #
-    # A single total hides that completely, and a total that hides where the
-    # money is sends people to chase the wrong thing -- walking the floor at
-    # lunchtime while the real figure is made overnight by nobody.
-    by_period = {WORKING: 0.0, AFTER_HOURS: 0.0, WEEKEND: 0.0}
-    week_start = now - pd.Timedelta(days=7)
-    for room in discretionary["room"]:
-        mine = month[month["room"] == room].sort_values("timestamp")
-        if mine.empty:
-            continue
-        edges = list(mine["timestamp"]) + [now]
-        for index, state in enumerate(mine["status"]):
-            if state != "empty":
-                continue
-            began, ended = max(edges[index], week_start), edges[index + 1]
-            if ended <= began:
-                continue
-            for bucket, minutes in split_by_period(began, ended, hours).items():
-                by_period[bucket] += minutes
-
-    if sum(by_period.values()) > 0:
-        st.divider()
-        biggest = max(by_period, key=by_period.get)
-        tiles = "".join(
-            figure_row(name.title(), "Rs %s" % format(round(money(mins, assumptions)[1]), ","),
-                       "%s empty" % spell(mins),
-                       "#A33434" if name == biggest else "#E6EAED")
-            for name, mins in ((WORKING, by_period[WORKING]),
-                               (AFTER_HOURS, by_period[AFTER_HOURS]),
-                               (WEEKEND, by_period[WEEKEND])))
-        st.markdown(
-            '<div style="font-size:1.1rem;font-weight:720;margin-bottom:2px;">'
-            'Which hours it happens in</div>'
-            '<div style="font-size:.74rem;color:#8A949A;margin-bottom:9px;">'
-            'the last seven days, split by the kind of time &mdash; same upper'
-            ' bound, same assumptions</div>'
-            '<div style="display:flex;gap:11px;flex-wrap:wrap;">%s</div>'
-            % tiles, unsafe_allow_html=True)
-        st.caption("One night left running is worth about eighteen lunch"
-                   " breaks, and one weekend about eighty-three. If the"
-                   " largest figure here is not working hours, walking the"
-                   " floor at lunchtime is not where the money is \u2014"
-                   " timers and an evening sweep are.")
-
-    st.markdown(
-        '<div style="display:flex;gap:11px;flex-wrap:wrap;margin-bottom:6px;">'
-        '%s%s%s%s</div>' % (
-            figure_row("Empty cooled-room time", spell(empty_minutes),
-                       "%d rooms added together" % len(discretionary)),
-            figure_row("Electricity at stake", "%s kWh" % format(round(kwh), ","),
-                       "at %s kW per unit" % assumptions.get("unit_kw", 1.2)),
-            figure_row("Rupees at stake", "Rs %s" % format(round(rupees), ","),
-                       "at Rs %s a unit"
-                       % assumptions.get("tariff_rs_per_kwh", 55)),
-            figure_row("Carbon at stake", "%s kg" % format(round(co2), ","),
-                       "what about %d trees take up in a year"
-                       % max(round(trees), 1))), unsafe_allow_html=True)
-    st.caption("Change any of these in the `assumptions` block of rooms.yaml"
-               " — they are kept there, not in the code, so they can be"
-               " argued with.")
-
-    # ---- where the empty cooled-room time actually goes -------------------
-    #
-    # The total says there is something to look at. It does not say where, and
-    # thirty rooms is too many to work through evenly. Ranked, it usually turns
-    # out that three or four rooms carry most of it, and those are the ones
-    # worth a timer, a word with whoever uses them, or a camera moved.
+    # ---- which rooms sit empty longest: hours, never rupees ---------------
     st.divider()
     ranked = sorted(
         ((room, status_minutes(recent, room, day_start, now).get("empty", 0.0))
@@ -5337,27 +5244,25 @@ def show_numbers(df, cooled, recent, now):
         worst = ranked[0][1]
         bars = "".join(
             '<div style="display:flex;align-items:center;gap:9px;'
-            'margin-bottom:4px;">'
-            '<span style="flex:0 0 150px;font-size:.78rem;white-space:nowrap;'
-            'overflow:hidden;text-overflow:ellipsis;">%s</span>'
-            '<span style="flex:1 1 auto;height:13px;background:#1B2228;'
-            'border-radius:3px;overflow:hidden;">'
-            '<span style="display:block;height:13px;width:%.1f%%;'
-            'background:#C05B45;border-radius:3px;"></span></span>'
-            '<span style="flex:0 0 72px;text-align:right;font-size:.74rem;'
-            'color:#8A949A;">%s</span></div>'
-            % (room, 100.0 * minutes / worst, spell(minutes))
+            'margin-bottom:5px;">'
+            '<span style="flex:0 0 42%%;max-width:210px;font-size:.84rem;'
+            'color:%s;overflow-wrap:anywhere;">%s</span>'
+            '<span style="flex:1 1 auto;height:10px;background:%s;'
+            'border-radius:5px;overflow:hidden;">'
+            '<span style="display:block;height:10px;width:%.1f%%;'
+            'background:#7f93ad;border-radius:5px;"></span></span>'
+            '<span style="flex:0 0 66px;text-align:right;font-size:.8rem;'
+            'color:%s;">%s</span></div>'
+            % (TEXT, room, SUNKEN, 100.0 * minutes / worst, MUTED,
+               spell(minutes))
             for room, minutes in ranked)
         st.markdown(
             '<div style="font-size:1.1rem;font-weight:720;margin-bottom:2px;">'
-            'Where that time goes</div>'
-            '<div style="font-size:.74rem;color:#8A949A;margin-bottom:8px;">'
-            'air-conditioned rooms, longest empty first, last %dh</div>%s'
-            % (DETAIL_HOURS, bars), unsafe_allow_html=True)
-        st.caption("Three or four rooms usually carry most of it. Those are"
-                   " the ones worth a timer, a word with whoever uses them, or"
-                   " a camera moved — rather than working evenly through"
-                   " thirty.")
+            'Longest empty</div>'
+            '<div style="font-size:.78rem;color:%s;margin-bottom:10px;">'
+            'rooms with an AC, the last %dh. Hours only: an empty room with'
+            ' its AC off costs nothing.</div>%s'
+            % (MUTED, DETAIL_HOURS, bars), unsafe_allow_html=True)
 
     # ---- a month of days ---------------------------------------------------
     st.divider()
@@ -5407,8 +5312,7 @@ def show_numbers(df, cooled, recent, now):
             share, days_seen = hour_pattern(week, room["room"], now)
             if days_seen == 0:
                 continue
-            rows_html += pattern_row(room["room"], share,
-                                     INK[room["level"]]["fg"])
+            rows_html += pattern_row(room["room"], share, TEXT)
             if room["has_unit"] and room["alerts"]:
                 hour = settles_at(share)
                 if hour is not None and days_seen >= 3:

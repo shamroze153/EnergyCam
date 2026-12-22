@@ -100,7 +100,57 @@ def by_heat():
           [True, True, ""])
 
 
+def nights_and_week():
+    """23 Dec: the night set apart from the day; the Numbers tab's week."""
+    import day_story as ds
+    # last night's people until one, a cleaner at seven, the staff at nine
+    late = ds.spells(events("A", [(at(-2), "occupied", 2, None, None),
+                                  (at(1), "empty", 0, None, None),
+                                  (at(7), "occupied", 1, None, None),
+                                  (at(7, 20), "empty", 0, None, None),
+                                  (at(9), "occupied", 4, None, None),
+                                  (at(18), "empty", 0, None, None)]),
+                     START, END)
+    check("the AC of a room in use past midnight: the night's stretch, the "
+          "day's, never the cleaner's round",
+          er.sessions(late, START), [(at(0), at(1)), (at(9), at(18))])
+    guard = ds.spells(events("A", [(at(-2), "empty", 0, None, None),
+                                   (at(2), "occupied", 1, None, None),
+                                   (at(2, 30), "empty", 0, None, None),
+                                   (at(9), "occupied", 4, None, None),
+                                   (at(18), "empty", 0, None, None)]),
+                      START, END)
+    check("a guard's half hour at two switches nothing on, as before",
+          er.sessions(guard, START), [(at(9), at(18))])
+    hours = [[0.0, 0.0] for _ in range(24)]
+    hours[14], hours[23] = [90.0, 30.0], [70.0, 70.0]
+    led = [{"room": "A", "seen_waste_rs": 100.0, "seen_waste_kwh": 1.5,
+            "empty_on_h": 2.0, "hourly": hours, "read": 1, "units": 1},
+           {"room": "B", "seen_waste_rs": 0.0, "empty_on_h": 0.0,
+            "hourly": [[5.0, 0.0]] * 24, "read": 0, "units": 3}]
+
+    def split(a, b):
+        return {"working hours" if 10 <= a.hour < 20 else "after hours": 60.0}
+    got = er.seen_week([(at(0).tz_convert(PKT).date(), led, False)], split)
+    check("the week as the cameras saw it: rupees, hours, by kind, by room, "
+          "units read",
+          (got["rs"], got["h"], got["by"], got["rooms"], got["read"],
+           got["units"]),
+          (100.0, 2.0, {"working hours": 30.0, "after hours": 70.0},
+           {"A": (100.0, 2.0)}, 1, 4))
+    page = er.seen_week_page("light", got, ("working hours", "after hours"))
+    check("its page: the figures, the room, and what nobody knows",
+          ("Rs 100" in page, "Rs 70" in page, ">A<" in page,
+           "1 of 4 units" in page, "B<" in page),
+          (True, True, True, True, False))
+    none = er.seen_week([], split)
+    check("a week with nothing seen on says so",
+          "No AC was seen running" in er.seen_week_page(
+              "dark", none, ("working hours",)), True)
+
+
 def main():
+    nights_and_week()
     by_heat()
     # Read: the cafe's camera saw two units on 10:00-14:00 with people in,
     # then one unit on 14:00-15:00 with the room empty.

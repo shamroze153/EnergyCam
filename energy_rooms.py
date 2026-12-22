@@ -89,8 +89,14 @@ def sessions(day, start):
     """
     found = ds.visits(day)
     s = ds.story(day, start)
-    if s["early"]:
-        found = [v for v in found if v[0] != s["early"]["from"]]
+    round_ = [s["early"]["from"]] if s["early"] else []
+    # A look-in at night is a round too (23 Dec: the story sets the night
+    # apart from the day, and its "early" is the day's own)
+    if len(found) > 1 and found[0][0] > start + ds.CARRY_GRACE and \
+            found[0][1] - found[0][0] <= ds.EARLY_MAX and \
+            found[1][0] - found[0][1] >= ds.EARLY_GAP:
+        round_.append(found[0][0])
+    found = [v for v in found if v[0] not in round_]
     _, stays = ds.kinds(found)
     out = []
     for a, b, _, _ in stays:
@@ -1118,6 +1124,82 @@ def glance(theme, today, yesterday, read_units, all_units, base=None,
         'font-size:16px;margin-bottom:4px">Today\'s tip</div><div '
         'style="font-size:14px;line-height:1.5;color:var(--t2)">%s</div>'
         "</div></div>" % tip, "</div>"])
+
+
+def seen_week(days, split):
+    """What the cameras saw run in empty rooms over `days` [(date, ledger,
+    so_far)]: rupees, kWh and hours, the rupees by the kind of hour
+    (split(from, to) -> {kind: minutes}) and by room, and how many of the
+    units a camera reads."""
+    out = {"days": len(days), "rs": 0.0, "kwh": 0.0, "h": 0.0, "by": {},
+           "rooms": {}, "read": 0, "units": 0}
+    for date, rows, _ in days:
+        midnight = pd.Timestamp(date).tz_localize(LOCAL_TZ)
+        for r in rows or []:
+            rs = float(r.get("seen_waste_rs") or 0.0)
+            if rs <= 0:
+                continue
+            h = float(r.get("empty_on_h") or 0.0)
+            out["rs"] += rs
+            out["kwh"] += float(r.get("seen_waste_kwh") or 0.0)
+            out["h"] += h
+            was = out["rooms"].get(r["room"], (0.0, 0.0))
+            out["rooms"][r["room"]] = (was[0] + rs, was[1] + h)
+        for i, (_, waste) in enumerate(hourly(rows or [])):
+            if waste <= 0:
+                continue
+            t = midnight + pd.Timedelta(hours=i)
+            parts = split(t, t + pd.Timedelta(hours=1))
+            whole = float(sum(parts.values())) or 1.0
+            for kind, m in parts.items():
+                out["by"][kind] = out["by"].get(kind, 0.0) + waste * m / whole
+    last = days[-1][1] if days else []
+    out["read"] = sum(int(r.get("read") or 0) for r in last)
+    out["units"] = sum(int(r.get("units") or 0) for r in last)
+    return out
+
+
+def seen_week_page(theme, got, kinds, base=None):
+    """The Numbers tab's first part: seen_week() as four figures and the
+    rooms it went in."""
+    import carbon
+    top = max(got["by"].values()) if got["by"] else 0.0
+    tiles = [ev.tile("All of it", _rs(got["rs"]), "%s in empty rooms · %.0f "
+                     "kWh%s" % (_h(got["h"]), got["kwh"],
+                                ", " + carbon.label(got["kwh"])
+                                if carbon.label(got["kwh"]) else ""))]
+    for k in kinds:
+        v = got["by"].get(k, 0.0)
+        tiles.append(ev.tile(
+            k[:1].upper() + k[1:], _rs(v),
+            "%.0f%% of it" % (100.0 * v / got["rs"]) if got["rs"] else "none",
+            "crit" if v >= 1 and v == top else ""))
+    rooms = sorted(got["rooms"].items(), key=lambda t: -t[1][0])[:8]
+    rows = "".join(
+        '<div style="display:grid;grid-template-columns:minmax(0,1fr) 30%% '
+        '76px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid '
+        'var(--line2)"><a target="_self" href="%s" style="color:var(--t1);'
+        'font-weight:600;font-size:14px;overflow-wrap:anywhere">%s<span style='
+        '"display:block;font-weight:400;font-size:12px;color:var(--t3)">%s'
+        '</span></a><span style="height:8px;border-radius:4px;background:'
+        'var(--s2);overflow:hidden"><i style="display:block;height:8px;width:'
+        '%.0f%%;background:var(--crit);border-radius:4px"></i></span><b style='
+        '"text-align:right;font-variant-numeric:tabular-nums;color:var(--t1)">'
+        '%s</b></div>'
+        % (esc(ov.link(base or {}, room=n)) + "#roomdetail", esc(ov.short(n)),
+           _h(h), 100.0 * rs / rooms[0][1][0], _rs(rs))
+        for n, (rs, h) in rooms)
+    return "".join([
+        ev.css(theme), '<div class="ec"><div class="ec-h"><span class="t">AC '
+        'on with nobody in</span><span class="c">the last %d days, as the '
+        'cameras saw it</span></div><div class="en-tiles">' % got["days"],
+        "".join(tiles), '</div><div class="ec-card" style="padding:14px 18px;'
+        'margin-top:14px"><b style="font-size:15px;color:var(--t1)">Where it '
+        'went</b>', rows or '<div style="font-size:13.5px;color:var(--t2);'
+        'margin-top:6px">No AC was seen running in an empty room.</div>',
+        '</div><div class="en-note">Only ACs a camera reads, %d of %d units '
+        'here. What the others did in an empty room nobody knows, so no '
+        'rupees are put on it.</div></div>' % (got["read"], got["units"])])
 
 
 def rooms_week(theme, week, base=None, shown=12):

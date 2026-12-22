@@ -348,6 +348,9 @@ font-variant-numeric:tabular-nums}
 .ev-key{display:inline-flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--t3)}
 .ev-key i{display:inline-block;width:11px;height:11px;border-radius:3px;
 margin-right:5px;vertical-align:-1px}
+@media (max-width:640px){.ev-chips{display:grid;gap:8px;
+grid-template-columns:repeat(2,minmax(0,1fr))}.ev-chip{min-width:0;
+max-width:none;padding:10px 12px}}
 @media (max-width:760px){.ev-row,.ev-head{grid-template-columns:1fr 110px}
 .ev-row .tl,.ev-head .tl{grid-column:1/-1;order:3}.ev-head .gap{display:none}}
 </style>""".replace("\n", "")

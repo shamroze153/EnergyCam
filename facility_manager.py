@@ -333,8 +333,10 @@ def energy_recurring(days, alerts=None):
             "ac_waste_recurring|%s" % room, "ac_waste_recurring",
             "high" if month >= WASTE_HIGH_MONTH else "medium", "energy",
             "%s: AC left running in an empty room, again" % _short(room),
-            "A habit, not a slip: about %s a month at this pace, from the "
-            "units a camera reads alone." % _rs(month),
+            "%s: about %s a month at this pace, from the "
+            "units a camera reads alone."
+            % ("A habit, not a slip" if p["days"] * 2 >= n
+               else "Not the first time", _rs(month)),
             "Agree an off time with the room's team (or a timer); the "
             "closed-loop e-mail will show whether it holds.", "Facilities",
             evid, ("high", "every unit is read by a camera") if read >= units
