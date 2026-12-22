@@ -981,8 +981,7 @@ def room_rows(rooms, room_url):
 
 def work_payload(people, day=None, min_people=3):
     """Team-level shares of time in the building, from the desk cameras'
-    days (the board's history): at the desk on the computer / phone /
-    talking / desk (not read) / away from the desk. The latest day at
+    days (the board's history): at the desk / away from it. The latest day at
     least `min_people` were read on (or `day`). None when there is none."""
     by_day = {}
     for p in people or []:
@@ -999,16 +998,8 @@ def work_payload(people, day=None, min_people=3):
     tot = sum(float(r["in_min"]) for r in rs)
     desk = sum(min(float(r.get("desk_min") or 0), float(r["in_min"]))
                for r in rs)
-    read = [r for r in rs if r.get("computer_min") is not None]
-    comp = sum(float(r.get("computer_min") or 0) for r in read)
-    phone = sum(float(r.get("phone_min") or 0) for r in read)
-    talk = sum(float(r.get("talking_min") or 0) for r in read)
-    unread = max(0.0, desk - comp - phone - talk)
     away = max(0.0, tot - desk)
-    shares = [("At desk, on the computer", comp, C["green"]),
-              ("At desk, on the phone", phone, C["blue"]),
-              ("At desk, talking", talk, C["amber"]),
-              ("At desk, not read", unread, C["cyan"]),
+    shares = [("At the desk", desk, C["green"]),
               ("Away from the desk", away, C["purple"])]
     total = sum(v for _, v, _ in shares) or 1.0
     return {"day": day, "people": len(rs),

@@ -88,15 +88,17 @@ def _observe(room, key, frame, boxes, model, now, out, crops, finder):
     # The Basement (25 Nov, Shamroze): only whether the desk has its
     # sitter -- no talking, no phone, no screen read there.
     import progress_data
-    presence = str(room) in progress_data.presence_rooms()
+    presence = str(room) in progress_data.presence_rooms() \
+        or not progress_data.AT_DESK_READ
     for d in mine:
         me = sat.get(d["code"])
-        state = "away"
+        state, visited = "away", False
         if me is not None:
+            visited = da.standing_visitor(persons, me, seated) is not None
             n = _count[d["code"]] = _count.get(d["code"], 0) + 1
             if presence:
                 state = "desk"
-            elif da.standing_visitor(persons, me, seated):
+            elif visited:
                 state = "talking"
             elif model is not None and n % PHONE_EVERY == 0:
                 # one close look: a phone, and a screen; a hand held to the
@@ -108,7 +110,7 @@ def _observe(room, key, frame, boxes, model, now, out, crops, finder):
                                                else "desk")
             else:
                 state = "desk"
-            if state != "talking":
+            if not visited:              # nobody else in the look
                 keep_look(day, d["code"], frame, me[2:6], now, out)
             path = os.path.join(crops or CROPS, day, "%s_%s.jpg"
                                 % (d["code"], now.strftime("%H")))

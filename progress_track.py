@@ -286,8 +286,9 @@ def _observe(room, key, frame, boxes, model, now):
         state = "away"
         if me is not None:
             taken.add(id(me))
-            if pdx.presence_only(p):
-                # The Basement (25 Nov): at the desk is all that is read.
+            if pdx.presence_only(p) or not pdx.AT_DESK_READ:
+                # The Basement (25 Nov), everywhere since 23 Dec: at the desk
+                # is all that is read.
                 state = "desk"
             else:
                 # One close look finds a phone and a screen (24 Nov); a hand

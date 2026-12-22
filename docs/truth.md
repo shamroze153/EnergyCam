@@ -226,6 +226,27 @@ a free desk whose own sitters that day had a box like theirs with the head at th
 14. It is 215 to 392 notes of 16-19,000 a day, 4% more hours at the named desks. (Fitted to these 48; the blind 60 above
 include what it adds.)
 
+### What they do at the desk -- 23 Dec, night: not read any more
+
+80 of the week's hourly desk pictures, mixed and judged blind, then put beside what the loop had read of the very same
+moment:
+
+| the loop had read | pictures | right          | what the others were                                 |
+|-------------------|----------|----------------|------------------------------------------------------|
+| "phone"           | 32       | 8, 3 more maybe | a phone lying on the desk, a hand at the chin        |
+| "talking"         | 24       | 9, 6 more maybe | somebody walking past, or working at the next desk   |
+| "computer"        | 12       | -              | says the camera sees a screen, not that it is in use |
+| "desk"            | 12       | -              | one of them was on a call, the phone at the ear      |
+
+* So the cards gave people 11% of their desk time "on the phone" (the middle one) and 41% to one in ten; a person's
+  "talking" on odd days had next to nothing to do with the same person's on even days (0.19, where time at the desk has
+  0.79 and first seen 0.86). It was a fifth of the score, and a "weak point". It is out of both
+  (`progress_data.AT_DESK_READ`).
+* YOLO26m over 900 pictures taken at random: a phone in the sitter's box in 35, and in a hand in 13 to 15 of those. With
+  the ones it misses (it found 6 of 11), a phone is in a hand in 2 to 4 of 100 looks at a desk. At a dozen looks a day
+  that is a look every other day or so: nothing to say of one person from it.
+* Each pass is spared a close look at every third sitter and a pose network (YOLOv8 on the processor).
+
 ## ACs, every unit -- 22 Dec 2026, judged on 23 Dec, night
 
 57 pictures: every calibrated unit's "on" and "off" of the day, as far as it had both. None wrong; 8 units ran.

@@ -441,9 +441,6 @@ def show_desks(mode, day):
                 "Last out": d["last"].dt.strftime("%H:%M"),
                 "At the desk, h": col("desk_min", 1 / 60.0, 1),
                 "Desk %": col("desk_pct", 100),
-                "Computer %": col("computer_pct", 100),
-                "Phone, min": col("phone_min"),
-                "Talking, min": col("talking_min"),
                 "Focus, h": col("focus_min", 1 / 60.0, 1),
                 "Core hours %": col("core_pct", 100),
                 "After hours, min": col("after_min"),
@@ -451,9 +448,8 @@ def show_desks(mode, day):
                 "Longest break, min": col("longest_break"),
                 "Part of the day": d["part"]})
             t = t[t["First in"].notna()]
-            st.caption("%d desks with somebody at them on %s -- computer and "
-                       "phone only from 24 Nov, when every desk's activity "
-                       "began to be read" % (len(t), day))
+            st.caption("%d desks with somebody at them on %s"
+                       % (len(t), day))
             stretch(st.dataframe, t.sort_values(["Room", "Desk"]),
                     hide_index=True)
             hours_cols = ["h%02d" % h for h in range(8, 23)]

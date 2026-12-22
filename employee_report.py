@@ -6,8 +6,8 @@ the department's card (how many employees, its productivity), its people
 as cards (their productivity beside the department's, the hours they
 usually spend), and one employee's report card -- when they come and go,
 productivity today so far and on average, how they compare with their
-team (where they are strong, where weak: late, out of the building, on
-the phone, talking a lot), and the signs people analytics watches before
+team (where they are strong, where weak: late, out of the building),
+and the signs people analytics watches before
 somebody burns out or leaves. "CEO ko decision lene mein aasani ho" --
 small and graphic, not every number of the day.
 
@@ -18,18 +18,17 @@ of 140-H where fewer than TEAM_MIN of it are measured on that factor):
             (within half an hour of their own usual), days present,
             time out of the building in the day
   camera    at the desk (of the office day), focus (desk time in
-            stretches of an hour or more), on the computer, on the phone,
-            talking at the desk (shares of the desk time) -- only where a
-            camera sees their own named desk
+            stretches of an hour or more) -- only where a camera sees their
+            own named desk
+
+23 Dec: "on the phone", "talking" and "on the computer" are gone from the
+card and the score (progress_data.AT_DESK_READ says why).
 
 What big companies do, and what this copies (research, 25 Nov night):
 presence and hours by badge or machine (Tesla's absenteeism reports,
 Amazon's badge data); uninterrupted focus of an hour or more, and long
 days as a wellbeing warning, never as credit (Microsoft Viva Insights;
-WHO/ILO on 55-hour weeks); the phone apart from talk at the desk, which
-is often the work itself (Google's Project Aristotle, Humanyze at Bank of
-America) -- so being quiet is no merit, and only a lot of talk is
-mentioned, as worth a look; time out of the building shown neutrally
+WHO/ILO on 55-hour weeks); time out of the building shown neutrally
 (Amazon and Barclays were faulted for punishing breaks); changes against
 the person's OWN usual as a reason for a check-in, not a penalty (IBM's
 attrition work, HBR's signs before quitting); teams compared only in
@@ -66,17 +65,12 @@ FACTORS = (
     ("out", "Out of the building", "minutes a day", -1, "machines"),
     ("desk", "At the desk", "of the office day", 1, "camera"),
     ("focus", "Focus", "desk time in stretches of 1 h+", 1, "camera"),
-    ("computer", "On the computer", "of desk time", 1, "camera"),
-    ("phone", "On the phone", "of desk time", -1, "camera"),
-    ("talking", "Talking at the desk", "of desk time (often work)", -1,
-     "camera"),
 )
 LABEL = {k: lab for k, lab, _, _, _ in FACTORS}
 WHAT = {k: what for k, _, what, _, _ in FACTORS}
 # How far from the team's usual is a real difference, not noise.
 MARGIN = {"hours": 0.5, "arrival": 20 / 60.0, "regular": 10.0,
-          "present": 5.0, "out": 25.0, "desk": 5.0, "focus": 5.0,
-          "computer": 5.0, "phone": 3.0, "talking": 5.0}
+          "present": 5.0, "out": 25.0, "desk": 5.0, "focus": 5.0}
 # Where each factor sits in the productivity score (productivity_view):
 # its part, its weight inside the part, and the factor as 0-100 points.
 IN_SCORE = {
@@ -85,19 +79,17 @@ IN_SCORE = {
     "present": ("attendance", 0.2, lambda v: v),
     "desk": ("desk", 0.5, lambda v: v),
     "focus": ("desk", 0.3, lambda v: v),
-    "computer": ("activity", 0.7, lambda v: v),
-    "phone": ("activity", 0.3, lambda v: 100.0 - v),
-    "talking": ("activity", 0.3, lambda v: 100.0 - v),
 }
 PART_W = dict(prv.WEIGHTS)
 SOURCES = (
     "<b>How big companies do it, and what this card copies:</b> presence "
     "and hours by badge or machine (Tesla, Amazon); focus in stretches of "
     "an hour or more, and long days as a wellbeing warning, never as "
-    "credit (Microsoft Viva Insights); the phone apart from talk at the "
-    "desk, which is often the work itself (Google, Humanyze); breaks shown, "
+    "credit (Microsoft Viva Insights); breaks shown, "
     "not punished; teams compared in groups of five or "
-    "more (Microsoft). <b>Not measured here:</b> the results of the work "
+    "more (Microsoft). <b>Not measured here:</b> what they do at the desk "
+    "(the cameras took a phone lying on it for a phone in use), and the "
+    "results of the work "
     "&mdash; goals met, quality &mdash; which Microsoft and Google weigh "
     "most; add the manager's rating when HR has it.")
 
@@ -207,10 +199,6 @@ def factors(e):
     parts = e.get("desk_parts") or []
     v["desk"] = parts[0][1] if len(parts) > 0 else None
     v["focus"] = parts[1][1] if len(parts) > 1 else None
-    a = e.get("act") or {}
-    v["computer"] = a.get("computer")
-    v["phone"] = a.get("phone")
-    v["talking"] = a.get("talking")
     return v
 
 
@@ -292,15 +280,6 @@ def _gap(key, a, b):
     return "%d points" % round(d)
 
 
-def _times(v, m, k, t):
-    """"twice GTM's 6%" or "12 points more than GTM's 6%"."""
-    times = v / m if m > 0 else None
-    if times and times >= 1.8:
-        return "%s %s's %s" % ("twice" if times < 2.5 else
-                               "%.0f times" % times, t, _fmt(k, m))
-    return "%s more than %s's %s" % (_gap(k, v, m), t, _fmt(k, m))
-
-
 def say(c, e):
     """One comparison in words, good or bad."""
     k, v, m, t = c["key"], c["value"], c["median"], esc(c["team"])
@@ -350,34 +329,16 @@ def say(c, e):
         return ("%s %s of desk time in stretches of an hour or more (%s)%s"
                 % ("Long focus:" if good else "Short bursts: only",
                    _fmt(k, v), usual, cam))
-    if k == "computer":
-        return ("%s %s of desk time (%s)%s"
-                % ("On the computer" if good else "Less on the computer:",
-                   _fmt(k, v), usual, cam))
-    if k == "phone":
-        if good:
-            return ("Rarely on the phone: %s of desk time (%s)%s"
-                    % (_fmt(k, v), usual, cam))
-        return ("On the phone %s of desk time &mdash; %s%s"
-                % (_fmt(k, v), _times(v, m, k, t), cam))
-    if k == "talking":
-        return ("Talks at the desk a lot: %s of desk time &mdash; %s; may "
-                "be work, worth a look%s" % (_fmt(k, v), _times(v, m, k, t),
-                                             cam))
     return ""
 
 
 def _strong_ok(c):
-    if c["key"] == "talking":
-        return False         # quiet is no merit: talk is often the work
     if c["key"] == "hours" and c["value"] > LONG_DAY_H:
         return False         # long days are a wellbeing sign, never credit
     return True
 
 
 def _weak_ok(c):
-    if c["key"] == "talking":
-        return c["value"] >= max(10.0, 2.0 * c["median"])
     if c["key"] == "out":
         return c["value"] >= max(45.0, 2.0 * c["median"])
     return True
@@ -406,8 +367,7 @@ def why(e, comps, emps):
         return ""
     avg = sum(mates) / float(len(mates))
     gap = p - avg
-    parts = {"attendance": e.get("attendance"), "desk": e.get("desk"),
-             "activity": e.get("activity")}
+    parts = {"attendance": e.get("attendance"), "desk": e.get("desk")}
     total = sum(PART_W[k] for k, v in parts.items() if v is not None) or 1.0
     pushes = []
     for c in comps:
@@ -471,7 +431,7 @@ def today(e, now, hours=(10.0, 20.0), last_day=None):
     if now is None:
         return {"score": None, "facts": [], "note": ""}
     day = now.strftime("%Y-%m-%d")
-    facts, att, desk, act = [], None, None, None
+    facts, att, desk = [], None, None
     s = (e.get("days") or {}).get(day)
     if s and s.get("first_in") is not None:
         f = _hour(s["first_in"])
@@ -502,15 +462,7 @@ def today(e, now, hours=(10.0, 20.0), last_day=None):
         desk = 0.5 * 100.0 * at + 0.3 * 100.0 * lp + 0.2 * on_time
         facts.append(("At the desk from", clock(fh)))
         facts.append(("At the desk so far", pv.dur(dm)))
-        h = next((r for r in p.get("history") or [] if r.get("day") == day),
-                 None)
-        if h and h.get("computer_min") and h.get("desk_min"):
-            dk = float(h["desk_min"])
-            c = min(1.0, float(h["computer_min"]) / dk)
-            t = min(1.0, (float(h.get("phone_min") or 0)
-                          + float(h.get("talking_min") or 0)) / dk)
-            act = 100.0 * (0.7 * c + 0.3 * (1.0 - t))
-    score = prv.productivity(att, desk, act)
+    score = prv.productivity(att, desk)
     note = ""
     if score is None:
         note = ("No score for today yet: %s%s." % (
@@ -1333,7 +1285,7 @@ def default_day(e, days):
 def allocation(e, day):
     """Where one day went, in minutes, from what measured it: the machines
     (in the building, out of it, first in, last out), the desk camera (at
-    the desk, of it on the computer / phone / talking) and places_day
+    the desk) and places_day
     (meeting rooms, cafe, smoking, prayer, the other campus) where they are
     known -- "cafe" and "campus" (27 Nov night) the day's minutes in the
     cafe and at the other campus, None where places_day has not the day."""
@@ -1342,18 +1294,13 @@ def allocation(e, day):
          "last": _hour(s.get("last_out")) if s.get("closed") else None,
          "in": s["inside_min"] if s.get("closed") and s.get("inside_min")
          else None, "out": _out_min(s) if s else None,
-         "desk": None, "computer": None, "phone": None, "talking": None,
-         "places": None, "cafe": None, "campus": None,
+         "desk": None, "places": None, "cafe": None, "campus": None,
          "partial": day == e.get("_cut")}
     p = e.get("board") or {}
     h = next((r for r in p.get("history") or [] if r.get("day") == day),
              None)
     if h:
         a["desk"] = h.get("desk_min")
-        if h.get("computer_min") is not None:
-            a["computer"] = h.get("computer_min")
-            a["phone"] = h.get("phone_min")
-            a["talking"] = h.get("talking_min")
         if a["first"] is None and h.get("first") is not None:
             a["first"] = _hour(h["first"])
         if a["in"] is None and h.get("in_min"):
@@ -1871,11 +1818,6 @@ def overview_html(e, day):
     legend = "".join('<span><i style="background:%s"></i>%s<b>%s</b></span>'
                      % (colour(k), PLACE_LABEL[k], span(m))
                      for k, m in parts if m > 0)
-    if a.get("computer") is not None and a.get("desk"):
-        legend += ('<span style="color:var(--t3)">at the desk: computer %s, '
-                   'phone %s, talking %s</span>'
-                   % (span(a["computer"]), span(a.get("phone") or 0),
-                      span(a.get("talking") or 0)))
     lo, hi = 7.0, 23.0
     for f_, t_, _, _ in line:
         lo, hi = min(lo, math.floor(f_)), max(hi, math.ceil(t_))
@@ -2015,13 +1957,12 @@ def team_usual(e, emps):
             "dept": e["dept"], "photo": "", "f": f,
             "productivity": int(round(p)) if p is not None else None,
             "attendance": avg("attendance"), "desk": avg("desk"),
-            "activity": avg("activity"), "board": None, "by": e.get("by")}
+            "board": None, "by": e.get("by")}
 
 
 def _points_of(e):
     """Each factor's share of the employee's score, in points."""
-    parts = {"attendance": e.get("attendance"), "desk": e.get("desk"),
-             "activity": e.get("activity")}
+    parts = {"attendance": e.get("attendance"), "desk": e.get("desk")}
     total = sum(PART_W[k] for k, v in parts.items() if v is not None) or 1.0
     out = {}
     for key, (part, w, s) in IN_SCORE.items():
@@ -2094,11 +2035,9 @@ def pair_html(a, b):
             ahead, abs(pa - pb), behind,
             ", mostly from %s" % why_ if why_ else ""))
     # what each does differently in the day -- the better one named, the
-    # better way said (earlier in; less out, on the phone, talking)
+    # better way said (earlier in; less out)
     verbs = {"arrival": "comes in %s earlier",
-             "out": "is out of the building %s a day less",
-             "talking": "talks at the desk %s less",
-             "phone": "is on the phone %s less"}
+             "out": "is out of the building %s a day less"}
 
     def by(k, va, vb):
         d = abs(va - vb)
@@ -2247,12 +2186,8 @@ def head_html(e, emps, now=None, hours=(10.0, 20.0), last_day=None,
                          round(100.0 * cov["seen"] / cov["inside"]),
                          cov["days"], "" if cov["days"] == 1 else "s"))
     if prv.complete(e):
-        why_not = {"low": " (computer time not told: low resolution)",
-                   "screen": " (computer time not told: no screen in view)"}
         measured += (' &middot; <b style="color:#d99a00">%s fully observed'
-                     '</b>' % prv.STAR) + (
-            why_not.get(prv.activity_untold(e), "")
-            if e.get("activity") is None else "")
+                     '</b>' % prv.STAR)
     elif prv.missing(e):
         measured += " &middot; no star yet: %s" % esc(
             prv.missing(e).split(":")[0])

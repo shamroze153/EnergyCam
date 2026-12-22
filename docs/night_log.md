@@ -2231,3 +2231,13 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   and set beside those measured the same way; a desk seen empty is no day missed.
 * The card's times are now the list's; long names keep their star on a phone; the comparison and the day's figures lie
   in two columns there.
+
+## 23 Dec, 04:25 (what they do at the desk)
+
+* 80 desk pictures judged blind beside the loop's own reading of the same moment: "on the phone" right 8-11 of 32,
+  "talking" 9-15 of 24, "computer" only whether the camera sees the screen. It was a fifth of the score and a "weak
+  point" on the cards. Out of the score, the card, the lists and the CSV, and the loop no longer reads it
+  (`progress_data.AT_DESK_READ`); presence is attendance and desk, half each.
+* YOLO26m tried for it: 13-15 of 35 phones in a hand. A phone is in a hand in 2-4 looks of 100: too rare to say of one
+  person. Not built.
+* `fm_issues`: what the CEO view does not ask for is no failure in let_pass.csv.

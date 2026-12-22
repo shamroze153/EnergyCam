@@ -3226,6 +3226,25 @@ def room_recorders(path="rooms.yaml"):
     return fm.recorders_by_room(yaml.safe_load(open(path, encoding="utf-8")))
 
 
+def _waste_so_far(local, where):
+    """{waste_today, waste_yday}: rupees seen wasted since midnight, and to
+    the same clock yesterday. What cannot be worked out is left out."""
+    import energy_rooms as er
+    midnight, to = local.normalize(), _to_5min(local)
+    day = pd.Timedelta(days=1)
+
+    def rupees(start, end):
+        return er.totals(cached_ledger(*(
+            pd.Timestamp(t).tz_convert("UTC").isoformat()
+            for t in (start, end)), where)).get("seen_waste_rs")
+    try:
+        return {"waste_today": rupees(midnight, to),
+                "waste_yday": rupees(midnight - day, to - day)}
+    except Exception:                                       # noqa: BLE001
+        let_pass.note()
+        return {}
+
+
 def fm_issues(df, now, where=None, days=None, quick=False):
     """The AI Facility Manager's issues for this campus, and what the page
     says round them (facility_manager.gather over what the other pages
@@ -3372,22 +3391,7 @@ def fm_issues(df, now, where=None, days=None, quick=False):
         passed=let_pass.keeps(let_pass.load(), datetime.now()))
     # since yesterday: the AC seen cooling empty rooms, today so far against
     # yesterday up to the same clock (the Today page's own figures)
-    waste = {}
-    try:
-        if quick:
-            raise LookupError("not asked for")
-        midnight = local.normalize()
-        to = _to_5min(local)
-
-        def _iso(t):
-            return pd.Timestamp(t).tz_convert("UTC").isoformat()
-        waste["waste_today"] = er.totals(cached_ledger(
-            _iso(midnight), _iso(to), where)).get("seen_waste_rs")
-        waste["waste_yday"] = er.totals(cached_ledger(
-            _iso(midnight - pd.Timedelta(days=1)),
-            _iso(to - pd.Timedelta(days=1)), where)).get("seen_waste_rs")
-    except Exception:                                       # noqa: BLE001
-        let_pass.note()
+    waste = {} if quick else _waste_so_far(local, where)
     judged = [r for r in rooms if not r["private"]]
     answering = sum(1 for r in judged if r["status"] in ("occupied", "empty"))
     unseen_units, _ = load_unwatched().get(where, (0, 0.0))
@@ -7554,11 +7558,7 @@ def _productivity_section(mode, emps, days, made, visitors=0, now=None,
              if e.get("staff") == "workforce" else "office",
              "Business unit": e["bu"],
              "Presence": e["productivity"], "Attendance": e["attendance"],
-             "Desk": e["desk"], "Activity": e["activity"],
-             "On the computer, % of desk time": round(e["act"]["computer"])
-             if e["act"] else None,
-             "Phone + talking, % of desk time": round(e["act"]["talk_phone"])
-             if e["act"] else None,
+             "Desk": e["desk"],
              "Desk days": e["desk_days"] or None, "Days in": e["days_in"],
              "Working days": e["of"],
              "Usual in": productivity_view._hhmm(e["usual_in"]).replace(

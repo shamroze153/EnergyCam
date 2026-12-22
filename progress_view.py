@@ -62,8 +62,10 @@ def away_word(kind, p=None):
 
 def presence(p):
     """Only where this employee is is measured -- not what they do at the
-    desk (progress_data.presence_only; the Basement since 25 Nov)."""
-    return bool((p or {}).get("presence_only"))
+    desk (progress_data.presence_only; the Basement since 25 Nov, everywhere
+    since 23 Dec, AT_DESK_READ)."""
+    import progress_data as pdx
+    return bool((p or {}).get("presence_only")) or not pdx.AT_DESK_READ
 
 
 # The day's kinds, as the page names them, in the order the bar shows them.
@@ -104,7 +106,8 @@ def day_block(focus, c, frm=8, to=24):
     slots = focus.get("slots") or []
     cols = []
     for s in slots:
-        key = "deskread" if s == "desk" else s
+        # the paler desk is "not read" beside minutes that were
+        key = "deskread" if s == "desk" and shown is DAY_PARTS else s
         cols.append(c.get(key, "transparent"))
     n = max(1, len(cols))
     rects = "".join('<rect x="%.3f" y="0" width="%.3f" height="10" fill="%s"/>'
@@ -1200,7 +1203,9 @@ def report(p, c, view=REPORT_VIEWS[0], start=10.0, now=None, end=20.0,
                 % (lanes or '<div class="pg-empty">Not at the desk yet today.'
                    '</div>', day_list(f, c, presence(p), own)))
     table = score_card(p, c, start, end, now, team) + table
-    if presence(p):
+    if presence(p) and not p.get("presence_only"):
+        how = "What they do at the desk is not read."
+    elif presence(p):
         how = ('Presence only, as asked for the %s: whether the employee is '
                'at the desk, in the %s off it, in the cafe or the smoking '
                'area, or out of the building — what they do at the desk is '
@@ -1266,8 +1271,7 @@ def team_table(people, c, days_shown=10):
                        "".join(cells), pct(avg)))
     return ('<div class="ec-h"><span class="t">Every day</span><span class="c">'
             'desk %% = time at the desk of the time in the office (first in to '
-            'last out, as watched); computer %% where the activity was read; '
-            '* part of the day watched</span></div>'
+            'last out, as watched); * part of the day watched</span></div>'
             '<div class="ec-card pg-tablewrap"><table class="pg-team"><thead>'
             '<tr><th></th>%s<th>usual</th></tr></thead><tbody>%s</tbody>'
             '</table></div>' % (head, "".join(rows)))
@@ -1285,7 +1289,7 @@ def late_days(history, days=7, start=10.0):
 
 def averages_table(people, days=7, start=10.0):
     """Each employee's usual over their last seven days in: in, out, the
-    office and the desk, computer and phone, breaks (progress_data.average)
+    office and the desk, breaks (progress_data.average)
     and the days they came in late (24 Nov). Shamroze, 23 Nov: "per day ya
     7 din ka average"."""
     import progress_data as pdx
@@ -1294,40 +1298,31 @@ def averages_table(people, days=7, start=10.0):
         a = pdx.average(p.get("history"), days)
         if a is None:
             rows.append('<tr><th class="who">%s%s<span>%s</span></th>'
-                        '<td colspan="10" class="none">no day in yet</td></tr>'
+                        '<td colspan="8" class="none">no day in yet</td></tr>'
                         % (face(p, "xs"), esc(tag(p)),
                            esc(p.get("department", ""))))
             continue
-        reads = a["read_days"] and not presence(p)
-        comp = ('<small>presence only</small>' if presence(p) else
-                "%s <small>%d day%s read</small>"
-                % (pct(a["computer_pct"]), a["read_days"],
-                   "" if a["read_days"] == 1 else "s")
-                if a["read_days"] else '<small>not read yet</small>')
         late, of = late_days(p.get("history"), days, start)
         rows.append(
             '<tr><th class="who">%s%s<span>%s</span></th><td>%d</td>'
             '<td><b>%s</b></td><td>%s</td><td><b>%s</b></td><td>%s</td>'
-            '<td>%s</td><td><b>%s</b></td><td>%s</td><td>%s</td><td>%s</td>'
-            '</tr>'
+            '<td>%s</td><td><b>%s</b></td><td>%s</td></tr>'
             % (face(p, "xs"), esc(tag(p)), esc(p.get("department", "")),
                a["days"], hhmm(a["first"] / 60.0 if a["first"] is not None
                                else None),
                ("%d of %d days" % (late, of)) if of else "--",
                hhmm(a["last"] / 60.0 if a["last"] is not None else None),
                dur(a["in_min"]), dur(a["desk_min"]), pct(a["desk_pct"]),
-               comp, dur(a["phone_min"]) if reads else "--",
                "%.1f (longest %s)" % (a["breaks"] or 0, dur(a["longest_break"]))
                if a["breaks"] is not None else "--"))
     return ('<div class="ec-h"><span class="t">The usual week</span>'
             '<span class="c">each employee&rsquo;s average over their last '
-            '%d days in (days only partly watched left out) &middot; computer '
-            'and phone only on the days the activity was read (from 23 Nov)'
+            '%d days in (days only partly watched left out)'
             '</span></div><div class="ec-card pg-tablewrap"><table '
             'class="pg-team pg-avg"><thead><tr><th></th><th>days</th>'
             '<th>in</th><th>late</th><th>out</th><th>in the office</th>'
             '<th>at the desk'
-            '</th><th>desk %%</th><th>computer %%</th><th>phone</th>'
+            '</th><th>desk %%</th>'
             '<th>breaks a day</th></tr></thead><tbody>%s</tbody></table>'
             '</div>' % (days, "".join(rows)))
 

@@ -52,6 +52,18 @@ def notes_at(times, **kw):
     return pd.DataFrame([note(t, **kw) for t in times])
 
 
+def read_at_desk(f):
+    """What is done at the desk is not read since 23 Dec (AT_DESK_READ); the
+    code that reads it is still tried here, for the day it may be right."""
+    def run(*a):
+        pdx.AT_DESK_READ = True
+        try:
+            return f(*a)
+        finally:
+            pdx.AT_DESK_READ = False
+    return run
+
+
 def check_timeline():
     print("-- a desk, pass by pass")
     p = passes_every("10:00", "11:00")            # 12 passes
@@ -324,6 +336,7 @@ def check_desk_activity():
                "desk_watch.py").read()), True)
 
 
+@read_at_desk
 def check_tracking():
     print("-- the whole day, and the loop's hook")
     import numpy as np
@@ -595,7 +608,7 @@ def check_average():
     html = pv.averages_table([{"code": "P9", "department": "Test",
                                "history": past}])
     check("the page's table says the usual in and out",
-          "10:10" in html and "20:10" in html and "1 day read" in html, True)
+          "10:10" in html and "20:10" in html, True)
 
 
 def check_cases():
@@ -967,10 +980,10 @@ def check_every_desk():
                             core_pct=0.7, late_min=75.0, after_min=0.0,
                             longest_break=30.0)])
     s = dd.summary(df, 7, {"dvr9.1-1": ("Test Person", "09999", "x")})
-    check("the desk's usual: who, in, hours, computer, focus, late starts",
+    check("the desk's usual: who, in, hours, focus, late starts",
           (s["Who"][0], s["Usual in"][0], s["At the desk, h a day"][0],
-           s["Computer %"][0], s["Focus, h a day"][0], s["Late starts"][0]),
-          ("Test Person", "10:00", 5.0, 50.0, 2.0, 1))
+           s["Focus, h a day"][0], s["Late starts"][0]),
+          ("Test Person", "10:00", 5.0, 2.0, 1))
     source = open("room_loop.py", encoding="utf-8").read()
     check("the loop reads every desk, guarded",
           "desk_watch.observe(room.name, key, wide, counted, model)" in source
@@ -2264,6 +2277,7 @@ def check_board():
     shutil.rmtree(tmp)
 
 
+@read_at_desk
 def check_presence_only():
     """25 Nov, Shamroze: the Basement's people only by where they are --
     at the desk, in the Basement off it, the cafe, the smoking area --
@@ -2632,25 +2646,16 @@ def check_attendance():
     sw_ = pv.period_score(pw_)
     check("desk score: of the minutes watched, a day watched 1 h skipped",
           (sw_["days"], round(sw_["parts"][0][1], 1)), (1, 80.0))
-    # Productivity (25 Nov): attendance 40, desk 40, activity 20; a part
-    # not measured gives its weight to the others.
+    # Productivity (25 Nov): attendance and desk, half each (23 Dec: what
+    # they do at the desk is no part of it); one alone counts whole.
     import productivity_view as prv
     hist_ = [{"desk_min": 300.0, "computer_min": 240.0, "phone_min": 15.0,
               "talking_min": 15.0},
              {"desk_min": 300.0, "computer_min": None}]
-    a_ = prv.activity({"history": hist_})
-    check("activity: computer 80% of desk time, phone+talk 10% -> 83",
-          (round(a_["computer"]), round(a_["talk_phone"]), round(a_["score"]),
-           a_["days"]), (80, 10, 83, 1))
-    check("  a desk whose camera never sees a screen: not readable",
-          prv.activity({"history": [{"desk_min": 300.0, "computer_min": 0.0,
-                                     "phone_min": 0, "talking_min": 0}]}),
-          None)
-    check("productivity: all three, two, or the machines alone",
-          (prv.productivity(60, 80, 90), prv.productivity(60, 80, None),
-           prv.productivity(60, None, None), prv.productivity(None, None,
-                                                              None)),
-          (74, 70, 60, None))
+    check("productivity: both, the machines alone, the desk alone, neither",
+          (prv.productivity(60, 80), prv.productivity(60, None),
+           prv.productivity(None, 80), prv.productivity(None, None)),
+          (70, 60, 80, None))
     board_ = [dict(pp_, employee_id="090042", code="dvr9.1-1",
                    history=hist_, name="Some One", department="Room")]
     rows_ = [{"eid": "90042", "days_in": 2, "of": 2, "usual_in": 10.0,
@@ -2667,8 +2672,18 @@ def check_attendance():
     by_ = {e["eid"]: e for e in em_}
     check("every employee: the machines for all, the desk where seen",
           (len(em_), by_["90042"]["measured"], by_["90043"]["measured"],
-           by_["90043"]["desk"]), (2, "desk camera + activity", "machines",
-                                   None))
+           by_["90043"]["desk"]), (2, "desk camera", "machines", None))
+    # 23 Dec: right one time in three, so nobody's day says it
+    rows_r = pd.DataFrame([{"time": "10:03:00", "code": "P9", "kind": "desk",
+                            "state": "phone", "room": "Test Room",
+                            "recorder": "dvr2", "channel": 15, "score": 1.0,
+                            "at": at("10:03")}])
+    act_ = pdx.day_activity(PERSON, DAY, rows=rows_r, reviews={},
+                            notes=notes_at(["10:01", "10:06"]),
+                            passes=passes_every("10:00", "11:00"))
+    check("a phone read at the desk is the desk, whoever wrote it down",
+          (act_["read"], act_["minutes"]["phone"],
+           act_["minutes"]["desk"] > 0), (0, 0.0, True))
     # 9 Dec: a score from the machines alone says to when the export ran,
     # once it is days old; a named desk unseen lately is not "not named"
     from datetime import datetime
@@ -2903,7 +2918,7 @@ def check_report_card():
         h, m = hhmm.split(":")
         return int(h) + int(m) / 60.0
 
-    def person(eid, i, o, p, dept="Testing", talking=5.0, last=None):
+    def person(eid, i, o, p, dept="Testing", last=None):
         days = {}
         for d in week:
             out_ = None if (d == week[-1] and last == "open") else o
@@ -2914,18 +2929,16 @@ def check_report_card():
         return {"eid": eid, "id": eid, "name": "Person %s" % eid,
                 "role": "Engineer", "dept": dept, "bu": "Unit A", "photo": "",
                 "days": days, "board": None, "attendance": p, "desk": None,
-                "activity": None, "desk_parts": None, "desk_days": 0,
-                "act": {"computer": 60.0, "phone": 3.0, "talking": talking,
-                        "talk_phone": 3.0 + talking},
+                "desk_parts": None, "desk_days": 0,
                 "productivity": p, "days_in": len(week), "of": len(week),
                 "usual_in": hr(i), "usual_out": hr(o),
                 "hours": hr(o) - hr(i)}
-    emps = er.prepare([person("1", "10:00", "19:00", 80, talking=30.0),
+    emps = er.prepare([person("1", "10:00", "19:00", 80),
                        person("2", "10:05", "19:05", 78),
                        person("3", "09:55", "18:55", 79),
                        person("4", "10:10", "19:10", 77, last="open"),
                        person("5", "11:30", "19:30", 60),
-                       person("6", "09:00", "20:30", 90, talking=0.0),
+                       person("6", "09:00", "20:30", 90),
                        person("7", "10:00", "19:00", 75, dept="Solo")])
     by = {e["eid"]: e for e in emps}
     late_c = er.compare(by["5"], emps)
@@ -2936,16 +2949,16 @@ def check_report_card():
           (len(late_w), "Comes in late" in er.say(late_w[0], by["5"]),
            late_w[0]["team"], late_w[0]["n"]), (1, True, "Testing", 6))
     strong6, _ = er.points(by["6"], er.compare(by["6"], emps))
-    check("  11.5 h a day is no strong point (a wellbeing sign, Microsoft) "
-          "-- and saying little is no merit",
+    check("  11.5 h a day is no strong point (a wellbeing sign, Microsoft)",
           ("hours" in [c["key"] for c in strong6],
-           "talking" in [c["key"] for c in strong6],
            any("Long days" in t for _, t in er.signals(by["6"]))),
-          (False, False, True))
-    _, weak1 = er.points(by["1"], er.compare(by["1"], emps))
-    check("  a lot of talk at the desk: worth a look, said as maybe work",
-          [("may be work" in er.say(c, by["1"])) for c in weak1
-           if c["key"] == "talking"], [True])
+          (False, True))
+    # 23 Dec: looked at blind, "on the phone" was right one time in three
+    check("  nothing of what they do at the desk: no factor, no word",
+          ({"phone", "talking", "computer"} & {k for k, *_ in er.FACTORS},
+           [w for w in ("on the phone", "talking", "on the computer")
+            if w in (er.points_html(by["1"], emps)
+                     + er.pair_html(by["1"], by["6"])).lower()]), (set(), []))
     check("  a team under five is compared with all of 140-H",
           er.compare(by["7"], emps)[0]["team"], "140-H")
     check("  a steady pattern says so",
@@ -3030,12 +3043,7 @@ def check_report_card():
           # 24 Nov: 200 left -- 150 desk empty, 30 not watched, 20 no record
           ({"desk_empty": 150.0, "unwatched": 30.0, "untracked": 0.0,
             "no_record": 20.0}, True, 1))
-    # a desk whose camera never sees a screen: activity cannot be told
-    noscr_ = dict(full_, activity=None, board={"history": [
-        {"day": d1_, "desk_pct": 0.6, "desk_min": 300, "computer_min": 0.0},
-        {"day": d2_, "desk_pct": 0.5, "desk_min": 280,
-         "computer_min": 0.0}]})
-    unread_ = dict(full_, activity=None, board={"history": [
+    unread_ = dict(full_, board={"history": [
         {"day": d2_, "desk_pct": 0.6, "desk_min": 300,
          "computer_min": None}]})
     # 27 Nov night: a desk showing them 13% of their day -- no star
@@ -3064,17 +3072,8 @@ def check_report_card():
           (prv0.complete(half_seen_), "placed them for 42%" in prv0.missing(
               half_seen_), round(100 * prv0.day_seen(met_)),
            prv0.complete(met_)), (False, True, 54, True))
-    check("  complete too where no screen is in view; not where unread",
-          (prv0.complete(noscr_), prv0.complete(unread_),
-           prv0.missing(unread_), "not told" in er.head_html(noscr_, emps,
-                                                             now_)),
-          (True, False, "desk activity (not read yet)", True))
-    lowres_ = dict(unread_, board={"recorder": "nvr4", "history": [
-        {"day": d2_, "desk_pct": 0.6, "desk_min": 300,
-         "computer_min": None}]})
-    check("  and at a desk whose camera is read at low resolution (nvr4)",
-          (prv0.complete(lowres_), "low resolution" in er.head_html(
-              lowres_, emps, now_)), (True, True))
+    check("  complete whatever was or was not read of their screen",
+          (prv0.complete(unread_), prv0.missing(unread_)), (True, ""))
     # 26 Nov night (Shamroze): the overview first -- where a day went --
     # against a colleague ("X, Y se kyun behtar"), and the workforce apart
     import productivity_view as prv2
@@ -3299,7 +3298,7 @@ def check_report_card():
           ([r[0] for r in rows_ if r[3] == "a"][:2], bool(gap_),
            "30 points</b> ahead" in vs_,
            "comes in 2 h 30 min earlier" in vs_, "is no credit" in vs_),
-          (["arrival", "talking"], True, True, True, True))
+          (["arrival"], True, True, True, True))
     a_, b_ = ({"eid": x, "name": n, "role": "", "productivity": 60,
                "f": {"hours": h, "arrival": 11.0}}
               for x, n, h in (("a", "One Test", 9.9), ("b", "Two Test", 8.4)))

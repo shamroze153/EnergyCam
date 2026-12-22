@@ -916,6 +916,15 @@ ACTIVITY_REACH = pd.Timedelta(minutes=8)
 # progress.yaml's `presence_only:`) have no computer / phone / talking
 # read, written or shown; a person's own `presence_only: true/false` wins.
 PRESENCE_ONLY = ("Basement",)
+# What anybody does at their desk is not read, shown or scored since 23 Dec.
+# 80 desk pictures looked at blind beside what had been read of them: "on
+# the phone" was right 8 to 11 times of 32 (the rest a phone lying on the
+# desk, or a hand at the chin), "talking" 9 to 15 of 24 (somebody walking
+# past), and "at the computer" only said whether the camera sees the screen.
+# A phone is in a hand in 2 to 4 of 100 looks; the cards said 11, and 41 for
+# one in ten people. YOLO26m does no better in one look (13 of 35 in a hand).
+# True again only after such a look says it is right.
+AT_DESK_READ = False
 _presence = {"mtime": None, "rooms": frozenset(PRESENCE_ONLY)}
 
 
@@ -1114,7 +1123,7 @@ def day_activity(person, day, rows=None, notes=None, passes=None,
         if len(mine) else []
     acts = mine[(mine["kind"] == "desk") & (mine["state"] != "away")] \
         if len(mine) else mine
-    if presence_only(person) and len(acts):
+    if (presence_only(person) or not AT_DESK_READ) and len(acts):
         acts = acts.iloc[0:0]          # where they are, not what they do
     # A sighting by face (progress_track, faces.py) stands as confirmed
     # whatever its number -- a face is only "face" far above the line --

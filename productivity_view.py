@@ -3,22 +3,20 @@
 Shamroze, 25 Nov 2026: a score for every employee, to hand in -- "CEO
 dekhe to usko acha lage" -- from everything measured: the attendance
 machines for everybody, and where a camera sees the employee's own named
-desk, the time at it and what was going on there (on the computer, on the
-phone, talking).
+desk, the time at it.
 
-  productivity  attendance 40%, desk 40%, desk activity 20% -- a part not
-                measured hands its weight to the others, so a desk no camera
-                sees is the attendance score alone, never a zero
+  productivity  attendance and desk, half each -- a part not measured hands
+                its weight to the other, so a desk no camera sees is the
+                attendance score alone, never a zero
   attendance    attendance_view.score: hours in the building of a 10-hour
                 day, at their own usual hour, days in (machines)
   desk          progress_view.period_score: at the desk of the office day,
                 in stretches of an hour+, on time (cameras)
-  activity      over the days the desk's activity was read: on the computer
-                (70%) and NOT on the phone or talking (30%), as shares of the
-                desk time; a desk whose camera never sees a screen is "not
-                readable", not zero
 
-Time in the building and at the desk, and what the camera saw there --
+What they do at the desk is no part of it since 23 Dec
+(progress_data.AT_DESK_READ: "on the phone" was right one time in three).
+
+Time in the building and at the desk --
 never the worth of the work (CLAUDE.md: "at the desk", never
 "productive"). No Streamlit, no OpenCV (the hosted page has neither):
 rows in, HTML out. Names, IDs and directory-photo icons only where the
@@ -32,7 +30,7 @@ import attendance_view as av
 import progress_view as pv
 from overview import css, esc
 
-WEIGHTS = (("attendance", 0.4), ("desk", 0.4), ("activity", 0.2))
+WEIGHTS = (("attendance", 0.5), ("desk", 0.5))
 ACT_DAYS = 7
 # a day their desk's camera was read for less than this is no day watched
 # (progress_view.MIN_WATCHED, not imported: the hosted page loads this alone)
@@ -61,34 +59,9 @@ def _key(eid):
     return str(eid or "").strip().lstrip("0") or "0"
 
 
-def activity(p, days=ACT_DAYS):
-    """{computer, talk_phone (% of desk time), phone_min, talking_min (a
-    day), score, days} over the last `days` days the desk's activity was
-    read; None when never read, or when the camera never saw a screen there
-    (then "on the computer" cannot be told from "at the desk")."""
-    recs = [r for r in p.get("history") or []
-            if r.get("computer_min") is not None
-            and (r.get("desk_min") or 0) > 0][-days:]
-    if not recs:
-        return None
-    desk = sum(float(r["desk_min"]) for r in recs)
-    comp = sum(float(r.get("computer_min") or 0) for r in recs)
-    phone = sum(float(r.get("phone_min") or 0) for r in recs)
-    talk = sum(float(r.get("talking_min") or 0) for r in recs)
-    if comp <= 0 or desk <= 0:
-        return None
-    c = min(1.0, comp / desk)
-    t = min(1.0, (phone + talk) / desk)
-    return {"computer": 100.0 * c, "talk_phone": 100.0 * t,
-            "phone": 100.0 * min(1.0, phone / desk),
-            "talking": 100.0 * min(1.0, talk / desk),
-            "phone_min": phone / len(recs), "talking_min": talk / len(recs),
-            "score": 100.0 * (0.7 * c + 0.3 * (1.0 - t)), "days": len(recs)}
-
-
-def productivity(att, desk, act):
+def productivity(att, desk):
     """The weighted mean of the parts measured; None with none."""
-    got = [(v, w) for (k, w), v in zip(WEIGHTS, (att, desk, act))
+    got = [(v, w) for (k, w), v in zip(WEIGHTS, (att, desk))
            if v is not None]
     if not got:
         return None
@@ -439,9 +412,7 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
                                      .items() if d not in gaps})) \
             if r else None
         d = pv.period_score(p, hours[0], hours[1], now) if p else None
-        a = activity(p) if p and d else None
         ds = int(round(d["score"])) if d else None
-        ac = int(round(a["score"])) if a else None
         return {
             "eid": eid, "id": ro.get("employee_id") or eid,
             "name": ro.get("name") or "Code %s" % eid,
@@ -450,11 +421,11 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
             "bu": ro.get("project") or "Other",
             "photo": photos.get(eid) or ro.get("photo") or "",
             "days": (r or {}).get("days") or {}, "board": p,
-            "attendance": att, "desk": ds, "activity": ac,
+            "attendance": att, "desk": ds,
             "desk_parts": d["parts"] if d else None,
-            "desk_days": d["days"] if d else 0, "act": a,
+            "desk_days": d["days"] if d else 0,
             # by faces alone, or a desk seen on a day or two: no figure yet
-            "productivity": productivity(att, ds, ac)
+            "productivity": productivity(att, ds)
             if w.get("by") != "faces" else None,
             "days_in": r["days_in"] if r else None,
             "of": r["of"] if r else None,
@@ -464,8 +435,7 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
             # what tells their usual day (one_way), and the machines' own
             "by": w.get("by"), "m_in": w.get("m_in"), "m_of": w.get("m_of"),
             "m_hours": w.get("m_hours"), "m_to": stale[4:],
-            "measured": (("desk camera + activity" if ac is not None else
-                          "desk camera" if ds is not None
+            "measured": (("desk camera" if ds is not None
                           else "machines" + stale)
                          + (", %d day%s camera only" % (
                              r["camera_days"],
@@ -648,17 +618,15 @@ def summary_html(mode, emps, days, made="", visitors=0):
     n = len(emps)
     prod = [e["productivity"] for e in emps if e["productivity"] is not None]
     with_desk = [e for e in emps if e["desk"] is not None]
-    with_act = [e for e in emps if e["activity"] is not None]
     ins = sorted(e["usual_in"] for e in emps if e["usual_in"] is not None)
     pres = _mean([e["days_in"] / float(e["of"]) for e in emps
                   if e.get("of")])
-    comp = _mean([e["act"]["computer"] for e in with_act])
     tiles = [
         ("Employees scored", "%d" % n, "100%% of 140-H's employees%s" % (
             " &middot; %d from 141-D left out" % visitors if visitors
             else "")),
         ("Presence, average", "%d" % round(_mean(prod)) if prod else "-",
-         "of 100 &middot; attendance, desk, activity"),
+         "of 100 &middot; attendance and desk"),
         ("In the building, a day", "%.1f h" % (_mean([e["hours"] for e in emps])
                                                 or 0),
          "IN to OUT, days that end on an OUT"),
@@ -668,8 +636,6 @@ def summary_html(mode, emps, days, made="", visitors=0):
          else "-", "of the working days"),
         ("Desk measured by camera", "%d" % len(with_desk),
          "their own named desk in a camera"),
-        ("On the computer", "%d%%" % round(comp) if comp is not None else "-",
-         "of desk time, where the screen is seen (%d)" % len(with_act)),
         ("Attendance score, average", "%d" % round(_mean(
             [e["attendance"] for e in emps]) or 0), "machines, everybody")]
     bins = [0] * 10
@@ -678,9 +644,8 @@ def summary_html(mode, emps, days, made="", visitors=0):
     arr = defaultdict(int)
     for t in ins:
         arr[min(max(int(t) - 7, 0), 9)] += 1
-    n_desk, n_act = len(with_desk), len(with_act)
-    cov = [("var(--accent)", n_act, "desk camera + activity"),
-           ("var(--accent)", n_desk - n_act, "desk camera"),
+    n_desk = len(with_desk)
+    cov = [("var(--accent)", n_desk, "desk camera"),
            ("var(--line2)", n - n_desk, "machines only")]
     dept = group_rows(emps, "dept")
     units = group_rows(emps, "bu")
@@ -690,7 +655,7 @@ def summary_html(mode, emps, days, made="", visitors=0):
         '<div class="pr-hero"><div><h2>Presence &middot; 140-H</h2><p>'
         'Every 140-H employee (most of their punches at its machines), %s to '
         '%s: time in the building from the attendance machines, and where a '
-        'camera sees their own desk, the time at it and what went on there.'
+        'camera sees their own desk, the time at it.'
         '</p></div>'
         '<span class="pr-badge">%d employees &middot; %s</span></div>'
         % (esc(days[0]) if days else "", esc(days[-1]) if days else "", n,
@@ -737,32 +702,6 @@ def _kpis(tiles):
 
 
 STAR = "&#9733;"
-
-
-def screen_unseen(e, days=ACT_DAYS):
-    """Their desk's activity was read, but no screen was ever seen there
-    (the camera's angle): "on the computer" cannot be told at that desk,
-    so the activity part is as measured as it can be."""
-    recs = [r for r in (e.get("board") or {}).get("history") or []
-            if r.get("computer_min") is not None
-            and (r.get("desk_min") or 0) > 0][-days:]
-    return bool(recs) and sum(float(r.get("computer_min") or 0)
-                              for r in recs) <= 0
-
-
-# Recorders the pass reads at 640x360 (rooms.yaml stream "sub"; their AC
-# calibrations are in those pixels): no screen or phone can be made out at
-# their desks -- 27 Nov, every activity row of nvr4's (the Basement's)
-# desks was "desk" or "away".
-LOW_RES = ("nvr1", "nvr4")
-
-
-def activity_untold(e):
-    """Why desk activity cannot be told at their desk: "low" (a camera read
-    at low resolution), "screen" (no screen ever in its view), else ""."""
-    if str((e.get("board") or {}).get("recorder") or "") in LOW_RES:
-        return "low"
-    return "screen" if screen_unseen(e) else ""
 
 
 # 27 Nov night (Shamroze, on a starred card with 1 h at the desk and 8 h
@@ -935,19 +874,16 @@ def coverage(e, days=ACT_DAYS):
 def complete(e):
     """Every part of an office employee's productivity that the cameras
     can measure, measured -- the attendance machines, their own desk in a
-    camera (and it shows them for a fair part of their day: DESK_SEEN_MIN),
-    the cameras placing them for most of it (SEEN_MIN), and what went on
-    at the desk (desk activity; where the camera cannot tell it -- no
-    screen in view, or a low-resolution camera -- that part is not waited
-    for). Shamroze, 27 Nov: "jin employees ki productivity poori ho jaye,
-    un ke report card par star"."""
+    camera (and it shows them for a fair part of their day: DESK_SEEN_MIN)
+    and the cameras placing them for most of it (SEEN_MIN). Shamroze, 27
+    Nov: "jin employees ki productivity poori ho jaye, un ke report card
+    par star"."""
     seen, placed = desk_seen(e), day_seen(e)
     return (e.get("staff") != "workforce"
             and e.get("attendance") is not None
             and e.get("desk") is not None
             and seen is not None and seen >= DESK_SEEN_MIN
-            and placed is not None and placed >= SEEN_MIN
-            and (e.get("activity") is not None or bool(activity_untold(e))))
+            and placed is not None and placed >= SEEN_MIN)
 
 
 def missing(e):
@@ -978,8 +914,6 @@ def missing(e):
                    "their time in the building, under half — the rest in "
                    "the building where no camera reads faces"
                    % round(100 * placed))
-    elif e.get("activity") is None:
-        out.append("desk activity (not read yet)")
     return ", ".join(out)
 
 
@@ -1241,9 +1175,8 @@ def small_teams_folded(depts, least=SMALL_TEAM):
 
 def star_html(e):
     """The gold star beside a complete employee's name, else nothing."""
-    return ('<span title="Fully observed: attendance, desk camera and desk '
-            'activity measured, and the cameras placed them for at least '
-            'half of their time in the building" aria-label="complete" '
+    return ('<span title="Fully observed: attendance and desk camera '
+            'measured, and the cameras placed them for at least half of their time in the building" aria-label="complete" '
             'style="color:'
             '#d99a00;margin-left:.3em">%s</span>' % STAR) if complete(e) \
         else ""
@@ -1287,7 +1220,7 @@ def top_html(mode, emps, days, made="", visitors=0, crew=0, campus="140-H",
              else "-", "of 100"),
             ("Departments", "%d" % n_dept, "open one for its people"),
             ("Desks seen by camera", "%d" % n_desk,
-             ("%s %d complete (attendance, desk and activity) &middot; the "
+             ("%s %d complete (attendance and desk) &middot; the "
               "rest by the machines alone" % (
                   STAR, sum(1 for e in emps if complete(e))))
              if n_desk else "none named here yet: the machines alone")]),
@@ -1351,7 +1284,7 @@ def dept_table_html(mode, es):
     """The department's people, highest productivity first, in the page's
     own colours (Streamlit's table is dark on the light page -- 25 Nov:
     "ajeeb lag raha hai"): rank, photo, name and role, the productivity
-    bar, attendance, desk, activity, days in, the usual in and out."""
+    bar, attendance, desk, days in, the usual in and out."""
     rows = []
     for i, e in enumerate(sorted(es, key=lambda e: -(e["productivity"] or 0)),
                           1):
@@ -1360,13 +1293,12 @@ def dept_table_html(mode, es):
             '<tr><td class="rk">%d</td><td class="ph">%s</td><td class="l">'
             '<b>%s</b><span class="sub">%s</span></td><td class="l"><div '
             'class="hb"><i style="width:%d%%"></i><span>%s</span></div></td>'
-            '<td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s&ndash;%s</td>'
+            '<td>%s</td><td>%s</td><td>%s</td><td>%s&ndash;%s</td>'
             '<td>%s</td></tr>'
             % (i, _photo(e), esc(e["name"]), esc(e["role"]), p or 0,
                "%d" % p if p is not None else "-",
                e["attendance"] if e["attendance"] is not None else "&ndash;",
                e["desk"] if e["desk"] is not None else "&ndash;",
-               e["activity"] if e["activity"] is not None else "&ndash;",
                ("%d/%d" % (e["days_in"], e["of"])) if e["days_in"] is not None
                and e.get("of") else "&ndash;",
                _hhmm(e["usual_in"]), _hhmm(e["usual_out"]),
@@ -1376,11 +1308,11 @@ def dept_table_html(mode, es):
         _styles(mode), '<div class="ec pr"><div class="ec-card pr-wrap '
         'pr-dt"><table><thead><tr><th>#</th><th></th><th class="l">Employee'
         '</th><th class="l">Presence</th><th>Attendance</th><th>Desk</th>'
-        '<th>Activity</th><th>Days in</th><th>Usual in&ndash;out</th><th>'
+        '<th>Days in</th><th>Usual in&ndash;out</th><th>'
         'In the building</th></tr></thead><tbody>%s</tbody></table></div>'
-        '<div class="pr-note">Presence = attendance 40%%, desk 40%%, '
-        'desk activity 20%%; &ndash; where a part is not measured (its '
-        'weight goes to the others).</div></div>' % "".join(rows)])
+        '<div class="pr-note">Presence = attendance and desk, half each; '
+        '&ndash; where a part is not measured (the other then counts '
+        'alone).</div></div>' % "".join(rows)])
 
 
 def group_rows(emps, key):
@@ -1437,7 +1369,7 @@ def profile_html(mode, e, emps):
                     and x["productivity"] is not None])
     all_avg = _mean([x["productivity"] for x in emps
                      if x["productivity"] is not None])
-    d, a = e.get("desk_parts"), e.get("act")
+    d = e.get("desk_parts")
 
     def tile(k, v, s):
         return ('<div class="ec-card ec-kpi"><div class="k">%s</div><div '
@@ -1450,9 +1382,6 @@ def profile_html(mode, e, emps):
     desk_sub = ("at the desk %d%% &middot; focus %d%% &middot; on time %d%%"
                 % tuple(round(v or 0) for _, v in d)) if d \
         else "no camera sees their own desk"
-    act_sub = ("computer %d%% &middot; phone+talking %d%% of desk time"
-               % (round(a["computer"]), round(a["talk_phone"]))) if a \
-        else "not read at their desk"
     bars = []
     top = float(max([x["productivity"] for x in mates] or [1]))
     for i, x in enumerate(mates, 1):
@@ -1490,10 +1419,9 @@ def profile_html(mode, e, emps):
         % (_photo(e), esc(e["name"]), esc(e["role"]), esc(e["dept"]),
            esc(e["bu"]), esc(str(e["id"])), e["productivity"]
            if e["productivity"] is not None else "-"),
-        '<div class="pr-kpis">%s%s%s%s</div>' % (
+        '<div class="pr-kpis">%s%s%s</div>' % (
             tile("Attendance (machines)", e["attendance"], att_sub),
             tile("Desk (cameras)", e["desk"], desk_sub),
-            tile("Activity at the desk", e["activity"], act_sub),
             '<div class="ec-card ec-kpi"><div class="k">Among colleagues</div>'
             '<div class="v">%s</div><div class="s">in %s (%d) &middot; dept '
             'avg %s &middot; BU avg %s &middot; %s %s</div></div>'
@@ -1550,11 +1478,10 @@ def table_html(mode, emps, dept=None):
             by[e["dept"]].append(e)
     body = []
     for name, es in sorted(by.items()):
-        body.append('<tr class="dh"><td colspan="9">%s<span>%d employee%s'
+        body.append('<tr class="dh"><td colspan="8">%s<span>%d employee%s'
                     '</span></td></tr>' % (esc(name), len(es),
                                            "" if len(es) == 1 else "s"))
         for e in sorted(es, key=lambda e: -(e["productivity"] or 0)):
-            a = e["act"]
             dp = ""
             if e["desk_parts"]:
                 dp = '<span class="sub">at desk %s%% &middot; focus %s%% ' \
@@ -1565,7 +1492,7 @@ def table_html(mode, emps, dept=None):
                 '<tr><td class="ph">%s</td><td class="l"><b>%s</b><span '
                 'class="sub">%s &middot; %s</span></td><td class="sc"><b>%s'
                 '</b><i style="width:%dpx"></i></td><td>%s</td><td>%s%s</td>'
-                '<td>%s</td><td>%s</td><td>%s&ndash;%s</td><td class="l">%s'
+                '<td>%s</td><td>%s&ndash;%s</td><td class="l">%s'
                 '</td></tr>'
                 % (_photo(e), esc(e["name"]), esc(str(e["id"])),
                    esc(e["role"]), e["productivity"] if e["productivity"]
@@ -1573,10 +1500,6 @@ def table_html(mode, emps, dept=None):
                    e["attendance"] if e["attendance"] is not None else "-",
                    e["desk"] if e["desk"] is not None
                    else '<span class="na">not seen</span>', dp,
-                   ('%d<span class="sub">computer %d%% &middot; phone+talk %d%%'
-                    '</span>' % (e["activity"], round(a["computer"]),
-                                 round(a["talk_phone"]))) if a
-                   else '<span class="na">&ndash;</span>',
                    ("%d/%d" % (e["days_in"], e["of"])) if e["days_in"]
                    is not None else "&ndash;",
                    _hhmm(e["usual_in"]), _hhmm(e["usual_out"]),
@@ -1584,17 +1507,13 @@ def table_html(mode, emps, dept=None):
     return "".join([
         _styles(mode), '<div class="ec pr"><div class="ec-card pr-wrap">'
         '<table><thead><tr><th></th><th class="l">Employee</th><th class="l">'
-        'Presence</th><th>Attendance</th><th>Desk</th><th>Activity</th>'
+        'Presence</th><th>Attendance</th><th>Desk</th>'
         '<th>Days in</th><th>Usual in&ndash;out</th><th class="l">Measured by'
         '</th></tr></thead><tbody>%s</tbody></table></div>' % "".join(body),
-        '<div class="pr-note"><b>Presence</b> = attendance 40%, desk '
-        '40%, desk activity 20%; a part not measured gives its weight to '
-        'the others &mdash; a desk no camera sees leaves the attendance score '
+        '<div class="pr-note"><b>Presence</b> = attendance and desk, half '
+        'each; a desk no camera sees leaves the attendance score '
         'alone. <b>Attendance</b> (the machines): hours in the building of a '
         '10-hour day 50%, at their own usual hour 30%, days in 20%. '
         '<b>Desk</b> (the cameras): at the desk of the office day 50%, in '
-        'stretches of an hour or more 30%, on time 20%. <b>Activity</b>: '
-        'on the computer 70% and not on the phone or talking 30%, as '
-        'shares of the desk time, over the days it was read; a desk whose '
-        'camera never sees a screen has none. Time and what the camera saw '
-        '&mdash; never the worth of the work.</div></div>'])
+        'stretches of an hour or more 30%, on time 20%. Time in the building '
+        'and at the desk &mdash; never the worth of the work.</div></div>'])

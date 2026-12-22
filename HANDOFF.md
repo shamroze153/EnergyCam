@@ -21,6 +21,9 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
 * Memory: AdaFace keeps one copy of its network (1,003 -> 448 MB a process); the replay lets each picture go.
 * Presence: hours at a desk were a third too short since 7 December (docs/truth.md, "why its hours were too short");
   fixed in progress_data.passes / timeline and settle.py. Days before 9 December cannot be worked out again.
+* The report card: each person measured one way, and nothing said of them that luck or a wrong reading made up:
+  "coming in later", "hours falling" (shuffled days said it as often) and "on the phone", "talking" (right one time in
+  three, docs/truth.md) are gone from card and score. HE ASKED for computer / phone / talking hours on 23 Nov: tell him.
 * A pass has no batches any more (room_loop.sweep): a slow camera holds up nobody else.
 * The pages at a phone's width, every tab: "Who comes when", Numbers and Where to start no longer price empty hours
   nobody saw an AC run in (CLAUDE.md, "The pages, 23 Dec"); one type family; the 3D counts the street apart. Not looked
