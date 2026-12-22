@@ -156,6 +156,17 @@ Presence page's front (21 Dec, Shamroze: "abhi page dekho to weird lagta hai
   hosted page has their department from `_attendance["board_people"]` (restart
   the loop).
 
+IR blaster (22 Dec, Shamroze: "camera dekhe koi nahi, AC band kar de ... office
+hours hain to 26 par"): `ir_blaster/ir_blaster.ino`, NodeMCU + KY-005 (D2 -> S,
+GND -> -, its middle pin left empty) + KY-022 (D5 -> S, 3V3 -> +, GND -> -), five
+female-to-female wires, no breadboard. It learns "off", "26" and "24" from the
+real remote on its own page (WiFi "AC-Remote", 192.168.4.1), keeps them in the
+board's flash and sends them again; `/send?c=off&key=` and `/state` are for the
+loop. Compiled here (arduino-cli in the Arduino IDE's folder, IRremoteESP8266
+2.9.0), not yet run on a board. `ir_blaster/secrets.h` is git-ignored. Flashing is
+Shamroze's. The loop's side (empty and seen running: 26 in office hours, off after
+them; the camera confirms) is not built: do it when a board answers `/state`.
+
 Night alert with pictures (17 Dec, Shamroze: "rat 7 baje ke baad ... AC
 on hai room me koi na ho ... email kar diya karo ... tasveer ke saath ...
 saving bhi ... peak time to must"): `night_mail.py`.
@@ -555,6 +566,8 @@ the same job now also
   "against" is HELD (people/names_held.csv): `desks_data.load_desk_names`
   leaves it out, so nobody gets those hours and no gallery learns from it; it is
   asked in the review PDF; a "right", or naming it again by hand, puts it back.
+  A desk with under 20 faces in those days is judged on its older ones too, from
+  the day after the name was given (`evidence`; proven 61 -> 68 the same day).
   6,759 wrong names given on purpose: none proven, 0.5% backed. First look, 170
   names: 61 proven, 25 backed, 7 against, 77 with no face that says anything --
   most names were given by punch times or by hand, so never say "97% right" of

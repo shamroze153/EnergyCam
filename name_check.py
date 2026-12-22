@@ -20,7 +20,8 @@ DAYS days, all of them.
 
 How far that can be trusted, tried on 22 Dec with 6,759 wrong names given on
 purpose to the same desks: none came out proven, 0.5% backed, 48% against
-(66% of those at desks with faces).
+(66% of those at desks with faces). With the older days for desks of few faces
+(`evidence`; 2,026 more wrong names): none proven, 0.4% backed.
 
 A held name (people/names_held.csv) is as if not given: desks_data.
 load_desk_names leaves it out, so its desk's hours are nobody's, no gallery
@@ -46,6 +47,11 @@ HELD = os.path.join("people", "names_held.csv")        # = desks_data.HELD
 COLS = ["code", "employee_id", "status", "faces", "clear", "mine", "other",
         "own", "best", "rank", "at"]
 DAYS = 14
+# A desk with few faces in those days is judged on its older ones too (22 Dec:
+# the numbers of the hourly pictures are kept since 24 Nov) -- where the name
+# already stood on that day, or an earlier sitter would speak against it.
+FEW = 20
+OLDER = 45
 FACES = 5                    # fewer say nothing
 CLEAR = 0.30                 # a single face this like somebody says who
 OWN, LEAD = 0.35, 0.10       # the desk's mean: proven
@@ -120,6 +126,41 @@ def holds(rows, held, checked):
     return out
 
 
+def evidence(per, given, today, days=DAYS, few=FEW):
+    """{code: [vector]} to judge each desk by: its faces of the last `days`,
+    and where they are fewer than `few` its older ones too, from the day after
+    the name was given. per: {(code, day): [vector]}; given: {code: day the
+    name was given}. Pure."""
+    since = (datetime.strptime(today, "%Y-%m-%d")
+             - timedelta(days=days - 1)).strftime("%Y-%m-%d")
+    out, old = {}, {}
+    for (c, d), vs in per.items():
+        if d >= since:
+            out.setdefault(c, []).extend(vs)
+        elif d > given.get(c, "9999"):
+            old.setdefault(c, []).extend(vs)
+    for c, vs in old.items():
+        if len(out.get(c, ())) < few:
+            out[c] = list(out.get(c, ())) + list(vs)
+    return out
+
+
+def given_on(path=None):
+    """{code: the day its present name was given}."""
+    import desks_data
+    out = {}
+    try:
+        with open(path or desks_data.DESK_NAMES, encoding="utf-8") as fh:
+            for r in csv.DictReader(fh):
+                was = out.get(r["code"])
+                if was and was[0] == r["employee_id"]:
+                    continue                  # the same name said again
+                out[r["code"]] = (r["employee_id"], (r.get("at") or "")[:10])
+    except OSError:
+        pass
+    return {c: d for c, (e, d) in out.items() if e and d}
+
+
 def load(path=OUT):
     """{code: row} of the last look; {} where there is none."""
     try:
@@ -168,12 +209,11 @@ def run(look_only=False, days=DAYS):
     raw = {c: e for c, (e, _) in desks_data.load_desk_names(
         held=True).items() if e}
     names = {c: desk_ada.k(e) for c, e in raw.items()}
-    faces = {}
-    for (c, _), vs in seat_days.faces_of(
-            [(datetime.now() - timedelta(days=i)).strftime("%Y-%m-%d")
-             for i in range(days)]).items():
-        if c in names:
-            faces.setdefault(c, []).extend(vs)
+    per = seat_days.faces_of(
+        [(datetime.now() - timedelta(days=i)).strftime("%Y-%m-%d")
+         for i in range(max(days, OLDER))])
+    faces = evidence({k: v for k, v in per.items() if k[0] in names},
+                     given_on(), now[:10], days)
     refs = desk_ada.references(False)
     ids = list(refs)
     rows = judge_all(names, faces, ids,

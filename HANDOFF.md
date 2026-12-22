@@ -21,7 +21,11 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    Commons, Marketing, 141 Room 25 in the morning; c. DONE: ACs by eye, 35 readings, none wrong (141 Room 20
    ch1's bright plate in infrared is not its display); d. the page says how right it is;
    e. gate_count itself with the new finder only after that (31 of 31 by eye with the old one).
-2. [ ] Names: name_check.py holds a name its desk's faces speak against (22 Dec: 7 held). To do: after
+2. [ ] Names: name_check.py holds a name its desk's faces speak against (22 Dec: 9 held). Tried for more proof and
+   not better than AdaFace alone: LVFace-B and ArcFace R100 (one face right 38% against 51%; blends no gain),
+   centring the cameras' look out, WCCN. AdaFace on the Intel graphics at f32 is exact now (135 ms a face
+   against ~1,000 on the processor): worth putting in adaface.py with a self-check, for the night's jobs.
+ To do: after
    ~14:00 again with today's faces; ONE PDF that replaces the two of last night (their 19 + 24 rows) --
    the held ones, the other doubts, and each unnamed sitter by a clear picture from the FRONT GATE, not
    the desk camera ("picture ajeeb hain"). Numbers once only, from 1.
@@ -446,10 +450,12 @@ Keep this list current: strike an item when it is done, add new ones at the righ
 6. **Real walls for the 3D:** Magicplan (Android) plans of 140-H ground floor, 3-4 rooms, plus the
    fire-exit plan photo -> build the walls to real measure. Then the phone-measuring idea (item 2 of
    `docs/idea_phone_camera.md`).
-7. **IR controller pilot** (the agent switching ACs itself): parts -- NodeMCU (he has one), an IR
-   transmitter module, an IR receiver VS1838/TSOP1838, jumper wires, a USB charger. Learn the
-   remote's codes, then the loop sends "off" or "26 C" over WiFi and the camera confirms. Code by
-   Claude; flashing by him (Arduino IDE).
+7. **IR controller pilot** (the agent switching ACs itself): 22 Dec he asked again and has the parts list and
+   the wiring (frames/share/ir_parts.png, ir_circuit.png): NodeMCU, KY-005, KY-022, 5 female-to-female
+   wires, a phone charger. The board's code is written and compiles (ir_blaster/). NEXT, once he has the
+   parts: he copies secrets.example.h to secrets.h, uploads, learns off / 26 on the board's page; then the
+   loop's side: a room empty and its unit seen running -> "26" in office hours, "off" after them, the camera
+   confirms, a Slack line. One pilot room whose single unit a camera reads.
 8. **Laptop:** disk C ~11 GB free; the water tank board silent since 10 Dec (power / WiFi).
 9. **Funding** (`funding/research/calendar.md`, git-ignored; re-checked 14 Dec). PropTech Connect awards
    closed 16 Dec (passed); Create AI Agents Championship says "January 2027",

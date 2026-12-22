@@ -81,6 +81,9 @@ a unit is unread: at dusk, in infrared without a night calibration, in glare.
 
 ## Names of desks -- 22 Dec 2026
 
+Noon: desks with few faces are judged on their older days too: 68 proven, 27
+backed, 9 against (held), 32 like nobody, 34 with hardly a face. The morning:
+
 name_check.py, 170 named desks, their faces of 14 days against everybody's
 photo: 61 proven, 25 backed, 7 against (held), 26 with faces like nobody, 51
 with hardly a face. Of 6,759 wrong names given on purpose none came out proven,

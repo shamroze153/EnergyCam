@@ -2,6 +2,7 @@
 .env
 .streamlit/secrets.toml
 tank_dashboard/secrets.h
+ir_blaster/secrets.h
 # the water tank's readings (water_tank.py), this laptop only
 /tank/
 

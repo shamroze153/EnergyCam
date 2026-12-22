@@ -64,6 +64,30 @@ wrong = [nc.judge_all({c: ids[(i + s) % 40]}, faces, ids, who, lambda f:
          for s in range(1, 40)]
 check("  78 wrong names on purpose: not one proven", "proven" in wrong, False)
 
+print("-- which days' faces a desk is judged by")
+per = {("a", "2026-12-20"): [1] * 3, ("a", "2026-12-01"): [2] * 4,
+       ("a", "2026-11-24"): [9] * 4, ("b", "2026-12-15"): [1] * 25,
+       ("b", "2026-12-01"): [2] * 4, ("c", "2026-12-01"): [2] * 4}
+got = nc.evidence(per, {"a": "2026-11-25", "b": "2026-11-25",
+                        "c": "2026-12-10"}, "2026-12-22")
+check("few faces of late: the older ones too, only since the name was given",
+      got["a"], [1] * 3 + [2] * 4)
+check("  enough of late: those alone; named since then: never an earlier "
+      "sitter's", (len(got["b"]), "c" in got), (25, False))
+with tempfile.TemporaryDirectory() as d:
+    path = os.path.join(d, "n.csv")
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        csv.writer(fh).writerows([
+            ["code", "employee_id", "name", "at"],
+            ["a", "7", "N", "2026-11-25 10:00:00"],
+            ["a", "7", "N", "2026-12-20 10:00:00"],
+            ["b", "7", "N", "2026-11-25 10:00:00"], ["b", "", "", "2026-12-01"],
+            ["b", "7", "N", "2026-12-05 10:00:00"],
+            ["c", "8", "N", "2026-12-05 10:00:00"], ["c", "", "", "2026-12-06"]])
+    check("  a name said again keeps its day; given anew starts again; a "
+          "cleared one has none", nc.given_on(path),
+          {"a": "2026-11-25", "b": "2026-12-05"})
+
 print("-- held, and let go")
 p2 = ("a.1-2", ids[2])
 check("against is held", nc.holds(rows, set(), set()), {p2})
