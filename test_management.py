@@ -490,7 +490,8 @@ def check_plan():
     # khule to show ho ke khul raha hai ... eye dalo"): a place built when
     # first shown; only the live views refresh, once a minute; a tab click
     # says "Opening ..."; the password box's own Show / Hide
-    dash_ = open("rooms_dashboard.py", encoding="utf-8").read()
+    dash_ = "".join(open(f, encoding="utf-8").read()
+                    for f in ("rooms_dashboard.py", "page_look.py"))
     check("1 Dec: the 3D builds a place when shown; live views alone "
           "refresh; a tab says it is opening; the door has Show / Hide",
           ("function buildRoom(r)" in rj and "buildVisible();" in rj,

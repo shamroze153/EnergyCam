@@ -86,7 +86,7 @@ def load_helpers(source):
 
 
 # The page's own parts, each a file of plain functions (23 Dec).
-PARTS = ("room_facts",)
+PARTS = ("room_facts", "page_look", "db_words")
 
 
 def every_name_resolves(source, namespace):
