@@ -31,6 +31,8 @@ from datetime import datetime
 
 import numpy as np
 
+import let_pass
+
 # Entry H only: on 24 Nov's trial Attendance Machine H (ch17) gave no face
 # in 90 s (it looks down on backs), and a second 2560x1440 stream doubled
 # the decoding (179% of a core for the two, ~90% for ch5 alone).
@@ -311,6 +313,7 @@ class Watch(threading.Thread):
         try:
             det, rec = self._nets()
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             return                      # no face models: nothing to do
         ids, vecs = staff_faces.load_faces()
         loaded = time.time()
@@ -356,7 +359,7 @@ class Watch(threading.Thread):
                 try:
                     self.look(frame, det, rec, ids, vecs, now)
                 except Exception:                           # noqa: BLE001
-                    pass
+                    let_pass.note()
             cap.release()
 
     def look(self, frame, det, rec, ids, vecs, now, out=None):
@@ -384,6 +387,7 @@ class Watch(threading.Thread):
                 import cctv_faces
                 cctv = cctv_faces.load()
             except Exception:                               # noqa: BLE001
+                let_pass.note()
                 cctv = None
             status, best, score, margin = decide(v, ids, vecs, self.recent,
                                                  time.time(), cctv=cctv)
@@ -438,4 +442,5 @@ def start(recorders, build_url, cameras=CAMERAS):
             n += 1
         return n
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return 0

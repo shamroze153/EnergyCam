@@ -35,10 +35,19 @@ fire-exit plan photos in `twin_scans/` (git-ignored).
   progress/day_memo.pkl) and worked out again only when its files, its desk or
   the code change; the past days sent to the hosted page are remembered over a
   restart the same way (`progress_track._made_of`).
+  What a part of the loop catches and lets pass is a line in `let_pass.csv`
+  since 23 Dec (`let_pass.note()`, first thing in every `except` that carries
+  on; `python let_pass.py` lists the last day's); a place that fails in three
+  hours of a day is an issue of the AI Facility Manager. Before, "Who sits
+  where" had failed on every visit for weeks and nothing said so. A new
+  `except` in the loop: call it (test_let_pass.py looks).
 * **The dashboard** — `rooms_dashboard.py` (`run_dashboard.bat`), also on
   Streamlit Cloud for phones, which redeploys from GitHub `main` by itself.
   Front pages: `overview.py`; meters/analysis: `energy_view.py`;
-  "Who comes when": `day_story.py`, `day_timeline.py`.
+  "Who comes when": `day_story.py`, `day_timeline.py`. Since 23 Dec its rules
+  for a room (`grade`, `spell`, `slot_states`...) are in `room_facts.py`, its
+  themes, door and top bar in `page_look.py`, the database's excuses in
+  `db_words.py`, and the laptop's desk-naming pages in `desk_pages.py`.
 * **Campuses** — 140-H (recorders nvr1, nvr4, dvr2, xvr3) and 141-C/D
   (cd_nvr1–4, cd_xvr1 at .77 = 2nd floor rooms 22–29; cd_xvr2 shares
   .59 with another device — an IP conflict, not a bad login: wait for IT
@@ -103,7 +112,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
 `test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`,
 `test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
-`test_closing_time.py`.
+`test_closing_time.py`, `test_let_pass.py`.
 
 An AC no camera reads runs by the day's heat (22 Dec, the night's audit; `day_heat.py`):
 while people are in, 0.11 of its rating for each degree the day's mean is over 20 C, 0.70 at

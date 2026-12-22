@@ -40,6 +40,8 @@ import threading
 import time
 from datetime import datetime
 
+import let_pass
+
 CODE = "_gate"
 OUT = os.path.join("people", "gate")
 KEEP_DAYS = 3
@@ -540,6 +542,7 @@ def publish(connect, now, out=OUT):
             conn.close()
         return True
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return False
 
 
@@ -596,7 +599,7 @@ def detector():
     try:
         return Net()
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
     from ultralytics import YOLO
     model = YOLO(MODEL)
 
@@ -700,7 +703,7 @@ class Watch(threading.Thread):
                 try:
                     self.look(frame)
                 except Exception:                           # noqa: BLE001
-                    pass
+                    let_pass.note()
                 self._rate()
             cap.release()
 
@@ -830,6 +833,7 @@ class Keeper(threading.Thread):
                 if self.child is None or self.child.poll() is not None:
                     self.spawn()
             except Exception:                               # noqa: BLE001
+                let_pass.note()
                 self.child = None
             time.sleep(PUBLISH)
             if self.connect is not None:
@@ -853,6 +857,7 @@ def start(recorders, build_url, connect=None, gates=GATES):
         if urls:
             Keeper(urls, connect).start()
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return 0
     return len(urls)
 

@@ -177,3 +177,5 @@ things_seen.json
 come_back.json
 come_back.json.tmp
 things_seen.json.tmp
+# what the loop caught and let pass (let_pass.py)
+let_pass.csv

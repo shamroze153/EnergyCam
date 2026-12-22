@@ -543,6 +543,29 @@ def workplace(recs, meeting_rows=None, verdict=None, seats_of=None,
 
 
 # ---------------------------------------------------------- data and health
+def parts_failing(passed):
+    """23 Dec: the parts that fail and are let pass (let_pass.keeps: the same
+    place in three hours of the last day or more), as one issue -- before,
+    only somebody reading the code could find them."""
+    if not passed:
+        return []
+    one = len(passed) == 1
+    return [issue(
+        "parts_failing", "parts_failing", "low", "data",
+        "%s of the system keep%s failing behind the page" % (
+            "One part" if one else "%d parts" % len(passed),
+            "s" if one else ""),
+        "The rest carries on without %s, so nothing else shows it." % (
+            "it" if one else "them"),
+        "On the laptop, `python let_pass.py` says what was caught; it needs "
+        "a look at the code.", "IT",
+        [ev("%s, %s" % (p.get("file"), p.get("function")),
+            "%s, %d times in %d hours" % (p.get("kind"), p.get("times") or 0,
+                                          p.get("hours") or 0), "SYSTEM",
+            p.get("last")) for p in passed[:4]],
+        ("certain", "each failure was written down as it came"))]
+
+
 def data_quality(days, night=None, attendance_h=None, people=True):
     """What the system cannot see well: the costliest AC no camera reads
     (from the ledger's estimate), last night's work not done, and -- where
@@ -877,11 +900,13 @@ def gather(rooms, beat_age, now, recorder_of=None, kw_on=None, rate=67.0,
            days=None, alerts=None, daily=None, meter_names=None,
            meter_latest=None, local_hour=0, recs=None, meeting_rows=None,
            verdict=None, seats_of=None, label=None, night=None,
-           attendance_h=None, people=True, assets=None, ac_trust=None):
+           attendance_h=None, people=True, assets=None, ac_trust=None,
+           passed=None):
     """Every rule over what the dashboard gathered, one issue per key. With
     the loop silent, nothing is said about now (no waste now, no hot room):
     what the cameras last saw is not now. assets: asset_intel.ac_profiles.
-    ac_trust: the nightly AC cameras' check (ac_trust.load())."""
+    ac_trust: the nightly AC cameras' check (ac_trust.load()); passed:
+    let_pass.keeps(...)."""
     out = monitoring(beat_age, rooms, recorder_of or {}, now)
     if beat_age is not None and beat_age <= STALE_MIN:
         out += energy_now(rooms, kw_on or {}, rate, now)
@@ -891,6 +916,7 @@ def gather(rooms, beat_age, now, recorder_of=None, kw_on=None, rate=67.0,
     out += meters(daily, meter_names, meter_latest, now, local_hour)
     out += workplace(recs, meeting_rows, verdict, seats_of, label)
     out += data_quality(days, night, attendance_h, people)
+    out += parts_failing(passed)
     out += ac_cameras(ac_trust, now)
     seen, uniq = set(), []
     for i in out:

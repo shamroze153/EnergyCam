@@ -41,6 +41,8 @@ import traceback
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
+import let_pass
+
 # Joining a stream part way through means ffmpeg decodes a few frames against a
 # reference it never received, and it says so on stderr every single time. Those
 # are the frames grab() throws away on purpose, so the complaints are correct
@@ -86,6 +88,7 @@ from test_camera import build_url, grab, split_host
 try:
     import progress_track
 except Exception:                                           # noqa: BLE001
+    let_pass.note()
     progress_track = None
 # Following those employees between passes (progress_follow.py, 23 Nov):
 # their desk cameras every minute, and the cameras round one who has left
@@ -93,6 +96,7 @@ except Exception:                                           # noqa: BLE001
 try:
     import progress_follow
 except Exception:                                           # noqa: BLE001
+    let_pass.note()
     progress_follow = None
 # Who sits where, by face (seat_faces.py, 24 Nov: HR's approval for the
 # campus, staff told): the face of whoever sits at each regular seat of a
@@ -100,24 +104,28 @@ except Exception:                                           # noqa: BLE001
 try:
     import seat_faces
 except Exception:                                           # noqa: BLE001
+    let_pass.note()
     seat_faces = None
 # Every desk's sitter, pass by pass (desk_watch.py, 24 Nov): computer,
 # phone, talking or away, by the five's rules. Guarded the same way.
 try:
     import desk_watch
 except Exception:                                           # noqa: BLE001
+    let_pass.note()
     desk_watch = None
 # The turnstile's faces (entrance_watch.py, 24 Nov): Entry H's main stream
 # watched in office hours on a thread of its own. Guarded the same way.
 try:
     import entrance_watch
 except Exception:                                           # noqa: BLE001
+    let_pass.note()
     entrance_watch = None
 # Named people seen off their own seat (cctv_faces.py, 24 Nov): the cafe,
 # a lobby, a meeting room -- by their faces in our own cameras. Guarded.
 try:
     import cctv_faces
 except Exception:                                           # noqa: BLE001
+    let_pass.note()
     cctv_faces = None
 # Faces where people go, at full size (face_sweep.py, 24 Nov): the cafe,
 # commons, smoking, parking, prayer and entry cameras the pass reads at
@@ -126,24 +134,28 @@ except Exception:                                           # noqa: BLE001
 try:
     import face_sweep
 except Exception:                                           # noqa: BLE001
+    let_pass.note()
     face_sweep = None
 # The 3D's own quick look at its cameras (twin_watch.py, 7 Dec): a thread
 # that keeps 140-H's 3D a minute or two behind its cameras. Guarded.
 try:
     import twin_watch
 except Exception:                                           # noqa: BLE001
+    let_pass.note()
     twin_watch = None
 # The water tank's board (water_tank.py, 9 Dec): a thread that reads its
 # /data once a minute when TANK_URL is set. Guarded.
 try:
     import water_tank
 except Exception:                                           # noqa: BLE001
+    let_pass.note()
     water_tank = None
 # A recorder found by its network card when DHCP moves it (recorder_find.py,
 # 5 Dec): only for recorders with `mac:` in rooms.yaml. Guarded the same way.
 try:
     import recorder_find
 except Exception:                                           # noqa: BLE001
+    let_pass.note()
     recorder_find = None
 
 PKT = timezone(timedelta(hours=5))
@@ -1074,6 +1086,7 @@ def verify_cards(recorders, names, read=None):
             odd = (recorder_find.odd_card(rec) if read is None
                    else recorder_find.odd_card(rec, read))
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             continue
         if odd:
             note_open_failed(name, rec)
@@ -2038,6 +2051,7 @@ def keep_ac_frames(room, frames, ac_units, folder=None, now=None):
                 saved += 1
                 _last_ac_keep[(room.name, key)] = now
         except Exception:                               # noqa: BLE001
+            let_pass.note()
             pass        # a frame that cannot be kept must not stop a pass
     return saved
 
@@ -2290,6 +2304,7 @@ def sweep(rooms, recorders, model, imgsz, iou, timeout, ac_units=None,
                     try:
                         frames[room.name] = job.result()
                     except Exception as e:              # noqa: BLE001
+                        let_pass.note()
                         # One camera misbehaving must not take the pass down
                         # with it: the room reports nothing, which already
                         # means "unknown", and the rest are still counted.
@@ -2312,6 +2327,7 @@ def sweep(rooms, recorders, model, imgsz, iou, timeout, ac_units=None,
                     try:
                         CLOSED.offer(room, keep, people, datetime.now(PKT))
                     except Exception:                   # noqa: BLE001
+                        let_pass.note()
                         pass            # a picture less, never a pass
                 keep_ac_frames(room, frames.get(room.name, {}), ac_units)
                 if on_frame is not None and keep is not None:

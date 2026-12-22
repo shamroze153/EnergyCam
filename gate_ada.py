@@ -44,6 +44,8 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
+import let_pass
+
 BAR = 0.45
 GAP = 0.10
 ENTRANCE = os.path.join("people", "entrance")
@@ -196,6 +198,7 @@ def default_days(today=None):
     try:
         last = max(attendance.days("140-H") or ["2026-12-02"])
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         last = "2026-12-02"
     today = today or datetime.now().strftime("%Y-%m-%d")
     d = datetime.strptime(last, "%Y-%m-%d") + timedelta(days=1)

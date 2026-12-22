@@ -34,6 +34,8 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from datetime import datetime
 
+import let_pass
+
 # the recorders the pass reads at sub stream: 140-H's two and, from 27 Nov
 # night, 141-C/D's four (cd_xvr1 and cd_xvr3 are read at main already)
 CAMPUS = {"nvr1", "nvr4", "cd_nvr1", "cd_nvr2", "cd_nvr3", "cd_nvr4"}
@@ -209,6 +211,7 @@ def step(rooms, is_main, grab_main, look, now=None, clock=time.time,
     try:
         return _step(rooms, is_main, grab_main, look, now, clock, muffle)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return 0
 
 
@@ -239,6 +242,7 @@ def _step(rooms, is_main, grab_main, look, now, clock, muffle):
                 try:
                     got.append((room, key, job.result()))
                 except Exception:                           # noqa: BLE001
+                    let_pass.note()
                     got.append((room, key, None))
     for room, key, frame in got:
         if frame is not None:

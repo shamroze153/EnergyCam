@@ -45,6 +45,7 @@ import reid
 # the dashboard reads without OpenCV; this module is the loop's half.
 from progress_data import (AT_DESK, CROPS, KINDS, PLACES,  # noqa: F401
                            place_of)
+import let_pass
 
 PKT = timezone(timedelta(hours=5))
 OUT = pdx.ACTIVITY
@@ -137,6 +138,7 @@ def regular_seats(day):
             for (_, rec, ch), s in found.items():
                 spots[(rec, int(ch))] = [(x, y) for x, y, _, _ in s]
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         spots = {}
     _seats.update(day=day, spots=spots)
     return spots
@@ -260,7 +262,7 @@ def observe(room, key, frame, boxes, model=None, now=None):
     try:
         _observe(room, key, frame, boxes, model, now)
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
 
 
 def _observe(room, key, frame, boxes, model, now):
@@ -335,7 +337,7 @@ def _tell(rows, now, key):
                 else:
                     f(r[1], r[4], now, r[3], r[7])
             except Exception:                               # noqa: BLE001
-                pass
+                let_pass.note()
 
 
 def seen_name(hms, score, room, key):
@@ -446,6 +448,7 @@ def nodesk(people, day, clock=time.time, campus="140-H"):
         d = pdx.nodesk_places(people, day, campus=campus)
         pdx.save_nodesk(d, day, pdx.nodesk_path(campus))
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         d = c["data"] if c["day"] == day else {}
     c.update(at=t, day=day, data=d)
     return d
@@ -482,7 +485,7 @@ def publish(connect, now=None, clock=time.time, force=False):
     try:
         pdx.save_board(people, day, hours)
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
     # Keep every day worked out, here, before the seat notes behind it
     # are let go (two weeks): progress/history.csv.
     try:
@@ -501,7 +504,7 @@ def publish(connect, now=None, clock=time.time, force=False):
             rows.append(("_desks", json.dumps(pdx._jsonable(
                 {"day": day, "rooms": rooms}))))
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
     # Every employee through the attendance machines (25 Nov: "cloud pe add
     # karte raho") -- names only where cloud_names allows, never a picture.
     try:
@@ -517,7 +520,7 @@ def publish(connect, now=None, clock=time.time, force=False):
                 att["nodesk"] = nd
             rows.append(("_attendance", json.dumps(pdx._jsonable(att))))
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
     # ... and 141-C/D's, its own Progress page (27 Nov, Shamroze: "141c/d
     # me bh bnana shru krdo ... 140H ki tarah dept wise")
     for prefix in OTHER_CAMPUSES:
@@ -533,7 +536,7 @@ def publish(connect, now=None, clock=time.time, force=False):
                 rows.append(("_attendance_" + prefix,
                              json.dumps(pdx._jsonable(att))))
         except Exception:                                   # noqa: BLE001
-            pass
+            let_pass.note()
     import psycopg2
     try:
         conn = connect()
@@ -565,7 +568,7 @@ def publish(connect, now=None, clock=time.time, force=False):
     try:
         _publish_past(connect, cfg, day, hours)
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
     return True
 
 

@@ -29,6 +29,7 @@ from datetime import datetime
 import numpy as np
 
 import faces
+import let_pass
 
 OUT = os.path.join("people", "cctv_faces.npz")
 SIGHTINGS = os.path.join("people", "sightings")
@@ -329,7 +330,7 @@ def count(day, key, stage, n=1, folder=None):
                                              dict.fromkeys(STAGES, 0))
             c[stage] += int(n)
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
 
 
 def flush(force=False, now_s=None):
@@ -342,7 +343,7 @@ def flush(force=False, now_s=None):
                 _funnel["flushed"] = now_s
                 _write_funnel()
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
 
 
 def _read_funnel(day):
@@ -442,6 +443,7 @@ def keep_picture(day, hms, key, eid, frame, box, out=None):
         _let_go(day, out)
         return path
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return None
 
 
@@ -476,6 +478,7 @@ def observe(room, key, frame, boxes, now=None, spots=None, out=None):
     try:
         return _observe(room, key, frame, boxes, now, spots, out)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return 0
 
 

@@ -23,6 +23,7 @@ import json
 import os
 
 import closing_time as ct
+import let_pass
 
 SURE_MIN = 15               # minutes empty before the picture
 A_PASS = 5                  # pictures made in one pass at most (a blur ~1 s)
@@ -106,6 +107,7 @@ class Keeper:
                                         "jpg": small(blurred)}
                 made += 1
             except Exception:                               # noqa: BLE001
+                let_pass.note()
                 continue                # unblurred is never kept or sent
         sig = (self.day, sorted((r, v["at"]) for r, v in self.pics.items()))
         if sig != self.sent:

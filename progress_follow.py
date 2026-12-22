@@ -37,6 +37,7 @@ from datetime import datetime
 import building
 import progress_data as pdx
 import progress_track as pt
+import let_pass
 
 DESK_EVERY = 60.0        # s between looks at the desk cameras
 FOLLOW_EVERY = 30.0      # s between looks round somebody who has left
@@ -181,6 +182,7 @@ def step(rooms, recorders, grab, look, now=None, clock=time.time,
     try:
         return _step(rooms, grab, look, now, clock, muffle, up)
     except Exception as e:                                  # noqa: BLE001
+        let_pass.note()
         _say("a step failed (%s)" % e)
         return 0
 
@@ -225,6 +227,7 @@ def _step(rooms, grab, look, now, clock, muffle, up=None):
                 try:
                     frames[key] = job.result()
                 except Exception:                           # noqa: BLE001
+                    let_pass.note()
                     frames[key] = None
     seen = 0
     for key in looks:

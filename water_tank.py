@@ -31,6 +31,8 @@ import urllib.request
 from collections import deque
 from datetime import datetime, timedelta
 
+import let_pass
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 FOLDER = os.path.join(HERE, "tank")
 INTERVAL = 60            # seconds between readings
@@ -56,6 +58,7 @@ def fetch(address, timeout=TIMEOUT):
         with urllib.request.urlopen(address, timeout=timeout) as r:
             return parse(json.loads(r.read().decode("utf-8", "replace")))
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return None
 
 

@@ -30,6 +30,7 @@ from datetime import datetime, timedelta
 # the hours, the rates and the rupees: pure, and on the hosted page too
 from night_rates import (MORNING, cost, in_window, is_peak, rate_at,  # noqa: F401
                          until_morning, window_start)
+import let_pass
 
 WITHIN = 20                     # minutes: a kept frame older is not "now"
 WIDTH = 1280                    # the picture's width in the mail
@@ -136,6 +137,7 @@ def running_marks(frame, block):
         try:
             how, val = ad._read_unit(frame, u, w, h)
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             continue
         if how == "lit" and val:
             kind = ad.read_by(u)
@@ -373,6 +375,7 @@ def compose(worth, now, ac_units, setup, folder=KEEP, blur=None):
             try:
                 frame = blur(frame)
             except Exception:                               # noqa: BLE001
+                let_pass.note()
                 frame = None                # unblurred is never sent
         if frame is not None:
             got = picture(frame, f, now, a, boxes)

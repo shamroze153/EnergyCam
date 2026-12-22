@@ -3227,6 +3227,7 @@ def fm_issues(df, now, where=None, days=None, quick=False):
     import energy_view as ev
     import facility_manager as fm
     import floors_view
+    import let_pass
     import live_ac
     local = now.tz_convert(PKT)
     win = av.peak_window(assumptions)
@@ -3346,7 +3347,9 @@ def fm_issues(df, now, where=None, days=None, quick=False):
         seats_of=mr.seats_of if meeting_rows else None,
         label=mr.label if meeting_rows else None, night=night,
         attendance_h=attendance_h, people=not ENERGY_ONLY, assets=assets_,
-        ac_trust=trust)
+        ac_trust=trust,
+        # the laptop's own clock wrote those lines, so it reads them
+        passed=let_pass.keeps(let_pass.load(), datetime.now()))
     # since yesterday: the AC seen cooling empty rooms, today so far against
     # yesterday up to the same clock (the Today page's own figures)
     waste = {}

@@ -81,6 +81,7 @@ import yaml
 import alerts
 import come_back
 from schedule import PKT, in_operations
+import let_pass
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOMS = os.path.join(HERE, "ir_rooms.yaml")
@@ -457,6 +458,7 @@ def ask(address, path, query=None, timeout=TIMEOUT):
         answer = conn.getresponse()
         status, raw = answer.status, answer.read(20000)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return None, None
     finally:
         if conn is not None:
@@ -663,6 +665,7 @@ class Step:
         try:
             self.plan, self.boards, problems = load_plan(path, config, eyes)
         except Exception as e:                              # noqa: BLE001
+            let_pass.note()
             problems = ["it could not be loaded (%s)" % type(e).__name__]
         for p in problems:
             print("!! ir_rooms.yaml: %s" % p)

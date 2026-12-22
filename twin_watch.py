@@ -32,6 +32,8 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
+import let_pass
+
 PKT = timezone(timedelta(hours=5))
 LIVE_FILE = os.path.join("progress", "twin_live.json")
 CODE = "_twin_live"
@@ -89,6 +91,7 @@ def photo_cameras(rooms=PHOTO_ROOMS):
         return {c["cam"]: room for room, c in
                 twin_look.clouds(rooms=set(rooms)).items() if c.get("photo")}
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return {}
 
 
@@ -111,6 +114,7 @@ def save_photo(frame, room, folder=PHOTO_DIR, width=PHOTO_W):
         os.replace(path + ".tmp", path)
         return True
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return False
 
 
@@ -351,6 +355,7 @@ def publish(connect, data):
             conn.close()
         return True
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return False
 
 
@@ -385,6 +390,7 @@ class Watch(threading.Thread):
                 rects = {r.get("name"): r.get("rect")
                          for r in twin_plan.load().get("rooms") or []}
             except Exception:                               # noqa: BLE001
+                let_pass.note()
                 maps, rects = {}, {}
             self._maps, self._rects = (now, maps), rects
         return self._maps[1], self._rects
@@ -401,6 +407,7 @@ class Watch(threading.Thread):
         try:
             frame = self.grab(room, key)
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             frame = None
         if frame is None:
             self.cam_off[k] = now + CAMERA_BACKOFF
@@ -486,7 +493,7 @@ class Watch(threading.Thread):
                     try:
                         self.look(model, room, key, frame)
                     except Exception:                       # noqa: BLE001
-                        pass
+                        let_pass.note()
                     self.flush()
                     time.sleep(REST if IDLE.is_set() else
                                max(REST, DUTY * (time.time() - began)))
@@ -498,6 +505,7 @@ class Watch(threading.Thread):
         try:
             model = self.make_model()
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             return
         while not self.stop_flag:
             if not self.awake():
@@ -508,6 +516,7 @@ class Watch(threading.Thread):
             try:
                 took = self.one_round(model)
             except Exception:                               # noqa: BLE001
+                let_pass.note()
                 took = 0.0
             if took < MIN_ROUND:
                 time.sleep(MIN_ROUND - took)
@@ -525,4 +534,5 @@ def start(rooms, grab, count, make_model, awake, usable, connect=None,
         _threads.append(w)
         return w
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return None

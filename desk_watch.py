@@ -21,6 +21,7 @@ from datetime import datetime
 import numpy as np
 
 import desk_activity as da
+import let_pass
 
 OUT = os.path.join("progress", "desks_activity")
 CROPS = os.path.join("frames", "desks")
@@ -59,6 +60,7 @@ def observe(room, key, frame, boxes, model=None, now=None, out=None,
         return _observe(room, key, frame, boxes, model, now, out, crops,
                         finder)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return 0
 
 
@@ -166,6 +168,7 @@ def keep_look(day, code, frame, box, now, out=None, embed=None):
             fh.write(now.strftime("%H:%M:%S") + "\n")
         return True
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return False
 
 
@@ -216,7 +219,7 @@ def mark_seat(path, shape, seat, box=None):
                    (0, 255, 255), 2)
         cv2.imwrite(path, img, [cv2.IMWRITE_JPEG_QUALITY, 80])
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
 
 
 REBUILD_EVERY = 3600
@@ -244,13 +247,13 @@ def rebuild(clock=time.time, now=None, build=None):
     try:
         seat_faces.refresh(pdx.working_days(day, 2) or [day])
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
     desks_data.build(day, desks=desk_seats.find_desks(
         day, codes=desks_data.CODES), codes=desks_data.CODES, keep=True)
     try:
         cctv_rebuild()
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
     return True
 
 
@@ -278,6 +281,7 @@ def cctv_rebuild():
     try:
         gate = cctv_faces.gate_samples({k[0] for k in known} | set(five))
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         gate = {}
     for eid, g in gate.items():
         five[eid] = np.vstack([five[eid], g]) if len(five.get(eid, [])) \

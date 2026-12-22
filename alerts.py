@@ -36,6 +36,7 @@ from email.message import EmailMessage
 from email.utils import formatdate
 
 from schedule import WORKING, describe, period
+import let_pass
 
 # Rooms that become due within this of each other travel in one email.
 GATHER_SECONDS = 600
@@ -389,6 +390,7 @@ def deliver(subject, body, to=None, host="smtp.gmail.com", port=465,
             slack_n = slack_post(subject, body, pictures, brief=brief) \
                 if brief else slack_post(subject, body, pictures)
         except Exception as e:                              # noqa: BLE001
+            let_pass.note()
             slack_err = e
     if not (os.getenv("SENDER_EMAIL") and os.getenv("APP_PASSWORD")):
         if slack_n:
@@ -527,4 +529,5 @@ if __name__ == "__main__":
                        "here.")
             print("sent: look in the Slack channel")
         except Exception as e:                              # noqa: BLE001
+            let_pass.note()
             sys.exit("Slack refused: %s" % e)

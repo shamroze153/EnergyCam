@@ -27,6 +27,7 @@ from datetime import datetime
 import numpy as np
 
 import faces
+import let_pass
 
 # 140-H's recorders and, from 27 Nov, 141-C/D's (desks_data.CAMPUS_141)
 CAMPUS = {"nvr1", "nvr4", "dvr2", "xvr3", "cd_nvr1", "cd_nvr2", "cd_nvr3",
@@ -95,6 +96,7 @@ def observe(room, key, frame, boxes, now=None, spots=None, out=None):
     try:
         return _observe(room, key, frame, boxes, now, spots, out)
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return 0
 
 
@@ -164,7 +166,7 @@ def _thumb(frame, box, path):
         cv2.imwrite(path, cv2.resize(crop, None, fx=side, fy=side),
                     [cv2.IMWRITE_JPEG_QUALITY, 85])
     except Exception:                                       # noqa: BLE001
-        pass
+        let_pass.note()
 
 
 def _forget_old(base, days=KEEP_DAYS):

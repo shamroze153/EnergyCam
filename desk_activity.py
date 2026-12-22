@@ -24,6 +24,8 @@ minutes), never from one.
 import cv2
 import numpy as np
 
+import let_pass
+
 PERSON = 0
 LAPTOP = 63
 TV = 62
@@ -107,6 +109,7 @@ def pose_model():
                 raise FileNotFoundError(POSE_MODEL)
             _pose["model"] = YOLO(POSE_MODEL)
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             _pose["failed"] = True
     return _pose["model"]
 

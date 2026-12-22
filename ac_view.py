@@ -28,6 +28,7 @@ import os
 
 import night_mail
 from ac_view_data import CODE, LOCAL, FRESH_MIN, fresh  # noqa: F401
+import let_pass
 
 WIDTH = 720              # small: it is read on a phone, and it is stored
 QUALITY = 70
@@ -134,6 +135,7 @@ def build(rooms, now, ac_units, setup, blur, folder=night_mail.KEEP):
         try:
             seen = [(blur(img), marks, when) for img, marks, when in seen]
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             continue                 # unblurred is never kept or sent
         if any(img is None for img, _, _ in seen):
             continue
@@ -144,6 +146,7 @@ def build(rooms, now, ac_units, setup, blur, folder=night_mail.KEEP):
                                       for box, _ in marks],
                               own=[box for box, _ in boxes])
         except Exception:                                   # noqa: BLE001
+            let_pass.note()
             pass                     # the picture still goes, unzoomed
         rc = entries.get(room.name) or {}
         f = night_mail.facts(room, now, rc, a, rc.get("_where", ""))
@@ -179,12 +182,14 @@ def publish(connect, data, code=CODE, day=None):
                 cur.execute(CLEAR_OLD, (json.dumps(EMPTY), code, day))
                 conn.commit()
             except Exception:                               # noqa: BLE001
+                let_pass.note()
                 conn.rollback()
             cur.close()
         finally:
             conn.close()
         return True
     except Exception:                                       # noqa: BLE001
+        let_pass.note()
         return False
 
 
