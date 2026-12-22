@@ -850,6 +850,39 @@ def main():
           (["15:00", "20:00", "06:00", "07:00"], ["15:00", "20:00"], []))
     check("the Rooms search echoes what was typed escaped",
           "html.escape(hunt)" in source, True)
+    # 22 Dec: every finished day of the AC ledger is kept by itself, so a new
+    # morning works out one day, not the whole fortnight
+    if check("cached_past_days is up there to be tested",
+             "cached_past_days" in namespace, True) is not False:
+        ns = namespace
+        real = {k: ns[k] for k in ("cached_past_day", "load_events_between",
+                                   "load_beats")}
+        kept, asked = {}, []
+
+        def past_day(day, version, _rows):
+            if (day, version) not in kept:
+                ev, _ = _rows(pd.Timestamp(day).tz_convert("UTC"))
+                kept[(day, version)] = [{"campus": c, "from": ev}
+                                        for c in ("A", "B")]
+            return kept[(day, version)]
+
+        def events(start, end):
+            asked.append((start.tz_convert("Asia/Karachi").day,
+                          end.tz_convert("Asia/Karachi").day))
+            return start
+        ns.update(cached_past_day=past_day, load_events_between=events,
+                  load_beats=lambda a, b: None)
+        try:
+            go = ns["cached_past_days"]
+            days = [go("2026-12-0%dT00:00:00+05:00" % d, 3, c, "v")
+                    for d, c in ((1, None), (1, "A"), (2, "B"))]
+            check("a stretch is read once; the next day's reads its own day "
+                  "only, and a campus asks for nothing more",
+                  (asked, [[len(d) for d in x] for x in days],
+                   {r["campus"] for d in days[2] for r in d}),
+                  ([(1, 4), (4, 5)], [[2, 2, 2], [1, 1, 1], [1, 1, 1]], {"B"}))
+        finally:
+            ns.update(real)
     # 3 Dec: the energy-only edition (DISRUPT_EDITION=energy): no people
     # pages, no attendance machines, no departments' hours
     check("the energy edition leaves out the people pages and both "

@@ -102,7 +102,22 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_mdi_watch.py`, `test_karachi_heat.py`, `test_save_ideas.py`,
 `test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
 `test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`,
-`test_gate_groups.py`, `test_ir_control.py`.
+`test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`.
+
+CEO view (22 Dec, the strategy's item 5; Shamroze's "Ok" to its pictures): `?only=ceo`, the
+third pill on the front page. `ceo_view.py` (pure) picks and draws, `rooms_dashboard.ceo_figures`
+brings the figures: both campuses on one screen -- empty rooms cooled now and an hour of it, seven
+days' rupees seen wasted, three things to do with whose job each is, this week beside last on the
+rooms read in both, the next bills, how right it is. Nothing is worked out there that another page
+works out already (`fm_issues(..., quick=True)`: without the parts that bring no rupees). Never a
+person, so it is in the energy edition too. The rest of the front page is as it was: his people
+details stay unfolded.
+* `night_rates.py`: the night mail's hours, rates and rupees, pure -- the hosted page has no OpenCV.
+* What the front door calls must stand above `if campus is None:` in rooms_dashboard.py (the page
+  runs from the top): `fm_issues` was moved there.
+* Every finished day of the AC ledger is kept by itself (`cached_past_day`, on disk): a new morning
+  works out one day, not a fortnight. A note or an `ignore:` zone in rooms.yaml no longer throws
+  them away (`_ledger_version` hashes the rooms as read, not the file).
 
 Office use (21 Dec, Shamroze: "jo internationally bari companies mein hota hai
 ... hum miss kar rahe hain"): the Rooms section's tab, `office_use.py` (pure)

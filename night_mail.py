@@ -25,66 +25,15 @@ each address once. The address lives only in .env.
 """
 import glob
 import os
-from datetime import datetime, time as dtime, timedelta
+from datetime import datetime, timedelta
 
-MORNING = dtime(10, 0)          # the window ends when the office is in
+# the hours, the rates and the rupees: pure, and on the hosted page too
+from night_rates import (MORNING, cost, in_window, is_peak, rate_at,  # noqa: F401
+                         until_morning, window_start)
+
 WITHIN = 20                     # minutes: a kept frame older is not "now"
 WIDTH = 1280                    # the picture's width in the mail
 KEEP = os.path.join("frames", "ac_keep")
-
-
-def _clock(s, default):
-    try:
-        h, m = str(s).split(":")
-        return dtime(int(h), int(m))
-    except (ValueError, AttributeError):
-        return default
-
-
-def window_start(assumptions):
-    return _clock((assumptions or {}).get("peak_start"), dtime(18, 30))
-
-
-def in_window(now, assumptions=None):
-    """From the evening's peak until 10:00."""
-    t = now.time()
-    return t >= window_start(assumptions) or t < MORNING
-
-
-def rate_at(t, assumptions=None):
-    """Rs a unit at clock time t: the peak rate inside peak_start-peak_end,
-    else the off-peak tariff."""
-    a = assumptions or {}
-    off = float(a.get("tariff_rs_per_kwh", 67) or 67)
-    peak = float(a.get("peak_rs_per_kwh", off) or off)
-    start = _clock(a.get("peak_start"), dtime(18, 30))
-    end = _clock(a.get("peak_end"), dtime(22, 30))
-    return peak if start <= t.time() < end else off
-
-
-def is_peak(t, assumptions=None):
-    a = assumptions or {}
-    return rate_at(t, a) != float(a.get("tariff_rs_per_kwh", 67) or 67)
-
-
-def until_morning(now):
-    """10:00 next: today's if before it, else tomorrow's."""
-    m = now.replace(hour=MORNING.hour, minute=MORNING.minute, second=0,
-                    microsecond=0)
-    return m if now < m else m + timedelta(days=1)
-
-
-def cost(kw, start, end, assumptions=None, step=15):
-    """Rupees of kw x ac_duty from start to end, a quarter hour at a time,
-    each at its own rate."""
-    duty = float((assumptions or {}).get("ac_duty", 1) or 1)
-    total, t = 0.0, start
-    while t < end:
-        nxt = min(end, t + timedelta(minutes=step))
-        total += kw * duty * rate_at(t, assumptions) * \
-            (nxt - t).total_seconds() / 3600.0
-        t = nxt
-    return total
 
 
 def room_kw(room_cfg, units_on, assumptions=None):

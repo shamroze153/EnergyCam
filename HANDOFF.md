@@ -48,7 +48,7 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    resume check every 2 h, not 30 min. To do: memory (0.8 GB free at night; the loop grows to 2.7 GB).
 4. [ ] Real rupees: an energy meter on 2-3 ACs (his to buy or borrow) against rating x duty 0.5; lights'
    0.4 kW a room is a guess too.
-5. [ ] One screen for the CEO: what was wasted, where, who fixes it. rooms_dashboard.py (11,500+ lines) in
+5. [~] One screen for the CEO: DONE 22 Dec 19:45 (item 8). rooms_dashboard.py (11,900 lines) in
    parts, page by page, tests green at every step. Front page's look: show him first.
 6. [~] Then new: lights left on at night -- DONE 22 Dec (lights.py; the first look's "9 rooms all night" was
    mostly corridor light through glass: really 8 rooms for some hours, Rs ~600). Ask him: is 141-C Cafe's
@@ -59,7 +59,8 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    that does nothing without ir_rooms.yaml), ir_blaster/ir_blaster_5/ (five ACs a board, compiled), docs/ir_blaster.md.
    Waits on him: a KY-005 and a KY-022 for one pilot room with ONE AC a camera reads: Admin Room (AutoOS has two,
    141 Finance Room five), then steps 1-5 of the doc; IR_LIVE=1 only after some days of the dry run read right.
-8. [~] CEO screen (item 5): ceo_view.py, pictures sent 22 Dec 15:30; put on the page only when he says yes.
+8. [x] CEO screen (item 5): on the page since 22 Dec 19:45 after his "Ok" (`?only=ceo`, the pill "CEO view").
+   Its first opening worked out 13 finished days, half a minute: each day is kept by itself now, for every tab.
 9. [x] The working afternoon by eye (22 Dec 15:00, docs/night_log.md): 83 of 125 rooms the same, 14 of the agreeing
    ones counted by hand. Six things that were nobody are zoned, one Basement desk went to the camera that sees it,
    141-C Cafe's tower 5 has its light, and the gym's hours have five minutes more at each end (the clock).

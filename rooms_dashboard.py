@@ -4092,25 +4092,52 @@ def cached_ledger_past(start_iso, end_iso, campus=None):
 
 def _ledger_version():
     """A short hash of everything a finished day's ledger is made from but
-    its rows: the code and rooms.yaml / ac_units.yaml. Part of the key of
-    the days kept on disk, so a change to any of them works them out anew."""
+    its rows: the code, the rooms, the assumptions and how many units a
+    camera reads. Part of the key of the days kept on disk, so a change to
+    any of them works them out anew.
+
+    22 Dec: the rooms as they are read, not rooms.yaml's bytes -- a note or
+    an ignore zone written there changes no ledger, and threw away every
+    day kept."""
     import hashlib
     h = hashlib.sha1()
-    for name in ("energy_rooms.py", "ledger_data.py", "analysis_view.py",
-                 "day_story.py", "empty_view.py", "campus_view.py",
-                 "floors_view.py", "rooms.yaml", "ac_units.yaml"):
-        try:
-            with open(name, "rb") as f:
-                h.update(f.read())
-        except OSError:
-            pass
+
+    def files(*names):
+        for name in names:
+            try:
+                with open(name, "rb") as f:
+                    h.update(f.read())
+            except OSError:
+                pass
+    files("energy_rooms.py", "ledger_data.py", "analysis_view.py",
+          "day_story.py", "empty_view.py", "campus_view.py", "floors_view.py")
+    try:
+        import campus_view
+        for part in (load_rooms_config().to_csv(index=False),
+                     sorted(load_assumptions().items(), key=str),
+                     sorted(campus_view.calibrated_counts().items())):
+            h.update(str(part).encode("utf-8"))
+    except Exception:                                       # noqa: BLE001
+        files("rooms.yaml", "ac_units.yaml")
     return h.hexdigest()[:12]
 
 
 LEDGER_VERSION = _ledger_version()
 
 
-@st.cache_data(show_spinner=False, persist="disk", max_entries=48)
+@st.cache_data(show_spinner=False, persist="disk", max_entries=200)
+def cached_past_day(day_iso, version, _rows):
+    """The ledger of one finished day, both campuses, from the local midnight
+    day_iso. _rows(start) gives the events and beats from start on: asked
+    only when the day is not kept."""
+    d0 = pd.Timestamp(day_iso)
+    d1 = (d0 + pd.Timedelta(days=1)).tz_convert("UTC")
+    d0 = d0.tz_convert("UTC")
+    events, beats = _rows(d0)
+    return ledger_data.ledger_for(load_rooms_config(), events, beats,
+                                  load_assumptions(), d0, d1, None)
+
+
 def cached_past_days(first_iso, n, campus, version):
     """The ledgers of n finished days from the local midnight first_iso,
     as a tuple, oldest first.
@@ -4120,20 +4147,27 @@ def cached_past_days(first_iso, n, campus, version):
     Savings tab. Now one read for the whole stretch, and kept on disk: a
     finished day does not change, so it is worked out once, and again only
     when `version` (_ledger_version) says the code or the rooms changed.
-    """
+
+    22 Dec: each day kept by itself, whatever stretch or campus asks for it.
+    They were kept by the stretch, and a stretch begins a day later every
+    morning: its thirteen days were worked out again each day, for each
+    campus and each length. The read begins at the first day not kept."""
     first = pd.Timestamp(first_iso)
-    start = first.tz_convert("UTC")
     end = (first + pd.Timedelta(days=n)).tz_convert("UTC")
-    events = load_events_between(start, end)
-    beats = load_beats(start - pd.Timedelta(minutes=10),
-                       end + pd.Timedelta(minutes=10))
-    rooms, a = load_rooms_config(), load_assumptions()
+    held = []
+
+    def rows(start):
+        if not held:
+            held.append((load_events_between(start, end),
+                         load_beats(start - pd.Timedelta(minutes=10),
+                                    end + pd.Timedelta(minutes=10))))
+        return held[0]
     out = []
     for i in range(n):
-        d0 = (first + pd.Timedelta(days=i)).tz_convert("UTC")
-        d1 = (first + pd.Timedelta(days=i + 1)).tz_convert("UTC")
-        out.append(ledger_data.ledger_for(rooms, events, beats, a, d0, d1,
-                                          campus))
+        led = cached_past_day((first + pd.Timedelta(days=i)).isoformat(),
+                              version, rows)
+        out.append(led if campus is None else
+                   [r for r in led if r.get("campus") == campus])
     return tuple(out)
 
 
@@ -4353,7 +4387,8 @@ def emergency_button(mode):
             '13px;letter-spacing:.01em;text-decoration:none"><i style="'
             'width:7px;height:7px;border-radius:50%%;background:%s;'
             'box-shadow:0 0 0 3px rgba(239,68,68,.18)"></i>Emergency '
-            'headcount</a></div>' % (overview.esc(href), ink, ink)).replace(
+            'headcount</a>%s</div>' % (overview.esc(href), ink, ink,
+                                       ceo_button(mode))).replace(
                 'margin:0 0 6px">', 'margin:0 0 6px;gap:8px;flex-wrap:wrap">'
                 + ac_now_button(mode), 1)
 
@@ -4525,6 +4560,267 @@ def show_emergency(mode):
     if st.button("Refresh the count", type="primary"):
         load_state.clear()
         st.rerun()
+
+
+# The facility manager's issues: here, above the front door, for its CEO's
+# screen (22 Dec); the campus tabs further down use them too.
+def room_recorders(path="rooms.yaml"):
+    """{room: (the recorders of all its cameras)} from rooms.yaml
+    (facility_manager.recorders_by_room) -- a room with a camera on a
+    second recorder still answers when one is down."""
+    import facility_manager as fm
+    return fm.recorders_by_room(yaml.safe_load(open(path, encoding="utf-8")))
+
+
+def fm_issues(df, now, where=None, days=None, quick=False):
+    """The AI Facility Manager's issues for this campus, and what the page
+    says round them (facility_manager.gather over what the other pages
+    already work out). Each source is tried on its own: one that fails
+    leaves its issues out, never the page.
+
+    where: the campus of df, on a page that has none of its own (the front
+    door); days: its week_ledgers, where the caller holds them; quick (the
+    CEO's screen, 22 Dec): without the parts that bring neither rupees nor
+    anything urgent -- space, meeting rooms, the assets' score, the
+    attendance's age, yesterday's waste -- and take most of the time."""
+    import analysis_view as av
+    import campus_view
+    import energy_rooms as er
+    import energy_view as ev
+    import facility_manager as fm
+    import floors_view
+    import live_ac
+    local = now.tz_convert(PKT)
+    win = av.peak_window(assumptions)
+    hour = local.hour + local.minute / 60.0
+    rate = float(assumptions.get("peak_rs_per_kwh" if win[0] <= hour < win[1]
+                                 else "tariff_rs_per_kwh", 67) or 67)
+    duty = float(assumptions.get("ac_duty", 1) or 1)
+    read = campus_view.calibrated_counts()
+    items = live_ac.rows(df, read)
+    kw_on = {r["room"]: r["kw"] * duty for r in items if r["state"] == "on"}
+
+    def shut(v):                       # numpy's bool too; NaN is not private
+        return v is not None and v == v and bool(v)
+    rooms = []
+    for _, r in df.iterrows():
+        rooms.append({
+            "room": r["room"], "status": r.get("status"),
+            "level": r.get("level"), "private": shut(r.get("private_now")),
+            # run_started: when the room's present state began, whatever it
+            "since": r.get("occupied_since"),
+            "floor": floors_view.floor_of(r), "has_unit": bool(
+                r.get("has_unit")), "alerts": r.get("alerts", True),
+            "ac_state": r.get("ac_state") if r.get("ac_state") in ("on", "off")
+            else None, "empty_since": r.get("empty_since"),
+            "occupied_since": r.get("occupied_since"),
+            "people": r.get("people")})
+    try:
+        recorder_of = room_recorders()
+    except (OSError, yaml.YAMLError):
+        recorder_of = dict(zip(df["room"], df["recorder"])) \
+            if "recorder" in df.columns else {}
+    where = where or campus
+    if days is None:
+        days = []
+        try:
+            days = week_ledgers(local, where)
+        except psycopg2.Error:
+            pass
+    whole = [d for d, _, so_far in days if not so_far]
+    alerts = fm.alert_minutes("alerts_log.csv", whole[0].isoformat()) \
+        if whole else {}
+    daily = names = latest = None
+    try:
+        meters, readings, _ = load_meters()
+        codes = set(df["meter"].dropna()) if "meter" in df.columns else set()
+        mine = [c for c in meters["code"] if c in codes] if len(meters) else []
+        if mine:
+            import meters_view
+            daily = meters_view.daily_units(
+                readings[readings["meter"].isin(mine)])
+            names = dict(zip(meters["code"], meters["label"])) \
+                if "label" in meters.columns else {}
+            latest = {}
+            for c in mine:
+                got = ev.last_reading(readings, c)
+                latest[c] = got[1] if got else None
+    except psycopg2.Error:
+        pass
+    recs = None
+    try:
+        intel = None if quick else twin_intel(df, now, where)
+        recs = (intel or {}).get("recs")
+    except Exception:                                       # noqa: BLE001
+        recs = None
+    meeting_rows = None
+    try:
+        import meeting_rooms as mr
+        got = None if quick else cached_meeting_rooms(
+            local.date().isoformat(), where)
+        meeting_rows = (got or {}).get("rows")
+    except Exception:                                       # noqa: BLE001
+        mr = None
+    night = None
+    try:
+        import json as _json
+        with open(os.path.join("people", "night_jobs_last.json"),
+                  encoding="utf-8") as fh:
+            night = _json.load(fh)
+    except (OSError, ValueError):
+        pass
+    attendance_h = None
+    if not ENERGY_ONLY and not quick:
+        try:
+            got = cached_presence(local.strftime("%Y-%m-%d %H:")
+                                  + "%02d" % (local.minute // 5 * 5),
+                                  local.strftime("%Y-%m-%d")).get(where)
+            if got and got.get("as_of") is not None:
+                t = pd.Timestamp(got["as_of"])
+                t = t.tz_localize(PKT) if t.tzinfo is None else t
+                attendance_h = max(0.0, (now - t).total_seconds() / 3600.0)
+        except Exception:                                   # noqa: BLE001
+            pass
+    # the ACs to inspect (the Assets tab's attention score)
+    try:
+        assets_ = None if quick else asset_profiles(df, now, days)
+    except Exception:                                       # noqa: BLE001
+        assets_ = None
+    # the nightly AC cameras' check (laptop only: the kept frames are here),
+    # this campus's rooms
+    trust = None
+    try:
+        trust = fm.load_trust()
+        if trust:
+            mine = {r["room"] for r in rooms}
+            trust = dict(trust, blocks=[b for b in trust.get("blocks") or []
+                                        if b.get("room") in mine])
+    except Exception:                                       # noqa: BLE001
+        trust = None
+    issues = fm.gather(
+        rooms, beat_age, now, recorder_of=recorder_of, kw_on=kw_on,
+        rate=rate, days=days, alerts=alerts, daily=daily, meter_names=names,
+        meter_latest=latest, local_hour=local.hour, recs=recs,
+        meeting_rows=meeting_rows,
+        verdict=mr.verdict if meeting_rows else None,
+        seats_of=mr.seats_of if meeting_rows else None,
+        label=mr.label if meeting_rows else None, night=night,
+        attendance_h=attendance_h, people=not ENERGY_ONLY, assets=assets_,
+        ac_trust=trust)
+    # since yesterday: the AC seen cooling empty rooms, today so far against
+    # yesterday up to the same clock (the Today page's own figures)
+    waste = {}
+    try:
+        if quick:
+            raise LookupError("not asked for")
+        midnight = local.normalize()
+        to = _to_5min(local)
+
+        def _iso(t):
+            return pd.Timestamp(t).tz_convert("UTC").isoformat()
+        waste["waste_today"] = er.totals(cached_ledger(
+            _iso(midnight), _iso(to), where)).get("seen_waste_rs")
+        waste["waste_yday"] = er.totals(cached_ledger(
+            _iso(midnight - pd.Timedelta(days=1)),
+            _iso(to - pd.Timedelta(days=1)), where)).get("seen_waste_rs")
+    except Exception:                                       # noqa: BLE001
+        pass
+    judged = [r for r in rooms if not r["private"]]
+    answering = sum(1 for r in judged if r["status"] in ("occupied", "empty"))
+    unseen_units, _ = load_unwatched().get(where, (0, 0.0))
+    read_n = sum(n for room_name, n in read.items()
+                 if room_name in set(df["room"]))
+    all_n = int(df.loc[df["has_unit"], "ac_count"].sum()) + unseen_units
+    fresh = {"last_pass_min": beat_age,
+             "answering": (answering, len(judged)) if healthy else None,
+             "ac_read": (read_n, all_n) if all_n else None}
+    return (issues, fm.health(rooms, days, beat_age, fresh["ac_read"]),
+            waste, fresh)
+
+
+def ceo_button(mode):
+    """On the front page, after the two pills (on a phone they keep the first
+    line): both campuses on one screen (22 Dec, the strategy's item 5)."""
+    ink = "#e5e9f0" if mode == "dark" else "#1f2937"
+    return ('<a target="_self" href="%s" style="display:inline-flex;'
+            'align-items:center;gap:7px;padding:6px 13px;border-radius:999px;'
+            'background:rgba(120,130,150,.10);border:1px solid rgba(120,130,'
+            '150,.34);color:%s;font-weight:600;font-size:13px;letter-spacing:'
+            '.01em;text-decoration:none">CEO view</a>' % (overview.esc(
+                overview.link(dict(LINK_BASE, campus=None), only="ceo")), ink))
+
+
+@st.cache_data(ttl=120, show_spinner=False)
+def cached_open_episodes(names, bucket):
+    """{room: when its AC, on now, was seen to start with nobody in}
+    (proof.episodes, four days back)."""
+    import empty_view as evw
+    import proof
+    now = pd.Timestamp.now(tz="UTC")
+    start = pd.Timestamp(_to_5min(now.tz_convert(PKT))).tz_convert("UTC") \
+        - pd.Timedelta(days=4)
+    alive = evw.watched(load_beats(start - pd.Timedelta(minutes=10), now),
+                        start, now)
+    return {e["room"]: e["start"] for e in proof.episodes(
+        load_events_between(start, now), list(names), now, alive)
+        if e.get("open")}
+
+
+def ceo_figures():
+    """ceo_view.figures over what the other pages work out, both campuses.
+    The two weeks of ledgers are the ones the Savings tab keeps."""
+    import analysis_view as av
+    import campus_bills as cb
+    import campus_view
+    import ceo_view
+    import issue_register as ir
+    import live_ac
+    import night_rates
+    import progress_data
+    import trust_view
+    local, a = now.tz_convert(PKT), load_assumptions()
+    win = av.peak_window(a)
+    hour = local.hour + local.minute / 60.0
+    rate = float(a.get("peak_rs_per_kwh" if win[0] <= hour < win[1]
+                       else "tariff_rs_per_kwh", 67) or 67)
+    duty = float(a.get("ac_duty", 1) or 1)
+    read = campus_view.calibrated_counts()
+    days = week_ledgers(local, None, days=14)
+    # what management dismissed is kept on the office laptop only
+    reg = ir.load() if os.path.exists(progress_data.CONFIG) else None
+    camps, units = [], [0, 0]
+    for name in campuses:
+        df = everything[everything["campus"] == name].copy()
+        issues, _, _, fresh = fm_issues(df, now, name, [
+            (d, [r for r in led if r.get("campus") == name], so)
+            for d, led, so in days[-7:]], quick=True)
+        for i in issues if reg else ():
+            i["state"] = ir.view(reg, i["key"], local.strftime("%Y-%m-%d"))
+        for k, n in enumerate(fresh["ac_read"] or (0, 0)):
+            units[k] += n
+        kw = {r["room"]: r["kw"] for r in live_ac.rows(df, read)
+              if r["state"] == "on"}
+        on = tuple(sorted(i["where"]["room"] for i in issues
+                          if i["kind"] == ceo_view.NOW))
+        since = cached_open_episodes(on, _to_5min(local)) if on else {}
+        camps.append({"name": name, "issues": issues, "live": {r: {
+            "since": since.get(r),
+            "rs_hour": kw[r] * duty * rate if kw.get(r) else None,
+            "left": night_rates.cost(kw[r], local, night_rates.until_morning(
+                local), a) if kw.get(r) else None} for r in on}})
+    return ceo_view.figures(
+        camps, days, now, beat_age, cb.forecast(cb.load()),
+        trust_view.load(), tuple(units))
+
+
+def show_ceo(mode):
+    """Both campuses on one screen: what is wasted, where, who fixes it
+    (ceo_view.py)."""
+    import ceo_view
+    with st.spinner("Adding up two weeks of rooms..."):
+        f = ceo_figures()
+    st.markdown(ceo_view.page(mode, f, overview.link(
+        dict(LINK_BASE, campus=None))), unsafe_allow_html=True)
 
 
 def show_ac_timings(mode, today):
@@ -7543,6 +7839,11 @@ if campus is None:
         _BOOT.empty()
         guarded("The emergency headcount", lambda: show_emergency(mode))
         st.stop()
+    if st.query_params.get("only") == "ceo":
+        # ---- 22 Dec: both campuses on one screen, for the CEO ------------
+        guarded("The CEO's screen", lambda: show_ceo(mode))
+        _BOOT.empty()
+        st.stop()
     # ---- the front door: both campuses, each a way in --------------------
     # 17 Dec night: the emergency headcount first, one red tap
     st.markdown(emergency_button(mode), unsafe_allow_html=True)
@@ -9761,169 +10062,6 @@ FM_VIEW = "AI Facility Manager"
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def room_recorders(path="rooms.yaml"):
-    """{room: (the recorders of all its cameras)} from rooms.yaml
-    (facility_manager.recorders_by_room) -- a room with a camera on a
-    second recorder still answers when one is down."""
-    import facility_manager as fm
-    return fm.recorders_by_room(yaml.safe_load(open(path, encoding="utf-8")))
-
-
-def fm_issues(df, now):
-    """The AI Facility Manager's issues for this campus, and what the page
-    says round them (facility_manager.gather over what the other pages
-    already work out). Each source is tried on its own: one that fails
-    leaves its issues out, never the page."""
-    import analysis_view as av
-    import campus_view
-    import energy_rooms as er
-    import energy_view as ev
-    import facility_manager as fm
-    import floors_view
-    import live_ac
-    local = now.tz_convert(PKT)
-    win = av.peak_window(assumptions)
-    hour = local.hour + local.minute / 60.0
-    rate = float(assumptions.get("peak_rs_per_kwh" if win[0] <= hour < win[1]
-                                 else "tariff_rs_per_kwh", 67) or 67)
-    duty = float(assumptions.get("ac_duty", 1) or 1)
-    read = campus_view.calibrated_counts()
-    items = live_ac.rows(df, read)
-    kw_on = {r["room"]: r["kw"] * duty for r in items if r["state"] == "on"}
-
-    def shut(v):                       # numpy's bool too; NaN is not private
-        return v is not None and v == v and bool(v)
-    rooms = []
-    for _, r in df.iterrows():
-        rooms.append({
-            "room": r["room"], "status": r.get("status"),
-            "level": r.get("level"), "private": shut(r.get("private_now")),
-            # run_started: when the room's present state began, whatever it
-            "since": r.get("occupied_since"),
-            "floor": floors_view.floor_of(r), "has_unit": bool(
-                r.get("has_unit")), "alerts": r.get("alerts", True),
-            "ac_state": r.get("ac_state") if r.get("ac_state") in ("on", "off")
-            else None, "empty_since": r.get("empty_since"),
-            "occupied_since": r.get("occupied_since"),
-            "people": r.get("people")})
-    try:
-        recorder_of = room_recorders()
-    except (OSError, yaml.YAMLError):
-        recorder_of = dict(zip(df["room"], df["recorder"])) \
-            if "recorder" in df.columns else {}
-    days = []
-    try:
-        days = week_ledgers(local, campus)
-    except psycopg2.Error:
-        pass
-    whole = [d for d, _, so_far in days if not so_far]
-    alerts = fm.alert_minutes("alerts_log.csv", whole[0].isoformat()) \
-        if whole else {}
-    daily = names = latest = None
-    try:
-        meters, readings, _ = load_meters()
-        codes = set(df["meter"].dropna()) if "meter" in df.columns else set()
-        mine = [c for c in meters["code"] if c in codes] if len(meters) else []
-        if mine:
-            import meters_view
-            daily = meters_view.daily_units(
-                readings[readings["meter"].isin(mine)])
-            names = dict(zip(meters["code"], meters["label"])) \
-                if "label" in meters.columns else {}
-            latest = {}
-            for c in mine:
-                got = ev.last_reading(readings, c)
-                latest[c] = got[1] if got else None
-    except psycopg2.Error:
-        pass
-    recs = None
-    try:
-        intel = twin_intel(df, now, campus)
-        recs = (intel or {}).get("recs")
-    except Exception:                                       # noqa: BLE001
-        recs = None
-    meeting_rows = None
-    try:
-        import meeting_rooms as mr
-        got = cached_meeting_rooms(local.date().isoformat(), campus)
-        meeting_rows = (got or {}).get("rows")
-    except Exception:                                       # noqa: BLE001
-        mr = None
-    night = None
-    try:
-        import json as _json
-        with open(os.path.join("people", "night_jobs_last.json"),
-                  encoding="utf-8") as fh:
-            night = _json.load(fh)
-    except (OSError, ValueError):
-        pass
-    attendance_h = None
-    if not ENERGY_ONLY:
-        try:
-            got = cached_presence(local.strftime("%Y-%m-%d %H:")
-                                  + "%02d" % (local.minute // 5 * 5),
-                                  local.strftime("%Y-%m-%d")).get(campus)
-            if got and got.get("as_of") is not None:
-                t = pd.Timestamp(got["as_of"])
-                t = t.tz_localize(PKT) if t.tzinfo is None else t
-                attendance_h = max(0.0, (now - t).total_seconds() / 3600.0)
-        except Exception:                                   # noqa: BLE001
-            pass
-    # the ACs to inspect (the Assets tab's attention score)
-    try:
-        assets_ = asset_profiles(df, now, days)
-    except Exception:                                       # noqa: BLE001
-        assets_ = None
-    # the nightly AC cameras' check (laptop only: the kept frames are here),
-    # this campus's rooms
-    trust = None
-    try:
-        trust = fm.load_trust()
-        if trust:
-            mine = {r["room"] for r in rooms}
-            trust = dict(trust, blocks=[b for b in trust.get("blocks") or []
-                                        if b.get("room") in mine])
-    except Exception:                                       # noqa: BLE001
-        trust = None
-    issues = fm.gather(
-        rooms, beat_age, now, recorder_of=recorder_of, kw_on=kw_on,
-        rate=rate, days=days, alerts=alerts, daily=daily, meter_names=names,
-        meter_latest=latest, local_hour=local.hour, recs=recs,
-        meeting_rows=meeting_rows,
-        verdict=mr.verdict if meeting_rows else None,
-        seats_of=mr.seats_of if meeting_rows else None,
-        label=mr.label if meeting_rows else None, night=night,
-        attendance_h=attendance_h, people=not ENERGY_ONLY, assets=assets_,
-        ac_trust=trust)
-    # since yesterday: the AC seen cooling empty rooms, today so far against
-    # yesterday up to the same clock (the Today page's own figures)
-    waste = {}
-    try:
-        midnight = local.normalize()
-        to = _to_5min(local)
-
-        def _iso(t):
-            return pd.Timestamp(t).tz_convert("UTC").isoformat()
-        waste["waste_today"] = er.totals(cached_ledger(
-            _iso(midnight), _iso(to), campus)).get("seen_waste_rs")
-        waste["waste_yday"] = er.totals(cached_ledger(
-            _iso(midnight - pd.Timedelta(days=1)),
-            _iso(to - pd.Timedelta(days=1)), campus)).get("seen_waste_rs")
-    except Exception:                                       # noqa: BLE001
-        pass
-    judged = [r for r in rooms if not r["private"]]
-    answering = sum(1 for r in judged if r["status"] in ("occupied", "empty"))
-    unseen_units, _ = load_unwatched().get(campus, (0, 0.0))
-    read_n = sum(n for room_name, n in read.items()
-                 if room_name in set(df["room"]))
-    all_n = int(df.loc[df["has_unit"], "ac_count"].sum()) + unseen_units
-    fresh = {"last_pass_min": beat_age,
-             "answering": (answering, len(judged)) if healthy else None,
-             "ac_read": (read_n, all_n) if all_n else None}
-    return (issues, fm.health(rooms, days, beat_age, fresh["ac_read"]),
-            waste, fresh)
-
-
 def show_facility_manager(df, now):
     """AI Facility Manager (3 Dec, the product master prompt's Phase 1):
     the campus's issues ranked, each with its evidence, source, confidence
