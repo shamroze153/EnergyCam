@@ -4839,18 +4839,20 @@ def cached_office_days(day_iso, names):
     mine = month[month["room"].isin(names)]
     by_room = {n: r for n, r in mine.groupby("room")}
     none = month.iloc[0:0]
-    day = pd.Timedelta(days=1)
-
-    def minutes(n, s0, end):
-        return ds.by_minute(ds.spells(by_room.get(n, none), s0, end, seen), s0)
+    # each room's four weeks at once, a minute at a time, and the days cut out
+    # of it (22 Dec: a room and a day at a time, twice, took 24 to 40 s)
+    end = starts[-1] + pd.Timedelta(days=1, hours=7)
+    long = int((end - starts[0]).total_seconds() // 60)
+    whole = {n: ds.by_minute(ds.spells(by_room.get(n, none), starts[0], end,
+                                       seen), starts[0], long) for n in names}
     out = {}
     for s0 in starts:
-        mins = {n: minutes(n, s0, s0 + day) for n in names}
-        got = office_use.day_slots(mins)
-        # the night after it too, till 07:00 (22 Dec: the night round)
-        got["night"] = {n: office_use.night_stays(m + minutes(
-            n, s0 + day, s0 + day + pd.Timedelta(hours=7)))
-            for n, m in mins.items()}
+        i = int((s0 - starts[0]).total_seconds() // 60)
+        got = office_use.day_slots({n: m[i:i + 1440]
+                                    for n, m in whole.items()})
+        # the night after it too, till 07:00 (the night round)
+        got["night"] = {n: office_use.night_stays(m[i:i + office_use.NIGHT[1]])
+                        for n, m in whole.items()}
         out[s0.strftime("%Y-%m-%d")] = got
     return out
 

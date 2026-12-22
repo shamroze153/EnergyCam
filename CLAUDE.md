@@ -576,7 +576,8 @@ the same job now also
   by 0.10 is enough. Known desks taken for unnamed: 36 of 36 right (29 before);
   with the owner on no list, not one named. A desk several people use is
   nobody's, whatever its average. And whoever was never seen at the desk that
-  bears their name, their face every day at another, is moved there (lead 0.15,
+  bears their name, or on a third of the other's days at most, is moved to the
+  desk their face keeps (75% of its days and faces, lead 0.15,
   8+ faces, never a pair a person confirmed): ten such the first day, by eye
   all right -- at two of the old desks sat a woman where the name was a man's.
 * A desk seen from above (22 Dec, `room_odds.py` + `desk_face_name.by_days` /

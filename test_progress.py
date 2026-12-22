@@ -3832,11 +3832,14 @@ def check_night_jobs():
           "at another: free to be named there",
           (dfn.elsewhere(own_, dd_, tops_),
            dfn.elsewhere(own_, dd_, tops_, {("b.1-1", "e1")}),
-           dfn.elsewhere(own_, dict(dd_, **{"b.1-1": (1, 2, {"e1": (1, 2)})}),
+           dfn.elsewhere(own_, dict(dd_, **{"b.1-1": (2, 4, {"e1": (2, 4)})}),
                          tops_),
            dfn.elsewhere(own_, dd_, {"a.1-1": (12, [("e1", 0.50),
                                                     ("e3", 0.40)])})),
           ({"e1": "b.1-1"}, {}, {}, {}))
+    check("  there on a third of the other's days at most: moved too",
+          dfn.elsewhere(own_, dict(dd_, **{"b.1-1": (1, 2, {"e1": (1, 2)})}),
+                        tops_), {"e1": "b.1-1"})
     lots = {"a.1-1": (12, [("e1", 0.38), ("e3", 0.20)]),
             "a.1-2": (11, [("e2", 0.60), ("e3", 0.20)]),
             "a.1-4": (9, [("e3", 0.60), ("e2", 0.20)])}
@@ -3849,6 +3852,12 @@ def check_night_jobs():
               {"a.1-1": (12, [("e1", 0.50), ("e3", 0.20)]),
                "a.1-5": (9, [("e1", 0.70), ("e3", 0.20)])}, set(), (),
               dict(dd_, **{"a.1-5": (2, 6, {"e1": (2, 6)})}))],
+          [("a.1-1", "name")])
+    check("  one they keep before one they share, though more days there",
+          [(o["code"], o["status"]) for o in dfn.decide(
+              {"a.1-1": (12, [("e1", 0.50), ("e3", 0.20)]),
+               "a.1-6": (30, [("e1", 0.50), ("e3", 0.20)])}, set(), (),
+              dict(dd_, **{"a.1-6": (10, 40, {"e1": (5, 20)})}))],
           [("a.1-1", "name")])
     check("  to leave the desk that bears their name takes a wider lead",
           [[o["status"] for o in dfn.decide(

@@ -334,14 +334,15 @@ BRIEF_PEOPLE = 2
 BREAK_MIN = 5          # an empty stretch shorter than this is not a break
 
 
-def by_minute(day, start):
-    """1440 values: people in the room each minute, None where unwatched."""
-    out = [None] * 1440
+def by_minute(day, start, minutes=1440):
+    """1440 values (or `minutes`): people in the room each minute from `start`,
+    None where unwatched."""
+    out = [None] * minutes
     for status, people, a, b in day:
         if status == "unknown":
             continue
         i = max(0, int((a - start).total_seconds() // 60))
-        j = min(1440, int(-(-(b - start).total_seconds() // 60)))
+        j = min(minutes, int(-(-(b - start).total_seconds() // 60)))
         if j > i:
             out[i:j] = [people if status == "occupied" else 0] * (j - i)
     return out

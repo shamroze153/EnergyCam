@@ -60,7 +60,9 @@ keeps). The average of all its faces hides two things:
 And with the days behind it the average itself need only be DAY_BAR. On 96
 known desks taken for unnamed: 36 named and 36 right (29 before), 12 more to be
 asked, right too; with their owner taken out of the list, as if they were on
-none: not one named, not one asked.
+none: not one named, not one asked. (15:20, with the names that day had proven:
+46 of 46 of 105.) The desk named is the one they keep on the most days: whoever
+sat at the old one on a third of the new one's days at most is moved as well.
 
 Named desks go to people/desk_names.csv (desks_data.save_desk_name) and
 people/named_by_face.csv (score, lead, pictures), so the card says "named
@@ -106,6 +108,9 @@ KEEP_DAYS, KEEP_SHARE = 3, 0.65    # their days, of the desk's; and its faces
 SURE_DAYS = 2              # days where the average is BAR by itself
 MOVE_GAP, MOVE_FACES = 0.15, 8     # to take somebody from the desk that bears
 #                            their name: the lead, and their clear faces there
+MOVE_TIMES = 3             # ... and so many times the days they had at it
+MOVE_SHARE = 0.75          # ... and more of the new desk's days and faces: at
+#                            0.65 a dim desk of several people was among them
 OTHER_DAYS = 2             # somebody else at the desk, by the days' faces
 # a vote a day among the room's likely people (by_days, room_rows)
 VOTE_BAR, VOTE_GAP = 0.22, 0.08
@@ -249,38 +254,40 @@ def day_by_day(per, ids, mat):
     return out
 
 
-def keeps(rec, e, days=KEEP_DAYS):
+def keeps(rec, e, days=KEEP_DAYS, share=KEEP_SHARE):
     """Whether a desk (its day_by_day record) is e's, day after day. Pure."""
     if not rec:
         return False
     n, faces, who = rec
     d, k = who.get(e, (0, 0))
-    return d >= days and d >= KEEP_SHARE * n and k >= KEEP_SHARE * faces
+    return d >= days and d >= share * n and k >= share * faces
 
 
 def elsewhere(owner, days, tops, checked=()):
     """{employee: the desk that bears their name} of the people never seen at
-    it whose face keeps an unnamed desk: free to be named there. days:
+    it, or on a third of the other's days at most, whose face keeps an unnamed
+    desk: free to be named there. days:
     day_by_day()'s; tops: {unnamed desk: (pictures, [(employee, score) best
     first])}; checked: pairs a person confirmed, left alone. Pure."""
-    at = {}
+    def at(c, e):
+        return (days.get(c) or (0, 0, {}))[2].get(e, (0, 0))[0]
+    best = {}
     for c, (n, top) in sorted(tops.items()):
         if n < PICS or not top:
             continue
         e, s = top[0]
         lead = s - (top[1][1] if len(top) > 1 else 0.0)
         if s >= DAY_BAR and lead >= MOVE_GAP - 1e-9 \
-                and keeps(days.get(c), e) \
+                and keeps(days.get(c), e, share=MOVE_SHARE) \
                 and days[c][2][e][1] >= MOVE_FACES:
-            at.setdefault(e, c)
-    out = {}
+            best[e] = max(best.get(e, 0), at(c, e))
+    own = {}
     for c, e in sorted(owner.items()):
-        seen = (days.get(c) or (0, 0, {}))[2].get(e, (0, 0))[0]
-        if e in at and not seen and (c, e) not in checked:
-            out[e] = c
-    return {e: c for e, c in out.items()
-            if not any(o == e and d != c and (days.get(d) or (0, 0, {}))[2]
-                       .get(e, (0, 0))[0] for d, o in owner.items())}
+        if e in best:
+            own.setdefault(e, []).append(c)
+    return {e: cs[0] for e, cs in own.items()
+            if best[e] >= MOVE_TIMES * max(at(c, e) for c in cs)
+            and not any((c, e) in checked for c in cs)}
 
 
 def second_desks(desks, owner, at_once, used, theirs=lambda c, e: 1.0):
@@ -432,8 +439,10 @@ def decide(desks, taken, no=(), days=None, moved=()):
     # how many desks want them
     want = {}
     for c, (e, s, gap, n) in best.items():
-        want.setdefault(e, []).append((s, c) if days is None
-                                      else (theirs(c, e), s, c))
+        # by the days: a desk they keep before one they share, then the more
+        # days of theirs
+        want.setdefault(e, []).append((s, c) if days is None else (
+            keeps(days.get(c), e), theirs(c, e), s, c))
     out = []
     for c, (e, s, gap, n) in sorted(best.items()):
         mine = sorted(want[e], reverse=True)
