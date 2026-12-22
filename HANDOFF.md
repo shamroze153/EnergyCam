@@ -8,6 +8,21 @@ pending kaam ki list short Roman Urdu mein number ke saath do. Loop chal raha ho
 chalao; kuch start karna ho to command mujhe do. Credit kam hai: jo bana hua hai wahi use karo, lambi
 reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply/submit/payment nahi."
 
+## 23 DEC, THE NIGHT (his "poori raat ... full control tumhare paas hai"; docs/night_log.md has it all)
+
+* Counting: a box wholly inside another is one person (159 on 22 Dec were counted twice); whoever is beyond the
+  glass at Reception, 141 Finance, the two MR 02s and AutoOS is not in the room; the street is outside. 141's gate
+  has a memory at its bar (it missed 1 in 9 who came in; now 79 of 83 right).
+* ACs: 57 verdicts of 22 Dec looked at by eye, none wrong. 24 flap units still have no light in view: camera moves.
+* Code: rooms_dashboard.py 11,853 -> 9,855 lines: room_facts.py (the rules), page_look.py, db_words.py and
+  desk_pages.py (the laptop's desk-naming pages) stand by themselves; 16 dead functions out. test_dashboard checks
+  each part (`PARTS`) and that every "..." % (...) of the project has as many values as places: "Who sits where"
+  had one too many and had not drawn for weeks. NEXT, the same way: show_arrivals (680 lines), show_management.
+* Memory: AdaFace keeps one copy of its network (1,003 -> 448 MB a process); the replay lets each picture go.
+* AFTER THE NIGHT JOBS (~06:50): restart the loop once (rooms.yaml's new zones, the one-box rule, AdaFace); then
+  its memory, one loop, the gate counter back.
+* To ask him, with the next PDF: desk xvr3.5-10 (its name was moved there from xvr3.8-2 by the machine).
+
 ## 22 DEC STRATEGY -- approved by Shamroze ("adopt kro"), work it in this order
 
 0. DONE 22 Dec 21:50, his evening asks: come_back.py (an AC told of after 10 minutes where usually nobody comes
@@ -64,8 +79,8 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    use tab): when to switch ON cannot be foreseen well enough (70 min early), when to walk and switch OFF can.
    Popular times -- DONE 22 Dec 20:50 (Office use tab): the shared places by the half hour, beside the
    number there now. Which rooms are done for the day when they empty -- DONE 22 Dec 21:30 (his idea;
-   come_back.py): the AC alert goes after 10 minutes there instead of 45. NEXT with it: ir_control may send
-   "off" and not "26" to such a room in office hours; rooms whose AC no camera reads are still never told of
+   come_back.py): the AC alert goes after 10 minutes there instead of 45, and ir_control sends "off", not
+   "26", to such a room in office hours (done); rooms whose AC no camera reads are still never told of
    (his rule) -- ask him whether an evening list of them is wanted.
 7. [~] AC remotes (his ask): ALL the software is there since 22 Dec 15:50 -- ir_control.py (in the loop, a dry run
    that does nothing without ir_rooms.yaml), ir_blaster/ir_blaster_5/ (five ACs a board, compiled), docs/ir_blaster.md.
@@ -78,8 +93,8 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    141-C Cafe's tower 5 has its light, and the gym's hours have five minutes more at each end (the clock).
    To do: a. 141 Room 21's right-hand desk (cd_nvr1 ch23) is seen from behind, dark on dark, by no finder: the
    camera needs another angle -- "empty" there is not to be trusted. b. The second look's faint ones once more: by
-   that afternoon about 9 right of 19, against 26 of 32 in docs/truth.md -- count them on a full working day before
-   touching a bar. c. The clock itself (`w32tm /resync`) needs an administrator: Shamroze or IT.
+   that afternoon about 9 right of 19, against 26 of 32 in docs/truth.md. DONE 23 Dec: 30 of 48 right over a full
+   working day, so the bar stays. c. The clock itself (`w32tm /resync`) needs an administrator: Shamroze or IT.
 10. [~] The code read through by the other session (docs/audit_2026-12-22_stage1.md, its own file, not in git).
    DONE here 22 Dec 19:50: what the alerts have said is kept over a restart (alerts_state.json) and each one that went
    out is a line in alerts_said.csv; the loop's database connection has a limit (from the next restart on);
@@ -90,7 +105,8 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    line lay on the lit display itself (32 -> 25; two days replayed). Looked at the same way and left: 141-C Cafe's
    towers 4 and 6, whose small light cannot be seen in the afternoon's glare (unread is right). DONE 20:50: a
    restart emptied every room whose people its first pass missed (23 at 20:43, usually 6-7): the count of
-   passes with nobody seen is kept with the state now. To do: the loop's memory -- 3.5 GB two minutes after a start, so it is loaded, not leaked.
+   passes with nobody seen is kept with the state now. The loop's memory -- 3.5 GB two minutes after a start, so it is loaded, not leaked: the people finder on
+   the graphics 429 MB, torch with YOLOv8 464, AdaFace's second copy ~550 (gone 23 Dec, from the next restart).
 
 ## 20 DEC RAAT 2 -- all night on its own (Shamroze, 16:00: "poori raat ... bagair permission")
 
