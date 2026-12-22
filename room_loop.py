@@ -1375,17 +1375,17 @@ def merge_boxes(boxes, extra, same=ZOOM_SAME):
 
 
 def twice(a, b):
-    """Two boxes round one person: the smaller wholly inside the larger, and
-    either half of it or more, or its top part (one box round the body, one
-    with the legs or the chair as well).
+    """Two boxes round one person: the smaller wholly inside the larger (the
+    body, the head or an arm in the box with the legs or the chair as well).
 
     21 Dec: 755 of the day's 15,532 counted people were somebody already
     counted. NMS lets the pair through -- it asks how much of BOTH they
     share, and a body inside body-and-chair is 0.3 to 0.7 of that. Lowering
     `--iou` instead would merge neighbours who overlap; here one must hold
-    the other. By eye: 60 of 60 pairs it joins were one person, or had the
-    second person's own box beside them; the pairs with two people (one
-    behind the other) mostly fail it, and are left as two."""
+    the other. 23 Dec: it asked for half the larger one's size, or its top
+    part at 85% of its width, and left about 300 a day counted twice. Every
+    pair it left over two days that had its picture (126): one person, or the
+    second one had a box of his own, but for five or six."""
     small, big = sorted((a, b), key=lambda q: (q[2] - q[0]) * (q[3] - q[1]))
     w, h = small[2] - small[0], small[3] - small[1]
     W, H = big[2] - big[0], big[3] - big[1]
@@ -1393,11 +1393,7 @@ def twice(a, b):
         return False
     ix = max(0.0, min(a[2], b[2]) - max(a[0], b[0]))
     iy = max(0.0, min(a[3], b[3]) - max(a[1], b[1]))
-    if ix * iy < TWICE_INSIDE * w * h:
-        return False
-    share = float(w * h) / (W * H)
-    return share >= 0.5 or (share >= 0.3 and w >= 0.85 * W
-                            and abs(small[1] - big[1]) <= 0.08 * H)
+    return ix * iy >= TWICE_INSIDE * w * h
 
 
 def one_each(boxes):

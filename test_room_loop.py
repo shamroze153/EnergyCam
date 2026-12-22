@@ -1185,9 +1185,17 @@ def main():
     check("a box half as big inside another is the same person",
           len(room_loop.one_each([(100, 100, 160, 200, 0.5),
                                   (100, 100, 200, 210, 0.7)])), 1)
-    check("somebody behind, a head and shoulders in a bigger box, is still "
-          "counted", len(room_loop.one_each([
-              (100, 100, 200, 300, 0.8), (150, 100, 200, 160, 0.5)])), 2)
+    # 23 Dec: of 126 small boxes wholly inside a larger one, looked at one by
+    # one, five or six were somebody else
+    check("a head in the box of the whole body is the same person",
+          len(room_loop.one_each([
+              (100, 100, 200, 300, 0.8), (150, 100, 200, 160, 0.5)])), 1)
+    check("the top of somebody a little narrower than the box with the chair",
+          len(room_loop.one_each([
+              (100, 100, 200, 200, 0.66), (100, 100, 183, 148, 0.3)])), 1)
+    check("somebody behind, partly outside the nearer one's box, is counted",
+          len(room_loop.one_each([
+              (100, 100, 200, 300, 0.8), (150, 80, 200, 160, 0.5)])), 2)
     check("two side by side who overlap are two", len(room_loop.one_each([
         (100, 100, 200, 300, 0.8), (150, 100, 250, 300, 0.7)])), 2)
     check("three round one person leave one", len(room_loop.one_each([

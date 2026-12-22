@@ -150,3 +150,20 @@ What is wrong still, all in the 12:15 one: a woman in a shawl close under the ca
 and back (the finder is half sure of her); and one who came out and went round the wall 12 seconds later was
 an OUT and an IN, not a walk between the buildings. Tried and left out: carrying a person on by the finder's
 faint boxes (0.25-0.40): one more OUT, one true IN less. 140-H's two recordings: the same as before.
+
+## One person counted twice, and the faint ones on a full day -- 23 Dec 2026, night
+
+From the seat notes of 21 and 22 December and the pictures kept beside them.
+
+* A box wholly inside a larger one (95% of it): 540 left as two people in the two days. All 126 that had their
+  picture were looked at: a head, an arm or a back in the box of the same person with the chair; five or six
+  were somebody else with no other box. So any such box is one person now (`room_loop.twice`), about 300 a day
+  fewer. The 24 pictures counted by hand: 67 of 71 as before, nobody lost.
+* The second look (`people_finder.faint`), on 22 December from noon, with what is written down as 0.30: 48 drawn
+  at random, 30 of them people (62%; docs above: 26 of 32 when it was made). The rest: coats on chairs, chairs,
+  one person twice. It stays: it adds about 5% of the people there are and 3% that are not, and never makes an
+  empty room occupied. The finder's own score, the mirror, and whether somebody sure sat there before tell the
+  two apart no better than chance.
+* Tried and left out: a place that has not changed since the picture before is a thing. Among the faint it is
+  (18 of 19 under 0.15), but that is one in twenty; among the sure ones it is a person as often as not (somebody
+  still, half behind a screen). Of the boxes over 0.30, still things are 3 in 1,000.
