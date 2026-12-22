@@ -75,8 +75,9 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    retention to it. DONE 20:40 (his "Han Laga do"): loop_watchdog runs every ten minutes from Windows' Task
    Scheduler, tried for real: the task started the loop and it lives on without it. Found on the way: an alert
    went out for a unit no longer read at that pass (looked at again now), and 141 Room 32 (green carpet)'s light
-   line lay on the lit display itself (32 -> 25; two days replayed). To do: the same look at 141-C Cafe's towers
-   4 and 6 (lit 1.08-1.09 against a line of 1.08); the loop's memory -- 3.5 GB two minutes after a start, so it is loaded, not leaked.
+   line lay on the lit display itself (32 -> 25; two days replayed). Looked at the same way and left: 141-C Cafe's
+   towers 4 and 6, whose small light cannot be seen in the afternoon's glare (unread is right). To do: the
+   loop's memory -- 3.5 GB two minutes after a start, so it is loaded, not leaked.
 
 ## 20 DEC RAAT 2 -- all night on its own (Shamroze, 16:00: "poori raat ... bagair permission")
 
