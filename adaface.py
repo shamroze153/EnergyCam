@@ -126,8 +126,9 @@ class AdaFace:
 
     Runs on Intel's OpenVINO (CPU) where it is installed -- 27 Nov on this
     laptop's i5-1235U: 0.6 s a face against PyTorch's 1.7, the same
-    numbers to 4 places (its GPU path gave wrong ones: never used) -- and
-    on PyTorch otherwise."""
+    numbers to 4 places (its GPU path gave wrong ones: never used; 22 Dec:
+    right at f32, but no face waits for its turn, and the graphics are the
+    gate counter's and the people finder's) -- and on PyTorch otherwise."""
 
     def __init__(self, weights=WEIGHTS, threads=None, openvino=True,
                  ov_threads=None):
@@ -135,13 +136,26 @@ class AdaFace:
         (torch's count is the whole process's -- 27 Nov, inside the loop,
         AdaFace(threads=2) left the loop's YOLO counting on two threads);
         ov_threads: OpenVINO's own, for a process doing other work too."""
-        import torch
-        self.torch = torch
+        self.net = None
         self.ov = None
         self.ov_threads = ov_threads
-        self.net = _build()
-        state = read_safetensors(weights)
-        own = self.net.state_dict()
+        self.weights = weights
+        if openvino:
+            self.ov = self._openvino()
+        if self.ov is None:
+            self.net = self._network()
+            if threads:
+                import torch
+                torch.set_num_threads(threads)
+
+    def _network(self):
+        """PyTorch's network with the weights in it. Made only where OpenVINO
+        does not run, or once, to give OpenVINO its own: until 23 Dec every
+        process kept this second copy (260 MB) and never asked it anything."""
+        import torch
+        net = _build()
+        state = read_safetensors(self.weights)
+        own = net.state_dict()
         # the file's names carry the wrapper's prefix ("net." / "model.")
         mapped = {}
         for k, v in state.items():
@@ -154,12 +168,9 @@ class AdaFace:
         if missing:
             raise ValueError("weights do not fit the network: %d missing, "
                              "e.g. %s" % (len(missing), missing[:3]))
-        self.net.load_state_dict(mapped, strict=False)
-        self.net.eval()
-        if openvino:
-            self.ov = self._openvino()
-        if self.ov is None and threads:
-            torch.set_num_threads(threads)
+        net.load_state_dict(mapped, strict=False)
+        net.eval()
+        return net
 
     def _openvino(self):
         """The network compiled by OpenVINO for the CPU (converted once to
@@ -173,8 +184,10 @@ class AdaFace:
             if os.path.exists(OV_MODEL):
                 model = core.read_model(OV_MODEL)
             else:
+                import torch
                 model = ov.convert_model(
-                    self.net, example_input=self.torch.randn(1, 3, 112, 112))
+                    self._network(),
+                    example_input=torch.randn(1, 3, 112, 112))
                 model.reshape([-1, 3, 112, 112])
                 ov.save_model(model, OV_MODEL, compress_to_fp16=False)
             cfg = {"PERFORMANCE_HINT": "THROUGHPUT"}
@@ -191,7 +204,6 @@ class AdaFace:
         AdaFace's own measure of the face's quality (short for a blurred,
         dark or turned face; the paper's "feature norm"), for weighting
         many faces of one seat."""
-        torch = self.torch
         if not len(faces_bgr):
             return np.zeros((0, 512), np.float32)
         x = np.stack([f[:, :, ::-1] for f in faces_bgr]).astype(np.float32)
@@ -200,6 +212,7 @@ class AdaFace:
         if self.ov is not None:
             v = np.asarray(self.ov(x)[0])
         else:
+            import torch
             with torch.no_grad():
                 v = self.net(torch.from_numpy(x)).numpy()
         if not unit:

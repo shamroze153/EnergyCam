@@ -383,6 +383,26 @@ def check_ada_threads():
     s = inspect.getsource(adaface.AdaFace.__init__)
     check("torch's threads only when torch runs the network",
           s.index("set_num_threads") > s.index("if self.ov is None"), True)
+    # 23 Dec: PyTorch's copy (260 MB) is made only where it is used
+    made, ready = [], [lambda x: [np.ones((len(x), 512), np.float32)]]
+
+    class Quick(adaface.AdaFace):
+        def _openvino(self):
+            return ready[0]
+
+        def _network(self):
+            made.append(1)
+            return "torch's"
+    a = Quick()
+    check("OpenVINO runs it: PyTorch's network is not even made",
+          (a.net, made), (None, []))
+    check("and it reads a face, of unit length",
+          round(float(np.linalg.norm(a.embed(
+              np.zeros((112, 112, 3), np.uint8)))), 4), 1.0)
+    ready[0] = None
+    a = Quick()
+    check("no OpenVINO: PyTorch's network, once", (a.net, made),
+          ("torch's", [1]))
 
 
 def check_scrfd_pieces():
