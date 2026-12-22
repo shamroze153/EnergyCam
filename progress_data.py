@@ -107,6 +107,7 @@ def passes(day, path=CYCLES):
             sets.append(frozenset(cam[lo:hi]))
         out["unread"] = sets
         cols.append("unread")
+    out = _each_to_the_next(out)
     rp = os.path.join(SEATS, REPLAY, "%s_passes.csv" % day)
     if path == CYCLES and os.path.exists(rp):
         r = pd.read_csv(rp)
@@ -119,6 +120,27 @@ def passes(day, path=CYCLES):
         out["unread"] = [s if isinstance(s, frozenset) else frozenset()
                          for s in out["unread"]]
     return out[cols]
+
+
+# The loop does other work between two passes. In November that was a few
+# seconds; from 7 December three or four minutes, and all that leans on one
+# pass touching the next stopped working with nothing said: a look with
+# nobody found between two at the desk was no longer looked at again, one
+# surely right but scored under LONE_SURE was let go as somebody passing, and
+# the minutes between were nobody's -- hours at a desk came out at about 60 in
+# 100 (23 Dec, by eye: docs/truth.md). So a pass stands from the end of the
+# one before it, where that is this near; further apart, the loop had stopped.
+BETWEEN = pd.Timedelta(minutes=10)
+
+
+def _each_to_the_next(looked):
+    """The loop's passes, each begun where the one before it ended."""
+    if len(looked) < 2:
+        return looked
+    looked = looked.sort_values("end")
+    before = looked["end"].shift()
+    near = (looked["start"] > before) & (looked["start"] - before <= BETWEEN)
+    return looked.assign(start=looked["start"].where(~near, before))
 
 
 REPLAY = "replay"        # seats/replay/<day>.csv, <day>_passes.csv
@@ -197,7 +219,7 @@ def _rules():
     import hashlib
     h = hashlib.sha1()
     here = os.path.dirname(os.path.abspath(__file__))
-    for f in ("progress_data.py", "desks_data.py"):
+    for f in ("progress_data.py", "desks_data.py", "settle.py"):
         try:
             with open(os.path.join(here, f), "rb") as fh:
                 h.update(fh.read().replace(b"\r\n", b"\n"))
@@ -298,7 +320,31 @@ def _notes(day, folder=SEATS):
         return pd.DataFrame()
     d = pd.concat(parts, ignore_index=True)
     d["at"] = pd.to_datetime(day + " " + d["time"])
-    return d.sort_values("at").reset_index(drop=True)
+    d = d.sort_values("at").reset_index(drop=True)
+    if folder != SEATS:
+        return d
+    try:
+        import settle                  # who sits there, though the foot of
+        return settle.settle(d, _desks_now(), SEAT_RADIUS, SEAT_REACH)
+    except Exception:                                       # noqa: BLE001
+        let_pass.note()                # their box is not where it was
+        return d
+
+
+def _desks_now():
+    """The desks as last found (desks_data.OUT, this laptop's): [{code,
+    recorder, channel, seat}]."""
+    path = os.path.join("progress", "desks.csv")
+    if not os.path.exists(path):
+        return []
+
+    def read():
+        d = pd.read_csv(path, usecols=["code", "recorder", "channel", "x",
+                                       "y"]).dropna()
+        return [{"code": r.code, "recorder": r.recorder,
+                 "channel": int(r.channel), "seat": [float(r.x), float(r.y)]}
+                for r in d.drop_duplicates("code", keep="last").itertuples()]
+    return _read_once("desks", [path], read)
 
 
 def reach(person, cam_notes):
@@ -310,7 +356,10 @@ def reach(person, cam_notes):
     return max(SEAT_RADIUS * width, SEAT_REACH * height)
 
 
-def desk_notes(person, day_notes, min_score=None):
+HINT_SCORE = 0.25               # a note this sure is a hint (desk_notes, hints)
+
+
+def desk_notes(person, day_notes, min_score=None, hints=False):
     """The notes that fall on this person's desk: within reach of the
     desk's point, and scoring at least `min_score` (DESK_MIN_SCORE).
 
@@ -319,7 +368,10 @@ def desk_notes(person, day_notes, min_score=None):
     checked by eye: P1 leaning over his desk, near the camera, had a box
     300 px tall ending 71-78 px from the desk's point -- outside the 67 px
     the camera's middling box allowed, so four passes of him at work read
-    "away"."""
+    "away".
+
+    hints: with those that are only a hint of somebody there as well --
+    settle's weak ones and the scores from HINT_SCORE to `min_score`."""
     if day_notes is None or day_notes.empty:
         return day_notes.iloc[0:0] if day_notes is not None else None
     # The same desk seen by another camera too (`also: [[recorder, channel,
@@ -327,19 +379,24 @@ def desk_notes(person, day_notes, min_score=None):
     # its sitter's back a head over a chair, faces the next camera -- the
     # two together saw her where one alone missed two passes in three.
     if person.get("also"):
-        parts = [desk_notes(dict(person, also=None), day_notes, min_score)]
+        parts = [desk_notes(dict(person, also=None), day_notes, min_score,
+                            hints)]
         for alt in person["also"]:
             rec, ch, x, y = alt[:4]
             parts.append(desk_notes(dict(person, also=None, recorder=rec,
                                          channel=int(ch), seat=[x, y],
-                                         reach=None), day_notes, min_score))
+                                         reach=None), day_notes, min_score,
+                                    hints))
         parts = [p for p in parts if p is not None and len(p)]
         return pd.concat(parts) if parts else day_notes.iloc[0:0]
     min_score = DESK_MIN_SCORE if min_score is None else min_score
     cam = day_notes[(day_notes["recorder"] == person["recorder"])
                     & (day_notes["channel"] == int(person["channel"]))]
     if "score" in cam.columns and min_score > 0:
-        cam = cam[cam["score"] >= min_score]
+        cam = cam[cam["score"] >= (min(HINT_SCORE, min_score) if hints
+                                   else min_score)]
+    if "weak" in cam.columns and not hints:
+        cam = cam[~cam["weak"].astype(bool)]
     if cam.empty:
         return cam
     x, y = (float(v) for v in person["seat"])
@@ -348,9 +405,11 @@ def desk_notes(person, day_notes, min_score=None):
     else:
         width = float(cam["frame_w"].iloc[0])
         r = (SEAT_REACH * cam["h"]).clip(lower=SEAT_RADIUS * width)
-    bottom = cam["cy"] + cam["h"] / 2.0
-    hit = ((cam["cx"] - x) ** 2 + (bottom - y) ** 2) <= r * r
-    return cam[hit]
+    if "fx" in cam.columns:                                # settle.py
+        fx, fy = cam["fx"], cam["fy"]
+    else:
+        fx, fy = cam["cx"], cam["cy"] + cam["h"] / 2.0
+    return cam[((fx - x) ** 2 + (fy - y) ** 2) <= r * r]
 
 
 def at_desk(person, day_notes, min_score=None):
@@ -513,6 +572,11 @@ SEATED_RATIO = 1.8
 # cleaner made a "last out 23:14"; seen by eye). Somebody who sat down
 # before NIGHT_FROM and works on is kept (P3 21:47-22:13 the same night).
 NIGHT_FROM = 22
+# A look that found nobody, between two at the desk, is the detector blinking
+# where it stands for this long at most. Longer, it needs a hint of somebody:
+# of 34 such looks ten minutes apart, by eye, 20 were a chair left empty (23
+# Dec); where nothing at all was found at the desk, 20 of 28.
+BLINK = pd.Timedelta(minutes=7)
 
 
 def timeline(person, day_notes, day_passes, min_score=None):
@@ -520,10 +584,12 @@ def timeline(person, day_notes, day_passes, min_score=None):
 
     A pass is "desk" when a note on the desk falls inside it. A single
     "away" pass with "desk" on both sides is the detector blinking, and is
-    "desk". Then the reverse: a single "desk" pass with "away" on both
-    sides is somebody passing, or a chair as the light changes at dawn (19
-    Nov 07:01, a "first in" nobody made), and is "away" -- a sitter stays
-    longer than one pass -- unless the person seen there was sure
+    "desk" -- where the looks are close together (BLINK). A hint of somebody
+    (desk_notes, hints) is "desk" beside a look that is one. Then the
+    reverse: a single "desk" pass with "away" on both sides is somebody
+    passing, or a chair as the light changes at dawn (19 Nov 07:01, a "first
+    in" nobody made), and is "away" -- a sitter stays longer than one pass --
+    unless the person seen there was sure
     (LONE_SURE: 24 Nov, P4 back at his desk at 19:59 for one pass at 0.9).
     Nothing is filled in across a hole in the passes (24 Nov: the loop
     stopped 20:07-20:25, and the pass after the hole made P1's empty chair
@@ -557,7 +623,8 @@ def timeline(person, day_notes, day_passes, min_score=None):
             starts[k] = max(starts[k], ends[k - 1])
         day_passes = pd.DataFrame({"start": starts, "end": ends})
         day_passes = day_passes[day_passes["end"] > day_passes["start"]]
-    seen_notes = desk_notes(person, day_notes, min_score)
+    seen_notes = desk_notes(person, day_notes, min_score, hints=True)
+    least = DESK_MIN_SCORE if min_score is None else min_score
     hits, sure = [], []
     if seen_notes is not None and not seen_notes.empty:
         ordered = seen_notes.sort_values("at")
@@ -565,25 +632,41 @@ def timeline(person, day_notes, day_passes, min_score=None):
         score = ordered["score"] if "score" in ordered.columns else 1.0
         seated = (ordered["h"] / ordered["w"].clip(lower=1.0)) <= SEATED_RATIO
         # How sure a pass is of a SEATED person: a standing one counts 0.
-        sure = list((score * seated).astype(float))
+        firm = ordered["score"] >= least if "score" in ordered.columns \
+            else True
+        if "weak" in ordered.columns:
+            firm = firm & ~ordered["weak"].astype(bool)
+        # ... and a hint less than that: it never stands alone.
+        sure = list((score * seated).astype(float).where(firm, -1.0))
     out = []
     i = 0
     for start, end in zip(day_passes["start"], day_passes["end"]):
         while i < len(hits) and hits[i] <= start:
             i += 1
-        j, best = i, 0.0
+        j, best = i, -1.0
         while j < len(hits) and hits[j] <= end:
             best = max(best, sure[j])
             j += 1
-        out.append([start, end, "desk" if j > i else "away", best])
+        out.append([start, end, "away" if j == i else
+                    "desk" if best >= 0 else "hint", best])
 
     def joined(a, b):
         return out[b][0] - out[a][1] <= JOINED
 
+    # a hint beside a look at the desk is one too, on both its sides
+    for ks in (range(1, len(out)), range(len(out) - 2, -1, -1)):
+        for k in ks:
+            by = k - 1 if ks.step > 0 else k + 1
+            if out[k][2] == "hint" and out[by][2] == "desk" \
+                    and joined(min(k, by), max(k, by)):
+                out[k][2] = "desk"
+    for p in out:
+        if p[2] == "hint":
+            p[2] = "away"
     for k in range(1, len(out) - 1):
         if (out[k][2] == "away" and out[k - 1][2] == "desk"
                 and out[k + 1][2] == "desk" and joined(k - 1, k)
-                and joined(k, k + 1)):
+                and joined(k, k + 1) and out[k][1] - out[k][0] <= BLINK):
             out[k][2] = "desk"
     for k in range(len(out)):
         before = out[k - 1][2] if k > 0 and joined(k - 1, k) else "away"

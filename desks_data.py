@@ -418,7 +418,8 @@ def assign_notes(day_notes, desks):
         pairs = []
         for idx, r in g.iterrows():
             reach = max(pdx.SEAT_RADIUS * width, pdx.SEAT_REACH * float(r["h"]))
-            bx, by = float(r["cx"]), float(r["cy"]) + float(r["h"]) / 2.0
+            bx, by = (float(r["fx"]), float(r["fy"])) if "fx" in g.columns \
+                else (float(r["cx"]), float(r["cy"]) + float(r["h"]) / 2.0)
             for d in ds:
                 dist = ((bx - d["seat"][0]) ** 2 + (by - d["seat"][1]) ** 2) \
                     ** 0.5

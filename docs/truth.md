@@ -189,6 +189,40 @@ the machine's word was opened: 53 sure, 51 of them the same; 4 not sure and left
   with a named desk among them are taken together less often than two far desks of the same camera: there the
   sitter may now and then be given to the chair behind. Not measured further.
 
+### The page's own line, and why its hours were too short
+
+The 51 of 53 above is the camera's word at that moment (progress/desks_activity). The page's hours come from
+another road: the seat notes, pass by pass (`progress_data.timeline`). Put to the same looks, that line had 47 of 52
+right -- but the strips between two looks, taken where it said somebody had left for one or two passes, were bad:
+
+| by eye (blind)                           | before              | now                 |
+|------------------------------------------|---------------------|---------------------|
+| 52 looks at random: sat, empty           | 22 of 26, 25 of 26  | 23 of 26, 25 of 26  |
+| 42 looks inside gaps of two: sat, empty  | 3 of 19, 23 of 23   | 12 of 19, 23 of 23  |
+| 32 looks inside gaps of one: sat, empty  | 0 of 13, 19 of 19   | 3 of 13, 19 of 19   |
+
+* Why: the line leans on one pass touching the next (`JOINED`, two minutes). In November they did. Since 7 December
+  the loop needs three or four minutes between two, so nearly every look stood alone: a missed one was not filled, a
+  right one scored under 0.60 was let go as somebody passing, a break was never counted (3.6 a day in November, under one in
+  December), and the minutes between two passes were nobody's. Now a pass stands from the end of the one before it,
+  up to ten minutes (`BETWEEN`); further apart, the loop had stopped, and nothing is said.
+* Hours at a named desk, 15 to 22 Dec: 2.6-3.5 a day before, 4.0-4.9 now (November, with the passes touching: 3.7-4.5).
+  Breaks 3.0-3.6 a day (November 3.3-3.9). Share of the watched time at the desk: 43-56% before, 49-61% now.
+* The gaps were what the rules were fitted to. So 60 other looks, on desks' days not used before, where the old line and the
+  new one differ, mixed and judged blind: of 40 now "at the desk", 33 were, 2 were not, 5 could not be told. Of 20 now
+  "away" that were not, 10 were empty and 9 were sat at: there it errs as often as not, but it is 41 looks in two days
+  against 455 the other way.
+* The seat notes are kept two weeks, so days before 9 December stay as they were kept: about a third too short from
+  7 December, less from 27 November.
+
+### People at no desk
+
+48 people whom the camera found in full view and no desk was given, by eye: 30 were at a desk, 14 were not, 4 unclear.
+A person is given to a desk by the foot of their box, and that edge moves with what hides it. `settle.py` gives them to
+a free desk whose own sitters that day had a box like theirs with the head at the same place: 19 of the 30, none of the
+14. It is 215 to 392 notes of 16-19,000 a day, 4% more hours at the named desks. (Fitted to these 48; the blind 60 above
+include what it adds.)
+
 ## ACs, every unit -- 22 Dec 2026, judged on 23 Dec, night
 
 57 pictures: every calibrated unit's "on" and "off" of the day, as far as it had both. None wrong; 8 units ran.

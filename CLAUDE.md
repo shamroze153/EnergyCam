@@ -112,7 +112,14 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
 `test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`,
 `test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
-`test_closing_time.py`, `test_let_pass.py`.
+`test_closing_time.py`, `test_let_pass.py`, `test_settle.py`.
+
+Hours at a desk (23 Dec, night; docs/truth.md): from 7 December they were a third too short, and nothing
+said so -- the rules of a day leaned on one pass touching the next, and the loop had come to need 3-4 minutes
+between two. Now `progress_data.passes` lets a pass stand from the end of the one before it, up to `BETWEEN`
+(10 min; further apart = the loop had stopped, nothing is said). Whatever makes the passes sparser must be put to
+`truth.md`'s looks again. An empty look between two at the desk is filled only up to `BLINK` (7 min) or with a hint
+of somebody. `settle.py`: whoever was found in full view but whose box's foot lay off the desk's point.
 
 An AC no camera reads runs by the day's heat (22 Dec, the night's audit; `day_heat.py`):
 while people are in, 0.11 of its rating for each degree the day's mean is over 20 C, 0.70 at
