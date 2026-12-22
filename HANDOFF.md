@@ -15,6 +15,7 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    with a blurred picture of each room once it has). To look at on 23 Dec evening: the pictures on the hosted
    page (it is behind his password: ask him), and steps.csv for "emptied rooms' pictures" (2 s each, 5 a pass).
    DONE the same night: ac_hours.py, each room's AC on and off time (front door -> "AC hours"; the chat).
+   DONE too: an AC no camera reads now by the day's heat, from the meters (day_heat.py; refit in April).
    Not built, his call: sending that timetable or the evening's list to the facilities team on Slack.
 
 1. [~] Truth measured (docs/truth.md): people, 24 pictures counted blind on 22 Dec -- the machine sees 61 of

@@ -856,10 +856,10 @@ def main():
              "cached_past_days" in namespace, True) is not False:
         ns = namespace
         real = {k: ns[k] for k in ("cached_past_day", "load_events_between",
-                                   "load_beats")}
+                                   "load_beats", "unread_duty")}
         kept, asked = {}, []
 
-        def past_day(day, version, _rows):
+        def past_day(day, version, unread, _rows):
             if (day, version) not in kept:
                 ev, _ = _rows(pd.Timestamp(day).tz_convert("UTC"))
                 kept[(day, version)] = [{"campus": c, "from": ev}
@@ -871,6 +871,7 @@ def main():
                           end.tz_convert("Asia/Karachi").day))
             return start
         ns.update(cached_past_day=past_day, load_events_between=events,
+                  unread_duty=lambda a, b: (0.3, 22.7),
                   load_beats=lambda a, b: None)
         try:
             go = ns["cached_past_days"]

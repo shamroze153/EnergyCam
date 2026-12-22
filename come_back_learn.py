@@ -7,7 +7,7 @@ Reads the room counts (read only); writes come_back.json and the hosted
 page's `_come_back` row: rooms and shares, never a person. When each room and
 floor empties for the day (closing_time.py) is learnt from the same read and
 kept in the same file, under "closing", and each room's AC hours (ac_hours.py)
-under "ac_hours"."""
+under "ac_hours"; and the days' temperatures (day_heat.py) under "heat"."""
 import json
 import os
 import sys
@@ -97,6 +97,22 @@ def history(today):
             ac_hours.learn(whole, rooms, ran))
 
 
+def heat():
+    """The last weeks' temperatures, today's and the next two days'
+    (day_heat.py), over what was kept: a night without them loses nothing."""
+    import day_heat
+    try:
+        with open(cb.LOCAL, encoding="utf-8") as fh:
+            kept = json.load(fh).get("heat") or {}
+    except (OSError, ValueError):
+        kept = {}
+    try:
+        kept.update(day_heat.fetch())
+    except Exception as e:                                  # noqa: BLE001
+        print("come back: no temperatures (%s)" % type(e).__name__)
+    return dict(sorted(kept.items())[-120:])
+
+
 def main(argv):
     from dotenv import load_dotenv
     load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -108,6 +124,7 @@ def main(argv):
             emptied, closing, hours = history(today)
             t = cb.table(emptied, today)
             t["closing"], t["ac_hours"] = closing, hours
+            t["heat"] = heat()
         except Exception as e:                              # noqa: BLE001
             # the kind only: a database error's text can hold its address
             print("come back: %s, nothing written" % type(e).__name__)

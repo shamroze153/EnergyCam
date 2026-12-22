@@ -142,9 +142,12 @@ def bill_baselines(bills, codes, month):
         return []
     b["end"] = pd.to_datetime(b["period_end"])
     b["start"] = pd.to_datetime(b["period_start"])
+    # a bill's month is its middle, as everywhere else: 7 Nov to 7 Dec is
+    # November's (22 Dec: here it was called December's)
+    b["month"] = (b["start"] + (b["end"] - b["start"]) / 2).dt.to_period("M")
 
     def one(period, kind):
-        m = b[b["end"].dt.to_period("M") == period]
+        m = b[b["month"] == period]
         if m["meter"].nunique() < len(set(codes)):
             return None              # a month is only whole with every meter
         days = int(((m["end"] - m["start"]).dt.days + 1).max())
@@ -156,7 +159,7 @@ def bill_baselines(bills, codes, month):
                 "rs": float(m["amount_rs"].astype(float).sum())}
 
     out = []
-    latest = b["end"].max().to_period("M")
+    latest = b["month"].max()
     got = one(latest, "the last bill")
     if got:
         out.append(got)
@@ -337,8 +340,9 @@ def scoreboard_page(theme, sb):
         "panels as well as with anything done in the rooms: November is cooler "
         "than October, which is why the same month a year ago is beside it. "
         "The part that is Disrupt Workplace's is the red figure -- what was spent "
-        "cooling nobody. A usual day counts only days the cameras watched "
-        "nearly whole.</div></div>"])
+        "cooling nobody. An AC no camera reads is reckoned by the day's heat, "
+        "as 140-H's own meters say, so a cooler week costs less. A usual day "
+        "counts only days the cameras watched nearly whole.</div></div>"])
 
 
 def peak_page(theme, week, rates, window, base=None, where="Both campuses"):

@@ -13,7 +13,9 @@ Three kinds of room, and the page says which each figure is:
   assumed  nobody can see the unit: it is taken to run from when somebody
            first stayed (the cleaner's round does not count) to when the
            last person left -- people switch the AC on when they settle and
-           off when they go. Every unit in the room, at its rated kW.
+           off when they go. Every unit in the room, by the day's heat since
+           22 Dec (day_heat.py): on a cool day part of the time, or not at
+           all, as the building's own meters say.
   always   cooled around the clock on purpose (server rooms): 24 hours.
 
 "Could have been off" is the AC's minutes inside that time with nobody in
@@ -167,20 +169,25 @@ class _Sum:
 
 
 def room_day(events, row, start, end, alive, read, rates, window, beats,
-             duty=1.0):
+             duty=1.0, unread=None):
     """One room over [start, end). None for a room with no unit.
 
     `read` is how many of its units a camera reads (0 for none). Those are
     measured, minute by minute; the rest of the room's units are assumed to
     run while people are in, as a room nobody reads is. `duty` is the share
     of its rated kW a unit that is on draws on average (the compressor
-    cycles): rooms.yaml's ac_duty.
+    cycles): rooms.yaml's ac_duty. `unread` is what a unit no camera reads
+    draws while people are in, as a share of its rating on a day of that heat
+    (day_heat.unread_duty); None = duty, as until 22 Dec. Under `duty` it is
+    taken to run a part of the time, over it harder.
     """
     if not row.get("has_unit"):
         return None
     count = int(row.get("ac_count") or 1)
     rated = float(row.get("unit_kw") or 1.2)
     each = rated * float(duty)
+    unread = float(duty) if unread is None else float(unread)
+    part_of = min(1.0, unread / float(duty)) if duty else 1.0
     total_kw = count * each
     read = max(0, min(int(read or 0), count))
     acc = _Sum()
@@ -256,14 +263,14 @@ def room_day(events, row, start, end, alive, read, rates, window, beats,
         if unseen:
             mine = events[events["room"] == row["room"]]
             day = ds.spells(mine, start, end, beats)
-            kw = unseen * each
+            kw = unseen * rated * unread
             for s_from, s_to in sessions(day, start):
                 for a, b, status, _, _, _ in spans:
                     a, b = max(a, s_from), min(b, s_to)
                     if b <= a:
                         continue
                     for x, y in _alive_parts(a, b, alive):
-                        m = acc.add(x, y, kw, status, rates, window)
+                        m = part_of * acc.add(x, y, kw, status, rates, window)
                         if not read:
                             on_min += m
                         else:
@@ -479,7 +486,7 @@ def _window_rows(rows, start, end):
 
 
 def ledger(events, rooms, start, end, beats, read_rooms, rates, window,
-           duty=1.0):
+           duty=1.0, unread=None):
     """Every room with a unit over [start, end), costliest first.
 
     `read_rooms` is {room: units a camera reads}, as
@@ -503,7 +510,7 @@ def ledger(events, rooms, start, end, beats, read_rooms, rates, window,
         mine = _window_rows(split.get(row["room"], none), start, end)
         r = room_day(mine, row, start, end, alive,
                      read_rooms.get(row["room"], 0), rates, window, beats,
-                     duty)
+                     duty, unread)
         if r is not None:
             r["watched_h"] = watched_h
             r["watched_peak_h"] = watched_peak_h
@@ -942,9 +949,9 @@ HOW_MEASURED = {
     READ: "A camera reads its unit%s (the display or the louvre), minute by "
           "minute: measured.",
     PART: "A camera reads %d of its %d units; the others are taken to run "
-          "while people are in.",
+          "while people are in, less on a cool day.",
     ASSUMED: "No camera sees its unit%s: taken to run from when somebody "
-             "settles to when the last person leaves.",
+             "settles to when the last person leaves, less on a cool day.",
     ALWAYS: "Cooled round the clock on purpose: 24 hours.",
 }
 
@@ -1360,8 +1367,21 @@ def empty_page(theme, rows, base, span_text, links=True, rates=(67, 81),
     return "".join(h)
 
 
+def unread_note(unread, heat):
+    """What is taken of a unit no camera reads on a day of this heat, for the
+    small print; nothing where the heat is not known."""
+    if unread is None or heat is None:
+        return ""
+    if not unread:
+        return ("; one no camera reads is taken to be off, because at %.0f C "
+                "in the mean 140-H\u2019s meters say they hardly run" % heat)
+    return ("; one no camera reads at %.0f%% while people are in, because it "
+            "was %.0f C in the mean and 140-H\u2019s meters say the cooler the "
+            "day the less they run" % (100.0 * unread, heat))
+
+
 def page(theme, title, rows, base, compare=None, compare_label="",
-         unwatched_units=0, check=None, duty=1.0):
+         unwatched_units=0, check=None, duty=1.0, unread=None, heat=None):
     """The ledger: tiles, then a row a room.
 
     `check` is meter_window()'s stretch with "ac_kwh" added: the ledger
@@ -1463,9 +1483,9 @@ def page(theme, title, rows, base, compare=None, compare_label="",
              'as switched off). <b>24 h</b>: cooled around the clock on '
              'purpose. A unit that is on is taken to draw %.0f%% of its rated '
              'kW on average, since the compressor cycles (rooms.yaml '
-             'ac_duty, checked against the meters). Only time the cameras '
+             'ac_duty, checked against the meters)%s. Only time the cameras '
              'were watching is counted.%s</div></div>'
-             % (100.0 * duty,
+             % (100.0 * duty, unread_note(unread, heat),
                 (" %d units in rooms no camera watches are not in these "
                  "figures." % unwatched_units) if unwatched_units else ""))
     return "".join(h)

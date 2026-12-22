@@ -2118,6 +2118,16 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   10; AutoOS about 22:10; 140-H's ground floor half gone by 21:30. Each room gets one blurred picture once it has stood
   empty 15 minutes (closed_view.py).
 
+22 Dec, 23:00 (the AC estimate against the meters)
+
+* The first floor + cafe meter: 254 units on 12 Nov, 132 on 17 Dec, as many people in. Our estimate of its ACs
+  stayed at 125-140, more than the meter itself at weekends: every AC no camera reads was taken to run at half
+  its rating in December as in November. Now by the day's heat, fitted to both meters apart (0.112 and 0.114 of the
+  rating a degree over 20 C; `day_heat.py`). A usual day at 140-H: 227 kWh before, 96 now, of the 175 a day
+  its two meters read from the grid; 141-C/D 132. The waste was never in it: only units a camera sees.
+* One bill had two names: "Dec 2026" on Savings, "Nov 2026" on Energy (7 Nov to 7 Dec). Both Nov now.
+* Read through at 140-H: Office use, Who comes when, Empty time, Energy, Savings: nothing broken.
+
 * **22 Dec, 22:30 (a night of my own).** Each room's AC has one timetable now, on from / off by (ac_hours.py; it took
   the place of the cards of 13 Nov): HR Room 10:30-18:30, Basement 11:00-21:30, Marketing 10:30-22:00. On days it had not
   seen, the hours hold 88 of 100 hours people spend in 140-H's rooms, 86 at 141 (a fixed 10:00-20:00: 82 and 80). It is in

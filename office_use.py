@@ -844,8 +844,8 @@ def _stacking_html(s):
         'style="font-size:.76rem;color:var(--t3);margin-top:12px">Each room '
         'by its usual %s over the last %d weeks: its fullest half hour and the '
         'hours somebody was in. The room after the arrow holds three or more then'
-        '%s. Rupees: the room&rsquo;s units at their rating, half the time '
-        'cooling, for those hours, an estimate. The large workplace platforms '
+        '%s. Rupees: the room&rsquo;s units for those hours, at what the '
+        'season&rsquo;s heat asks of them, an estimate. The large workplace platforms '
         'call this stacking; ask the people before moving anyone.</p></div>'
         % (FULL[k], len(day["rooms"]), "" if len(day["rooms"]) == 1 else "s",
            "is" if len(day["rooms"]) == 1 else "are",

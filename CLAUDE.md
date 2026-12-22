@@ -105,6 +105,18 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
 `test_closing_time.py`.
 
+An AC no camera reads runs by the day's heat (22 Dec, the night's audit; `day_heat.py`):
+while people are in, 0.11 of its rating for each degree the day's mean is over 20 C, 0.70 at
+most -- so nothing in the ledger on a 19 C day.
+* Why: it was ac_duty (half) whatever the day, and in December the estimate was more than the
+  whole first floor meter at a weekend. Fitted to both of 140-H's meters, 12 Nov to 21 Dec, apart:
+  0.112 and 0.114, each stretch foretold from the others; explained of their ups and downs went
+  from 26% and 0% to 61% and 61%. A unit a camera reads is as it was (seen on = half its rating).
+* The temperatures: karachi_heat.csv, then come_back.json's "heat" (the night job
+  `come_back_learn.py` fetches the last 45 days, today and two to come; sent in `_come_back`).
+* The figures are in rooms.yaml's assumptions (`unread_duty_*`). Days hotter than 27 C were never
+  measured: run `python day_heat.py --fit` in April (72 s) and write in what it says.
+
 Will anybody come back (22 Dec, Shamroze: "tumhe pata hoga kitne log ghar chale gaye ... bas ab AC
 band kar dena chahiye"): `come_back.py` (pure), learnt every night by `come_back_learn.py` (a night
 job, 16 s) from 20 working days of the AC rooms' emptyings, into come_back.json (local) and the

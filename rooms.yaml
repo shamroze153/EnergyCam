@@ -162,6 +162,15 @@ assumptions:
   # Energy tab shows that check against the latest readings every day;
   # refit this when a week or two of readings is in.
   ac_duty: 0.5
+  # A unit NO camera reads, while people are in: this share of its rating for
+  # each degree the day's mean is over 20 C, never over 0.70. Fitted 22 Dec to
+  # 140-H's two meters, 12 Nov to 21 Dec, apart: 0.112 and 0.114 (day_heat.py
+  # says how). Until then it was ac_duty whatever the day, and in December more
+  # than the whole first floor meter. The days were 19 to 27 C: refit in the
+  # heat of April with `python day_heat.py --fit`.
+  unread_duty_per_c: 0.11
+  unread_duty_from_c: 20
+  unread_duty_most: 0.70
   # What one more unit actually costs, worked out from the October 2026
   # detailed bill for the ground floor + basement meter rather than assumed.
   #

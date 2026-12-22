@@ -166,7 +166,8 @@ def known(path=None):
     """{(recorder, channel): [thing]}, read again when the file changes."""
     path = path or FILE
     try:
-        at = (path, os.path.getmtime(path))
+        s = os.stat(path)
+        at = (path, s.st_mtime_ns, s.st_size)
     except OSError:
         return {}
     if _known["at"] != at:

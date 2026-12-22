@@ -10,6 +10,7 @@ import yaml
 
 import analysis_view as av
 import campus_view
+import day_heat
 import energy_rooms as er
 
 
@@ -278,9 +279,13 @@ def floor_level(row):
     return fl.partition(" · ")[2] if " · " in fl else fl
 
 
-def ledger_for(rooms, events, beats, a, start, end, campus=None):
+def ledger_for(rooms, events, beats, a, start, end, campus=None, unread=None):
     """energy_rooms.ledger over [start, end) for one campus, or all (None),
-    from rooms_frame(), a window's events and beats, and the assumptions."""
+    from rooms_frame(), a window's events and beats, and the assumptions.
+    unread: what a unit no camera reads draws on those days
+    (day_heat.unread_duty); None = by the heat this machine knows."""
+    if unread is None:
+        unread = day_heat.unread_duty(a, day_heat.temps(), start, end)
     rooms = rooms[rooms["has_unit"].astype(bool)]
     if campus:
         rooms = rooms[rooms["campus"] == campus]
@@ -288,4 +293,5 @@ def ledger_for(rooms, events, beats, a, start, end, campus=None):
     rooms["floor"] = [floor_level(r) for _, r in rooms.iterrows()]
     return er.ledger(events, rooms, start, end, beats,
                      campus_view.calibrated_counts(), rates_of(a),
-                     av.peak_window(a), float(a.get("ac_duty", 1.0) or 1.0))
+                     av.peak_window(a), float(a.get("ac_duty", 1.0) or 1.0),
+                     unread)

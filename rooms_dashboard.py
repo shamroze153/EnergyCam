@@ -2473,7 +2473,8 @@ def room_ac_today(row, chosen, midnight, now, mode):
              float(a.get("peak_rs_per_kwh", 81) or 81))
     today = er.room_day(events[events["room"] == chosen], row, midnight, now,
                         alive, read, rates, av.peak_window(a), day_beats,
-                        float(a.get("ac_duty", 1.0) or 1.0))
+                        float(a.get("ac_duty", 1.0) or 1.0),
+                        unread_duty(midnight, now)[0])
     count = int(row.get("ac_count") or 1)
     basis = today["basis"] if today else er.ASSUMED
     units = ""
@@ -4128,17 +4129,27 @@ def _ledger_version():
 LEDGER_VERSION = _ledger_version()
 
 
+def unread_duty(start, end):
+    """(what an AC no camera reads draws on those days while people are in,
+    as a share of its rating; their mean heat in C or None): day_heat.py,
+    from 140-H's own meters (22 Dec)."""
+    import day_heat
+    known = day_heat.temps(cached_come_back(int(time.time() // 1800)) or {})
+    heat = day_heat.of_days(known, day_heat.days_of(start, end))
+    return day_heat.share(load_assumptions(), heat), heat
+
+
 @st.cache_data(show_spinner=False, persist="disk", max_entries=200)
-def cached_past_day(day_iso, version, _rows):
+def cached_past_day(day_iso, version, unread, _rows):
     """The ledger of one finished day, both campuses, from the local midnight
-    day_iso. _rows(start) gives the events and beats from start on: asked
-    only when the day is not kept."""
+    day_iso. unread: that day's unread_duty. _rows(start) gives the events
+    and beats from start on: asked only when the day is not kept."""
     d0 = pd.Timestamp(day_iso)
     d1 = (d0 + pd.Timedelta(days=1)).tz_convert("UTC")
     d0 = d0.tz_convert("UTC")
     events, beats = _rows(d0)
     return ledger_data.ledger_for(load_rooms_config(), events, beats,
-                                  load_assumptions(), d0, d1, None)
+                                  load_assumptions(), d0, d1, None, unread)
 
 
 def cached_past_days(first_iso, n, campus, version):
@@ -4167,8 +4178,9 @@ def cached_past_days(first_iso, n, campus, version):
         return held[0]
     out = []
     for i in range(n):
-        led = cached_past_day((first + pd.Timedelta(days=i)).isoformat(),
-                              version, rows)
+        day = first + pd.Timedelta(days=i)
+        led = cached_past_day(day.isoformat(), version, unread_duty(
+            day, day + pd.Timedelta(days=1))[0], rows)
         out.append(led if campus is None else
                    [r for r in led if r.get("campus") == campus])
     return tuple(out)
@@ -4207,7 +4219,8 @@ def _ledger(start_iso, end_iso, campus=None):
     beats = load_beats(start - pd.Timedelta(minutes=10),
                        end + pd.Timedelta(minutes=10))
     return ledger_data.ledger_for(load_rooms_config(), events, beats,
-                                  load_assumptions(), start, end, campus)
+                                  load_assumptions(), start, end, campus,
+                                  unread_duty(start, end)[0])
 
 
 def past_workdays(today, month, n=10):
@@ -5171,10 +5184,14 @@ def office_stacking(days, today, inside, campus):
                  if s["campus"] == campus and s.get("rooms")
                  and len(s["rooms"]) == 1 and s.get("seats")}
         site = ledger_data.assumptions()
+        # most of these units no camera reads: what they draw by the four
+        # weeks' heat (day_heat.py), not half their rating whatever the season
+        end = pd.Timestamp(today).tz_localize(PKT)
+        duty = min(float(site.get("ac_duty", 1) or 1),
+                   unread_duty(end - pd.Timedelta(days=28), end)[0])
         return office_use.stacking(
             days, today, rooms, seats,
-            rate=float(site.get("tariff_rs_per_kwh", 67) or 67),
-            duty=float(site.get("ac_duty", 1) or 1))
+            rate=float(site.get("tariff_rs_per_kwh", 67) or 67), duty=duty)
     except Exception:
         return None
 
@@ -5357,7 +5374,8 @@ def show_room_energy(df, now):
         check = None
     st.markdown(er.page(LINK_BASE.get("theme") or "dark", title, rows,
                         LINK_BASE, er.totals(before), label, unseen, check,
-                        duty), unsafe_allow_html=True)
+                        duty, *unread_duty(start, end)),
+                unsafe_allow_html=True)
 
     # The week, a column a day: is it getting better?
     try:

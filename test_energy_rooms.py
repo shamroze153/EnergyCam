@@ -44,7 +44,64 @@ START, END = at(0), at(24)
 ALIVE = [(START, END)]
 
 
+def by_heat():
+    """22 Dec: a unit no camera reads runs by the day's heat."""
+    import day_heat as dh
+    a = {"ac_duty": 0.5, "unread_duty_per_c": 0.11, "unread_duty_from_c": 20,
+         "unread_duty_most": 0.7}
+    check("a cool day: off", dh.share(a, 19.5), 0.0)
+    check("23 C: a third of its rating", dh.share(a, 23.0), 0.33)
+    check("the heat of June is held", dh.share(a, 32.0), 0.7)
+    check("no heat known: as a unit seen on", dh.share(a, None), 0.5)
+    check("a missing day is the days before it", round(dh.of_days(
+        {"2026-12-14": 20.8, "2026-12-15": 20.5}, ["2026-12-17"]), 2), 20.65)
+    check("nothing known near it", dh.of_days(
+        {"2026-11-01": 27.0}, ["2026-12-17"]), None)
+    check("the days a window touches", dh.days_of(at(16), at(40)),
+          ["2026-11-12", "2026-11-13"])
+    check("a day ends at midnight", dh.days_of(at(0), at(24)),
+          ["2026-11-12"])
+    known = {"2026-11-12": 22.0, "2026-11-13": 24.0}
+    check("two days, their mean", dh.unread_duty(a, known, at(16), at(40)),
+          0.33)
+    hr = events("HR", [(at(0), "empty", 0, "unknown", None),
+                       (at(10), "occupied", 3, "unknown", None),
+                       (at(14), "empty", 0, "unknown", None)])
+    usual = er.room_day(hr, room("HR", 2), START, END, ALIVE, 0, RATES,
+                        WINDOW, None, 0.5)
+    cool = er.room_day(hr, room("HR", 2), START, END, ALIVE, 0, RATES,
+                       WINDOW, None, 0.5, 0.1)
+    warm = er.room_day(hr, room("HR", 2), START, END, ALIVE, 0, RATES,
+                       WINDOW, None, 0.5, 0.7)
+    check("cool: a fifth of the electricity",
+          round(cool["kwh"] / usual["kwh"], 3), 0.2)
+    check("and a fifth of the hours", round(cool["on_h"] / usual["on_h"], 3),
+          0.2)
+    check("warm: harder, never longer",
+          (round(warm["kwh"] / usual["kwh"], 3),
+           warm["on_h"] == usual["on_h"]), (1.4, True))
+    seen = events("Cafe", [(at(0), "empty", 0, "off", 0),
+                           (at(10), "occupied", 8, "on", 2),
+                           (at(14), "empty", 0, "off", 0)])
+    check("a unit a camera reads is as it was",
+          [er.room_day(seen, room("Cafe", 6), START, END, ALIVE, 6, RATES,
+                       WINDOW, None, 0.5, u)["kwh"] for u in (None, 0.0)],
+          [2 * 1.2 * 0.5 * 4] * 2)
+    # units = 40 a day + what is known + 0.1 x rated kWh x degrees over 20
+    rows = [(1.0, 40 + 10 + 0.1 * k * max(0, t - 20), 10.0, [(k, t)])
+            for k, t in ((200, 27), (180, 25), (210, 22), (190, 19), (60, 26),
+                         (220, 24), (150, 21), (205, 23))]
+    got = dh.fit(rows)
+    check("the fit finds what made it", (got[0], round(got[1]),
+                                         round(got[2], 3)), (20, 40, 0.1))
+    check("the small print says it", ["33%" in er.unread_note(0.33, 23.0),
+                                      "off" in er.unread_note(0.0, 19.0),
+                                      er.unread_note(None, None)],
+          [True, True, ""])
+
+
 def main():
+    by_heat()
     # Read: the cafe's camera saw two units on 10:00-14:00 with people in,
     # then one unit on 14:00-15:00 with the room empty.
     cafe = events("Cafe", [
