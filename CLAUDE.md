@@ -160,6 +160,14 @@ saving bhi ... peak time to must"): `night_mail.py`.
   `python alerts.py --slack-test`. Telegram is blocked from the office.
 * To: `NIGHT_ALERT_TO` in .env plus the usual recipients, each once. The
   address lives only in .env.
+* 22 Dec (Shamroze: "slack ... bht lambay msgs ... point to point"): Slack
+  shows one line a room (`alerts.brief`, `night_mail.brief`, `brief_closed`,
+  `room_loop.brief_recorders`, `water_tank.brief`: what, since when, how
+  long, Rs an hour at night); the whole text stays in the mail. The time is
+  how long the unit was seen on in the empty room (`Room.ac_on_since`,
+  `cooled_minutes`), never the room's own emptiness: a unit switched on in
+  the morning in a room empty all night was read as on for nine hours. A new
+  kind of message needs a `brief` too.
 * Restart the loop for it.
 
 Act-now picture (21 Dec, Shamroze: "view ... to verify", then "phone par

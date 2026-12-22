@@ -95,6 +95,33 @@ def main():
     f.observe(0, 1, day(14), ac_state="on")
     check("  switched off, and on again hours later, is said again",
           names(a2.consider([f], day(15))), ["Finance"])
+    dot = alerts.DOT
+    check("Slack: one line -- the room, what, how long, since when",
+          alerts.brief([f], day(15)), ":red_circle: *Finance*%sAC ON, nobody "
+          "in%s1h (since 14:00)" % (dot, dot))
+    check("  and when it is off", alerts.brief_closed(
+        [("Finance", 18.4, "switched off")]),
+        ":white_check_mark: *Finance*%sAC off%s18 min after the alert"
+        % (dot, dot))
+    import room_loop
+    import water_tank
+    check("  a recorder, and the tank", (room_loop.brief_recorders(
+        {"n9": day(6, 5).timestamp()}, {"n8": 75}, {"n9": {"campus": "X"}},
+        {"n9": 12}), water_tank.brief("low", {"name": "Tank", "pct": 18})),
+        (":warning: *n9* (X)%s12 cameras not answering%ssince 06:05\n"
+         ":white_check_mark: *n8* is back%swas off 1h 15m" % (dot, dot, dot),
+         ":droplet: *Tank* \u00b7 water LOW, check the pump \u00b7 18%"))
+    import night_mail
+    late = room(name="Finance")
+    late.observe(0, 1, day(20, 5), ac_state="on")
+    late.ac_units_on = 1
+    line = night_mail.brief([late], day(21, 5), {
+        "assumptions": {"ac_duty": 0.5}, "rooms": {"Finance": {
+            "ac_tons": [1.5], "_where": "141-D"}}})
+    check("  at night with where it is and what an hour costs",
+          (line.startswith(":red_circle: *Finance* (141-D)%sAC ON" % dot),
+           line.endswith("/h"), "~Rs " in line, "\n" in line),
+          (True, True, True, False))
     g = room(name="Left on")
     g.observe(2, 1, T0, ac_state="on")
     for m in (5, 10, 60):
@@ -318,7 +345,7 @@ def check_night_mail():
           ("night_mail.in_window(" in src,
            "blur=lambda f: anonymize(f, model)" in src,
            "deliver(subject, body, to=to,\n" in src and
-           "pictures=pictures)" in src), (True, True, True))
+           "pictures=pictures, brief=short)" in src), (True, True, True))
     import email.message
     import alerts
     sent = []
@@ -382,6 +409,12 @@ def check_night_mail():
           (1, ["files.getUploadURLExternal", "u",
                "files.completeUploadExternal"], "C1",
            "*Subj*", True, "Bearer xoxb-test"))
+    calls.clear()
+    alerts.slack_post("S", "B", post=post)
+    calls.clear()
+    alerts.slack_post("S", "B", post=post, brief="short")
+    check("slack: a brief is all that is shown",
+          calls[0][1]["json"]["text"], "short")
     calls.clear()
     alerts.slack_post("S", "B", post=post)
     check("slack: no picture is one message",

@@ -110,6 +110,39 @@ def line_for(room, now):
             " walk past and check it." % (room.name, waited))
 
 
+# What Slack shows (22 Dec, Shamroze: "slack bht lambay msgs ja rahe ...
+# point to point bheja karo"): a line a room -- what, since when, how long.
+# The mail keeps the whole text.
+DOT = " \u00b7 "
+
+
+def room_brief(room, now):
+    """One room for Slack: "red dot  Finance Room . AC ON, nobody in . 48 min
+    (since 10:22)"."""
+    since = episode_of(room)
+    waited = spell_wait((now - since).total_seconds() / 60.0) if since \
+        else spell_wait(room.empty_minutes(now))
+    when = "%s%s" % (waited, " (since %s)" % since.strftime("%H:%M")
+                     if since else "")
+    if room.ac_state == "on":
+        return ":red_circle: *%s*%sAC ON, nobody in%s%s" % (
+            room.name, DOT, DOT, when)
+    return ":large_yellow_circle: *%s*%sempty %s%scheck the AC by hand" % (
+        room.name, DOT, when, DOT)
+
+
+def brief(rooms, now):
+    return "\n".join(room_brief(r, now) for r in rooms)
+
+
+def brief_closed(done):
+    """"green tick  Finance Room . AC off . 18 min after the alert"."""
+    return "\n".join(":white_check_mark: *%s*%s%s%s%s" % (
+        name, DOT, "AC off" if how == "switched off" else how, DOT,
+        spell_wait(minutes) + " after the alert")
+        for name, minutes, how in done)
+
+
 class Alerter:
     """Decides what is worth saying, and refuses to say it twice.
 
@@ -256,18 +289,20 @@ def log_closed(done, now, path="alerts_log.csv"):
 
 
 def deliver(subject, body, to=None, host="smtp.gmail.com", port=465,
-            pictures=None):
+            pictures=None, brief=None):
     """Send it. Raises on failure -- the caller decides what that means.
     A connection dropped on 465 is tried once on 587 (STARTTLS), as the
     Monday mail is; a refused login is not tried again. pictures: [(file
-    name, JPEG bytes)] attached (17 Dec: the night's mail, night_mail)."""
+    name, JPEG bytes)] attached (17 Dec: the night's mail, night_mail).
+    brief: all that Slack shows, in place of the subject and body."""
     # 18 Dec: the laptop's Kaspersky cuts every Gmail login, so no mail has
     # ever left it. Slack first, where set; the mail is still tried, and
     # either one reaching somebody is a success.
     slack_n, slack_err = 0, None
     if slack_configured():
         try:
-            slack_n = slack_post(subject, body, pictures)
+            slack_n = slack_post(subject, body, pictures, brief=brief) \
+                if brief else slack_post(subject, body, pictures)
         except Exception as e:                              # noqa: BLE001
             slack_err = e
     if not (os.getenv("SENDER_EMAIL") and os.getenv("APP_PASSWORD")):
@@ -310,7 +345,7 @@ def _windows_trust_session():
     return session
 
 
-def slack_post(subject, body, pictures=None, post=None):
+def slack_post(subject, body, pictures=None, post=None, brief=None):
     """The alert as a Slack message from the app's bot (SLACK_BOT_TOKEN,
     scopes chat:write and files:write) to SLACK_CHANNEL (a channel ID the
     bot is in), the pictures attached. Raises on any refusal. The token
@@ -324,7 +359,8 @@ def slack_post(subject, body, pictures=None, post=None):
     # bhjdo na simple sa like picture mehi Sb ho"): with pictures, one line
     # -- the subject (room, where, Rs an hour) -- and the pictures carry the
     # rest; the long text stays in the mail
-    text = "*%s*" % subject if pictures else "*%s*\n%s" % (subject, body)
+    text = brief or ("*%s*" % subject if pictures
+                     else "*%s*\n%s" % (subject, body))
 
     def ok(r, what):
         r = r.json()

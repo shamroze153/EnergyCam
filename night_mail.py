@@ -370,6 +370,26 @@ def load(config_path="rooms.yaml"):
     return {"assumptions": cfg.get("assumptions") or {}, "rooms": rooms}
 
 
+def brief(worth, now, setup):
+    """Slack's words beside the pictures: a line a room, with where it is and
+    what it costs an hour."""
+    import alerts
+    a = (setup or {}).get("assumptions") or {}
+    entries = (setup or {}).get("rooms") or {}
+    out = []
+    for room in worth:
+        rc = entries.get(room.name) or {}
+        f = facts(room, now, rc, a, rc.get("_where", ""))
+        line = alerts.room_brief(room, now)
+        if f["where"]:
+            line = line.replace("*%s*" % room.name, "*%s* (%s)" % (
+                room.name, f["where"]), 1)
+        if room.ac_state == "on" and f["rs_hour"]:
+            line += alerts.DOT + "~%s/h" % _money(f["rs_hour"])
+        out.append(line)
+    return "\n".join(out)
+
+
 def compose(worth, now, ac_units, setup, folder=KEEP, blur=None):
     """(subject, body, [(file name, JPEG bytes)]) for the rooms due. blur:
     the loop's privacy_blur.anonymize -- anybody the empty room's count

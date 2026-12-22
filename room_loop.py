@@ -68,6 +68,7 @@ from dotenv import load_dotenv
 from ac_detect import load_units, read_room, read_units  # noqa: F401
 from ac_detect import blocks as camera_blocks, read_cameras  # noqa: E402
 from ac_detect import all_units  # noqa: E402
+import alerts
 from alerts import Alerter, compose, configured, deliver, why_not_configured
 import night_mail
 from alerts import compose_closed, log_closed
@@ -1133,6 +1134,21 @@ def compose_recorders(gone, back, recorders, cameras, now):
          " recorder DHCP has moved by its network card."
          if gone else "Their rooms are read again from this pass."])
     return subject, body
+
+
+def brief_recorders(gone, back, recorders, cameras):
+    """The same for Slack: a line a recorder."""
+    out = []
+    for n in sorted(gone):
+        k = cameras.get(n, 0)
+        out.append(":warning: *%s* (%s)%s%d camera%s not answering%ssince %s"
+                   % (n, recorders.get(n, {}).get("campus", "?"), alerts.DOT,
+                      k, "" if k == 1 else "s", alerts.DOT,
+                      datetime.fromtimestamp(gone[n], PKT).strftime("%H:%M")))
+    for n in sorted(back):
+        out.append(":white_check_mark: *%s* is back%swas off %s" % (
+            n, alerts.DOT, alerts.spell_wait(back[n])))
+    return "\n".join(out)
 
 
 class RecorderWatch:
@@ -2938,6 +2954,7 @@ def main():
             if worth:
                 subject, body = compose(worth, now, hours)
                 pictures, to = None, None
+                short = alerts.brief(worth, now)
                 # 17 Dec (Shamroze): from the evening's peak to 10:00 the
                 # mail carries each room's picture, its cost an hour and the
                 # saving by morning, to NIGHT_ALERT_TO as well (night_mail)
@@ -2948,16 +2965,18 @@ def main():
                             worth, now, ac_units, night_setup,
                             blur=lambda f: anonymize(f, model))
                         to = night_mail.recipients()
+                        short = night_mail.brief(worth, now, night_setup)
                 except Exception as e:                      # noqa: BLE001
                     # the plain mail still goes
                     print(">> night picture mail could not be made: %s"
                           % safe_error(e))
                     subject, body = compose(worth, now, hours)
                     pictures, to = None, None
+                    short = alerts.brief(worth, now)
                 if args.alerts:
                     try:
                         sent_to = deliver(subject, body, to=to,
-                                          pictures=pictures)
+                                          pictures=pictures, brief=short)
                         print(">> alert sent to %d address(es): %s"
                               % (sent_to, subject))
                     except Exception as e:                  # noqa: BLE001
@@ -2979,7 +2998,7 @@ def main():
                 subject, body = compose_closed(done, now)
                 if args.alerts:
                     try:
-                        deliver(subject, body)
+                        deliver(subject, body, brief=alerts.brief_closed(done))
                         print(">> sent: %s" % subject)
                     except Exception as e:                  # noqa: BLE001
                         print(">> COULD NOT SEND: %s" % safe_error(e))
@@ -2992,7 +3011,8 @@ def main():
                 subject, body = told
                 if args.alerts:
                     try:
-                        deliver(subject, body)
+                        deliver(subject, body, brief=brief_recorders(
+                            gone, back, recorders, cams_per))
                         print(">> sent: %s" % subject)
                     except Exception as e:                  # noqa: BLE001
                         print(">> COULD NOT SEND: %s" % safe_error(e))
@@ -3007,7 +3027,8 @@ def main():
                 disk_told = disk_guard.step()
                 if disk_told:
                     if args.alerts:
-                        deliver(*disk_told)
+                        deliver(*disk_told, brief=":warning: *%s*"
+                                % disk_told[0])
                         print(">> sent: %s" % disk_told[0])
                     else:
                         print(">> would have sent: %s" % disk_told[0])

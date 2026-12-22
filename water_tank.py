@@ -214,6 +214,18 @@ def message(kind, r, now, since=None):
         "%d %b %Y, %H:%M")
 
 
+def brief(kind, r):
+    """Slack's one line: what, and the level."""
+    what = {"low": "water LOW, check the pump", "full": "tank FULL, pump off?",
+            "pump": "pump on over %d min" % PUMP_MAX_MIN,
+            "leak": "water falling at night, a leak?",
+            "offline": "board not answering, check its power"}[kind]
+    pct = (r or {}).get("pct")
+    return ":droplet: *%s* \u00b7 %s%s" % (
+        (r or {}).get("name") or "Water tank", what,
+        " \u00b7 %d%%" % pct if pct is not None else "")
+
+
 def write_row(now, r, folder=FOLDER):
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, now.strftime("%Y-%m-%d") + ".csv")
@@ -361,7 +373,7 @@ class Watcher:
         import alerts
         if self.send and alerts.configured():
             try:
-                alerts.deliver(subject, body)
+                alerts.deliver(subject, body, brief=brief(kind, r))
                 print(">> water tank: mailed '%s'" % subject)
                 return
             except Exception as e:                          # noqa: BLE001
