@@ -155,15 +155,18 @@ faint boxes (0.25-0.40): one more OUT, one true IN less. 140-H's two recordings:
 
 From the seat notes of 21 and 22 December and the pictures kept beside them.
 
-* A box wholly inside a larger one (95% of it): 540 left as two people in the two days. All 126 that had their
+* A box wholly inside a larger one (95% of it): 159 left as two people on the 22nd (1,065 on the 21st, before
+  there was a rule at all). All 126 that had their
   picture were looked at: a head, an arm or a back in the box of the same person with the chair; five or six
-  were somebody else with no other box. So any such box is one person now (`room_loop.twice`), about 300 a day
-  fewer. The 24 pictures counted by hand: 67 of 71 as before, nobody lost.
+  were somebody else with no other box. So any such box is one person now (`room_loop.twice`), 1% of a day's
+  count fewer. The 24 pictures counted by hand: 67 of 71 as before, nobody lost.
 * The second look (`people_finder.faint`), on 22 December from noon, with what is written down as 0.30: 48 drawn
   at random, 30 of them people (62%; docs above: 26 of 32 when it was made). The rest: coats on chairs, chairs,
   one person twice. It stays: it adds about 5% of the people there are and 3% that are not, and never makes an
   empty room occupied. The finder's own score, the mirror, and whether somebody sure sat there before tell the
   two apart no better than chance.
+* Which of the two boxes is kept makes no difference to the desks: of 2,378 pairs beside desks, 861 stand at the
+  same one, 400 only the larger at any, 255 only the smaller, and where they differ it is even. The surer stays.
 * Tried and left out: a place that has not changed since the picture before is a thing. Among the faint it is
   (18 of 19 under 0.15), but that is one in twenty; among the sure ones it is a person as often as not (somebody
   still, half behind a screen). Of the boxes over 0.30, still things are 3 in 1,000.

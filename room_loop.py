@@ -1383,7 +1383,7 @@ def twice(a, b):
     share, and a body inside body-and-chair is 0.3 to 0.7 of that. Lowering
     `--iou` instead would merge neighbours who overlap; here one must hold
     the other. 23 Dec: it asked for half the larger one's size, or its top
-    part at 85% of its width, and left about 300 a day counted twice. Every
+    part at 85% of its width, and left 159 of 22 Dec's counted twice. Every
     pair it left over two days that had its picture (126): one person, or the
     second one had a box of his own, but for five or six."""
     small, big = sorted((a, b), key=lambda q: (q[2] - q[0]) * (q[3] - q[1]))

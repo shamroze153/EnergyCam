@@ -1411,8 +1411,8 @@ Fixing:
 * One person boxed twice (21 Dec: body, and body with chair -- 755 of a day's
   15,532): `room_loop.one_each`, inside `detect`, so the loop, verify_live and
   check_room agree. A box 95% inside another is the same person (23 Dec: any
-  such box; before, only one half as large or nearly as wide, and ~300 a day
-  were still counted twice; docs/truth.md). Never lower `--iou` for it, which
+  such box; before, only one half as large or nearly as wide, and 159 on
+  22 Dec were still counted twice; docs/truth.md). Never lower `--iou` for it, which
   joins neighbours.
 * A room of several cameras counts its busiest one (`room_loop.head_count`,
   used by the loop, verify_live and the 3D's quick look alike). Where the
