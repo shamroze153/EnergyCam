@@ -1203,7 +1203,7 @@ def _history_between(start, end):
     finally:
         conn.close()
     df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
-    return ledger_data.carry_over(df)
+    return ledger_data.old_flaps(ledger_data.carry_over(df), end)
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
@@ -1328,6 +1328,11 @@ def unit_off_started(recent, room):
     return started
 
 
+# The day's mean heat from which people without a running AC want one: at
+# 24 C the units no camera reads run nearly as those seen on (day_heat.py).
+WARM_DAY = 24.0
+
+
 def grade(row, now, hours=None):
     """Colour, headline and the line under it, from occupancy and the unit.
 
@@ -1362,6 +1367,11 @@ def grade(row, now, hours=None):
                        if "unit_off_since" in row else sitting)
             both = (min(sitting, off_for)
                     if sitting is not None and off_for is not None else None)
+            # 22 Dec: on a cool day an AC that is off is nobody's fault
+            heat = row.get("heat")
+            if heat is not None and heat == heat and heat < WARM_DAY:
+                return "Green", headline, ("unit off, a cool day (%.0f\u00b0C)"
+                                           % heat)
             if both is not None and both >= COLD_AFTER_MINUTES:
                 return "Cool", headline, ("unit off for %s \u2014 faulty, or"
                                           " nobody switched it on"
@@ -4549,6 +4559,7 @@ def show_emergency(mode):
 
 # The facility manager's issues: here, above the front door, for its CEO's
 # screen (22 Dec); the campus tabs further down use them too.
+@st.cache_data(ttl=600, show_spinner=False)
 def room_recorders(path="rooms.yaml"):
     """{room: (the recorders of all its cameras)} from rooms.yaml
     (facility_manager.recorders_by_room) -- a room with a camera on a
@@ -6940,6 +6951,7 @@ everything["unit_off_since"] = everything["room"].apply(
     lambda r: unit_off_started(_RECENT_BY_ROOM.get(r, _NO_ROWS), r))
 come_back.use(cached_come_back(int(time.time() // 1800)),
               now.tz_convert(PKT).strftime("%Y-%m-%d"))
+everything["heat"] = unread_duty(now, now + pd.Timedelta(minutes=1))[1]
 graded = everything.apply(lambda r: grade(r, now, hours), axis=1)
 everything["level"] = [g[0] for g in graded]
 everything["headline"] = [g[1] for g in graded]
@@ -10037,7 +10049,6 @@ def show_today(df, now):
 FM_VIEW = "AI Facility Manager"
 
 
-@st.cache_data(ttl=600, show_spinner=False)
 def show_facility_manager(df, now):
     """AI Facility Manager (3 Dec, the product master prompt's Phase 1):
     the campus's issues ranked, each with its evidence, source, confidence

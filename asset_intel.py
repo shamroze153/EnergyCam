@@ -263,8 +263,9 @@ def card(t, p):
             if u.get("ac_read_h") is not None:
                 bits.append("state read %.0f h a day" % u["ac_read_h"])
         else:
-            bits.append("about %.0f kWh a day assumed from people "
-                        "(an estimate)" % u["kwh"])
+            bits.append("about %.0f kWh a day, %s (an estimate)" % (
+                u["kwh"], "cooled round the clock" if p.get("cooled_on_purpose")
+                else "assumed from people and the day's heat"))
         bits.append("over the last %d whole days" % u["days"])
         body.append('<div style="font-size:12px;color:%s;margin-top:6px">%s'
                     '</div>' % (t["muted"], _esc(" · ".join(bits))))

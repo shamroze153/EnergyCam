@@ -348,6 +348,34 @@ def main():
                                 "New": {"at": ts(4), "s": 2}},
                                {"Old": "New"}), {"New": {"at": ts(5), "s": 1}})
 
+    # ---- an open flap alone, before the light had to be lit (22 Dec) ----
+    dec = lambda s: pd.Timestamp("2026-12-" + s, tz="Asia/Karachi"
+                                 ).tz_convert("UTC")
+    ev = pd.DataFrame(
+        [("Flap", dec("20 08:00"), "empty", "on", 1),
+         ("Flap", dec("20 11:00"), "occupied", "on", 1),
+         ("Flap", dec("21 08:00"), "empty", "on", 1),
+         ("Flap", dec("21 18:00"), "empty", "on", 1),
+         ("Lamp", dec("20 08:00"), "empty", "on", 1)],
+        columns=["room", "timestamp", "status", "ac_state", "ac_units_on"])
+    got = ld.old_flaps(ev, dec("22 00:00"), {"Flap"})
+    check("empty by an open flap alone: unread; with people, or since the "
+          "rule, as it was", [(a, b if isinstance(b, str) else "-")
+                              for a, b in zip(got["room"], got["ac_state"])],
+          [("Flap", "-"), ("Flap", "on"), ("Flap", "-"), ("Flap", "on"),
+           ("Flap", "on"), ("Lamp", "on")])
+    check("a stretch that lasts past the rule begins again at it",
+          got["timestamp"].iloc[3] == ld.FLAP_RULE, True)
+    check("the window ends before the rule: no row past its end",
+          len(ld.old_flaps(ev.iloc[:3], dec("21 12:00"), {"Flap"})), 3)
+    check("nothing to change: the same frame back",
+          ld.old_flaps(ev, None, {"Lamp room"}) is ev, True)
+    check("rooms read by a display, and the checked cafes, are not in it",
+          {"Mosque", "Admin Room", "141-C Cafe"} & ld.flap_rooms(), set())
+    check("the rooms read by a flap are", {"141 Room 20 (1st floor)",
+          "141 Room 21 (1st floor)", "140-H Reception"} <= ld.flap_rooms(),
+          True)
+
     print()
     if FAILURES:
         print("%d failed" % len(FAILURES))

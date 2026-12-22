@@ -2141,3 +2141,22 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   Basement, Prompt Cafe, Mosque, Reception, Learning Center and 141 Room 32: displays dark, flaps shut. Marketing ran, at 26.
   Still unread most of the day, flap open and no light in view: 141 Rooms 21 and 29, Room 18; 141 Room 27's camera is
   swapped.
+
+## 22 Dec, 23:10 (last week's waste, read by this week's rule)
+
+* The Facility Manager's dearest item was 141 Room 20, "about Rs 11,585 a month". Its kept
+  frames: from 21 Dec 09:00 to 22 Dec 17:30 the far split really ran with nobody in (display
+  lit, flap open, 33 hours). On 18 to 20 Dec the near one's flap stood open with its display
+  dark, and was written down as running: the rule until 21 Dec 13:31.
+* 20 and 21 Dec's frames of every calibrated room read again by today's rule: Rooms 20 and 21
+  were the only two much out (47 of 52 looks "on" then, unread now).
+* So rows from before the rule are read as they would be now (`ledger_data.old_flaps`): an
+  empty room whose units are all read by the flap was "unread", not "on". The two cafes keep
+  theirs (looked at beside the recordings, 15 to 17 Dec). The rows in the database are as they
+  were.
+* 15 to 21 Dec, waste seen: 141-C/D Rs 4,293 -> 525, 140-H Rs 1,575 -> 1,173. This week beside
+  last is like with like again, on every page and in the Monday mail.
+* The Facility Manager tab showed three error boxes, and its buttons did nothing: a cache
+  decorator left on it when a function was moved in the morning. Fixed, with a test that no
+  cached function draws. "People in, AC off" is no fault on a day under 24 C.
+

@@ -208,6 +208,75 @@ def carry_over(df, names=None, latest=False):
     return df.reset_index(drop=True)
 
 
+# Until this moment an open flap alone was written down as the unit running;
+# since then its light has to be lit too (ac_detect.with_light).
+FLAP_RULE = pd.Timestamp("2026-12-21 13:31", tz="Asia/Karachi")
+# Read by their louvres alone, and right: every verdict of 15-17 Dec was
+# looked at beside the recordings.
+FLAP_CHECKED = ("141-C Cafe", "Prompt Cafe")
+_FLAPS = {}
+
+
+def flap_rooms(path="ac_units.yaml"):
+    """The rooms in which every unit a camera reads is read by its flap."""
+    import os
+
+    import asset_intel
+    try:
+        key = (path, os.path.getmtime(path))
+    except OSError:
+        return frozenset()
+    if key not in _FLAPS:
+        loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+        with open(path, encoding="utf-8") as fh:
+            book = asset_intel.unit_book(
+                (yaml.load(fh, Loader=loader) or {}).get("rooms"))
+        words = ("flap", "louvre", "slot", "vane", "outlet")
+        _FLAPS.clear()
+        _FLAPS[key] = frozenset(
+            room for room, units in book.items()
+            if units and room not in FLAP_CHECKED
+            and all(any(w in u["label"].lower() for w in words)
+                    for u in units))
+    return _FLAPS[key]
+
+
+def old_flaps(df, end=None, rooms=None):
+    """Rows from before FLAP_RULE read as they would be now: an empty room's
+    unit that was "on" by its open flap alone is unread.
+
+    22 Dec: a unit switched off can keep its flap open. 141 Rooms 20 and 21
+    were written down as cooling nobody for two days (kept frames: the flap
+    open, the display dark), and last week's waste stood beside this week's,
+    which is read by the light. A row that lasts past the rule begins again
+    at it, as it was: the loop writes only changes. end: the window's."""
+    if (df is None or not len(df) or "ac_state" not in df.columns
+            or df["timestamp"].min() >= FLAP_RULE):
+        return df
+    rooms = flap_rooms() if rooms is None else rooms
+    old = (df["room"].isin(list(rooms)) & (df["timestamp"] < FLAP_RULE)
+           & (df["status"] == "empty") & (df["ac_state"] == "on"))
+    if not old.any():
+        return df
+    last = df.index.isin(df[df["timestamp"] < FLAP_RULE]
+                         .drop_duplicates("room", keep="last").index)
+    again = df[old & last].assign(timestamp=FLAP_RULE.tz_convert("UTC"))
+    if end is not None and pd.Timestamp(end) <= FLAP_RULE:
+        again = again.iloc[:0]
+    out = df.copy()
+    out["ac_state"] = out["ac_state"].astype(object)
+    out.loc[old, "ac_state"] = None
+    if "ac_units_on" in out.columns:
+        out.loc[old, "ac_units_on"] = None
+    if len(again):
+        rank = {room: i for i, room in enumerate(out["room"].unique())}
+        out = pd.concat([out, again])
+        out = (out.assign(_r=out["room"].map(rank))
+               .sort_values(["_r", "timestamp"], kind="stable")
+               .drop(columns="_r"))
+    return out.reset_index(drop=True)
+
+
 def carry_over_latest(rows, names=None):
     """The same for {room: {..., "at": time}} of each room's newest row."""
     names = renamed() if names is None else names
@@ -258,7 +327,7 @@ def events_between(conn, start, end):
         params=(start.to_pydatetime(), end.to_pydatetime(),
                 start.to_pydatetime()))
     events["timestamp"] = pd.to_datetime(events["timestamp"], utc=True)
-    return carry_over(events)
+    return old_flaps(carry_over(events), end)
 
 
 def beats_between(conn, start, end):

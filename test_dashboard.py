@@ -657,6 +657,10 @@ def check_unit_off_time(namespace):
     level, _, sub = grade(pd.Series(row), now)
     check("people in 11h40m, unit off 3h30m: says 3h 30m",
           level == "Cool" and "3h 30m" in sub, "%s %s" % (level, sub))
+    for heat, want in ((19.8, "Green"), (24.0, "Cool"), (float("nan"), "Cool")):
+        level, _, sub = grade(pd.Series(dict(row, heat=heat)), now)
+        check("  a day of %s C: %s" % (heat, want), level == want,
+              "%s %s" % (level, sub))
     row["unit_off_since"] = ago(10)
     level, _, sub = grade(pd.Series(row), now)
     check("unit off ten minutes: not a cool room yet", level == "Green",
@@ -665,6 +669,27 @@ def check_unit_off_time(namespace):
     level, _, sub = grade(pd.Series(row), now)
     check("unit off since unknown: no claim", level == "Green",
           "%s %s" % (level, sub))
+
+
+def check_cached_draw_nothing(source):
+    """22 Dec: a decorator left behind when a function was moved made the
+    whole Facility Manager tab a cached function: three error boxes on it, and
+    buttons that did nothing."""
+    found = []
+    for f in ast.walk(ast.parse(source)):
+        if not isinstance(f, ast.FunctionDef) or not any(
+                "cache_data" in ast.unparse(d)
+                or "cache_resource" in ast.unparse(d)
+                for d in f.decorator_list):
+            continue
+        for part in f.body:
+            for n in ast.walk(part):
+                if (isinstance(n, ast.Attribute)
+                        and isinstance(n.value, ast.Name)
+                        and n.value.id == "st" and n.attr not in (
+                            "session_state", "query_params", "secrets")):
+                    found.append("%s: st.%s" % (f.name, n.attr))
+    check("no cached function draws anything", not found, ", ".join(found[:5]))
 
 
 def check_head_count(namespace):
@@ -1019,6 +1044,7 @@ def main():
           spell(None))
 
     check_quiet_night(namespace)
+    check_cached_draw_nothing(source)
     check_head_count(namespace)
     check_unit_off_time(namespace)
 

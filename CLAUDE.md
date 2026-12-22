@@ -337,6 +337,9 @@ dekha kro, led + flap open dekha kro please"): `ac_detect.with_light`.
   its `light:` box (same camera, measured on its display or indicator
   light) is lit.
 * Open with the light dark = off. Open with no light read = unread.
+* Rows from before the rule (21 Dec 13:31) are read by it too, where every unit of an
+  empty room is read by its flap (22 Dec, `ledger_data.old_flaps`): 141-C/D's week of waste
+  was Rs 4,293 by the old rows and 525 by this. The database is as it was.
 * The flap-only units read unknown when open until each gets a `light:`.
 
 Gate count (21 Dec, Shamroze: "count does not match ... entrance pe line
