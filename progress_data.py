@@ -205,7 +205,9 @@ def _read_once(kind, paths, make):
 # desks alone, between two passes. Each is kept beside what it was made of --
 # the day's files as they stand, the desk's place that day, its neighbours --
 # and worked out again when any of it differs: a replay, a new name, a desk
-# found beside it. New code (_rules) starts afresh.
+# found beside it (desks_by: settle.py shares a camera's people out among all
+# its desks; until 23 Dec, 12:50, a person's days did not say so, and 136 of
+# 2,295 kept were not what the same files gave). New code (RULES) starts afresh.
 MEMO = os.path.join("progress", "day_memo.pkl")
 MEMO_DAYS = 45
 _memo = {"path": None, "kept": None, "changed": False}
@@ -228,6 +230,11 @@ def _rules():
     return h.hexdigest()
 
 
+# As this process has it, not as the file stands when a day is written down: a
+# loop still running the old code marked its days as the new one's.
+RULES = _rules()
+
+
 def day_files(day, folder=SEATS, activity=None):
     """The files a day's records are read from, as they stand."""
     return _stamps([os.path.join(folder, "%s.csv" % day),
@@ -246,7 +253,7 @@ def _memo_kept():
         try:
             with open(MEMO, "rb") as fh:          # this laptop's own file
                 got = pickle.load(fh)
-            if got.get("rules") == _rules():
+            if got.get("rules") == RULES:
                 kept = got["kept"]
         except Exception:                                   # noqa: BLE001
             let_pass.note()
@@ -284,7 +291,7 @@ def memo_save(now=None):
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         tmp = "%s.%d.tmp" % (path, os.getpid())
         with open(tmp, "wb") as fh:
-            pickle.dump({"rules": _rules(), "kept": _memo["kept"]}, fh,
+            pickle.dump({"rules": RULES, "kept": _memo["kept"]}, fh,
                         protocol=pickle.HIGHEST_PROTOCOL)
         for left in range(10, -1, -1):
             try:
@@ -303,7 +310,8 @@ def memo_save(now=None):
 def notes(day, folder=SEATS):
     """The day's seat notes, with a timestamp column `at` -- the loop's,
     and those replay_day.py read from the recordings afterwards."""
-    return _read_once("notes", [os.path.join(folder, "%s.csv" % day),
+    kind = "notes" if folder != SEATS else ("notes", repr(_desks_now()))
+    return _read_once(kind, [os.path.join(folder, "%s.csv" % day),
                                 os.path.join(folder, REPLAY, "%s.csv" % day)],
                       lambda: _notes(day, folder))
 
@@ -345,6 +353,16 @@ def _desks_now():
                  "channel": int(r.channel), "seat": [float(r.x), float(r.y)]}
                 for r in d.drop_duplicates("code", keep="last").itertuples()]
     return _read_once("desks", [path], read)
+
+
+def desks_by(person):
+    """The desks on the cameras that see this person's, which that camera's
+    people are shared out among (settle.py): part of what their day is made
+    of."""
+    cams = {(str(person.get("recorder")), int(person.get("channel") or 0))}
+    cams |= {(str(a[0]), int(a[1])) for a in person.get("also") or []}
+    return [(d["code"], d["seat"]) for d in _desks_now()
+            if (str(d["recorder"]), d["channel"]) in cams]
 
 
 def reach(person, cam_notes):
@@ -848,7 +866,7 @@ def week(person, days, hours=(10, 20), cache=None, files=None, slots=None):
         of = files(day) if files else None
         out.append(work() if of is None else kept_day(
             "week", day, person.get("code", "?"),
-            (of, hours, slots, sorted(
+            (of, desks_by(on_day(person, day)), hours, slots, sorted(
                 (k, repr(v)) for k, v in on_day(person, day).items()
                 if k not in NOT_OF_A_DAY)), work))
     return out
@@ -1702,21 +1720,22 @@ def load_history(path=None):
     if not os.path.exists(path):
         return {}
     d = pd.read_csv(path, dtype=str).fillna("")
-    out = {}
-    for _, r in d.iterrows():
-        rec = {}
-        for c in HISTORY_COLS:
-            v = r.get(c, "")
-            if c in ("day", "code"):
-                rec[c] = v
-            elif c in ("first", "last"):
-                rec[c] = pd.Timestamp("%s %s" % (r["day"], v)) if v else None
-            elif c == "part":
-                rec[c] = v == "True"
-            else:
-                rec[c] = float(v) if v not in ("", "None") else None
-        out[(rec["day"], rec["code"])] = rec
-    return out
+    cols = {}
+    for c in HISTORY_COLS:        # a column at a time: read twice a publish
+        v = list(d[c]) if c in d.columns else [""] * len(d)
+        if c in ("first", "last"):
+            at = pd.to_datetime(pd.Series(["%s %s" % x if x[1] else None
+                                           for x in zip(d["day"], v)],
+                                          dtype=object), format="mixed")
+            v = [None if pd.isna(x) else x for x in at]
+        elif c == "part":
+            v = [x == "True" for x in v]
+        elif c not in ("day", "code"):
+            v = [float(x) if x not in ("", "None") else None for x in v]
+        cols[c] = v
+    return {(rec["day"], rec["code"]): rec for rec in (
+        dict(zip(HISTORY_COLS, r)) for r in zip(*(cols[c]
+                                                  for c in HISTORY_COLS)))}
 
 
 def store_history(records, path=None):
@@ -1775,7 +1794,7 @@ def history(person, upto, count=20, folder=SEATS, cache=None, stored=None,
                               reviews=(reviews_for or {}).get(day))[0]
         of = files(day) if files else None
         rec = work() if of is None else kept_day(
-            "person", day, code, (of, sorted(
+            "person", day, code, (of, desks_by(on_day(person, day)), sorted(
                 (k, repr(v)) for k, v in on_day(person, day).items()
                 if k not in NOT_OF_A_DAY)), work)
         rec["code"] = code

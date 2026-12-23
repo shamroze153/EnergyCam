@@ -119,6 +119,64 @@ check("a hint after an empty look is nobody", line("DD.h."), "DD...")
 check("somebody faint beside a sure look stays", line("Df.fD"), "DD.DD")
 check("somebody faint and alone was passing", line("..f.."), ".....")
 
+print("-- what a kept day is made of")
+with tempfile.TemporaryDirectory() as d:
+    held = pdx.MEMO, pdx._desks_now, pdx.day_record, dict(pdx._memo)
+    worked = []
+    here = [{"code": "a", "recorder": "x", "channel": 1, "seat": [10, 10]},
+            {"code": "far", "recorder": "x", "channel": 2, "seat": [10, 10]}]
+    who = {"code": "a", "recorder": "x", "channel": 1, "seat": [10, 10]}
+    try:
+        pdx.MEMO = os.path.join(d, "memo.pkl")
+        pdx._desks_now = lambda: here
+        pdx.day_record = lambda *a, **k: (worked.append(1) or {
+            "day": DAY, "n": len(worked)}, None)
+        open(os.path.join(d, DAY + ".csv"), "w").close()
+
+        def again():
+            return pdx.history(who, DAY, 5, d, {DAY: (None, None)},
+                               files=lambda day: "the same files")[-1]["n"]
+        check("a finished day is worked out once", (again(), again()), (1, 1))
+        here.append({"code": "b", "recorder": "x", "channel": 2,
+                     "seat": [90, 10]})
+        check("  a desk found on another camera is nothing to it", again(), 1)
+        here.append({"code": "c", "recorder": "x", "channel": 1,
+                     "seat": [90, 10]})
+        check("  one found beside it is: its people are shared out anew",
+              (again(), again()), (2, 2))
+        pdx.memo_save()
+        with open(pdx.MEMO, "rb") as fh:
+            import pickle
+            check("  written down as the running code's", pickle.load(fh)[
+                "rules"], pdx.RULES)
+    finally:
+        pdx.MEMO, pdx._desks_now, pdx.day_record = held[:3]
+        pdx._memo.clear()
+        pdx._memo.update(held[3])
+
+print("-- the desks are found from finished days")
+import desk_seats                                               # noqa: E402
+import seat_map                                                 # noqa: E402
+from datetime import date, timedelta                            # noqa: E402
+with tempfile.TemporaryDirectory() as d:
+    back = [(date.today() - timedelta(days=k)).isoformat()
+            for k in range(0, 12)]
+    work = [x for x in back if date.fromisoformat(x).weekday() < 5]
+    for x in back:
+        open(os.path.join(d, x + ".csv"), "w").close()
+    asked, held = [], (seat_map.load, seat_map.seats, seat_map.passes_in)
+    try:
+        seat_map.load = lambda days, hours, folder: asked.append(days)
+        seat_map.seats = lambda *a, **k: {}
+        seat_map.passes_in = lambda *a, **k: 1
+        desk_seats.find_desks(back[0], folder=d)
+        desk_seats.find_desks(work[3], folder=d)
+    finally:
+        seat_map.load, seat_map.seats, seat_map.passes_in = held
+    done = [x for x in work if x < back[0]]
+    check("today's half morning moves no desk", asked[0], done[:5][::-1])
+    check("a day gone by is its own", asked[1][-1], work[3])
+
 print()
 print("%d failed" % len(fails) if fails else "all passed")
 raise SystemExit(1 if fails else 0)

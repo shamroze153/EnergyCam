@@ -494,7 +494,8 @@ def build(upto=None, count=20, folder=pdx.SEATS, out=OUT, desks=None,
                   "channel": d["channel"], "seat": d["seat"],
                   "department": d["room"]}
         made = ([(o["code"], list(o["seat"])) for o in by_cam[cam]],
-                d["room"], hours, since, pdx.presence_only(person)) \
+                d["room"], hours, since, pdx.presence_only(person),
+                pdx.desks_by(person)) \
             if files else None
         for day in days:
             try:

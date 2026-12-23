@@ -168,16 +168,15 @@ with tempfile.TemporaryDirectory() as d:
         day_(7)
         pdx.memo_save(datetime_.replace(year=2027))
         check("  old days are let go", len(pdx._memo["kept"]), 0)
-        rules, pdx._rules = pdx._rules, lambda: "new code"
+        rules = pdx.RULES
         day_(8)
-        pdx._rules = rules
         pdx.memo_save(datetime_)
-        pdx._rules = lambda: "newer code"
+        pdx.RULES = "newer code"
         pdx._memo.update(path=None, kept=None)
         check("  new code keeps nothing of the old", (day_(8), did[-1],
                                                       len(did)),
               ({"desk_min": 8}, 8, 5))
-        pdx._rules = rules
+        pdx.RULES = rules
         # ... and the days of everybody's week (22 Dec: 163 people's last
         # four, with every pass)
         ran, summary = [], pdx.day_summary

@@ -94,11 +94,18 @@ def find_desks(upto, days=SEAT_DAYS, folder=pdx.SEATS, codes=None):
     MIN_SHARE+ of the passes; an office is a room that is not a lobby,
     the cafe, a meeting room or outside (progress_data.place_of).
 
+    Finished days only (23 Dec): with today's notes among them the desks
+    moved all day -- 43 of 50 cameras' within half an hour, 30 desks of 281
+    there for this morning alone -- and with them the hours of every day gone
+    by, worked out again each hour or, on the board, left as they were.
+
     `codes` (desks_data.CODES, numbers only, this laptop): each desk keeps
     its code from day to day (stable_numbers); without it they are
     numbered busiest first, as they were before 24 Nov 18:00."""
     import seat_map
-    wd = pdx.working_days(upto, days, folder)
+    today = datetime.now().strftime("%Y-%m-%d")
+    wd = [d for d in pdx.working_days(upto, days + 1, folder)
+          if d < today][-days:] or pdx.working_days(upto, days, folder)
     if not wd:
         return []
     notes = seat_map.load(wd, HOURS, folder)

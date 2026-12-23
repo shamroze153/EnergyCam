@@ -609,9 +609,10 @@ def _sent_save():
 
 def _made_of(d):
     """What a past day's board is made of: its files, that day's faces, the
-    names and the code, as one digest."""
+    desks, the names and the code, as one digest."""
     import hashlib
-    h = hashlib.sha1(pdx._rules().encode())
+    h = hashlib.sha1(pdx.RULES.encode())
+    h.update(repr(pdx._desks_now()).encode("utf-8"))
     h.update(repr([pdx.day_files(d), pdx.day_files(
         d, activity=pdx.DESK_ACTIVITY), pdx._stamps([
             os.path.join("people", *(p + (d + ".csv",))) for p in (

@@ -65,6 +65,9 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
    l. [x] 23 Dec 12:10, his ask: the chat's "Most waste" (rooms, rupees, hours, a blurred picture of each) and "What I
       watch" (places, cameras, ACs read, both campuses); Hindi letters understood. `waste_view.py` makes the pictures every
       night. TO LOOK AT 24 Dec morning: its step in people/night_jobs_last.json.
+   m. [~] 23 Dec 13:10, strategy item 3: the board's kept days were wrong for 6 in 100 (the desks beside a person had moved
+      since), and "every desk" was worked out whole every hour for the same reason; both fixed (CLAUDE.md, "Hours at a
+      desk"). The loop is to be restarted for it. TO LOOK AT: steps.csv, "every desk" and "the board" after it.
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'

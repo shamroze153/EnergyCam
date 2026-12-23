@@ -188,6 +188,12 @@ between two. Now `progress_data.passes` lets a pass stand from the end of the on
 (10 min; further apart = the loop had stopped, nothing is said). Whatever makes the passes sparser must be put to
 `truth.md`'s looks again. An empty look between two at the desk is filled only up to `BLINK` (7 min) or with a hint
 of somebody. `settle.py`: whoever was found in full view but whose box's foot lay off the desk's point.
+* A finished day's hours lean on every desk of that camera (settle shares its people out among them), so a kept day says
+  which desks those were (`progress_data.desks_by`), and the desks are found from finished days only (`desk_seats.
+  find_desks`): with today's morning among them 43 of 50 cameras' desks moved within half an hour, and with them every
+  day gone by. Until 23 Dec, 13:00, 136 of 2,295 kept days on the board were not what the same files gave (a person's day
+  out by up to three hours). Anything new a day leans on goes into what `kept_day` is given.
+* `progress_data.RULES` is the running code's mark, taken as it starts: never the file's as it stands.
 
 An AC no camera reads runs by the day's heat (22 Dec, the night's audit; `day_heat.py`):
 while people are in, 0.11 of its rating for each degree the day's mean is over 20 C, 0.70 at
