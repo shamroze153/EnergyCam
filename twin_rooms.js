@@ -31,6 +31,15 @@ R.outputColorSpace = THREE.SRGBColorSpace;
 // on a first visit (walk_tools/twin_prof.py; put `true` back to see a shader's error)
 R.debug.checkShaderErrors = false;
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
+// 24 Dec: one gentle grade over the whole picture, on top of the same film curve: the shadows a little
+// cooler, the lights a little warmer, the colours a touch fuller. It costs no pass of its own (the curve is
+// worked out as each point is drawn). Signs and state glows are not tone mapped, so their colours stay.
+{
+  const at = 'tonemapping_pars_fragment', was = THREE.ShaderChunk[at], now = was.replace(/vec3 CustomToneMapping\(\s*vec3 color\s*\)\s*\{\s*return color;\s*\}/,
+    'vec3 CustomToneMapping( vec3 color ) { color = ACESFilmicToneMapping( color ); float l = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) ); color = mix( vec3( l ), color, 1.07 );' +
+    ' color += 4.0 * l * ( 1.0 - l ) * mix( vec3( -0.012, 0.0, 0.016 ), vec3( 0.012, 0.004, -0.010 ), smoothstep( 0.15, 0.7, l ) ); return clamp( color, 0.0, 1.0 ); }');
+  if (now !== was) { THREE.ShaderChunk[at] = now; R.toneMapping = THREE.CustomToneMapping; }
+}
 // 3 Dec: phones get the sun's shadows too (a smaller map). They are drawn
 // only when a place is built or shown (autoUpdate off), not every frame, so
 // the cost is a moment at those times -- and without them nothing on a phone
@@ -57,6 +66,50 @@ key.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
 Object.assign(key.shadow.camera, {left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40});
 key.shadow.bias = -0.0004;
 scene.add(key);
+// 24 Dec (Shamroze: "ek dam more real"): the campus stood on a beige sheet in a black void. Now a sky by
+// Karachi's own hour, its haze over the far ground, the ground going on to the horizon, and the sun's colour
+// with the hour. A place alone and the walk keep the backdrops they had. One quad of sky, drawn last where
+// nothing else is; the haze is worked out with each point: nothing more per frame.
+const HAZE = new THREE.Fog(0xd3dde2, 1e5, 2e5); scene.fog = HAZE;
+const skyU = {zen: {value: new THREE.Color()}, hor: {value: new THREE.Color()}, low: {value: new THREE.Color()}, sun: {value: new THREE.Vector3(0, 1, 0)}, glow: {value: new THREE.Color()}};
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.ShaderMaterial({uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
+  vertexShader: 'varying vec3 vD;\nvoid main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
+  fragmentShader: 'uniform vec3 zen; uniform vec3 hor; uniform vec3 low; uniform vec3 sun; uniform vec3 glow; varying vec3 vD;\n' +
+    'float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+    'float no(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1.0, 0.0)), f.x), mix(h1(i + vec2(0.0, 1.0)), h1(i + vec2(1.0, 1.0)), f.x), f.y); }\n' +
+    'void main() { vec3 d = normalize(vD); float y = max(d.y, 0.0); vec3 c = mix(hor, zen, pow(y, 0.5)); if (d.y < 0.0) c = mix(hor, low, smoothstep(0.0, 0.9, -d.y));\n' +
+    ' if (d.y > 0.02) { vec2 q = d.xz / (d.y + 0.12) * 1.3; float n = no(q) * 0.5 + no(q * 2.1 + 7.0) * 0.3 + no(q * 4.3 + 3.0) * 0.2; c = mix(c, mix(hor, vec3(1.0), 0.35), smoothstep(0.52, 0.85, n) * 0.45 * smoothstep(0.02, 0.25, d.y)); }\n' +
+    ' c += glow * pow(max(dot(d, sun), 0.0), 24.0) * 0.5; c += (h1(gl_FragCoord.xy) - 0.5) / 255.0; gl_FragColor = vec4(c, 1.0); }'}));
+skyDome.frustumCulled = false; skyDome.renderOrder = 1; skyDome.visible = false; skyDome.userData.noAO = true; scene.add(skyDome);
+// the sun's height by the hour (-1 midnight, 0 on the horizon, 1 noon): haze, sky, under the horizon, the
+// sun's colour and strength, the fill's colour and strength, the bare ground (darker than the walls on it)
+const HOURS = [[-0.30, 0x151d2b, 0x090e18, 0x0f1520, 0xdfe6ff, 1.15, 0xcfdcff, 0.34, 0x4a5466], [-0.05, 0x7d6a78, 0x27314f, 0x4c4450, 0xffc9a0, 1.45, 0xd2d4f8, 0.38, 0x868086],
+  [0.12, 0xdcbfa6, 0x7188ac, 0xaa9c90, 0xffd9b2, 2.0, 0xd6defa, 0.44, 0xc2b8ae], [0.40, 0xd3dad9, 0x7fa9cd, 0xaeb2ae, 0xffe9cf, 2.1, 0xdbe7ff, 0.44, 0xcdc6be], [1.0, 0xcdd9e0, 0x6c9ecb, 0xacb3b4, 0xfff1de, 2.1, 0xdbe7ff, 0.44, 0xcfcac3]];
+let hourSet = null, hourWas = -9;        // (first set as the page opens, below)
+function sunUp(h) {        // (the day's length by the date: Karachi 10.7 hours in December, 13.7 in June)
+  const now = new Date(), day = (now - new Date(now.getFullYear(), 0, 1)) / 864e5, half = 6.1 - 0.75 * Math.cos((day + 10) / 365 * 2 * Math.PI);
+  return Math.cos((h - 12.45) / half * Math.PI / 2);
+}
+function setHour() {
+  const h = hourSet == null ? (Date.now() / 36e5 + 5) % 24 : hourSet, u = Math.max(-0.30, Math.min(1, Math.abs(h - 12.45) > 11 ? -1 : sunUp(h)));
+  if (Math.abs(u - hourWas) < 0.01) return false; hourWas = u;
+  let i = 0; while (i < HOURS.length - 2 && u > HOURS[i + 1][0]) i++;
+  const a = HOURS[i], b = HOURS[i + 1], k = Math.max(0, Math.min(1, (u - a[0]) / (b[0] - a[0]))), A = new THREE.Color(), mixC = (c, j) => c.setHex(a[j]).lerp(A.setHex(b[j]), k), num = j => a[j] + (b[j] - a[j]) * k;
+  mixC(HAZE.color, 1); const raw = (c, j) => { mixC(c, j); c.getRGB(c, THREE.SRGBColorSpace); };          // (the sky is written as seen, as the haze is)
+  raw(skyU.hor.value, 1); raw(skyU.zen.value, 2); raw(skyU.low.value, 3); mixC(key.color, 4); key.intensity = num(5); mixC(hemi.color, 6); hemi.intensity = num(7);
+  if (SM.ground) groundHour(a, b, k);
+  skyU.glow.value.setRGB(0.5, 0.36, 0.2).multiplyScalar(u > -0.05 ? Math.max(0.15, 1 - u) : 0);
+  return true;
+}
+function groundHour(a, b, k) {
+  const m = SM.ground, c0 = m.userData.c0 || (m.userData.c0 = m.color.clone()), c = new THREE.Color().setHex(a[8]).lerp(new THREE.Color().setHex(b[8]), k);
+  m.color.copy(c0).multiply(c); const row = PAL.of.get(m.uuid + '|'); if (row != null) palPut(row, m);
+}
+function airy() {        // where the sky shows, and how far the haze begins
+  const on = !is141 && (view === 'outside' || view === 'both' || view.startsWith('floor:')) && !(walkSt && walkSt.on) && !phOn;
+  skyDome.visible = on; const d = cam.position.distanceTo(ctl.target); HAZE.near = on ? d * 1.1 : 1e5; HAZE.far = on ? d * 3.4 : 2e5;
+  if (on) skyU.sun.value.copy(key.position).sub(key.target.position).normalize();
+}
 
 // -------------------------------------------------------------- textures
 function tex(w, h, draw, rep) {
@@ -990,34 +1043,42 @@ function dressPlant(m) {
   let p = m.parent; while (p) { if (p.userData && p.userData.real) return; p = p.parent; }   // (a tree's canopy: the tree is dressed)
   const r = m.userData.rad, v = anth[(m.userData.seed || 0) % anth.length].clone(), s = r * 2.3 / v.userData.w;
   // (23 Dec: past its sixtieth a phone takes the light copy, not the drawn clump)
-  if (phone && plantsDressed >= 60) { const f = FAR.get(INST.get(v.children[0].geometry)); if (!f) return; v.children[0].geometry = f; }
+  if ((phone && plantsDressed >= 60) || m.userData.light) { const f = FAR.get(INST.get(v.children[0].geometry)); if (!f) return; v.children[0].geometry = f; }
   v.scale.setScalar(s); v.position.copy(m.position); v.position.y -= r * 0.75; v.rotation.y = (m.userData.seed || 0) % 6;
   m.parent.add(v); m.visible = false; m.userData.real = true; plantsDressed++; tagStill(v); joinAgain(placeOf(m));
 }
+// 24 Dec: a frond is a picture of leaflets on a bent strip (it was one flat green blade: the most toy-like
+// thing in the garden). The picture is drawn here, once: a stem and some ninety narrow leaflets a side.
+const FROND = tex(512, 160, (g, w, h) => {
+  const q = rnd(613), m = h / 2; g.clearRect(0, 0, w, h);
+  for (const back of [1, 0]) for (let i = 0; i < 88; i++) for (const s of [-1, 1]) {
+    const t = (i + q() * 0.8) / 88, x = 10 + t * (w - 40), L = (h * 0.5 - 3) * Math.sin(Math.PI * Math.min(1, 0.16 + t * 0.9)) ** 0.7 * (0.82 + q() * 0.18), lean = 16 + 34 * t + q() * 8, b = 2.6 - 1.1 * t;
+    const v = 0.72 + q() * 0.5 - back * 0.25; g.fillStyle = 'rgb(' + [84 * v, 118 * v, 48 * v].map(Math.round).join(',') + ')';
+    g.beginPath(); g.moveTo(x - b, m); g.quadraticCurveTo(x + lean * 0.45, m + s * L * 0.62, x + lean, m + s * L); g.quadraticCurveTo(x + lean * 0.62 + b, m + s * L * 0.55, x + b, m); g.fill(); }
+  g.strokeStyle = '#a9a865'; g.lineCap = 'round'; for (let i = 0; i < 40; i++) { g.lineWidth = 5.2 - 4 * i / 40; g.beginPath(); g.moveTo(i / 40 * (w - 26), m); g.lineTo((i + 1.2) / 40 * (w - 26), m); g.stroke(); } });
+FROND.wrapS = FROND.wrapT = THREE.ClampToEdgeWrapping;
 function frond(len, droop) {
-  // a palm frond: a long strip that narrows to its tip and bends down
-  const geo = new THREE.PlaneGeometry(len, 0.42, 10, 2); geo.rotateX(-Math.PI / 2); geo.translate(len / 2, 0, 0);
+  // a strip that bends down to its tip, the leaflets hanging a little on either side of the stem
+  const geo = new THREE.PlaneGeometry(len, 0.72, 8, 2); geo.rotateX(-Math.PI / 2); geo.translate(len / 2, 0, 0);
   const p = geo.attributes.position, col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), t = x / len;
-    p.setZ(i, p.getZ(i) * (1 - t * 0.85) * (0.6 + 0.4 * Math.sin(Math.min(1, t * 3) * Math.PI / 2)));
-    p.setY(i, -droop * t * t * len + Math.abs(p.getZ(i)) * 0.35);   // arched, the leaflets folded up a little
-    // linear colour: a deep palm green, a little lighter towards the stem
-    const g = 0.10 + 0.07 * (1 - t); col[i * 3] = g * 0.75; col[i * 3 + 1] = g * 1.35; col[i * 3 + 2] = g * 0.42;
+    const t = p.getX(i) / len; p.setY(i, 0.10 * Math.sin(t * Math.PI) - droop * t * t * len - Math.abs(p.getZ(i)) * (0.28 + 0.35 * t)); p.setX(i, p.getX(i) * (1 - 0.12 * droop * t));
+    const s = 0.62 + 0.38 * Math.min(1, t * 1.6); col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = s;       // (darker in the crown, where they shade each other)
   }
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, frondMat); m.castShadow = true; return m;
 }
-const frondMat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.85, side: THREE.DoubleSide});
+const frondMat = new THREE.MeshStandardMaterial({map: FROND, alphaTest: 0.35, vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, envMapIntensity: 0.6});
 function tree(x, z, h, g, palm) {
   const t = new THREE.Group(); t.position.set(x, 0, z); g.add(t);
   cyl(0.09, 0.14, h, new THREE.MeshStandardMaterial({color: 0x6b5a45, roughness: 1}), 0, h / 2, 0, t);
   const seed = 97 + Math.round(x * 13 + z * 7);
   if (palm) {
     const q = rnd(seed);
-    for (let i = 0; i < 9; i++) {
-      const f = frond(1.25 + q() * 0.35, 0.45 + q() * 0.3); f.position.y = h;
-      f.rotation.y = i * Math.PI * 2 / 9 + q() * 0.3; f.rotation.z = 0.15 + q() * 0.25; t.add(f);
+    // (the young ones stand up in the middle, the old ones hang)
+    for (let i = 0; i < 16; i++) { const a = i / 15;
+      const f = frond(1.35 + q() * 0.35 - (1 - a) * 0.25, 0.22 + a * 0.42 + q() * 0.12); f.position.y = h - 0.04;
+      f.rotation.order = 'YXZ'; f.rotation.y = i * 2.39996 + q() * 0.3; f.rotation.z = 0.95 - a * 1.05 + q() * 0.18; t.add(f);
     }
   } else { for (let i = 0; i < 4; i++) { const b = clump(0.5 - i * 0.06, seed + i); b.position.set((i % 2 - 0.5) * 0.5, h + i * 0.25, (i > 1 ? 0.3 : -0.3)); t.add(b); }
     realTree(t, h, seed); }
@@ -3573,10 +3634,9 @@ function westExit(g, X, Z, tex) {
   box(0.45, 0.02, pz1 - pz0 - 0.1, new THREE.MeshStandardMaterial({color: 0x4a3a2c, roughness: 1}), X(pl + 0.275), 0.455, Z((pz0 + pz1) / 2), g);
   const leaf = new THREE.MeshStandardMaterial({color: 0x3f7a3a, roughness: 0.8, flatShading: true}), mari = new THREE.MeshStandardMaterial({color: 0xf2b416, roughness: 0.7});
   for (let z = pz0 + 0.4, k = 0; z < pz1 - 0.2; z += 0.55, k++) {
-    const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22 + (k % 3) * 0.05, 0), leaf); s.position.set(X(pl + 0.27), 0.62 + (k % 2) * 0.1, Z(z)); s.scale.y = 1.4; g.add(s);
+    const s = clump(0.24 + (k % 3) * 0.05, 700 + k); s.userData.light = 1; s.position.set(X(pl + 0.27), 0.66 + (k % 2) * 0.06, Z(z)); g.add(s);
     for (let m = 0; m < 3; m++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), mari); f.position.set(X(pl + 0.12 + m * 0.14), 0.52, Z(z + 0.22)); g.add(f); }
-    if (k % 6 === 2) { box(0.05, 2.2, 0.05, new THREE.MeshStandardMaterial({color: 0x7a6a52}), X(pl + 0.27), 1.55, Z(z), g);
-      const c = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7, 0), leaf); c.position.set(X(pl + 0.27), 2.7, Z(z)); c.scale.set(1, 0.6, 1); g.add(c); }
+    if (k % 6 === 2) { const sr = segRec; segRec = null; tree(X(pl + 0.27), Z(z), 2.5, g, true); segRec = sr; }
   }
   // the building's side: AC outdoor units on brackets, the basement's low windows under them
   for (let z = 16.2, k = 0; z < 33.2; z += 2.3, k++) {
@@ -3592,9 +3652,7 @@ function westExit(g, X, Z, tex) {
   const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.15, 20), new THREE.MeshStandardMaterial({color: 0xe0b23a, roughness: 0.6}));
   tank.position.set(X(yx + 0.65), -DROP + 0.6, Z(yz + 0.65)); g.add(tank);
   box(0.6, 0.5, 0.5, new THREE.MeshStandardMaterial({color: 0x9a6b3f, roughness: 0.8}), X(yx + 1.9), -DROP + 0.27, Z(yz + 0.45), g);
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 3.4, 10), new THREE.MeshStandardMaterial({color: 0x6b5544, roughness: 0.95}));
-  trunk.position.set(X(yx + 0.8), -DROP + 1.7, Z(yz + yd - 0.8)); g.add(trunk);
-  const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 0), leaf); crown.position.set(X(yx + 0.8), -DROP + 3.9, Z(yz + yd - 0.8)); crown.scale.y = 0.7; g.add(crown);
+  { const sr = segRec; segRec = null; const y = tree(X(yx + 0.8), Z(yz + yd - 0.8), 4.0, g, false); y.position.y = -DROP; segRec = sr; }
   // the blue steel door at the alley's end (on its hinge by the building, out onto the street in a drill)
   // (15 Dec, his photos 140-143: nothing over it -- no wall, no sign, open to the sky)
   wb(0.18, H + DROP, 0.18, X(dx0 - 0.09), (H - DROP) / 2, Z(dz));
@@ -3702,6 +3760,19 @@ function buildGround(g) {
   { const hole = new THREE.Path(); P(hole, W_HOLE.slice().reverse()); S.holes.push(hole); }     // the west side, low (B_WELL inside it)
   const p = new THREE.ShapeGeometry(S); p.rotateX(-Math.PI / 2); p.translate(0, -0.03, 0); muv(p);
   const m = new THREE.Mesh(p, SM.ground); m.receiveShadow = true; m.userData.noAO = true; g.add(m);
+  // (24 Dec: and on to the horizon, into the haze)
+  const F = new THREE.Shape(), hole = new THREE.Path(); P(F, [[-684, -684], [716, -684], [716, 716], [-684, 716]]); P(hole, [[-22, -25.5], [-22, 56.5], [54, 56.5], [54, -25.5]]); F.holes.push(hole);
+  const q = new THREE.ShapeGeometry(F); q.rotateX(-Math.PI / 2); q.translate(0, -0.03, 0); muv(q); const far = new THREE.Mesh(q, SM.ground); far.receiveShadow = true; far.userData.noAO = true; g.add(far);
+  // (the west side's opening has its own floor on the ground floor only: from the storeys above, earth)
+  { const w = new THREE.Shape(); P(w, [[-6, 12], [3, 12], [3, 47], [-6, 47]]); const e = new THREE.ShapeGeometry(w); e.rotateX(-Math.PI / 2); e.translate(0, -DROP - 0.4, 0); muv(e); const m = new THREE.Mesh(e, SM.ground); m.receiveShadow = true; m.userData.noAO = true; g.add(m); }
+  // the soft dark where the walls meet the ground (light that does not get in between)
+  const pos = [], col = [], idx = [];
+  for (const [x, z, w, d] of [BUILDING, ANNEX]) { const S_ = [[0, 0.36], [0.35, 0.2], [1.0, 0.07], [2.2, 0]], b0 = pos.length / 3;
+    for (const [o, a] of S_) for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(x + w / 2 + sx * (w / 2 + o) - cx, 0.014, z + d / 2 + sz * (d / 2 + o) - cz); col.push(0, 0, 0, a); }
+    for (let i = 0; i < S_.length - 1; i++) for (let k = 0; k < 4; k++) { const a = b0 + i * 4 + k, b = b0 + i * 4 + (k + 1) % 4; idx.push(a, b, a + 4, b, b + 4, a + 4); } }
+  const sk = new THREE.BufferGeometry(); sk.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); sk.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); sk.setIndex(idx); sk.computeVertexNormals();
+  const dark = new THREE.Mesh(sk, new THREE.MeshBasicMaterial({vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));
+  dark.renderOrder = -1; dark.userData.noAO = true; dark.userData.own = 1; g.add(dark);
 }
 // "Outside": roofs on the cafe floor's rooms and the two outbuildings, solar
 // panels on the Prompt Cafe's and the Mosque's (his video at 28 s)
@@ -3800,7 +3871,7 @@ function backdrops() { backdropList.forEach(m => { m.visible = view === m.userDa
 function show(v) { if (phOn) leaveCameraView(true);
   if (walkSt && walkSt.on && v !== 'floor:' + walkSt.l) walkSt.exit(true);
   // 23 Dec: a floor or the whole building answers at once and fills in (work); a place alone is built here
-  view = v; const jn = joined(); if (!jn) buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r) && !hidden(r); }); through(); backdrops(); showShells(); if (!jn) bakeVisible();
+  view = v; if (!(walkSt && walkSt.on)) setHour(); const jn = joined(); if (!jn) buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r) && !hidden(r); }); through(); backdrops(); showShells(); if (!jn) bakeVisible();
   drawSet(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; poke(30); }
 function frame() {
   // from the front, through the glass (as his FM-Twin looks in)
@@ -3875,7 +3946,10 @@ function sunFit(tx, ty, tz, span, low) {
   // object, out of sight, and lit everything flat -- the toy look
   // (walking: lower still, an evening sun with long shadows)
   if (low) key.position.set(tx + 11 * s, ty + 7.5 * s, tz + 4 * s);
-  else key.position.set(tx + 8 * s, ty + 11 * s, tz + 5 * s);
+  // (24 Dec: from the street the sun stood behind the building and its front lay flat in the shade: there it
+  // comes from the side of the street, along the front; and lower towards the evening)
+  else if (view === 'outside') key.position.set(tx - 10 * s, ty + (6 + 4 * Math.max(0, hourWas)) * s, tz - 5.5 * s);
+  else key.position.set(tx + 8 * s, ty + (9 + 2 * Math.max(0, hourWas)) * s, tz + 5 * s);
   Object.assign(key.shadow.camera, {left: -h, right: h, top: h, bottom: -h, near: 0.5, far: 40 * s + span});
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.bias = span > 40 ? -0.0008 : -0.0004;
@@ -3890,6 +3964,7 @@ function depthFit() {
   const d = cam.position.distanceTo(ctl.target), n = THREE.MathUtils.clamp(d / 150, 0.1, 0.6),
     f = Math.max(200, Math.ceil(d * 4 / 50) * 50);
   if (Math.abs(n - cam.near) > 0.02 || f !== cam.far) { cam.near = n; cam.far = f; cam.updateProjectionMatrix(); }
+  airy();
 }
 function drawBar() {
   bar.innerHTML = '';
@@ -4174,6 +4249,7 @@ function* joinLot(lot) {
   const old = lot.g2; lot.g2 = out; lot.herd = herd; lot.hid = hid; root.add(out); out.updateMatrixWorld(true); if (old) dropG2(old);
   const H_ = new Set(hid); for (const o of hid) o.matrixAutoUpdate = false;                 // (still: not worked out again every frame)
   for (const g of topsOf(lot)) g.traverse(o => { if (o.userData.still) o.layers.set(J.drawn && H_.has(o) ? JL : 0); });
+  if (J.first && lotShown(lot)) J.first();
   lot.ready = true; lot.L = J.drawn ? JL : 0; out.visible = J.drawn && lotShown(lot); herdDirty = true;
 }
 const sent = new Set(), warmed = new Set();
@@ -5903,7 +5979,7 @@ function rebuildBuilt() {
   paint();
   invalidate(900);
 }
-loadFar().then(() => { if (phone) PLANTS.forEach(dressPlant); }); if (wide(view)) { askAnth(); askPachira(); }        // (with the textures, not after them)
+loadFar().then(() => PLANTS.forEach(dressPlant)); if (wide(view)) { askAnth(); askPachira(); }        // (with the textures, not after them)
 await useRealMaterials();
 // 13 Dec: a phone gets the same studio light, from a 256-px copy (~0.1 MB)
 {
@@ -5925,11 +6001,11 @@ await useRealMaterials();
 let lazyQ = !J.on && wide(view) ? D.rooms.filter(r => !hidden(r)) : null;
 if (!lazyQ && !joined()) buildVisible();
 D.rooms.forEach(r => { groups[r.name].visible = inView(r) && !hidden(r); });
-through(); backdrops(); showShells();
+setHour(); through(); backdrops(); showShells();
 if (!joined()) bakeVisible();
 drawSet(); drawBar(); panel(); frame(); poke(60);
 R.shadowMap.needsUpdate = true;
-document.getElementById('load').style.display = 'none';
+{ const shown = () => { J.first = null; document.getElementById('load').style.display = 'none'; }; if (joined()) { J.first = shown; setTimeout(shown, 9000); } else shown(); }      // (23 Dec: once there is something to see)
 // ~12 ms of building at a time, so a phone keeps drawing and can be turned
 // meanwhile; a place shown already (a view chosen meanwhile) is skipped
 function lazyBuild() {
@@ -5951,18 +6027,26 @@ function lazyBuild() {
 }
 if (lazyQ) requestAnimationFrame(() => setTimeout(lazyBuild, 250));
 requestAnimationFrame(() => setTimeout(loadHumans, phone ? 3000 : 1200));     // the real-looking people, after the first frame
+// 24 Dec: where a turning picture takes over ~28 ms a frame its points are fewer until it stands (never under
+// 0.8 of the screen's); what it came down to is where the next turn begins
+const PR0 = R.getPixelRatio(), PR1 = Math.min(PR0, 0.8); let prNow = PR0, prTurn = PR0, prT = 0, prE = 16;
+function points(now) {
+  const turning = J.touch && now - J.touch < 220, dt = now - prT; prT = now;
+  if (turning && dt < 250) { prE += (dt - prE) * 0.18; if (prE > 28 && prTurn > PR1 + 0.01) { prTurn = Math.max(PR1, prTurn * 0.82); prE = 18; } }
+  const want = turning ? prTurn : PR0; if (want !== prNow) { prNow = want; R.setPixelRatio(want); }
+}
 let t0 = performance.now();
 (function loop(now) {
   requestAnimationFrame(loop);
   if (document.hidden) return;
   const walking = !!(walkSt && walkSt.on);
-  if (walking !== J.walk) { J.walk = walking; drawSet(); }
+  if (walking !== J.walk) { J.walk = walking; drawSet(); airy(); }
   if (walking) walkSt.step(now);
   if (J.shade && now - J.shade > 350) { J.shade = 0; R.shadowMap.needsUpdate = true; invalidate(60); }      // (the picture stands: the sun's shadows with it)
   if (now > dirty) return;
   const k = 0.75 + 0.25 * Math.sin((now - t0) / 380);
   if (J.drawn) { haloU.uK.value = k; herdSync(); } else glows.forEach(s => { s.material.opacity = k; });
-  if (!walking) ctl.update();
+  if (!walking) { ctl.update(); points(now); } else if (prNow !== PR0) prNow = PR0;
   R.render(scene, cam); if (walking) walkSt.frames++;
 })(performance.now());
 // (23 Dec: the halos breathe while the picture moves. They had been drawn again every 1.6 s with nothing
@@ -6020,7 +6104,7 @@ function applyLive() {
     if (was[0] !== r.people || was[3] !== key) { placePeople(r.name); moved = true; }
     if (was[2] !== r.ac) { acGlow(r.name); moved = true; any = true; }
   }
-  liveChip();
+  liveChip(); if (!(walkSt && walkSt.on) && setHour()) moved = true;
   if (moved) { R.shadowMap.needsUpdate = true; invalidate(900); }
   // the panel's numbers, where it only shows them (never under a hand
   // typing in the What-if, never in Replay's own day)
@@ -6093,7 +6177,7 @@ applyLive();
 setInterval(() => { applyLive(); livePhoto(); }, 2000);
 // 23 Dec: "Ask the building" (ask_building.js, a layer of its own) is handed the 3D
 window.twinScene = {THREE, D, root, cam, ctl, cv, wrap, rooms, groups, MX, cx, cz, LEVEL, is141, phone, coarse, esc, ops: OPS, sev: SEVBG,
-  view: () => view, live: () => liveL, show, invalidate: ms => invalidate(ms), level: r => r.level || 0, walk: () => walkSt, photoOn: () => !!phOn};
+  view: () => view, live: () => liveL, show, invalidate: ms => invalidate(ms), level: r => r.level || 0, walk: () => walkSt, photoOn: () => !!phOn, hour: h => { hourSet = h == null ? null : h; hourWas = -9; setHour(); invalidate(400); }};
 window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, draws: () => ({calls: R.info.render.calls, tris: R.info.render.triangles}),
   live: () => ({v: liveV, camera: D.rooms.filter(r => r.src === 'camera').map(r => [r.name, r.people, (r.pts || []).length]),
     people: D.rooms.reduce((s, r) => s + (r.people || 0), 0)}), view: () => view, parts: () => Object.keys(parts).filter(k => parts[k].visible), real: () => !!M.floor.userData.real, rebuild: rebuildBuilt, show: v => show(v),
