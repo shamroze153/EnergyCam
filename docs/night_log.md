@@ -2384,3 +2384,6 @@ days ago: 0.9 s.
   English, Roman Urdu and Hindi letters, the way to each of 140-H's 61 places (57 have one, 1.4 s for all of them; the
   roof's three and the skylight have none), the round of 8 rooms on four floors, a way walked to its end, an AC put off
   while its card was open. On the page's real data: 141 Room 20, AC on with nobody in for 2 h 23 min, Rs 40 an hour.
+* 23 Dec 22:50. Every camera looked at once at night with the new finder: 189 answered; of its 29 boxes 24 were people, 3
+  things in the street and the parking, 2 could not be settled; no office room had somebody made up. `check_room --all` held
+  every picture till its end (a gigabyte beside the loop): now one batch at a time. cd_nvr3 refuses a camera now and then.

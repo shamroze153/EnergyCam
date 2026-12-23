@@ -89,8 +89,10 @@ def look(rooms, recorders, model, args, say):
     Fetched several at a time for the same reason the loop is: the waiting is
     almost all of it. A whole-site check that took a quarter of an hour would
     be run once and never again.
+
+    One at a time to whoever asks (23 Dec): every camera's picture held to
+    the end was a gigabyte beside a loop that needs the laptop's memory.
     """
-    findings = []
     for i in range(0, len(rooms), BATCH):
         batch = rooms[i:i + BATCH]
         frames = {}
@@ -111,9 +113,8 @@ def look(rooms, recorders, model, args, say):
                     getattr(args, "after_hours", False), key)
                 frame = frames[room.name].get(key)
                 if frame is None:
-                    findings.append({"room": room, "camera": key,
-                                     "frame": None, "boxes": [],
-                                     "counted": [], "conf": conf})
+                    yield {"room": room, "camera": key, "frame": None,
+                           "boxes": [], "counted": [], "conf": conf}
                     continue
                 zones = room.ignore.get(key)
                 # the loop's zoom on far desks too (room_loop.detect)
@@ -121,13 +122,12 @@ def look(rooms, recorders, model, args, say):
                                imgsz=args.imgsz, iou=args.iou,
                                after_hours=getattr(args, "after_hours",
                                                    False))
-                findings.append({
+                yield {
                     "room": room, "camera": key, "frame": frame,
                     "boxes": boxes, "conf": conf,
                     "counted": [b for b in boxes if not ignored(
-                        b, zones, getattr(room, "keep", {}).get(key))]})
+                        b, zones, getattr(room, "keep", {}).get(key))]}
         frames.clear()
-    return findings
 
 
 def zones_past_frame(zones, width, height):
@@ -273,21 +273,19 @@ def main():
         % (len(rooms), sum(len(r.cameras) for r in rooms)))
     say("")
 
-    findings = look(rooms, recorders, model, args, say)
-    for f in findings:
+    findings, saved = [], []
+    for f in look(rooms, recorders, model, args, say):
         describe_finding(f, say)
-
-    saved = []
-    for f in findings:
-        if f["frame"] is None:
-            continue
-        if not f["counted"] and not args.every_camera:
+        frame = f["frame"]
+        f["frame"] = None if frame is None else frame.shape   # not the picture
+        findings.append(f)
+        if frame is None or not (f["counted"] or args.every_camera):
             continue
         recorder, channel = f["camera"]
         path = os.path.join(OUT_DIR, "%s_%s_ch%02d_boxes.jpg"
                             % (f["room"].name.replace(" ", "_"), recorder,
                                channel))
-        cv2.imwrite(path, draw(f["frame"], f["boxes"],
+        cv2.imwrite(path, draw(frame, f["boxes"],
                                f["room"].ignore.get(f["camera"])))
         saved.append(path)
 
