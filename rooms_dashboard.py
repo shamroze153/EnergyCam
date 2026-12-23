@@ -6274,7 +6274,10 @@ def chat_nudge():
         PKT).date() == today)(ev.last_reading(readings, c)))
     if done >= len(mine):
         return None
-    return "\U0001F4DD Readings due today (%d/%d)." % (done, len(mine))
+    return ("\U0001F4DD Readings due today (%d/%d): just type the numbers here, "
+            "both together." if len(mine) == 2 and not done else
+            "\U0001F4DD Readings due today (%d/%d): just type the number here."
+            ) % (done, len(mine))
 
 
 def chat_snapshot(frame):

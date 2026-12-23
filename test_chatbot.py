@@ -33,6 +33,29 @@ for text, want in (("meter reading dalni hai", "reading"),
                    ("asdf", None), ("", None)):
     check("intent %r" % text, cb.intent(text), want)
 ok("'acceptance' is not the ac", cb.intent("acceptance") != "ac")
+# 23 Dec: as Shamroze types them; until then half went to the wrong answer
+for text, want in (("abhi kitne log hain", "headcount"),
+                   ("kitny log hyn abi", "headcount"),
+                   ("office me kon kon hai", "headcount"),
+                   ("aaj kitna paisa zaya hua", "ac"),
+                   ("141 ka bill", "campus_bills"),
+                   ("sardi me kitna kharcha hota", "campus_bills"),
+                   ("is month ka bill ktna h", "bills"),
+                   ("staff kitne baje aata hai", "hours"),
+                   ("hr kb khali hota h", "empties"),
+                   ("ground floor kab khali hota hai", "empties"),
+                   ("ac kis time on krna chahiye", "ac_hours"),
+                   ("genset kitna diesel khata h", "prices"),
+                   ("raat me kya zaya hua", "last_night"),
+                   ("paise kaise bachayein", "ideas"),
+                   ("konsa camera nahi chal raha", "cameras"),
+                   ("kya chal raha hai", "today"),
+                   ("bill zyada kyun aya", "heat"),
+                   ("excel me data chahiye", "pages"),
+                   ("ye dashboard kya karta hai", "about"),
+                   ("aaj ki reading likh lo", "reading"),
+                   ("shukriya", "thanks")):
+    check("intent %r" % text, cb.intent(text), want)
 
 check("number with commas", cb.parse_number("1,23,456"), 123456.0)
 check("number in words", cb.parse_number("reading 45678 hai"), 45678.0)
@@ -107,7 +130,7 @@ ok("greeting", cb.GREETING in out[0][0])
 
 state, out = talk("go:reading", "m:gf_basement", "100,520", "d:today",
                   "c:yes")
-check("asks for the meter", out[0][0], ["Which meter?"])
+ok("asks for the meter", out[0][0][0].startswith("Which meter?"))
 ok("last reading said", "100,300" in out[1][0][0])
 check("asks the day", out[2][1][0][0], "d:today")
 ok("confirm says the units", any("220 units" in x for x in out[3][0]))
@@ -117,6 +140,76 @@ check("saved meter", (code, v), ("gf_basement", 100520.0))
 check("saved at five minutes", (at.hour, at.minute), (18, 5))
 ok("saved said", out[4][0][0].startswith("✅ Saved"))
 check("flow ends", state["flow"], None)
+
+# 23 Dec: the numbers typed as they are ("38258 and 56638"): each goes to the
+# meter whose last reading it passes, and is asked about before it is saved
+TWO = {"gf_basement": 38000.0, "first_cafe": 56400.0}
+
+
+def two(**over):
+    return ctx(last=lambda code: (TWO[code], pd.Timestamp(
+        "2026-12-06 18:00", tz=PKT)), check=lambda code, v, at: {
+            "level": "ok" if v >= TWO[code] else "low",
+            "units": v - TWO[code]}, **over)
+
+
+check("a number's meter", [cb.by_value(v, two()) for v in
+                           (38258, 56638, 37000, 99000)],
+      ["gf_basement", "first_cafe", None, None])
+check("two meters about as near: not guessed", cb.by_value(1300, ctx(
+    last=lambda code: ({"gf_basement": 1000.0, "first_cafe": 900.0}[code],
+                       NOW))), None)
+SAVED.clear()
+state, out = talk("38258 and 56638", "d:today", "c:yes", "c:yes", c=two())
+ok("both named, then the day", "Ground floor + basement: 38,258" in
+   out[0][0][0] and "First floor + cafe: 56,638" in out[0][0][0]
+   and out[0][1][0][0] == "d:today")
+ok("the first asked before saving", "38,258" in out[1][0][0]
+   and "258 units" in out[1][0][1])
+ok("then the second", "✅ Saved" in out[2][0][0] and "56,638" in out[2][0][1])
+check("both saved, each to its meter", [(c_, v_) for c_, v_, _ in SAVED],
+      [("gf_basement", 38258.0), ("first_cafe", 56638.0)])
+check("  and the flow ends", (state["flow"], state["more"]), (None, []))
+SAVED.clear()
+state, out = talk("aaj ki reading 56,638 hai", "c:yes", c=two())
+ok("one number with 'aaj': asked at once", "Save **First floor + cafe" in
+   out[0][0][0] and len(SAVED) == 1)
+state, out = talk("kal ki reading 38258 or 56638", "t:18:00", c=two())
+ok("'kal': yesterday, the time asked", "yesterday" in out[0][0][0]
+   and "what time" in out[0][0][1] and "Save **Ground" in out[1][0][0])
+state, out = talk("go:reading", "38258", c=two())
+ok("the number where the meter is asked", "Ground floor + basement: 38,258"
+   in out[1][0][0])
+check("a reading's moment in Karachi's time",
+      cb.when_text(pd.Timestamp("2026-12-22 11:31", tz="UTC")),
+      "Tue 22 Dec, 4:31 pm")
+state, out = talk("37900 aaj", c=two())
+ok("a little under the last reading: said, nothing begun",
+   "under the last reading of Ground" in out[0][0][0]
+   and "38,000" in out[0][0][0] and state["flow"] is None)
+ROOMS = ["Old Finance Room", "141 Finance Room", "141 Finance Lobby",
+         "Genset Area", "Mosque", "Creative Room"]
+rc = two(room=lambda r: ["ROOM " + r], room_names=ROOMS)
+state, out = talk("finance room me koi hai", "141 Finance Room", c=rc)
+check("three finance rooms: asked which", [b[0] for b in out[0][1]],
+      ["141 Finance Lobby", "141 Finance Room", "Old Finance Room",
+       "go:menu"])
+check("  and the button answers that one", out[1][0],
+      ["ROOM 141 Finance Room"])
+check("the mosque by its Urdu name", talk("masjid ka ac on hai", c=rc)[1][0][0],
+      ["ROOM Mosque"])
+check("the genset's diesel is a price", talk("genset kitna diesel khata h",
+                                             c=rc)[1][0][0], ["prices"])
+check("the genset area is a room", talk("genset area", c=rc)[1][0][0],
+      ["ROOM Genset Area"])
+check("room 32 is one in each building", cb.room_choices(
+    "room 32 ka ac", ["Room 32 (green carpet)", "141 Room 32 (2nd floor)",
+                      "141 Room 2 (1st floor)"]),
+      ["141 Room 32 (2nd floor)", "Room 32 (green carpet)"])
+for text in ("33000", "140", "bill 2026", "0300-1234567"):
+    ok("no reading made of %r" % text,
+       talk(text, c=two())[0]["flow"] is None)
+SAVED.clear()
 
 SAVED.clear()
 state, out = talk("reading dalni", "gf", "99000", )

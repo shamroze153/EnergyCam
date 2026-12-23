@@ -22,7 +22,7 @@ thin Streamlit part (`render`) that rooms_dashboard draws in guarded().
 
 import html
 import re
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 
 import brand
 import let_pass
@@ -63,11 +63,13 @@ KEYWORDS = {
               "mahina", "month", "bill dekhna", "kitna bill"],
     "ac": ["ac", "acs", "a/c", "aircon", "air", "conditioner", "cooling",
            "thanda", "waste", "zaya", "khali", "empty", "chal", "chalra",
-           "chal raha", "chal rahe", "ac stats"],
+           "ac stats"],
     "hours": ["kab", "aate", "ate", "aty", "jaate", "jate", "jaty",
               "employee", "employees", "staff", "team", "teams", "timing",
               "timings", "hours", "office", "log", "maintenance", "arrive",
-              "leave", "when", "kab aate", "kab jate", "office time"],
+              "leave", "when", "kab aate", "kab jate", "office time",
+              "aata", "ata", "aati", "ati", "late", "kon late", "log aate",
+              "baje aate", "baje aata", "baje aati", "baje jate"],
     "prices": ["solar", "genset", "gensets", "generator", "diesel", "fuel",
                "price", "prices", "rate", "rates", "sasta", "mehnga",
                "mehenga", "ke", "kesc", "unit price", "per unit",
@@ -76,7 +78,9 @@ KEYWORDS = {
     "campus_bills": ["campus", "campuses", "141", "141c", "141d", "sardi",
                      "garmi", "winter", "summer", "average", "avg", "season",
                      "campus bills", "all campuses", "sab campus",
-                     "c ka kharcha", "d ka kharcha", "h ka kharcha"],
+                     "c ka kharcha", "d ka kharcha", "h ka kharcha",
+                     "c ka bill", "d ka bill", "141 ka bill", "cd ka bill",
+                     "campus ka bill"],
     # 17 Dec: EnergyCam's bills before and after its alerts (campus_bills)
     "saving": ["saving", "savings", "bachat", "bacha", "pehle", "baad",
                "before", "after", "energycam", "farq", "fark", "fayda",
@@ -87,38 +91,50 @@ KEYWORDS = {
     # 17 Dec evening: the bill against Karachi's heat (karachi_heat.py)
     "heat": ["weather", "mausam", "temperature", "temp", "heat", "thand",
              "thanda", "garmi ki wajah", "mausam ki wajah", "bill vs weather",
-             "degree days", "cooler month"],
+             "degree days", "cooler month", "bill zyada", "zyada kyun",
+             "kyun zyada", "bill barh", "bill kam", "kam kyun"],
     # 17 Dec evening: ways to save (save_ideas.py)
     "ideas": ["ideas", "idea", "tips", "tip", "suggestion", "suggestions",
               "26", "setpoint", "ways to save", "save more", "kaise bachaye",
               "kaise bachayen", "aur bachat", "141 solar", "solar for 141",
-              "paise bachane", "kaise kam ho"],
+              "solar lagana", "solar lagayen", "ac 26", "26 par", "26 pe",
+              "paise bachane", "kaise kam ho", "bachaye", "bachayen",
+              "bachayein", "bachaen", "bachana", "bachane", "bachat ke liye",
+              "kahan bachat", "bachat ho sakti", "tareeqa", "tarika",
+              "kar sakte"],
     # 17 Dec evening: the help, A to Z (chat_help.py)
     "help": ["help", "madad", "info", "information", "guide", "faq",
-             "naya", "new", "a to z", "sab kuch", "help chahiye"],
+             "naya", "new", "a to z", "sab kuch", "help chahiye",
+             "kar sakte ho", "kya kar sakte ho", "kar sakti ho"],
     "peak": ["peak", "offpeak", "tou", "peak kab", "peak time",
              "peak hour", "peak hours", "off peak", "peak timing"],
     "about": ["about", "project", "intro", "introduce", "explain",
-              "project kya", "ye kya", "energycam kya", "nexa kya"],
+              "project kya", "ye kya", "energycam kya", "nexa kya",
+              "kya karta hai", "kya karti hai", "tum kon", "kon ho",
+              "who are you"],
     "how": ["how", "kaise", "kese", "kaisay", "works", "working",
             "how it works", "kaam kaise", "kaise kaam", "kaise chalta"],
     "pages": ["page", "pages", "tab", "tabs", "link", "links", "kahan",
-              "where", "open", "dashboard"],
+              "where", "open", "dashboard", "report", "reports", "excel",
+              "pdf", "csv", "download"],
     "3d": ["3d", "twin", "walk", "model", "3d dekhni", "3d model",
            "3d kahan"],
     "privacy": ["privacy", "private", "picture", "pictures", "photo",
-                "photos", "safe", "gym", "data safe"],
+                "photos", "safe", "gym", "data safe", "tasveer", "record"],
     # 22 Dec: how right the numbers are (trust_view.py, truth.yaml)
     "right": ["accuracy", "accurate", "reliable", "trust", "bharosa",
               "how right", "how accurate", "how correct", "kitna sahi",
-              "kitne sahi", "kitni sahi", "sahi number", "sahi numbers"],
+              "kitne sahi", "kitni sahi", "sahi number", "sahi numbers",
+              "numbers sahi", "number sahi", "data sahi"],
     # 17 Dec night: night and safety (emergency.py)
     "safety": ["safety", "security", "guard", "guards", "suraksha",
                "night and safety", "safety and night"],
     "headcount": ["emergency", "headcount", "fire", "aag", "drill",
                   "evacuation", "evacuate", "andar", "inside", "head count",
                   "kitne andar", "andar kitne", "koi andar", "andar kaun",
-                  "log andar", "abhi andar"],
+                  "log andar", "abhi andar", "kitne log", "log hain",
+                  "kon kon", "koi hai", "kitne banday", "kitne bande",
+                  "how many people"],
     "closing": ["closing", "close", "checklist", "lock", "lockup", "chutti",
                 "closing checklist", "office band", "band karne se pehle",
                 "jane se pehle", "ghar jane"],
@@ -126,7 +142,8 @@ KEYWORDS = {
     "ac_hours": ["ac hours", "ac timing", "ac timetable", "ac schedule",
                  "ac kab", "kab ac", "ac on karna", "ac off karna",
                  "ac kis time", "ac kitne baje", "when to switch",
-                 "ac band karna", "ac chalana"],
+                 "ac band karna", "ac chalana", "ac band karwaun",
+                 "ac band karun", "ac band karwana"],
     # 22 Dec: when a room, a floor or a department empties (closing_time.py)
     "empties": ["khali hota", "khali hoti", "khali hote", "khali hojata",
                 "khali hojati", "khali ho jata", "khali ho jati",
@@ -135,15 +152,19 @@ KEYWORDS = {
                 "empty for the day", "forecast"],
     "before_peak": ["prepeak", "before peak", "peak se pehle",
                     "peak say pehle", "peak se pehly", "before the peak",
-                    "kya band karna", "kya band karun", "switch off"],
+                    "kya band karna", "kya band karun", "switch off",
+                    "peak shuru"],
     "last_night": ["raat", "night", "overnight", "last night", "kal raat",
                    "raat ka", "raat bhar", "raat ka hisaab", "night ac",
-                   "raat ko"],
+                   "raat ko", "raat me"],
     # 20 Dec (Shamroze: "chezen bot me easy kro"): the day in four lines,
     # and which cameras are not answering
     "today": ["today", "aaj", "aj", "summary", "khulasa", "status", "haal",
               "overview", "update", "aaj ka haal", "aj ka haal",
-              "kya haal", "kia haal", "sab theek", "all good"],
+              "kya haal", "kia haal", "sab theek", "all good",
+              "kya chal raha hai", "kya ho raha hai", "kya news", "scene"],
+    "thanks": ["thanks", "thank", "thankyou", "shukriya", "meherbani",
+               "zabardast", "great", "awesome", "nice", "thank you"],
     "cameras": ["camera", "cameras", "cctv", "offline", "recorder", "nvr",
                 "dvr", "xvr", "dead", "camera band", "cameras band",
                 "camera health", "nahi chal", "not working"],
@@ -159,26 +180,69 @@ YES_WORDS = {"yes", "y", "haan", "han", "ha", "ji", "jee", "ok", "okay",
 NO_WORDS = {"no", "n", "nahi", "nai", "na", "mat", "galat", "change"}
 
 
+# 23 Dec: of 68 questions typed the way Shamroze types them 25 went to the
+# wrong answer ("abhi kitne log hain" to the bills): "kitna", "kab", "kaise"
+# only ask, some words name their topic by themselves, and Roman Urdu has no
+# one spelling.
+ASKING = {"kitna", "kitne", "kitni", "kab", "when", "how", "kaise", "month",
+          "office", "log", "cost", "chal", "today", "aaj"}
+NAMES_IT = {"solar", "genset", "gensets", "generator", "diesel", "camera",
+            "cameras", "cctv", "tank", "tanki", "pani", "paani", "zaya",
+            "waste", "sardi", "garmi", "winter", "summer", "raat",
+            "overnight", "3d", "mdi", "fixed", "emergency", "aag", "bachat", "bacha",
+            "picture", "pictures", "photo", "photos", "tasveer"}
+SPELT = {"kitny": "kitne", "kitnay": "kitne", "ktne": "kitne", "ktny":
+         "kitne", "ktna": "kitna", "kitnaa": "kitna", "ktni": "kitni",
+         "kaun": "kon", "koun": "kon", "kia": "kya", "kiya": "kya",
+         "mein": "me", "main": "me", "mai": "me", "mn": "me", "h": "hai",
+         "hy": "hai", "he": "hai", "hen": "hain", "hyn": "hain",
+         "rha": "raha", "rhi": "rahi", "rhe": "rahe", "rahy": "rahe",
+         "rahay": "rahe", "abi": "abhi", "krna": "karna", "krni": "karni",
+         "krne": "karne", "krun": "karun", "krta": "karta", "krte": "karte",
+         "bnd": "band", "kesy": "kaise", "kese": "kaise", "kaisay": "kaise",
+         "kaisy": "kaise", "aty": "aate", "ate": "aate", "atay": "aate",
+         "jaty": "jate", "jaate": "jate", "jatay": "jate", "ziada": "zyada",
+         "zada": "zyada", "ziyada": "zyada", "q": "kyun", "kyu": "kyun",
+         "kyon": "kyun", "ayga": "ayega", "kharch": "kharcha", "aj": "aaj",
+         "hota": "hota", "hoti": "hoti", "khaali": "khali", "chl": "chal",
+         "bjli": "bijli", "bijly": "bijli", "bjly": "bijli", "mje": "mujhe",
+         "sahe": "sahi", "shi": "sahi", "thek": "theek", "thik": "theek"}
+
+
 def _words(text):
     return re.findall(r"[a-z0-9/]+", str(text or "").lower())
 
 
+def _spelt(text):
+    """The words, each in its one spelling; a lone "h" is 140-H beside
+    "ka" / "campus", else "hai"."""
+    w = _words(text)
+    return [x if x == "h" and i + 1 < len(w) and w[i + 1] in (
+        "ka", "ki", "ke", "campus", "me", "mein") else SPELT.get(x, x)
+        for i, x in enumerate(w)]
+
+
+_SPELT_KEYWORDS = {k: sorted({" ".join(_spelt(kw)) for kw in kws})
+                   for k, kws in KEYWORDS.items()}
+
+
 def intent(text):
     """Which choice typed words mean: "reading", "bills", "ac", "hours",
-    "menu" or None. Plain rules -- each keyword found scores one, a phrase
-    two; the highest wins, ties in CHOICES' order."""
-    words = _words(text)
+    "menu" or None. Plain rules -- a keyword found scores one (a word that
+    only asks less, one that names its topic two), a phrase its number of
+    words and a half; the highest wins, ties in CHOICES' order."""
+    words = _spelt(text)
     if not words:
         return None
     joined = " " + " ".join(words) + " "
     scores = {}
-    for key, kws in KEYWORDS.items():
+    for key, kws in _SPELT_KEYWORDS.items():
         s = 0
         for kw in kws:
             if " " in kw:
-                s += 2 if (" " + kw + " ") in joined else 0
+                s += kw.count(" ") + 1.5 if (" " + kw + " ") in joined else 0
             elif kw in words:
-                s += 1
+                s += 0.4 if kw in ASKING else 2 if kw in NAMES_IT else 1
         scores[key] = s
     best = max(scores.values())
     if best == 0:
@@ -191,7 +255,7 @@ def intent(text):
                                           "peak", "mdi",
                                           "about", "how", "3d", "pages",
                                           "privacy", "right", "prices", "tank",
-                                          "cameras"]:
+                                          "cameras", "thanks"]:
         if scores[key] == best:
             return key
     return None
@@ -297,7 +361,11 @@ def clock(h):
 
 
 def when_text(at):
-    """A reading's moment, as the form says it: 'Mon 7 Dec, 6:05 pm'."""
+    """A reading's moment, as the form says it: 'Mon 7 Dec, 6:05 pm' -- by
+    Karachi's clock: the database gives UTC, and until 23 Dec "last reading"
+    was said five hours early."""
+    if getattr(at, "tzinfo", None) is not None:
+        at = at.astimezone(timezone(timedelta(hours=5)))
     return (at.strftime("%a %d %b, %I:%M %p").replace(" 0", " ")
             .replace("AM", "am").replace("PM", "pm"))
 
@@ -586,13 +654,23 @@ _ROOM_STOP = {"room", "rooms", "the", "floor", "area", "1st", "2nd", "3rd",
               "hai", "kya", "kia", "kitne", "log", "status"}
 
 
+_PRICE_ASKED = {"diesel", "fuel", "kitna", "kitne", "kitni", "rate", "price",
+                "unit", "vs", "kharcha", "cost", "sasta", "mehnga", "litre",
+                "litres"}
+_ROOM_ALIAS = {"masjid": "mosque", "masjit": "mosque", "namaz": "mosque"}
+
+
 def room_match(text, rooms):
     """The room typed words name, or None. A room is named when every one
     of its telling words (not "room", "floor", "141" ...) is typed; of
     several, the one with the most such words wins, a tie is no answer."""
-    said = set(_words(text))
+    said = {_ROOM_ALIAS.get(w, w) for w in _words(text)}
     if not said:
         return None
+    typed = str(text).strip().lower()
+    for name in rooms or []:            # its whole name, as a button sends it
+        if name.lower() == typed:
+            return name
     tells = {name: {w for w in _words(name)
                     if w not in _ROOM_STOP and len(w) > 1}
              for name in rooms or []}
@@ -611,6 +689,21 @@ def room_match(text, rooms):
     if any(n != best and tells[best] < t for n, t in tells.items()):
         return None
     return best
+
+
+def room_choices(text, rooms, most=8):
+    """The rooms typed words may mean where they name no single one
+    ("finance room" is three): those sharing the most telling words, 2 to
+    `most` of them, else []."""
+    said = {_ROOM_ALIAS.get(w, w) for w in _words(text)} - _ROOM_STOP
+    got = {}
+    for name in rooms or []:
+        k = len(said & {w for w in _words(name)
+                        if len(w) > 2 or w.isdigit()})
+        if k:
+            got.setdefault(k, []).append(name)
+    best = sorted(got[max(got)]) if got else []
+    return best if 2 <= len(best) <= most else []
 
 
 def room_lines(r, now_text=""):
@@ -745,7 +838,7 @@ def check_reading(readings, code, value, at, usual=None):
 
 def new_state():
     return {"flow": None, "stage": None, "meter": None, "value": None,
-            "day": None, "at": None}
+            "day": None, "at": None, "more": []}
 
 
 def menu_buttons(hours=True):
@@ -778,10 +871,27 @@ def step(state, said, ctx):
         # a room's name answers that room (20 Dec), before a looser topic
         named = room_match(said, ctx.get("room_names")) \
             if ctx.get("room") and not said.startswith("m:") else None
-        if named and choice not in ("reading", "menu"):
+        # "genset kitna diesel khata hai" asks the price, not who is there
+        if named and choice not in ("reading", "menu") and not (
+                choice == "prices" and set(_spelt(said)) & _PRICE_ASKED):
             return new_state(), ctx["room"](named), [
                 ("go:ac", "AC now"), ("go:today", "Today"),
                 ("go:menu", "Main menu")]
+        if not named and ctx.get("room") and choice in (
+                None, "headcount", "ac", "empties", "ac_hours"):
+            which = room_choices(said, ctx.get("room_names"))
+            if which:
+                return new_state(), ["Which one?"], [
+                    (r, r) for r in which] + [("go:menu", "Main menu")]
+    # a meter's number typed as it is, or both at once ("38258 and 56638")
+    if choice in (None, "reading", "today") and not said.startswith(("go:", "m:",
+                                                            "d:", "t:",
+                                                            "c:")):
+        got = _numbers_turn(state, said, ctx)
+        if got:
+            return got
+    if choice == "thanks":
+        return new_state(), ["Anytime 🙂"], menu
     if choice == "menu" or (choice is None and not state.get("flow")):
         state = new_state()
         lead = [] if choice == "menu" or not said else [
@@ -886,7 +996,8 @@ def step(state, said, ctx):
             if len(meters) == 1:
                 return _ask_value(state, meters[0][0], ctx)
             state["stage"] = "meter"
-            return state, ["Which meter?"], [
+            return state, ["Which meter? Or type the numbers as they are, "
+                           "both together: 38258 and 56638."], [
                 ("m:" + c, lab) for c, lab in meters] + [("go:menu", "Back")]
         return state, [GREETING], menu
     return _reading_turn(state, said, ctx)
@@ -904,6 +1015,69 @@ def _ask_value(state, code, ctx):
     return state, ["**%s meter.** %s" % (_label(ctx, code), head),
                    "Type the whole number on the meter."], [
                        ("go:menu", "Cancel")]
+
+
+def by_value(v, ctx):
+    """The meter a bare number belongs to: the one whose last reading it
+    passes by least -- a meter only goes up. None when it is under every
+    meter, a month's use past the nearest, or two are about as near."""
+    near = []
+    for code, _ in ctx.get("meters") or []:
+        last = ctx["last"](code)
+        if last and 0 <= v - float(last[0]) <= 15000:
+            near.append((v - float(last[0]), code))
+    near.sort()
+    if not near or (len(near) > 1 and near[1][0] < 5 * near[0][0] + 1000):
+        return None
+    return near[0][1]
+
+
+def _numbers_turn(state, said, ctx):
+    """The turn when the words are meter numbers whose meters are plain from
+    their last readings, else None. The question before saving names each
+    meter and its units, as always."""
+    stage = state.get("stage")
+    if stage not in (None, "meter", "value"):
+        return None
+    found = [float(x) for x in re.findall(
+        r"(?<![\d/.:-])\d{4,}(?:\.\d+)?(?![\d/:-])",
+        said.replace(",", ""))]
+    if not found or len(found) > 2 or (stage == "value" and len(found) == 1):
+        return None
+    codes = [by_value(v, ctx) for v in found]
+    if None in codes or len(set(codes)) < len(codes):
+        # a little under a meter's last reading is a slip of a digit or an old
+        # number, and is said, not passed over
+        low = [(v, code, last) for v, c in zip(found, codes) if c is None
+               for code, _ in ctx.get("meters") or []
+               for last in [ctx["last"](code)]
+               if last and 0 < float(last[0]) - v <= 3000]
+        if low:
+            return new_state(), ["%s is under the last reading of %s: **%s** "
+                                 "(%s). A meter only goes up -- check the "
+                                 "number and type it again." % (
+                                     n(v), _label(ctx, code), n(last[0]),
+                                     when_text(last[1]))
+                                 for v, code, last in low], [
+                ("go:reading", "Meter reading"), ("go:menu", "Main menu")]
+        return None
+    pairs = sorted(zip(codes, found), key=lambda p: [
+        c for c, _ in ctx["meters"]].index(p[0]))
+    state = dict(new_state(), flow="reading", meter=pairs[0][0],
+                 value=pairs[0][1], more=[list(p) for p in pairs[1:]])
+    head = " and ".join("**%s: %s**" % (_label(ctx, c), n(v))
+                        for c, v in pairs)
+    words = set(_words(said))
+    if words & {"today", "aaj", "aj", "abhi", "now"}:
+        state, lines, buttons = _reading_turn(dict(state, stage="day"),
+                                              "d:today", ctx)
+        return state, lines, buttons
+    if words & {"yesterday", "kal", "kl"}:
+        state, lines, buttons = _reading_turn(dict(state, stage="day"),
+                                              "d:yesterday", ctx)
+        return state, [head + ", yesterday."] + lines, buttons
+    state, lines, buttons = _ask_day(state)
+    return state, [head + "."] + lines, buttons
 
 
 def _ask_day(state):
@@ -1026,8 +1200,15 @@ def _save(state, ctx):
         return new_state(), ["Not saved (%s). Please try again, or use the "
                              "form on the Energy page." % type(e).__name__], \
             menu
-    return new_state(), ["✅ Saved: %s meter %s, read %s." % (
-        _label(ctx, code), n(v), when_text(at))], \
+    done = "✅ Saved: %s meter %s, read %s." % (_label(ctx, code), n(v),
+                                                when_text(at))
+    if state.get("more"):               # the other number typed with it
+        code, v = state["more"][0]
+        state, lines, buttons = _confirm(
+            dict(new_state(), flow="reading", meter=code, value=v,
+                 day=state.get("day"), more=state["more"][1:]), at, ctx)
+        return state, [done] + lines, buttons
+    return new_state(), [done], \
         [("go:reading", "Another reading")] + [
             b for b in menu if b[0] != "reading"]
 
