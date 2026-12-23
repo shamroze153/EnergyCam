@@ -85,3 +85,20 @@ pid = np.where(flat, (j * 5 + ((i - k) % 8) * 3) % 23, 40 + (i * 7 + ((j + k) % 
 edge = np.minimum(np.where(flat, np.minimum(yy % 64, 63 - yy % 64), np.minimum(xx % 64, 63 - xx % 64)), 3) / 3.0
 v = 0.235 + 0.125 * st + each(rs, pid, 0.018) - 0.03 * (1 - edge) + 0.02 * noise(rs, 230, 230)
 save("carpet_diff", np.dstack([v * 1.03, v * 0.965, v * 0.93]), 58)
+
+# the cafe's stone wall: grey stone blocks of many lengths in courses of 0.2 m, some standing out, some back: 2 x 2 m
+ids = np.zeros((N, N), int); joint = np.zeros((N, N)); n = 1
+for row in range(10):
+    y0, y1 = round(row * N / 10), round((row + 1) * N / 10); x, off = 0, int(rs.randint(0, N))
+    while x < N:
+        w = int(rs.randint(30, 98)); w = N - x if N - x - w < 30 else w
+        cols = (np.arange(x, x + w) + off) % N; half = w > 60 and rs.rand() < 0.3
+        for (a, b) in ([(y0, (y0 + y1) // 2), ((y0 + y1) // 2, y1)] if half else [(y0, y1)]):
+            for c in cols: ids[a:b, c] = n
+            joint[a, cols] = 1; joint[a:b, cols[0]] = 1; n += 1
+        x += w
+out = rs.rand(n)[ids]; soft = noise(rs, 9, 13); fine = noise(rs, 120, 120); vein = noise(rs, 60, 10)
+near = np.maximum.reduce([joint, np.roll(joint, 1, 0) * 0.6, np.roll(joint, 1, 1) * 0.6])
+v = 0.56 + 0.13 * (out - 0.5) + 0.09 * soft + 0.05 * fine + 0.045 * vein - 0.2 * near
+save("stonewall_diff", np.dstack([v * 1.02, v * 0.985, v * 0.93]), 66)
+normal("stonewall", out * 0.55 + 0.12 * soft + 0.1 * fine - 0.3 * near, 1.5, 62)

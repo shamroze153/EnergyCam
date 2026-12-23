@@ -429,8 +429,8 @@ ASSETS = {
         ("LT-01", "Ceiling panel lights", 16, 18, "day"),
     ],
     "Prompt Cafe": [
-        ("AC-01", "General tower AC (2.5 ton)", 1, None, "ac"),
-        ("AC-02", "General tower AC (2.5 ton)", 1, None, "ac"),
+        ("AC-01", "General split AC (2.5 ton)", 1, None, "ac"),
+        ("AC-02", "General split AC (2.5 ton)", 1, None, "ac"),
         ("AC-03", "Kenwood split AC", 1, None, "ac"),
         ("LT-01", "Track spotlights", 10, 15, "day"),
         ("TV-01", "Wall screen", 1, 150, "day"),

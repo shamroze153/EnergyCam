@@ -310,7 +310,7 @@ surf('paint', 0xe2dfd9, [1.02, 1.0, 0.97], 0.86, cutOf('stairs_paint'), [0.78, 0
 surf('cement', 0xb9b3a9, [0.98, 0.97, 0.96], 0.88, cutOf('basement_cement'), [1.65, 1.4], 1.2, 1);
 surf('comb', 0xc6cac8, [1, 1, 1], 0.7, ['rr_comb_diff', 'rr_comb_nor'], [1.6, 1.6], 0.8, 1);
 surf('porcelain', 0xdcdad5, [0.82, 0.815, 0.81], 0.62, ['rr_porcelain_diff', 'rr_porcelain_nor', 'rr_porcelain_rough'], [2.4, 2.4], 0.5);
-surf('cafetile', 0xb3a698, [0.80, 0.745, 0.68], 0.8, ['rr_porcelain_diff', 'rr_porcelain_nor', 'rr_porcelain_rough'], [2.4, 2.4], 0.5);
+surf('cafetile', 0x9a9085, [0.48, 0.445, 0.405], 0.8, ['rr_porcelain_diff', 'rr_porcelain_nor', 'rr_porcelain_rough'], [2.4, 2.4], 0.5);
 surf('darktile', 0x39322e, [0.8, 0.78, 0.76], 0.5, cutOf('ways_darktile'), [1.8, 1.8], 1);
 surf('greytile', 0x8a8782, [1.02, 1, 0.98], 0.95, ['rr_greytile_diff', 'rr_tile60_nor', 'rr_tile60_rough'], [2.4, 2.4], 0.4);
 surf('lightplank', 0xa98f78, [1.1, 1.08, 1.04], 0.55, cutOf('lounge_plank'), [2.1, 1.2], 1);
@@ -320,8 +320,9 @@ surf('slat', 0xc49d78, [1.12, 1.1, 1.0], 0.6, cutOf('ways_oak'), [0.6, 1.04], 1)
 surf('turf', 0x3f8a33, [1.25, 1.35, 1.3], 1, ['photo_courtyard_turf_diff'], [0.62, 0.76]);
 surf('felt', 0x1f4a26, [0.55, 0.62, 0.8], 1, ['photo_courtyard_turf_diff'], [0.62, 0.76]);                  // the dark green strips by the doors
 surf('ash', 0xe9e4d8, [0.9, 0.87, 0.82], 0.5, cutOf('reception_ash'), [0.576, 0.7], 1);
-surf('oakT', 0xc9a77c, [0.87, 0.69, 0.49], 0.5, cutOf('reception_ash'), [0.576, 0.7], 1);                 // the cafe's and the shelves' light oak
+surf('oakT', 0xc9a77c, [0.8, 0.62, 0.42], 0.5, cutOf('reception_ash'), [0.576, 0.7], 1);                 // the cafe's and the shelves' light oak
 surf('carpet', 0x403b38, [1.0, 1.0, 1.02], 1, ['rr_carpet_diff'], [2, 2]);                                 // the Board Room's herringbone carpet planks
+surf('stonewall', 0x8f8b84, [1.05, 1.03, 1.0], 0.95, ['rr_stonewall_diff', 'rr_stonewall_nor'], [2.9, 2.9], 1.8);   // the cafe's wall of grey stone blocks
 surf('coral', 0xc2503c, [1.12, 1.1, 1.05], 0.6, cutOf('reception_coral'), [0.75, 1.22], 1);
 surf('rosette', 0xb9b1a2, [1.4, 1.36, 1.27], 0.9, cutOf('reception_rosette'), [0.66, 0.62], 2.6);
 surf('mosaic', 0x223a66, [1.1, 1.1, 1.12], 0.4, cutOf('reception_mosaic'), 0, 1);
@@ -381,6 +382,7 @@ function skirt(a, b, g) { if (!roomNow || b - a < 0.05) return; const k = SKIRT[
   box(b - a, 0.1, 0.146, RS[k], (a + b) / 2, 0.05, 0, g).castShadow = false; }
 const CEIL_KIND = new Set(['reception', 'boardroom', 'lobby', 'openoffice', 'admin', 'mosque', 'pantry', 'datacentre', 'lounge', 'corridor', 'ups', 'coffee', 'inverter', 'shoerack', 'ablution', 'advisor', 'gcr', 'washroom', 'hall', 'cafe']);
 function ceiling(r, g) {
+  if (!is141 && r.kind === 'cafe') return cafeCeiling(r, g);
   if (is141 || !CEIL_KIND.has(r.kind) || (r.kind === 'openoffice' && ((rooms[r.name] || r).level || 0) < 0 && 0)) return;
   const dark = r.kind === 'cafe' || (r.kind === 'openoffice' && ((rooms[r.name] || r).level || 0) < 0);
   const c = plane(r.w, r.d, dark ? RS.ceilD : RS.ceil, r.w / 2, H - 0.004, r.d / 2, 0, g); c.rotation.x = Math.PI / 2; c.receiveShadow = false; c.userData.noAO = true;
@@ -547,10 +549,61 @@ function tileSheet(w, h, x, y, z, ry, g, u, v) { const p = new THREE.PlaneGeomet
 // a box of tissues, as on every table here
 function tissues(x, y, z, ry, g) { if (!CHK.tis) CHK.tis = mergeGeometries([inked(new THREE.BoxGeometry(0.22, 0.075, 0.115).translate(0, 0.038, 0), 0x26282b), inked(new THREE.BoxGeometry(0.222, 0.03, 0.117).translate(0, 0.04, 0), 0xcfcfca), inked(new THREE.ConeGeometry(0.045, 0.07, 5).rotateX(Math.PI).translate(0, 0.1, 0), 0xf2f1ed)], false);
   const m = new THREE.Mesh(CHK.tis, RS.chair); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; g.add(m); }
-// the cafe's table: light oak tops of 1.2 m side by side, each on a black steel pedestal -- two flat posts between a foot plate and a head plate
-function cafeTable(x, z, w, d, g) { const n = Math.max(1, Math.round(w / 1.2)), m = w / n;
-  for (let i = 0; i < n; i++) { const X = x - w / 2 + (i + 0.5) * m; box(m - 0.006, 0.032, d, RS.oakT, X, 0.754, z, g); box(m - 0.01, 0.006, d - 0.004, RS.black, X, 0.735, z, g);
-    for (const s of [-1, 1]) box(0.09, 0.71, 0.028, RS.black, X, 0.375, z + s * 0.13, g); box(0.4, 0.014, 0.62, RS.black, X, 0.008, z, g); box(0.3, 0.014, 0.5, RS.black, X, 0.725, z, g); } }
+// the cafe's table: light oak tops of 1 to 1.2 m side by side, each on a black steel pedestal -- two flat posts between a foot plate and a head plate
+function cafeTable(x, z, w, d, g, ry) { const n = Math.max(1, Math.round(w / 1.2)), m = w / n, t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = ry || 0; g.add(t);
+  for (let i = 0; i < n; i++) { const X = -w / 2 + (i + 0.5) * m; box(m - 0.006, 0.032, d, RS.oakT, X, 0.754, 0, t); box(m - 0.01, 0.006, d - 0.004, RS.black, X, 0.735, 0, t);
+    for (const s of [-1, 1]) box(0.09, 0.71, 0.028, RS.black, X, 0.375, s * 0.13, t); box(0.4, 0.014, 0.62, RS.black, X, 0.008, 0, t); box(0.3, 0.014, 0.5, RS.black, X, 0.725, 0, t); } return t; }
+// ---- plants inside: fronds, straps and hanging ferns, soft cards of one drawn sheet (a palm's feather, a long leaf,
+// a fern's spray), three of each kind, made once
+RS.frond = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.82, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42, map: tex(512, 512, (c, w, h) => {
+  const q = rnd(2312), leaf = (x, y, a, L, B, v) => { c.save(); c.translate(x, y); c.rotate(a); const gr = c.createLinearGradient(0, -B, 0, B); gr.addColorStop(0, 'rgb(' + [v * 0.72, v, v * 0.5].map(Math.round) + ')'); gr.addColorStop(1, 'rgb(' + [v * 0.5, v * 0.78, v * 0.36].map(Math.round) + ')');
+    c.fillStyle = gr; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(L * 0.4, -B, L, 0); c.quadraticCurveTo(L * 0.4, B, 0, 0); c.fill(); c.restore(); };
+  for (let i = 0; i < 34; i++) { const t = i / 33, y = h * (0.97 - 0.9 * t), L = 122 * Math.pow(Math.sin(Math.PI * (0.16 + 0.8 * t)), 0.7); for (const s of [-1, 1]) leaf(128, y, s > 0 ? -0.62 - 0.5 * t : Math.PI + 0.62 + 0.5 * t, L * (0.9 + q() * 0.12), 6.5, 140 + q() * 40); }
+  c.strokeStyle = '#a3b45c'; c.lineWidth = 4; c.beginPath(); c.moveTo(128, h); c.lineTo(128, h * 0.06); c.stroke();
+  leaf(320, h - 4, -Math.PI / 2, h - 12, 74, 150); c.strokeStyle = 'rgba(190,210,120,.55)'; c.lineWidth = 5; c.beginPath(); c.moveTo(320, h - 6); c.lineTo(320, 30); c.stroke();
+  for (let i = 0; i < 46; i++) { const t = i / 45, y = h * (0.98 - 0.94 * t), L = 58 * Math.pow(Math.sin(Math.PI * (0.12 + 0.84 * t)), 0.6); for (const s of [-1, 1]) leaf(448, y, s > 0 ? -0.25 - 0.4 * t : Math.PI + 0.25 + 0.4 * t, L, 6, 135 + q() * 55); } })});
+const PLG = {};
+function plantGeo(kind, k) { const id = kind + k; if (PLG[id]) return PLG[id]; const q = rnd(911 + k * 37 + kind.length * 5), P = [], N = [], U = [], C = [], I = [];
+  const leaf = (x, y, z, a, len, up, droop, w, uv, tone, seg) => { const b = P.length / 3, ca = Math.cos(a), sa = Math.sin(a); let r = 0, h = 0, e = up;      // out from (x, y, z) at heading a, rising at `up`, bending down by `droop`
+    for (let i = 0; i <= seg; i++) { const t = i / seg; for (const s of [-1, 1]) { P.push(x + ca * r - sa * s * w / 2, y + h, z + sa * r + ca * s * w / 2); N.push(ca * 0.45, 0.85, sa * 0.45); U.push(s < 0 ? uv[0] : uv[1], t * 0.98 + 0.01); const v = 0.62 + 0.38 * t; C.push(tone[0] * v, tone[1] * v, tone[2] * v); }
+      if (i < seg) { const j = b + i * 2; I.push(j, j + 1, j + 2, j + 1, j + 3, j + 2); } r += Math.cos(e) * len / seg; h += Math.sin(e) * len / seg; e -= droop / seg; } };
+  const FR = [0, 0.5], ST = [0.505, 0.745], VI = [0.76, 0.99], T = () => { const v = 0.8 + q() * 0.35; return [v * (0.9 + q() * 0.2), v, v * 0.95]; };
+  if (kind === 'palm') for (let s = 0; s < 4; s++) { const a0 = s * 1.7 + q(), x = Math.cos(a0) * 0.07, z = Math.sin(a0) * 0.07; for (let i = 0; i < 5; i++) leaf(x, 0, z, a0 + (i - 2) * 1.15 + q() * 0.4, 0.85 + q() * 0.55, 1.5 - i * 0.12 - q() * 0.12, 0.9 + q() * 0.9, 0.4, FR, T(), 6); }
+  if (kind === 'cane') for (let s = 0; s < 3; s++) { const a0 = s * 2.2 + q(), x = Math.cos(a0) * 0.09, z = Math.sin(a0) * 0.09, H0 = 0.45 + s * 0.3 + q() * 0.15; for (let f = 0; f < 2; f++) leaf(x, 0, z, a0 + f * 1.57, H0 + 0.03, 1.53, 0, 0.022, [0.6, 0.65], [1.15, 0.85, 0.8], 1);
+    for (let i = 0; i < 15; i++) leaf(x + Math.cos(a0) * 0.02, H0 - (i % 5) * 0.03, z, i * 2.4 + q() * 0.4, 0.3 + q() * 0.14, 1.25 - (i % 5) * 0.28, 1.1 + q() * 0.5, 0.05, ST, T(), 3); }
+  if (kind === 'fern') for (let i = 0; i < 26; i++) leaf(0, 0, 0, i * 2.4 + q() * 0.5, 0.3 + q() * 0.22, 1.35 - (i % 6) * 0.2, 1.5 + q() * 0.7, 0.12, i % 3 ? VI : FR, T(), 4);
+  if (kind === 'hang') for (let i = 0; i < 11; i++) leaf((q() - 0.5) * 0.3, q() * 0.05, (q() - 0.5) * 0.08, q() * 6.3, 0.35 + q() * 0.35, 0.7, 2.5 + q() * 0.5, 0.11, VI, T(), 5);
+  if (kind === 'strap') for (let i = 0; i < 18; i++) leaf(0, 0, 0, i * 2.4, 0.38 + q() * 0.16, 1.4 - (i % 5) * 0.2, 1.6, 0.045, ST, T(), 4);
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); o.setIndex(I); return (PLG[id] = o); }
+function green(kind, x, y, z, s, seed, g) { const m = new THREE.Mesh(plantGeo(kind, seed % 3), RS.frond); m.position.set(x, y, z); m.rotation.y = seed * 1.31; m.scale.setScalar(s); m.castShadow = true; m.receiveShadow = true; m.userData.noAO = true; g.add(m); return m; }
+// ---- a niche of light oak shelves on the indigo tiles, lit under each shelf, a red lacquered frame, the white top
+// and four oak doors below; with the coffee machine, or with plates. Its front looks along +z at ry 0
+RS.lacq = plainS(0xb03a2c, 0.5); RS.glow = new THREE.MeshBasicMaterial({color: 0xf4f8ff}); RS.navy = plainS(0x162842, 0.6); RS.blueW = plainS(0x22408f, 0.85); RS.jali = new THREE.MeshBasicMaterial({map: jaliTex('#f4f8ff', '#20262c')});
+function jaliTex(lit, bar) { return tex(256, 256, (c, w, h) => { c.fillStyle = bar; c.fillRect(0, 0, w, h); c.fillStyle = lit;            // eight-petalled roses, each touching the next: 0.36 m has two
+  for (let i = -1; i < 3; i++) for (let j = -1; j < 3; j++) for (const [ox, oy] of [[0, 0], [64, 64]]) { const x = i * 128 + ox, y = j * 128 + oy; c.beginPath(); c.arc(x, y, 12, 0, 7); c.fill();
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; c.save(); c.translate(x + Math.cos(a) * 26, y + Math.sin(a) * 26); c.rotate(a); c.beginPath(); c.ellipse(0, 0, 9, 6, 0, 0, 7); c.fill(); c.restore(); c.beginPath(); c.arc(x + Math.cos(a + 0.39) * 41, y + Math.sin(a + 0.39) * 41, 4.4, 0, 7); c.fill(); } } }, [1, 1]); }
+function jali(w, h, x, y, z, ry, g, unit) { const t = new THREE.Group(); t.position.set(x, y, z); t.rotation.y = ry || 0; g.add(t); const p = new THREE.PlaneGeometry(w, h), a = p.attributes.uv; for (let i = 0; i < 4; i++) a.setXY(i, a.getX(i) * w / (unit || 0.36), a.getY(i) * h / (unit || 0.36));
+  const m = new THREE.Mesh(p, RS.jali); m.position.z = 0.02; m.userData.noAO = true; t.add(m); for (const s of [-1, 1]) { box(0.05, h + 0.1, 0.09, RS.black, s * (w / 2 + 0.02), 0, 0.03, t); box(w, 0.05, 0.09, RS.black, 0, s * (h / 2 + 0.02), 0.03, t); } return t; }
+function coffeeNiche(x, z, ry, w, g, o) { o = o || {}; const t = new THREE.Group(), D = o.d || 0.5, top = o.top || 2.45; t.position.set(x, 0, z); t.rotation.y = ry || 0; g.add(t);
+  tileSheet(w, top - 0.92, 0, (top + 0.92) / 2, 0.012, 0, t, o.u || 0, 0.1); if (o.frame !== 0) { for (const s of [-1, 1]) box(0.05, top - 0.92, D, RS.lacq, s * (w / 2 + 0.024), (top + 0.92) / 2, D / 2, t); box(w + 0.1, 0.05, D, RS.lacq, 0, top + 0.02, D / 2, t); }
+  for (const y of o.shelves || [1.45, 1.8, 2.12]) { box(w, 0.032, 0.28, RS.oakT, 0, y, 0.15, t); box(w - 0.06, 0.008, 0.02, RS.glow, 0, y - 0.022, 0.05, t).castShadow = false; }
+  box(w, 0.77, D - 0.03, RS.oakT, 0, 0.465, D / 2 - 0.02, t); box(w - 0.02, 0.08, D - 0.08, RS.skD, 0, 0.04, D / 2 - 0.04, t); const n = Math.max(2, Math.round(w / 0.42)); for (let i = 1; i < n; i++) box(0.006, 0.77, 0.004, RS.black, -w / 2 + i * w / n, 0.465, D - 0.034, t).castShadow = false;
+  box(w + 0.03, 0.055, D + 0.03, RS.skW, 0, 0.887, D / 2, t);
+  if (o.machine !== 0) { const X = o.mx == null ? -w * 0.24 : o.mx; box(0.34, 0.5, 0.36, RS.black, X, 1.165, 0.24, t, 0.02); box(0.24, 0.13, 0.008, RS.screen, X, 1.33, 0.424, t); box(0.3, 0.05, 0.012, RS.steel, X, 1.2, 0.424, t); box(0.26, 0.02, 0.1, RS.steel, X, 0.93, 0.44, t); box(0.07, 0.06, 0.05, RS.steel, X, 1.12, 0.44, t); }
+  if (o.plates) for (let i = 0; i < o.plates; i++) cyl(0.11, 0.08, 0.16, RS.skW, -w * 0.3 + i * 0.27, 0.995, 0.26, t, 14);
+  const q = rnd(77 + Math.round(w * 10)); (o.shelves || [1.45, 1.8, 2.12]).forEach((y, j) => { if (j % 2 === 0) { const X = (q() - 0.3) * w * 0.5; cyl(0.05, 0.038, 0.08, RS.skW, X, y + 0.056, 0.16, t, 12); green('fern', X, y + 0.09, 0.16, 0.3, j + 1, t); } else for (let i = 0; i < 4; i++) cyl(0.032, 0.026, 0.07, i % 2 ? RS.skW : RS.lacq, w * 0.12 + i * 0.09, y + 0.05, 0.16, t, 10); });
+  return t; }
+// ---- the cafe (23 Dec, his video and nvr4 ch14, ch20): light timber slats over the first tables, navy steel and a
+// ribbed deck over the rest
+const slatDeck = {};
+function cafeCeiling(r, g) {
+  const tim = slatDeck.t || (slatDeck.t = new THREE.MeshStandardMaterial({roughness: 0.8, emissive: 0xffffff, emissiveIntensity: 0.16, map: tex(256, 256, (c, w, h) => { const q = rnd(53); for (let i = 0; i < 8; i++) { const v = 186 + q() * 22; c.fillStyle = 'rgb(' + [v, v * 0.87, v * 0.7].map(Math.round) + ')'; c.fillRect(i * 32, 0, 32, h);
+    for (let k = 0; k < 26; k++) { c.fillStyle = 'rgba(' + (q() < 0.5 ? '120,86,54' : '235,215,184') + ',.10)'; c.fillRect(i * 32 + q() * 30, 0, 1 + q() * 2, h); } c.fillStyle = '#2b2119'; c.fillRect(i * 32 + 25, 0, 7, h); } }, [1, 1])})); tim.emissiveMap = tim.map;
+  const deck = slatDeck.d || (slatDeck.d = new THREE.MeshStandardMaterial({roughness: 0.7, map: tex(256, 64, (c, w, h) => { for (let i = 0; i < 4; i++) { c.fillStyle = '#1a2a47'; c.fillRect(i * 64, 0, 40, h); c.fillStyle = '#0f1a2f'; c.fillRect(i * 64 + 40, 0, 24, h); c.fillStyle = '#26395d'; c.fillRect(i * 64, 0, 3, h); } }, [1, 1])}));
+  const X = 7.0, up = (w, x0, mat, u, y) => { const p = plane(w, r.d, mat, x0 + w / 2, y, r.d / 2, 0, g), a = p.geometry.attributes.uv; for (let i = 0; i < 4; i++) a.setXY(i, a.getX(i) * w / u, a.getY(i)); p.rotation.x = Math.PI / 2; p.receiveShadow = false; p.castShadow = false; p.userData.noAO = true; };
+  up(X, 0, tim, 1.12, H - 0.06); up(r.w - X, X, deck, 1.0, H - 0.004);
+  for (let x = X; x < r.w; x += 3.05) box(0.14, 0.2, r.d - 0.1, RS.navy, x + 0.07, H - 0.12, r.d / 2, g).castShadow = false; for (const z of [2.75, 5.3]) box(r.w - X, 0.12, 0.1, RS.navy, (r.w + X) / 2, H - 0.09, z, g).castShadow = false;
+}
 // four square steel bars round the top and the foot of a low table, and its legs
 function cubeFrame(x, z, w, h, d, t, mat, g) { for (const a of [-1, 1]) { for (const y of [t / 2, h - t / 2]) { box(w, t, t, mat, x, y, z + a * (d - t) / 2, g); box(t, t, d, mat, x + a * (w - t) / 2, y, z, g); } for (const b of [-1, 1]) box(t, h, t, mat, x + a * (w - t) / 2, h / 2, z + b * (d - t) / 2, g); } }
 // what stands on a desk beside its screen, at (x, z) facing side sg of axis ax: keyboard and mouse, an open laptop, or
@@ -2025,62 +2078,92 @@ function shellChair(x, z, ry, color, g) {
   const m = new THREE.Mesh(shellParts(color), RS.chair), t = still3(x, z, ry); m.rotation.y = t[0]; m.position.z = -t[1] * 0.5; m.receiveShadow = true; c.add(m);
 }
 function buildCafe(r, g) {
-  // nvr4 ch13-15, ch20: the Prompt Cafe -- oak tables in long runs, orange
-  // and blue shell chairs, black track spotlights, the stone-tile wall,
-  // the big black screen, the General towers and the Kenwood split
-  wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, 0, r.d, Math.PI / 2, M.wall, g); glassWall(r.w, 0, 0, 0, g, 1.0, 2.6);
-  const stone = tex(256, 256, (c, w, h) => { const q = rnd(97); for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 64) { const v = 140 + q() * 50; c.fillStyle = 'rgb(' + v + ',' + (v - 8) + ',' + (v - 20) + ')'; c.fillRect(x + 1, y + 1, 62, 30); } });
-  plane(r.d, H, new THREE.MeshStandardMaterial({map: stone, roughness: 0.95}), r.w - 0.06, H / 2, r.d / 2, -Math.PI / 2, g);
-  const scr = new THREE.Group(); g.add(scr); box(3.0, 1.3, 0.06, M.black, r.w * 0.35, 1.9, r.d - 0.08, scr); asset(scr, r, 'TV-01'); halo(r.w * 0.35, 1.9, r.d - 0.4, 0xfff6e0, 0.7, g);
-  const cols = [0xe0742f, 0x2c4fa3];
-  for (let k = 0; k < 3; k++) { const x0 = 1.8 + k * (r.w - 4.0) / 2;
-    for (let i = 0; i < 2; i++) { const z0 = 2.0 + i * (r.d - 4.0);
-      cafeTable(x0, z0, 2.4, 0.9, g);
-      for (let j = 0; j < 3; j++) for (const s of [-1, 1]) shellChair(x0 - 0.8 + j * 0.8, z0 + s * 0.65, s > 0 ? Math.PI : 0, cols[(j + i + k + (s > 0)) % 2], g); } }
+  // 23 Dec, from his video (57-88 s) and nvr4 ch14 and ch20: the end wall with the big black board, a lit slot of
+  // indigo tile and the split ACs; the grey stone wall with its warm light slots; the white lattice window lit from
+  // behind; the kitchen block with the coffee shelves, the door and the long white counter under the prompt.cafe
+  // sign; the red bench before the fern bed on the blue wall; the palms at the far end. Light oak tables in runs,
+  // each across the room, with the amber, coral and navy chairs
+  const W = r.w, D = r.d;
+  wall(W, 0, D, 0, M.wall, g); wall(D, 0, D, Math.PI / 2, M.wall, g); wall(D, W, 0, -Math.PI / 2, RS.cement, g); glassWall(W, 0, 0, 0, g, 1.0, 2.6);
+  // the end wall
+  const scr = new THREE.Group(); g.add(scr); box(0.04, 1.55, 3.3, RS.board || (RS.board = plainS(0x232427, 0.85)), 0.085, 1.72, 4.55, scr); asset(scr, r, 'TV-01');
+  tileSheet(0.3, 1.0, 0.075, 1.72, 2.45, Math.PI / 2, g, 0.3, 0.3); for (const s of [-1, 1]) { box(0.03, 1.06, 0.02, RS.skW, 0.08, 1.72, 2.45 + s * 0.16, g); box(0.03, 0.02, 0.34, RS.skW, 0.08, 1.72 + s * 0.52, 2.45, g); }
+  // the stone wall, its lights let into it
+  plane(5.7, H - 0.06, RS.stonewall, 4.15, H / 2 - 0.03, D - 0.068, Math.PI, g); { const p = g.children[g.children.length - 1].geometry.attributes.uv; for (let i = 0; i < 4; i++) p.setXY(i, p.getX(i) * 5.7, p.getY(i) * (H - 0.06)); }
+  for (const [x, y, v] of [[2.0, 1.75, 1], [2.55, 1.15, 0], [3.0, 2.1, 0], [3.35, 1.45, 1], [4.0, 1.9, 1], [4.5, 1.2, 0], [4.95, 2.15, 1], [5.5, 1.6, 0], [6.1, 1.95, 1], [6.45, 1.1, 0]]) { box(v ? 0.03 : 0.3, v ? 0.3 : 0.03, 0.012, RS.slot || (RS.slot = new THREE.MeshBasicMaterial({color: 0xfff1cf})), x, y, D - 0.07, g).castShadow = false; }
+  box(0.6, H, 0.03, RS.navy, 7.35, H / 2, D - 0.075, g); jali(0.95, 2.3, 9.1, 1.32, D - 0.07, Math.PI, g, 0.3);
+  // the kitchen block along the front
+  const X0 = 8.0, X1 = 14.4, Z = 2.3, q0 = X0 + 0.06;
+  wall(0.5, X0 + 0.5, 0.06, -Math.PI / 2, M.wall, g); { const s = new THREE.Group(); g.add(s); box(0.12, H, 0.45, M.wall, q0, H / 2, 0.24, s); box(0.12, H, 0.32, M.wall, q0, H / 2, Z - 0.16, s); box(0.12, H - 2.48, 1.6, M.wall, q0, (H + 2.48) / 2, 1.2, s); box(0.5, H, 0.05, M.wall, X0 + 0.55, H / 2, 0.44, s); }
+  coffeeNiche(X0 + 0.55, 1.2, -Math.PI / 2, 1.5, g, {d: 0.52, shelves: [1.4, 1.72, 2.04]});
+  wall(1.3, X0, Z, 0, M.wall, g); wall(0.45, X0 + 2.15, Z, 0, M.wall, g); box(0.85, H - 2.15, 0.12, M.wall, X0 + 1.72, (H + 2.15) / 2, Z, g); box(3.0, H - 2.55, 0.12, M.wall, X0 + 4.1, (H + 2.55) / 2, Z, g);
+  box(0.8, H, Z + 0.05, RS.oakT, X1 - 0.4, H / 2, Z / 2 + 0.03, g); box(0.81, 0.008, 0.01, RS.black, X1 - 0.4, 2.05, Z + 0.056, g); box(0.008, H - 0.1, 0.01, RS.black, X1 - 0.4, H / 2, Z + 0.056, g);
+  const fr = new THREE.Group(); g.add(fr); box(3.0, 0.92, 0.72, RS.skW, X0 + 4.1, 0.55, Z + 0.02, fr); box(2.96, 0.09, 0.6, RS.black, X0 + 4.1, 0.045, Z - 0.02, fr); box(2.9, 0.014, 0.012, RS.glow, X0 + 4.1, 0.075, Z + 0.33, fr).castShadow = false;
+  box(0.7, 1.85, 0.62, RS.steel, X0 + 1.1, 0.93, 0.5, fr); asset(fr, r, 'FR-01');
+  for (let i = 0; i < 3; i++) cyl(0.12, 0.08, 0.05 + 0.03 * i, RS.skW, X0 + 4.9 + i * 0.27, 1.035 + 0.015 * i, Z - 0.05, g, 14); tissues(X0 + 3.4, 1.01, Z + 0.1, 0.2, g);
+  coffeeNiche(X0 + 4.6, 0.1, 0, 2.2, g, {machine: 0, plates: 6, shelves: [1.42, 1.74, 2.06]}); box(1.4, H, 0.06, RS.lacq, X0 + 2.7, H / 2, 0.12, g);
+  const sg = new THREE.Group(); g.add(sg); box(1.75, 0.34, 0.09, RS.black, X0 + 4.1, 2.28, Z + 0.22, sg);
+  const wp = plane(1.6, 0.3, new THREE.MeshBasicMaterial({map: tex(512, 96, (c, w, h) => { c.fillStyle = '#17181a'; c.fillRect(0, 0, w, h); c.fillStyle = '#f4f4f2'; c.font = 'bold 66px "Courier New", monospace'; c.textAlign = 'center'; c.fillText('prompt.cafe', w / 2, 68); })}), X0 + 4.1, 2.28, Z + 0.27, 0, sg); wp.scale.x = -1; wp.castShadow = false;
+  for (let i = 0; i < 9; i++) green('hang', X0 + 3.05 + i * 0.27, 2.46, Z + 0.14 + (i % 2) * 0.1, 0.8, i, g); for (let i = 0; i < 4; i++) green('hang', X0 + 3.1 + i * 0.7, 2.14, Z + 0.16, 0.6, i + 2, g);
+  // the red bench before the fern bed, on the blue wall
+  box(W - X1 - 0.1, H, 0.02, RS.blueW, (W + X1) / 2, H / 2, 0.1, g); box(W - X1 - 0.1, 0.5, 0.06, RS.skW, (W + X1) / 2, 0.25, 0.74, g); box(W - X1 - 0.1, 0.03, 0.6, M.soil, (W + X1) / 2, 0.45, 0.42, g);
+  for (let i = 0; i < 9; i++) green(i % 4 === 1 ? 'cane' : 'fern', X1 + 0.3 + i * 0.48, 0.46, 0.32 + (i * 0.37 % 0.3), 1 + (i % 3) * 0.2, i, g);
+  const bw = 3.0, bx = X1 + 0.25 + bw / 2; if (!CHK.bench) { const L = [inked(moved(pad(bw, 0.14, 0.52, 20, 5, 0.02), 0, 0.4, 0.02), 0xb8452e), inked(new THREE.BoxGeometry(bw, 0.34, 0.46).translate(0, 0.17, -0.02), 0x3a3230)];
+    for (let i = 0; i < 20; i++) L.push(inked(moved(pad(bw / 20 - 0.004, 0.1, 0.46, 3, 4, 0.12), -bw / 2 + (i + 0.5) * bw / 20, 0.7, -0.25, Math.PI / 2 - 0.1), 0xb8452e)); CHK.bench = mergeGeometries(L, false); }
+  const bn = new THREE.Mesh(CHK.bench, RS.chair); bn.position.set(bx, 0, 1.08); bn.castShadow = bn.receiveShadow = true; g.add(bn);
+  // the palms at the far end, under the light from above
+  box(0.06, 0.5, D - 1.7, RS.skW, W - 0.74, 0.25, D / 2 + 0.75, g); box(0.62, 0.03, D - 1.7, M.soil, W - 0.4, 0.45, D / 2 + 0.75, g); halo(W - 0.5, 2.6, D * 0.55, 0xeaf2ff, 2.6, g);
+  for (let i = 0; i < 11; i++) { const k = ['cane', 'fern', 'palm', 'cane'][i % 4]; green(k, W - 0.34 - (i * 0.29 % 0.2), 0.46, 2.0 + i * 0.55, k === 'cane' ? 1.25 + (i % 3) * 0.2 : k === 'palm' ? 1.25 : 1.1, i, g); }
+  // the tables: [x, z, length, across the room, colours of the two sides, chairs a side]
+  const am = 0xe3862b, co = 0xc94f38, na = 0x2a4180, seats = [];
+  for (const [x, z, L, cr, A, B, n] of [[4.5, 2.35, 3.3, 1, [am, co, am], [co, am, co], 3], [2.2, 5.75, 3.3, 1, [co, am, co, am], [na], 4], [5.0, 5.75, 3.3, 1, [am, co, co, am], [na], 4], [9.2, 5.85, 3.3, 1, [na], [na, co, na], 3], [12.6, 5.6, 3.3, 1, [am, co, co], [na, am, co], 3]]) {
+    cafeTable(x, z, L, 0.82, g, Math.PI / 2); tissues(x + 0.05, 0.771, z + 0.3, 0.4, g); const st = Math.min(0.98, (L - 0.2) / n);
+    for (const s of [-1, 1]) for (let j = 0; j < n; j++) { const zz = z + (j - (n - 1) / 2) * st, cs = s < 0 ? A : B; shellChair(x + s * 0.63, zz, -s * Math.PI / 2, cs[j % cs.length], g); if ((j + (s > 0)) % 3 === 0 && seats.length < 11) seats.push([x + s * 0.63, zz, true]); } }
+  cafeTable(bx, 1.86, 2.4, 0.78, g); tissues(bx - 0.4, 0.771, 1.85, 0.1, g); for (let j = 0; j < 3; j++) { shellChair(bx - 0.8 + j * 0.8, 2.48, Math.PI, [am, co, am][j], g); if (j === 1) seats.push([bx, 2.48, true]); }
+  // black spotlights on their rails
   const tr = new THREE.Group(); g.add(tr);
-  for (let i = 0; i < 10; i++) { const tx = 1.0 + (i % 5) * (r.w - 2) / 4, tz = i < 5 ? r.d * 0.3 : r.d * 0.7;
-    cyl(0.06, 0.05, 0.22, M.black, tx, 2.6, tz, tr); halo(tx, 2.45, tz, 0xfff2d0, 0.5, tr); }
+  for (let i = 0; i < 10; i++) { const tx = 1.6 + (i % 5) * (W - 3.4) / 4, tz = i < 5 ? 2.6 : 5.6; box(0.9, 0.03, 0.04, RS.black, tx, 2.72, tz, tr); for (const s of [-1, 1]) { const c = cyl(0.045, 0.045, 0.2, RS.black, tx + s * 0.3, 2.58, tz, tr, 12); c.rotation.x = s * 0.42; c.rotation.z = 0.2; box(0.02, 0.1, 0.02, RS.black, tx + s * 0.3, 2.68, tz, tr); }
+    halo(tx, 2.5, tz, 0xfff2d0, 0.5, tr); }
   asset(tr, r, 'LT-01');
-  const towers = [[0.4, 1.0, 'AC-01'], [0.4, r.d - 1.2, 'AC-02']];
-  for (const [x, z, k] of towers) { const t = box(0.45, 1.85, 0.45, M.white, x, 0.925, z, g, 0.06); asset(t, r, k); acHalo(r, k, x + 0.4, 1.3, z, g); }
-  const sp = box(0.22, 0.3, 1.0, M.white, r.w - 0.2, 2.6, r.d / 2, g, 0.04); asset(sp, r, 'AC-03'); acHalo(r, 'AC-03', r.w - 0.5, 2.6, r.d / 2, g);
-  const fr = new THREE.Group(); g.add(fr); box(2.4, 0.95, 0.65, M.oak, r.w - 1.6, 0.475, 0.6, fr, 0.02); box(0.7, 1.8, 0.65, new THREE.MeshStandardMaterial({color: 0xd9dde2, metalness: 0.6, roughness: 0.3}), r.w - 0.5, 0.9, 0.6, fr);
-  asset(fr, r, 'FR-01');
-  const seats = [];
-  for (let k = 0; k < 3; k++) for (let i = 0; i < 2; i++) for (const s of [-1, 1]) seats.push([1.8 + k * (r.w - 4.0) / 2, 2.0 + i * (r.d - 4.0) + s * 0.65, true]);
+  // the two big Generals on the end wall, the Kenwood on the long one
+  for (const [x, z, k, ry] of [[0.18, 1.25, 'AC-01', Math.PI / 2], [0.18, 7.2, 'AC-02', Math.PI / 2], [14.6, D - 0.18, 'AC-03', 0]]) { const u = box(1.0, 0.3, 0.22, M.white, x, 2.5, z, g, 0.04); u.rotation.y = ry; asset(u, r, k); acHalo(r, k, ry ? x + 0.3 : x, 2.45, ry ? z : z - 0.3, g); }
   people(r, g, seats);
 }
 function lightTiles(r, g, seed) {
   // 60-cm cream floor tiles with grey grout (the cafe floor's terrace and mosque)
+  if (floorOfRoom(r)) return null;
   const t = tex(256, 256, (c, w, h) => { const q = rnd(seed); for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) { const v = 222 + q() * 14; c.fillStyle = 'rgb(' + v + ',' + (v - 3) + ',' + (v - 8) + ')'; c.fillRect(x, y, 64, 64); }
     c.fillStyle = '#b9b5ad'; for (let i = 0; i <= w; i += 64) { c.fillRect(i - 1, 0, 2, h); c.fillRect(0, i - 1, w, 2); } }, [r.w / 2.4, r.d / 2.4]);
   const f = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: t, roughness: 0.55}), r.w / 2, 0.006, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2; f.castShadow = false;
   return f;
 }
 function buildMosque(r, g) {
-  // nvr4 ch6: white floor ruled with black prayer lines, prayer mats, the
-  // green jali screen, the red niche with its shelves, the Kenwood splits,
-  // a stack of chairs by the door
-  lightTiles(r, g, 911);
-  const panels = tex(256, 128, (c, w, h) => { c.fillStyle = '#eceae4'; c.fillRect(0, 0, w, h); c.fillStyle = '#c9c6bf'; for (let x = 0; x < w; x += 64) c.fillRect(x, 0, 2, h); });
-  const pm = new THREE.MeshStandardMaterial({map: panels, roughness: 0.8});
-  wall(r.w, 0, r.d, 0, pm, g); wall(r.d, 0, r.d, Math.PI / 2, pm, g); wall(r.d, r.w, 0, -Math.PI / 2, pm, g);
-  for (let i = 1; i < 6; i++) { const l = box(r.w - 0.6, 0.004, 0.06, M.black, r.w / 2, 0.009, i * r.d / 6, g); l.castShadow = false; }
-  for (let i = 0; i < 4; i++) { const mat = box(0.7, 0.01, 1.1, new THREE.MeshStandardMaterial({color: [0x1f5b3a, 0x274d8c, 0x6b2b2b, 0x1f5b3a][i]}), 1.2 + i * 2.0, 0.008, r.d - 1.0, g); mat.castShadow = false; }
-  // 5 Dec, his video: the jali is white -- interlocking circles, lit from
-  // behind -- not the green the night camera made of it; a blue pilaster
-  // with white fins, narrow red arches let into the white panelled walls
-  const jali = tex(256, 256, (c, w, h) => { c.fillStyle = '#f4f2ec'; c.fillRect(0, 0, w, h); c.strokeStyle = '#9aa0a6'; c.lineWidth = 3;
-    for (let y = 0; y <= h; y += 32) for (let x = 0; x <= w; x += 32) { c.beginPath(); c.arc(x, y, 16, 0, Math.PI * 2); c.stroke(); } });
-  plane(2.0, 2.5, new THREE.MeshStandardMaterial({map: jali, roughness: 0.8, emissive: 0xffffff, emissiveIntensity: 0.15}), r.w * 0.6, 1.3, r.d - 0.07, Math.PI, g);
-  const blue = new THREE.MeshStandardMaterial({color: 0x2c4f9e, roughness: 0.7}), red = new THREE.MeshStandardMaterial({color: 0xb2453a, roughness: 0.8});
-  box(0.4, H, 0.2, blue, r.w * 0.82, H / 2, r.d - 0.1, g); for (let i = 0; i < 5; i++) box(0.04, H, 0.18, M.white, r.w * 0.82 + 0.26 + i * 0.09, H / 2, r.d - 0.1, g);
-  for (const ax of [0.6, r.w - 0.5]) { box(0.26, 1.7, 0.03, red, ax, 1.25, r.d - 0.07, g); const top = cyl(0.13, 0.13, 0.03, red, ax, 2.1, r.d - 0.07, g, 16); top.rotation.x = Math.PI / 2; }
-  box(1.0, 1.4, 0.1, new THREE.MeshStandardMaterial({color: 0xa8322c, roughness: 0.8}), r.w * 0.25, 1.7, r.d - 0.1, g);
-  for (const y of [1.3, 1.7, 2.1]) box(0.8, 0.03, 0.18, M.white, r.w * 0.25, y, r.d - 0.18, g);
-  const acs = [[0.15, r.d * 0.3, 'AC-01'], [0.15, r.d * 0.72, 'AC-02']];
-  for (const [x, z, k] of acs) { const u = box(0.22, 0.3, 1.0, M.white, x, 2.6, z, g, 0.04); asset(u, r, k); acHalo(r, k, x + 0.3, 2.6, z, g); }
-  for (let i = 0; i < 3; i++) officeChair(r.w - 0.6, 0.6 + i * 0.12, Math.PI, g, M.black, M.black).traverse(o => { o.castShadow = false; });
+  // nvr4 ch6 (23 Dec, and his video): white tiles ruled with broad black prayer lines, white panelled walls with
+  // rounded corners, the great lattice window in its black frame, lit from behind, the red niche with its shelves,
+  // the oak-framed door, two split ACs, patterned prayer mats, black folding chairs
+  const W = r.w, D = r.d, wm = M.wall;
+  wall(W, 0, D, 0, wm, g); wall(D, 0, D, Math.PI / 2, wm, g); wall(D, W, 0, -Math.PI / 2, wm, g);
+  // the rounded corners at the back
+  for (const s of [0, 1]) { const R0 = 0.9, c = new THREE.CylinderGeometry(R0, R0, H, 10, 1, true, s ? -Math.PI / 2 : 0, Math.PI / 2).scale(-1, 1, 1), nn = c.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, -nn.getX(i), 0, -nn.getZ(i));      // (turned inside out)
+    const m = new THREE.Mesh(whiteOf(c), wm); m.position.set(s ? W - R0 - 0.06 : R0 + 0.06, H / 2, D - R0 - 0.06); m.receiveShadow = true; g.add(m); }
+  for (let x = 1.9; x < W - 1.2; x += 1.2) box(0.006, H - 0.12, 0.004, RS.joint, x, H / 2, D - 0.063, g).castShadow = false; for (let z = 0.9; z < D - 1; z += 1.2) for (const s of [0, 1]) box(0.004, H - 0.12, 0.006, RS.joint, s ? W - 0.063 : 0.063, H / 2, z, g).castShadow = false;
+  jali(2.3, 2.6, W * 0.52, 1.38, D - 0.08, Math.PI, g, 0.5); box(2.6, 0.12, 0.16, RS.skW, W * 0.52, 0.06, D - 0.12, g);
+  for (let x = 1.35; x < W - 0.4; x += 1.3) box(0.13, 0.004, D - 0.5, RS.line || (RS.line = plainS(0x1c1d1f, 0.45)), x, 0.008, D / 2 - 0.05, g).castShadow = false;
+  // the red niche with four shelves, the narrow red slot in the wall they pray towards, the door
+  const red = RS.lacq; box(0.03, 1.5, 0.75, red, 0.075, 1.75, D * 0.72, g); for (const s of [-1, 1]) { box(0.13, 1.5, 0.02, red, 0.12, 1.75, D * 0.72 + s * 0.375, g); box(0.13, 0.02, 0.77, red, 0.12, 1.75 + s * 0.75, D * 0.72, g); }
+  for (const y of [1.3, 1.65, 2.0]) box(0.12, 0.02, 0.73, red, 0.12, y, D * 0.72, g); const bk = [0x6b3b28, 0x33424a, 0x59604a, 0x7a6a55]; for (let i = 0; i < 9; i++) { const y = [1.31, 1.66, 2.01][i % 3], h = 0.12 + (i % 4) * 0.02; const b = new THREE.Mesh(CHK['bk' + i % 4] || (CHK['bk' + i % 4] = inked(new THREE.BoxGeometry(0.09, h, 0.028 + (i % 2) * 0.012), bk[i % 4])), RS.chair); b.position.set(0.12, y + h / 2, D * 0.72 - 0.25 + (i / 3 | 0) * 0.045 + (i % 3) * 0.12); g.add(b); }
+  box(0.03, 2.1, 0.17, red, W - 0.075, 1.5, D * 0.6, g); box(0.03, 1.9, 0.17, red, 0.075, 1.4, D * 0.1, g);
+  const dz = D * 0.42; box(0.05, 2.08, 0.86, RS.door || (RS.door = plainS(0x8f8f8c, 0.55)), 0.075, 1.04, dz, g); for (const s of [-1, 1]) box(0.1, 2.16, 0.07, RS.oakT, 0.1, 1.08, dz + s * 0.465, g); box(0.1, 0.07, 1.0, RS.oakT, 0.1, 2.13, dz, g); cyl(0.012, 0.012, 0.12, RS.steel, 0.14, 1.0, dz + 0.34, g, 6).rotation.x = Math.PI / 2; box(0.012, 0.08, 0.13, RS.skW, 0.066, 1.2, dz - 0.75, g);
+  // prayer mats, laid across the lines, a head's end to the wall with the slot
+  const matOf = (f, b, m) => new THREE.MeshStandardMaterial({roughness: 1, map: tex(192, 128, (c, w, h) => { c.fillStyle = b; c.fillRect(0, 0, w, h); const q = rnd(m); for (let i = 0; i < 260; i++) { const e = q() < 0.5, x = e ? q() * w : (q() < 0.5 ? q() * 20 : w - q() * 20), y = e ? (q() < 0.5 ? q() * 18 : h - q() * 18) : q() * h; c.fillStyle = ['#d9d3b8', '#8fae72', '#c7a95d'][i % 3]; c.beginPath(); c.arc(x, y, 1.6 + q() * 1.6, 0, 7); c.fill(); }
+      c.fillStyle = f; c.fillRect(24, 22, w - 48, h - 44); c.strokeStyle = '#d9d3b8'; c.lineWidth = 2; c.strokeRect(24, 22, w - 48, h - 44); c.fillStyle = b; for (const s of [0, 1]) { c.beginPath(); c.moveTo(w - 24, s ? h - 22 : 22); c.lineTo(w - 24, h / 2); c.quadraticCurveTo(w - 46, s ? h - 34 : 34, w - 66, s ? h - 22 : 22); c.fill(); }
+      for (let i = 0; i < 700; i++) { c.fillStyle = q() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.08)'; c.fillRect(q() * w, q() * h, 2, 1); } })});
+  const mt = RS.mats || (RS.mats = [matOf('#3f8a34', '#22301f', 5), matOf('#5e6a3c', '#2e2f22', 9)]);
+  for (const [x, z, k] of [[2.65, 3.0, 0], [2.65, 5.0, 1], [5.25, 4.1, 1]]) { const m = box(1.12, 0.012, 0.68, mt[k], x, 0.014, z, g); m.castShadow = false; }
+  for (const [z, k] of [[D * 0.72 - 1.1, 'AC-01'], [D * 0.27, 'AC-02']]) { const u = box(0.22, 0.3, 1.0, M.white, 0.18, 2.5, z, g, 0.04); asset(u, r, k); acHalo(r, k, 0.45, 2.45, z, g); }
+  if (!CHK.fold) { const L = [inked(moved(pad(0.36, 0.035, 0.34, 4, 4, 0.5), 0, 0.445, 0), 0x202124), inked(moved(pad(0.36, 0.03, 0.17, 4, 3, 0.4, (X, Y, Z, u) => [X, Y + 0.02 * u * u, Z]), 0, 0.76, 0.2, Math.PI / 2 - 0.15), 0x202124)];
+    for (const s of [-1, 1]) L.push(inked(tube([[s * 0.19, 0.84, 0.22], [s * 0.19, 0.44, 0.12], [s * 0.19, 0.01, -0.2]], 0.01, 8, 6), 0x2b2c2e), inked(tube([[s * 0.165, 0.43, -0.12], [s * 0.165, 0.01, 0.2]], 0.01, 3, 6), 0x2b2c2e)); L.push(inked(new THREE.CylinderGeometry(0.009, 0.009, 0.38, 6).rotateZ(Math.PI / 2).translate(0, 0.015, -0.2), 0x2b2c2e), inked(new THREE.CylinderGeometry(0.009, 0.009, 0.33, 6).rotateZ(Math.PI / 2).translate(0, 0.015, 0.2), 0x2b2c2e)); CHK.fold = mergeGeometries(L, false); }
+  for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(CHK.fold, RS.chair); m.position.set(0.55 + (i % 2) * 0.12, 0, 0.45 + i * 0.5); m.rotation.y = -Math.PI / 2 + (i - 1) * 0.25; m.castShadow = m.receiveShadow = true; g.add(m); }
   downlights(r, g, 8, 4, 'LT-01');
   people(r, g, [[1.5, 1.5, false], [3.5, 1.5, false], [5.5, 1.5, false], [2.5, 3.0, false]]);
 }
