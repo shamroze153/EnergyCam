@@ -187,8 +187,10 @@ def main(argv):
     from dotenv import load_dotenv
     load_dotenv()
     import cv2
-    import torch
-    torch.set_num_threads(max(1, args.threads))     # this process only
+    # 23 Dec: PyTorch itself is loaded only where the graphics cannot find the
+    # people (people_finder); then this is its share of the processor. Asked for
+    # here in any case, it was half a gigabyte of a night that had 300 MB free.
+    os.environ["OMP_NUM_THREADS"] = str(max(1, args.threads))
     import people_finder
 
     import cctv_faces as cf
