@@ -2260,3 +2260,10 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   was five hours early (UTC).
 * At night a faint box alone in a room was a chair, a bottle or a plant 61 times of 70 (docs/truth.md): not counted any
   more until somebody is plainly seen there. In the loop from the next restart.
+
+23 Dec, 06:35 -- every tab opens in half the time or less. Streamlit's "magic" rewrote the script's 9,800
+lines at an opening (over a second, and the page uses none of it): off in .streamlit/config.toml, and test_dashboard.py
+looks that it stays off. Each room's two days are cut out of the table once, not three times a room (`room_facts.
+room_rows`), and "Who comes when" works a room's day out once for the table, the window and its department
+(`day_story._rows_of`, `kept_days`). On this laptop, opened again: most tabs 2.4-3.5 s before, 1.1-1.5 now; "Who comes
+when" 6 s before, 2.5 now. The same answers: 1,270 room-days and 127 rooms, none different.

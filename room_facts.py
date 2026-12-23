@@ -82,6 +82,37 @@ def spell(minutes):
     return "%dh" % hours if rest == 0 else "%dh %02dm" % (hours, rest)
 
 
+def room_rows(recent):
+    """{room: its rows in time order, as plain lists}: "status", "ac_state",
+    "timestamp" -- cut out of the two days' rows once for every room, where
+    each question about each room used to cut and sort them again."""
+    out = {}
+    if not len(recent):
+        return out
+    rows = recent.sort_values("timestamp", kind="stable")
+    ac = (rows["ac_state"].tolist() if "ac_state" in rows.columns
+          else [None] * len(rows))
+    for room, status, unit, at in zip(rows["room"].tolist(),
+                                      rows["status"].tolist(), ac,
+                                      rows["timestamp"].tolist()):
+        r = out.setdefault(room, {"status": [], "ac_state": [],
+                                  "timestamp": []})
+        r["status"].append(status)
+        r["ac_state"].append(unit)
+        r["timestamp"].append(at)
+    return out
+
+
+def since_the_same(values, stamps):
+    """When the last value began, unbroken; NaT with nothing written."""
+    if not values:
+        return pd.NaT
+    i = len(values) - 1
+    while i and values[i - 1] == values[-1]:
+        i -= 1
+    return stamps[i]
+
+
 def run_started(recent, room, now):
     """When the room's present state began.
 
@@ -90,16 +121,7 @@ def run_started(recent, room, now):
     The start of the state is the first of that run, not the last.
     """
     mine = recent[recent["room"] == room].sort_values("timestamp")
-    if mine.empty:
-        return pd.NaT
-    statuses = mine["status"].tolist()
-    stamps = mine["timestamp"].tolist()
-    started, current = stamps[-1], statuses[-1]
-    for index in range(len(statuses) - 2, -1, -1):
-        if statuses[index] != current:
-            break
-        started = stamps[index]
-    return started
+    return since_the_same(mine["status"].tolist(), mine["timestamp"].tolist())
 
 
 def unit_off_started(recent, room):
@@ -114,16 +136,13 @@ def unit_off_started(recent, room):
     if "ac_state" not in recent.columns:
         return pd.NaT
     mine = recent[recent["room"] == room].sort_values("timestamp")
-    states = mine["ac_state"].tolist()
-    stamps = mine["timestamp"].tolist()
+    return off_since(mine["ac_state"].tolist(), mine["timestamp"].tolist())
+
+
+def off_since(states, stamps):
     if not states or states[-1] != "off":
         return pd.NaT
-    started = stamps[-1]
-    for index in range(len(states) - 2, -1, -1):
-        if states[index] != "off":
-            break
-        started = stamps[index]
-    return started
+    return since_the_same(states, stamps)
 
 
 # The day's mean heat from which people without a running AC want one: at
@@ -208,7 +227,14 @@ def slot_states(recent, room, now, hours=STRIP_HOURS, slots=STRIP_SLOTS,
     if mine.empty:
         return [None] * slots
     start = since if since is not None else now - pd.Timedelta(hours=hours)
-    states = mine["status"].tolist()
+    return slots_of(mine["status"].tolist(), mine["timestamp"].tolist(), start,
+                    now, slots)
+
+
+def slots_of(states, stamps, start, now, slots=STRIP_SLOTS):
+    """slot_states from a room's rows as lists."""
+    if not states:
+        return [None] * slots
     # Seconds from the window start on both sides. Doing this in epoch
     # integers looks tidier and is a trap: in pandas 3 a Series of timestamps
     # converts to int64 in microseconds while Timestamp.value is nanoseconds,
@@ -216,10 +242,10 @@ def slot_states(recent, room, now, hours=STRIP_HOURS, slots=STRIP_SLOTS,
     # lands past every event, every slot takes the last known state, and the
     # strip comes out one convincing block of a single colour. A wrong picture
     # that looks right is worse than one that fails.
-    stamps = (mine["timestamp"] - start).dt.total_seconds().to_numpy()
+    seconds = np.array([(t - start).total_seconds() for t in stamps])
     span = (now - start).total_seconds()
     marks = np.linspace(0, span, slots, endpoint=False)
-    where = np.searchsorted(stamps, marks, side="right") - 1
+    where = np.searchsorted(seconds, marks, side="right") - 1
     return [None if i < 0 else states[i] for i in where]
 
 

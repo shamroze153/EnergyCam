@@ -349,6 +349,7 @@ from schedule import (AFTER_HOURS, DAY_NAMES, WEEKEND, WORKING,  # noqa: E402
 import come_back  # noqa: E402  (22 Dec: which rooms are done for the day)
 import overview  # noqa: E402  (the front pages: welcome and campus overview)
 import nav_sections  # noqa: E402  (9 Dec: six sections, each a row of chips)
+import room_facts                                           # noqa: E402
 from room_facts import (_clock12, _h12, _to_10min, _to_5min,  # noqa: E402
                         drops_since, grade, head_count,
                         head_count_parts, headcount_colour,
@@ -881,11 +882,7 @@ def load_history(days=28):
         "UTC")]
     # Rooms in the database's own order (its collation, not Python's), as
     # the one query gave them; within a room, by time.
-    rank = {}
-    for name in df["room"]:
-        rank.setdefault(name, len(rank))
-    order = df["room"].map(rank)
-    return (df.assign(_r=order).sort_values(["_r", "timestamp"],
+    return (df.assign(_r=pd.factorize(df["room"])[0]).sort_values(["_r", "timestamp"],
                                              kind="stable")
             .drop(columns="_r").reset_index(drop=True))
 
@@ -4465,10 +4462,19 @@ def show_arrivals(df, now):
     by_room = {name: rows for name, rows in month.groupby("room")}
     none_yet = month.iloc[0:0]
 
+    kept_days = {}      # the window's day is mostly the shown one again, and
+    #                     a department's rooms are the rooms above it
+
     def day_for(names, start, end):
         # One room's day, or a department's: its rooms' days laid together.
-        return ds.combine([ds.spells(by_room.get(n, none_yet), start, end,
-                                     beats) for n in names])
+        key = (tuple(names), start, end)
+        if key not in kept_days:
+            kept_days[key] = (
+                ds.combine([day_for([n], start, end) for n in names])
+                if len(names) > 1 else
+                ds.combine([ds.spells(by_room.get(n, none_yet), start, end,
+                                      beats) for n in names]))
+        return kept_days[key]
 
     def entity_rows(entities):
         out = []
@@ -5493,12 +5499,15 @@ when = "%s · %s" % (now.tz_convert(PKT).strftime("%A %d %B"),
 # them about which rooms want a walk.
 # recent split by room once (3 Dec): each room's run and strip were found
 # by scanning every room's rows, twice a room, about a second a page
-_RECENT_BY_ROOM = {r: g for r, g in recent.groupby("room", sort=False)}
-_NO_ROWS = recent.iloc[0:0]
-everything["occupied_since"] = everything["room"].apply(
-    lambda r: run_started(_RECENT_BY_ROOM.get(r, _NO_ROWS), r, now))
-everything["unit_off_since"] = everything["room"].apply(
-    lambda r: unit_off_started(_RECENT_BY_ROOM.get(r, _NO_ROWS), r))
+_ROWS_OF = room_facts.room_rows(recent)
+_NO_ROWS = {"status": [], "ac_state": [], "timestamp": []}
+_mine = [_ROWS_OF.get(r, _NO_ROWS) for r in everything["room"]]
+everything["occupied_since"] = pd.Series(
+    [room_facts.since_the_same(m["status"], m["timestamp"]) for m in _mine],
+    index=everything.index, dtype="datetime64[ns, UTC]")
+everything["unit_off_since"] = pd.Series(
+    [room_facts.off_since(m["ac_state"], m["timestamp"]) for m in _mine],
+    index=everything.index, dtype="datetime64[ns, UTC]")
 come_back.use(cached_come_back(int(time.time() // 1800)),
               now.tz_convert(PKT).strftime("%Y-%m-%d"))
 everything["heat"] = unread_duty(now, now + pd.Timedelta(minutes=1))[1]
@@ -5509,8 +5518,10 @@ everything["sub"] = [g[2] for g in graded]
 everything["age"] = everything["timestamp"].apply(
     lambda t: "never" if minutes_since(t, now) is None
     else "%s ago" % spell(minutes_since(t, now)))
-everything["slots"] = everything["room"].apply(
-    lambda r: slot_states(_RECENT_BY_ROOM.get(r, _NO_ROWS), r, now))
+everything["slots"] = [
+    room_facts.slots_of(m["status"], m["timestamp"],
+                        now - pd.Timedelta(hours=STRIP_HOURS), now)
+    for m in _mine]
 everything = everything.sort_values(
     by=["level", "room"],
     key=lambda c: c.map(RANK) if c.name == "level" else c)

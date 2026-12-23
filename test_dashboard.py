@@ -727,6 +727,41 @@ def check_unit_off_time(namespace):
           "%s %s" % (level, sub))
 
 
+def check_rows_once():
+    """Every room's rows cut out once (23 Dec) say what a room at a time says."""
+    import room_facts as rf
+    now = pd.Timestamp("2026-12-23 09:00", tz="UTC")
+    rows = [("A", 200, "empty", "off"), ("B", 190, "occupied", None),
+            ("A", 120, "occupied", "off"), ("A", 60, "occupied", "on"),
+            ("B", 50, "empty", "off"), ("A", 20, "occupied", "off"),
+            ("B", 10, "empty", "off")]
+    df = pd.DataFrame([{"room": r, "status": s, "ac_state": u,
+                        "timestamp": now - pd.Timedelta(minutes=m)}
+                       for r, m, s, u in rows])
+    kept = rf.room_rows(df)
+    start = now - pd.Timedelta(hours=rf.STRIP_HOURS)
+    same = lambda a, b: (pd.isna(a) and pd.isna(b)) or a == b
+    for room in ("A", "B", "nobody"):
+        m = kept.get(room, {"status": [], "ac_state": [], "timestamp": []})
+        check("rows cut once, %s: its state's start" % room, same(
+            rf.since_the_same(m["status"], m["timestamp"]),
+            rf.run_started(df, room, now)))
+        check("rows cut once, %s: its unit's off" % room, same(
+            rf.off_since(m["ac_state"], m["timestamp"]),
+            rf.unit_off_started(df, room)))
+        check("rows cut once, %s: its strip" % room, rf.slots_of(
+            m["status"], m["timestamp"], start, now)
+            == rf.slot_states(df, room, now))
+    check("A has been in use for two hours", rf.since_the_same(
+        kept["A"]["status"], kept["A"]["timestamp"])
+        == now - pd.Timedelta(minutes=120))
+    text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                             ".streamlit", "config.toml"),
+                encoding="utf-8").read()
+    check("Streamlit's magic is off (a second an opening)",
+          "magicEnabled = false" in text)
+
+
 def check_cached_draw_nothing(source):
     """22 Dec: a decorator left behind when a function was moved made the
     whole Facility Manager tab a cached function: three error boxes on it, and
@@ -1287,6 +1322,7 @@ def main():
                        .split(";\nconst ROOMS", 1)[0].replace("<\\/", "</"))))
 
     check_sections(source)
+    check_rows_once()
 
     print()
     if FAILURES:

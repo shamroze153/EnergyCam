@@ -26,7 +26,7 @@ was not running is not counted as empty or as busy: given the heartbeats,
 unwatched time is set aside, so "busy 60%" means 60% of the time anybody
 was looking.
 """
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from datetime import timedelta
 
 import pandas as pd
@@ -107,6 +107,27 @@ def watched(beats, start, end):
     return out
 
 
+# One room's rows as plain lists in time order, kept while the same frame is
+# asked about again: "Who comes when" asks for a room's every day, twice, and
+# cutting the frame each time was half its drawing (23 Dec). The frame is kept
+# beside them, as with _WATCHED.
+_ROWS = {}
+
+
+def _rows_of(events):
+    """(moments, states, people) of one room's rows, in time order."""
+    hit = _ROWS.get(id(events))
+    if hit is not None and hit[0] is events:
+        return hit[1]
+    rows = events.sort_values("timestamp")
+    got = (rows["timestamp"].tolist(), rows["status"].tolist(),
+           rows["people"].tolist())
+    if len(_ROWS) > 160:        # one page's rooms; the hosted page is small
+        _ROWS.clear()
+    _ROWS[id(events)] = (events, got)
+    return got
+
+
 def spells(events, start, end, beats=None):
     """(status, people, from, to) covering [start, end), unwatched as unknown.
 
@@ -116,15 +137,10 @@ def spells(events, start, end, beats=None):
     if events.empty:
         # Never written down: not empty, not busy -- nobody knows.
         return [("unknown", 0, start, end)]
-    rows = events.sort_values("timestamp")
-    before = rows[rows["timestamp"] < start].tail(1)
-    inside = rows[(rows["timestamp"] >= start) & (rows["timestamp"] < end)]
-    rows = pd.concat([before, inside])
-    # Columns as plain lists: reading a row at a time through .iloc was a
-    # tenth of a second a campus, for nothing.
-    stamps = rows["timestamp"].tolist()
-    states = rows["status"].tolist()
-    counts = rows["people"].tolist()
+    stamps, states, counts = _rows_of(events)
+    lo = max(0, bisect_left(stamps, start) - 1)     # and the one before it
+    hi = bisect_left(stamps, end)
+    stamps, states, counts = stamps[lo:hi], states[lo:hi], counts[lo:hi]
     raw = []
     for i in range(len(stamps)):
         a = max(stamps[i], start)
@@ -362,10 +378,21 @@ BRIEF_PEOPLE = 2
 BREAK_MIN = 5          # an empty stretch shorter than this is not a break
 
 
+_MINUTES = {}       # a day's minutes, kept while the same day is asked again
+
+
 def by_minute(day, start, minutes=1440):
     """1440 values (or `minutes`): people in the room each minute from `start`,
-    None where unwatched."""
+    None where unwatched. The same list for the same day: never write in it."""
+    key = (id(day), start, minutes)
+    hit = _MINUTES.get(key)
+    if hit is not None and hit[0] is day and hit[1] == len(day):
+        return hit[2]
     out = [None] * minutes
+    if minutes <= 1440:         # four weeks in one list are not kept
+        if len(_MINUTES) > 256:
+            _MINUTES.clear()
+        _MINUTES[key] = (day, len(day), out)
     for status, people, a, b in day:
         if status == "unknown":
             continue

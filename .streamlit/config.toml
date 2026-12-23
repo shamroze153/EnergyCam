@@ -20,3 +20,9 @@ gatherUsageStats = false
 # (static/tex/, Poly Haven), fetched once by the browser and kept in its cache
 [server]
 enableStaticServing = true
+
+# 23 Dec: "magic" shows any bare expression of the script on the page. The page
+# uses st.* for everything, and rewriting 9,800 lines for it took over a second
+# whenever the script was read anew
+[runner]
+magicEnabled = false
