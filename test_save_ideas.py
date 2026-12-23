@@ -60,9 +60,9 @@ i = si.idle_meters(rows)
 ok("a meter with no units, still billed, a year of it",
    i == [("141-C no. 3", "x", 6000.0)])
 ls = si.lines(rows, temps, {"2026-11": 6000.0})
-ok("lines: four ways, each said as an estimate or a fact",
-   len(ls) == 5 and "26 °C" in ls[1] and "Solar" in ls[2]
-   and "MDI" in ls[3] and "141-C no. 3" in ls[4])
+ok("lines: five ways, each said as an estimate or a fact",
+   len(ls) == 6 and "26 °C" in ls[1] and "Cool outside" in ls[2]
+   and "Solar" in ls[3] and "MDI" in ls[4] and "141-C no. 3" in ls[5])
 ok("no bills: said", si.lines([], temps) == [
     "No K-Electric bills on the page yet."])
 ok("real bills: the lines come", len(si.lines(cb.load(), kh.load())) >= 3)

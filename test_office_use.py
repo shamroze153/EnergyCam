@@ -71,6 +71,26 @@ check("  days it does not know: nothing",
 check("  a day kept before this was added: nothing, no fault",
       ou.popular({"2026-12-07": {"heads": []}}, "2026-12-21"), [])
 
+print("-- a room far emptier than ever")
+quiet = {}
+for k, h in zip((7, 8, 9, 10, 11, 14, 15, 16, 17, 18), range(20, 30)):
+    quiet["2026-12-%02d" % k] = {"used": {
+        "Desks": (float(h), 24.0), "Calm": (float(h), 24.0),
+        "Few": (4.0, 24.0), "Off": (float(h), 24.0),
+        "140-H Board Room": (float(h), 24.0), "Racks": (float(h), 24.0)}}
+quiet["2026-12-19"] = {"used": {"Desks": (0.0, 24.0)}}      # a Saturday
+quiet["2026-12-21"] = {"used": {
+    "Desks": (3.0, 24.0), "Calm": (12.0, 24.0), "Few": (0.0, 24.0),
+    "Off": (0.0, 5.0), "140-H Board Room": (0.0, 24.0), "Racks": (0.0, 24.0)}}
+quiet["2026-12-22"] = {"used": {"Calm": (0.0, 24.0)}}       # today: not over
+check("one room, on the last finished working day; not one a little emptier, "
+      "hardly ever used, not watched, or for meetings",
+      ou.fallen(quiet, "2026-12-22", {"Racks"}),
+      [{"room": "Desks", "day": "2026-12-21", "hours": 3.0, "of": 10,
+        "usual": 24.5, "least": 20.0}])
+check("  too few days behind it: nothing said", ou.fallen(
+    {d: v for d, v in quiet.items() if d > "2026-12-14"}, "2026-12-22"), [])
+
 print("-- cleaning by use")
 week = {}
 for k in range(14, 19):

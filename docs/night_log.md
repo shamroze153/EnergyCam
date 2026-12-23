@@ -2273,3 +2273,15 @@ when" 6 s before, 2.5 now. The same answers: 1,270 room-days and 127 rooms, none
 sums over plain lists (513 room-days and 435 people, none different), rooms.yaml parsed once. The month's rows
 (139,000, six seconds, read three times over for tabs that asked for 8, 21 and 28 days) are one, kept on the disk up to two
 days ago: 0.9 s.
+
+## 23 December 2026, 06:50 to 07:40
+
+* Everything on one page for whoever goes on: HANDOFF.md, "ABHI KAHAN HAIN"; the tools that open the page and run the
+  tests are in `checks/`.
+* Which rooms were unlike themselves, 9 to 22 December: 9 of 1,184 room-days. 141 Room 21 on the 22nd was the finder's
+  fault (somebody from behind, dark on dark, all day; read empty): not to be mended by any reading, the camera needs
+  another angle. Its AC is not read, so no rupees came of it. Such a room is an issue of the AI Facility Manager now.
+* An office about to be read empty by day is put to YOLOv8s too, at 0.55 (docs/truth.md): one such reading in fifty was
+  wrong. In the loop from its next start.
+* PyTorch out of the night's replay as well. A room's minutes laid out three times as quick (1.4 -> 0.4 s a campus pair).
+* "Ways to save": the ACs that ran while it was under 22 C outside, 97 kWh, about Rs 7,100 in 22 days.

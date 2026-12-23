@@ -25,9 +25,13 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
 4. [ ] The morning report to him, short, in Roman Urdu: docs/night_log.md (23 Dec) has all of it. Say plainly: some
    screens had stayed clear in blurred pictures (people never); hours at a desk will look higher (they were a third
    too short); "phone / talking / computer", his wish of 23 Nov, was right one time in three and is off the card.
-5. [~] Being tried on the real data, 23 Dec 06:45: a. "what is different today" -- a room or an AC far from its own
-   usual day; b. "it is cool outside and the AC runs": 1-22 Dec, units a camera reads, under 22 C outside: about 97 kWh
-   of 1,150 (140-H 51, 141-C/D 45), most of it Prompt Cafe, 141 Room 26, Admin Room, Marketing. So a line, not a page.
+5. [x] 23 Dec 07:35, two ideas tried on the real data. a. "What is different today": of 1,184 room-days 9 were far from
+   their usual, so no card of it; but one was the finder missing somebody all day, so the AI Facility Manager now says
+   which room was far emptier than on any day of four weeks (`office_use.fallen`; Room 21 and Old Finance Room for 22
+   Dec), and an office about to be read empty is put to the old finder too. b. "Cool outside, AC still on": 97 of 1,150
+   kWh in 1-22 Dec, about Rs 7,100: a line in "Ways to save" (`save_ideas.COOL`, measured once; again in February).
+   TO LOOK AT by day: 140-H Board Room (nvr1 ch24) held 3 hours of people on 22 Dec, 9 at least before: its `conf: 0.40`
+   in rooms.yaml was set for YOLOv8's chair and may hide people from the new finder. Old Finance Room (xvr3 ch7) too.
 6. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'

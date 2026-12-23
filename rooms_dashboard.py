@@ -3399,8 +3399,18 @@ def fm_issues(df, now, where=None, days=None, quick=False):
     except Exception:                                       # noqa: BLE001
         let_pass.note()
         trust = None
+    # a room far emptier than on any day of four weeks: its camera, perhaps
+    fallen = None
+    try:
+        if not quick:
+            import office_use
+            fallen = office_use.fallen(
+                office_days(df, local.strftime("%Y-%m-%d")),
+                local.strftime("%Y-%m-%d"))
+    except Exception:                                       # noqa: BLE001
+        let_pass.note()
     issues = fm.gather(
-        rooms, beat_age, now, recorder_of=recorder_of, kw_on=kw_on,
+        rooms, beat_age, now, fallen=fallen, recorder_of=recorder_of, kw_on=kw_on,
         rate=rate, days=days, alerts=alerts, daily=daily, meter_names=names,
         meter_latest=latest, local_hour=local.hour, recs=recs,
         meeting_rows=meeting_rows,
@@ -3794,6 +3804,16 @@ def cached_office_days(day_iso, names):
     return out
 
 
+def office_rooms(df):
+    """The campus's rooms that are the office's: not the street, not unused."""
+    return df[~df["zone"].isin(overview.OUTSIDE_ZONES)
+              & (df["zone"] != "Unused")]
+
+
+def office_days(df, today):
+    return cached_office_days(today, tuple(sorted(office_rooms(df)["room"])))
+
+
 def show_office_use(mode, df, now):
     """How full the campus is, as large companies read theirs (21 Dec,
     Shamroze: "jo internationally bari companies mein hota hai ... hum miss
@@ -3802,10 +3822,9 @@ def show_office_use(mode, df, now):
     import seating
     here = LINK_BASE.get("campus") or "140-H"
     today = now.tz_convert(PKT).strftime("%Y-%m-%d")
-    inside = df[~df["zone"].isin(overview.OUTSIDE_ZONES)
-                & (df["zone"] != "Unused")]
+    inside = office_rooms(df)
     with st.spinner("Adding up four weeks..."):
-        days = cached_office_days(today, tuple(sorted(inside["room"])))
+        days = office_days(df, today)
         desks = sum(int(s["seats"] or 0) for s in seating.load()["spaces"]
                     if s["campus"] == here and s["rooms"])
         f = office_use.figures(days, desks, today,

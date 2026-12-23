@@ -568,6 +568,26 @@ def parts_failing(passed):
         ("certain", "each failure was written down as it came"))]
 
 
+def gone_quiet(fallen):
+    """23 Dec: rooms that held far fewer people yesterday than on any day of
+    four weeks (office_use.fallen). Perhaps the team was away; perhaps the
+    camera was turned, or no longer finds whoever sits there."""
+    return [issue(
+        "gone_quiet|%s" % r["room"], "gone_quiet", "low", "data",
+        "%s: hardly anybody seen on %s, a first in %d working days" % (
+            _short(r["room"]), _day(r["day"]), r["of"]),
+        "Either the team was away, or its camera no longer sees whoever "
+        "sits there. An occupied room read as empty would have its AC "
+        "called waste.",
+        "Ask the team if they were in. If they were, look at the camera's "
+        "picture: turned, covered or too dark.", "IT",
+        [ev("hours of people that day", "%.0f" % r["hours"], "CAMERA"),
+         ev("a usual day", "%.0f, never under %.0f in %d days" % (
+             r["usual"], r["least"], r["of"]), "HISTORY")],
+        ("medium", "from the room's own counts; the reason is not known"),
+        where={"room": r["room"]}) for r in fallen or []]
+
+
 def data_quality(days, night=None, attendance_h=None, people=True):
     """What the system cannot see well: the costliest AC no camera reads
     (from the ledger's estimate), last night's work not done, and -- where
@@ -903,12 +923,12 @@ def gather(rooms, beat_age, now, recorder_of=None, kw_on=None, rate=67.0,
            meter_latest=None, local_hour=0, recs=None, meeting_rows=None,
            verdict=None, seats_of=None, label=None, night=None,
            attendance_h=None, people=True, assets=None, ac_trust=None,
-           passed=None):
+           passed=None, fallen=None):
     """Every rule over what the dashboard gathered, one issue per key. With
     the loop silent, nothing is said about now (no waste now, no hot room):
     what the cameras last saw is not now. assets: asset_intel.ac_profiles.
     ac_trust: the nightly AC cameras' check (ac_trust.load()); passed:
-    let_pass.keeps(...)."""
+    let_pass.keeps(...); fallen: office_use.fallen(...)."""
     out = monitoring(beat_age, rooms, recorder_of or {}, now)
     if beat_age is not None and beat_age <= STALE_MIN:
         out += energy_now(rooms, kw_on or {}, rate, now)
@@ -919,6 +939,7 @@ def gather(rooms, beat_age, now, recorder_of=None, kw_on=None, rate=67.0,
     out += workplace(recs, meeting_rows, verdict, seats_of, label)
     out += data_quality(days, night, attendance_h, people)
     out += parts_failing(passed)
+    out += gone_quiet(fallen)
     out += ac_cameras(ac_trust, now)
     seen, uniq = set(), []
     for i in out:

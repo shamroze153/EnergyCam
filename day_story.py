@@ -381,6 +381,16 @@ BREAK_MIN = 5          # an empty stretch shorter than this is not a break
 _MINUTES = {}       # a day's minutes, kept while the same day is asked again
 
 
+MINUTE_NS = 60 * 10 ** 9
+
+
+def _ns(t):
+    """A time as a whole number (a Timestamp's own; taking one Timestamp from
+    another is forty times as slow, and four weeks of rooms have 100,000)."""
+    v = getattr(t, "value", None)
+    return pd.Timestamp(t).value if v is None else v
+
+
 def by_minute(day, start, minutes=1440):
     """1440 values (or `minutes`): people in the room each minute from `start`,
     None where unwatched. The same list for the same day: never write in it."""
@@ -393,11 +403,12 @@ def by_minute(day, start, minutes=1440):
         if len(_MINUTES) > 256:
             _MINUTES.clear()
         _MINUTES[key] = (day, len(day), out)
+    zero = _ns(start)
     for status, people, a, b in day:
         if status == "unknown":
             continue
-        i = max(0, int((a - start).total_seconds() // 60))
-        j = min(minutes, int(-(-(b - start).total_seconds() // 60)))
+        i = max(0, (_ns(a) - zero) // MINUTE_NS)
+        j = min(minutes, -((zero - _ns(b)) // MINUTE_NS))
         if j > i:
             out[i:j] = [people if status == "occupied" else 0] * (j - i)
     return out

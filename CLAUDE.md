@@ -46,7 +46,8 @@ fire-exit plan photos in `twin_scans/` (git-ignored).
   What a part of the loop catches and lets pass is a line in `let_pass.csv`
   since 23 Dec (`let_pass.note()`, first thing in every `except` that carries
   on; `python let_pass.py` lists the last day's); a place that fails in three
-  hours of a day is an issue of the AI Facility Manager. Before, "Who sits
+  hours of a day is an issue of the AI Facility Manager. So is (23 Dec) a room far emptier on the last
+  working day than on any of four weeks (`office_use.fallen`: its camera may no longer see who sits there). Before, "Who sits
   where" had failed on every visit for weeks and nothing said so. A new
   `except` in the loop: call it (test_let_pass.py looks).
 * **The dashboard** — `rooms_dashboard.py` (`run_dashboard.bat`), also on

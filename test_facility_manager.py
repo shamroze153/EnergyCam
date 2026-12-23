@@ -261,6 +261,21 @@ def test_data_quality():
           (["attendance_stale"], [], []))
 
 
+def test_gone_quiet():
+    """23 Dec: a room far emptier than on any day of four weeks: its camera
+    may no longer see whoever sits there."""
+    out = fm.gone_quiet([{"room": "141 Room 21 (1st floor)", "day":
+                          "2026-12-22", "hours": 3.0, "usual": 31.2,
+                          "least": 12.8, "of": 15}])
+    check("said low, to IT, with the day and its usual one",
+          [(i["key"], i["severity"], i["owner"], i["title"]) for i in out],
+          [("gone_quiet|141 Room 21 (1st floor)", "low", "IT",
+            "141 Room 21 (1st floor): hardly anybody seen on 22 Dec, a "
+            "first in 15 working days")])
+    check("nothing to say", (fm.gone_quiet(None), fm.gone_quiet([])),
+          ([], []))
+
+
 def test_ac_cameras():
     """17 Dec: a calibrated AC camera refused most of the day (141 Room 27's,
     swapped) is said, with why; a dark room is not a fault; an old check is
@@ -673,6 +688,7 @@ def main():
     test_workplace()
     test_data_quality()
     test_ac_cameras()
+    test_gone_quiet()
     test_ac_unsteady()
     test_health()
     test_build_and_page()

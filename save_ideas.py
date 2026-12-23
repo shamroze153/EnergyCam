@@ -13,6 +13,8 @@ estimates, each saying what it rests on:
   campus's rupees a unit less the fixed charge.
 * MDI over the sanctioned load: the fixed charge is the MDI x Rs 1,250 a
   month (A2-B); the kW over sanction priced so.
+* An AC running while it is cool outside (COOL): seen by the cameras, priced at
+  the bills' own rupees a unit.
 * Meters billed with no units: their rupees a year (the FM team's call to
   ask KE to close them).
 
@@ -22,6 +24,11 @@ import campus_bills as cb
 
 FIXED_RS_KW = 1250
 WARMER_C = 2.0
+# 23 Dec: what the units a camera reads used while it was cooler outside than any
+# AC is set, by the hour's temperature (Open-Meteo) and the rating x ac_duty:
+# 97 of 1,150 kWh in 22 days. Measured once, so its dates are said with it.
+COOL = {"when": "1 to 22 December 2026", "under": 22, "hours": "10 pm to 9 am",
+        "kwh": {"140-H": 51.0, "141-C": 46.0}, "of": 1150.0}
 SOLAR_KWP = {"140-H": 63.85}       # rooms.yaml assumptions: solar_kw
 
 
@@ -112,6 +119,14 @@ def lines(rows, temps, made=None):
                    "summer month (%s)." % (cb.lakh(sum(v[1] for v in w.values())),
                                            ", ".join("%s %s" % (c, cb.lakh(w[c][1]))
                                                      for c in cb.CAMPUSES if c in w)))
+    rs = sum(u * (variable_rate(rows, c) or 0) for c, u in COOL["kwh"].items())
+    if rs:
+        kwh = sum(COOL["kwh"].values())
+        out.append("• **Cool outside, AC still on:** %s, the ACs a camera reads "
+                   "ran %s kWh (%.0f%% of theirs) while it was under %d °C outside "
+                   "(mostly %s), about Rs %s. A window or a fan does then." % (
+                       COOL["when"], cb.n(kwh), 100 * kwh / COOL["of"],
+                       COOL["under"], COOL["hours"], cb.n(round(rs, -2))))
     s = solar(rows, made)
     if s:
         month, units, rs = s

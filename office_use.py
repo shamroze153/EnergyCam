@@ -62,6 +62,10 @@ STACK_DAYS = 3
 
 
 # Popular times (22 Dec): the places everybody shares, by their names.
+# a room far emptier than ever (fallen): under this much of its emptiest day of
+# the FALLEN_DAYS or more before, where a usual day holds FALLEN_H hours of people
+FALLEN, FALLEN_DAYS, FALLEN_H = 0.35, 6, 8.0
+MEETING = re.compile(r"\bMR\b|MR ?\d|Board Room|Meeting|Conference", re.I)
 SHARED = re.compile(r"Cafe$|Commons|Gaming|Mosque|Gym|Sitting Area|"
                     r"Learning Center|Pantry")
 POP = (16, 47)           # drawn from 08:00 to 23:30
@@ -337,6 +341,28 @@ def cleaning(days, today, skip=()):
             more.append((r, h, round(median(was), 1)))
     return {"day": day, "rooms": len(use), "first": first, "more": more,
             "look": [r for r, h in order if h < HARDLY]}
+
+
+def fallen(days, today, skip=()):
+    """Rooms that held far fewer people on the last finished working day than
+    on any before it: [{"room", "day", "hours", "usual", "least", "of"}]
+    (hours of people in it). 23 Dec: of 9 to 22 December's 1,184 room-days 7
+    were so; one was a camera reading an occupied room as empty, which nobody
+    had noticed. Meeting rooms are left out: they stand empty some days."""
+    past = sorted(d for d in days if d < today and _date(d).weekday() < 5)
+    if len(past) <= FALLEN_DAYS:
+        return []
+    last, out = past[-1], []
+    for name, (h, read) in (days[last].get("used") or {}).items():
+        if name in skip or MEETING.search(name) or read < READ_H:
+            continue
+        was = [v[0] for v in ((days[d].get("used") or {}).get(name)
+                              for d in past[:-1][-15:]) if v and v[1] >= READ_H]
+        if len(was) >= FALLEN_DAYS and median(was) >= FALLEN_H \
+                and h < FALLEN * min(was):
+            out.append({"room": name, "day": last, "hours": h, "of": len(was),
+                        "usual": median(was), "least": min(was)})
+    return sorted(out, key=lambda r: r["hours"] - r["usual"])
 
 
 def _date(d):
