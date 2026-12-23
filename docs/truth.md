@@ -253,6 +253,20 @@ moment:
 gates, two of them in two cameras each, and somebody walking through 141's first floor lobby) and one a leg of the pool
 table, zoned since. Whom no camera drew was not looked for.
 
+## Faint and alone at night -- 23 Dec 2026, 05:30
+
+The boxes of 22 and 23 December (21:00 to 07:30) under 0.45, in a room where nobody surer was seen for half an hour
+before or after: 78 looked for on the recorders' recordings, 70 found. By eye 9 were people and 61 were not (chairs in the
+dark, a water bottle, a pool table's leg, plants, a spoilt picture, a camera's own clock). Eight of the nine people scored
+0.38 to 0.93 within the same minute; none of the 61 passed 0.26 again.
+
+* So at night a faint box alone in a room is nobody until somebody has been plainly seen there (0.45) within the last
+  half hour (`room_loop.drop_alone`). Between 03:00 and 07:30 that was 84 of the 276 times an indoor room read "in use".
+  From 20:00 to 05:30 it takes away 116 of 1,825.
+* What it costs: a guard sitting half out of the picture at 140-H's machine, 4 looks of 90; the one who worked all night
+  in 141 Room 22, 3 of 57. A room is called empty only after more misses than that.
+* By day (50 such boxes in 9 hours, of 8,971) it was not looked at, and nothing is changed.
+
 ## ACs, every unit -- 22 Dec 2026, judged on 23 Dec, night
 
 57 pictures: every calibrated unit's "on" and "off" of the day, as far as it had both. None wrong; 8 units ran.

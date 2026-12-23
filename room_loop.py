@@ -30,6 +30,7 @@ rooms.yaml. --no-db watches and prints without recording anything, so a first
 run against a live recorder changes nothing anywhere.
 """
 import argparse
+import csv
 import contextlib
 import threading
 import json
@@ -316,6 +317,12 @@ IGNORE_OVERLAP = 0.8
 # asleep on a bean bag as little as 0.1% in one interval, but 19-34% again
 # within every 26 minutes. So at night a box whose pixels have not moved
 # for STILL_MINUTES is furniture and is not counted. By day nothing changes.
+# 23 Dec: of 70 boxes under 0.45 at night, with nobody surer in the room for
+# half an hour either side, 9 were people by eye; the rest chairs, a water
+# bottle, table legs, a spoilt picture. Eight of those nine scored 0.38-0.93
+# within the minute; no thing ever passed 0.26 again (docs/truth.md).
+ALONE_SURE = 0.45       # somebody plainly there
+ALONE_MINUTES = 30      # and faint ones count this long after
 STILL_MINUTES = 40      # still this long, at night: furniture
 # 14 Nov 21:10: a chair on 141-D Squat Wolf Room 1's camera changed 1.4%
 # of its pixels between two frames a minute apart (infrared noise), and at
@@ -1600,6 +1607,54 @@ def box_iou(a, b):
     return inter / float(union) if union > 0 else 0.0
 
 
+_sure_notes = {"day": None, "at": {}}
+
+
+def sure_before(name, now, folder=None):
+    """When somebody was last plainly seen in a room, from today's seat notes:
+    what a loop just started does not remember. None when nobody was."""
+    day = now.strftime("%Y-%m-%d")
+    if _sure_notes["day"] is None:          # once, at the start
+        _sure_notes["day"], at = day, {}
+        try:
+            with open(os.path.join(folder or SEATS_DIR, day + ".csv"),
+                      encoding="utf-8") as fh:
+                for r in csv.DictReader(fh):
+                    if float(r.get("score") or 0) >= ALONE_SURE:
+                        at[r["room"]] = r["time"]
+        except (OSError, ValueError, KeyError):
+            pass
+        _sure_notes["at"] = at
+    got = _sure_notes["at"].get(name)
+    if got is None or _sure_notes["day"] != day:
+        return None
+    try:
+        h, m, s = (int(v) for v in got.split(":"))
+        return now.replace(hour=h, minute=m, second=s, microsecond=0)
+    except ValueError:
+        return None
+
+
+def drop_alone(room, by_camera, after_hours, now=None):
+    """{camera: boxes} of a room, at night without the faint ones where nobody
+    has been plainly seen in the room for half an hour: a chair in the dark.
+    Whoever comes in is counted as soon as one look has them plainly, and
+    from then on their faint looks count too. By day it only remembers."""
+    now = now or datetime.now(PKT)
+    if any((b[4] if len(b) > 4 else 1.0) >= ALONE_SURE
+           for boxes in by_camera.values() for b in boxes):
+        room.sure_at = now
+        return by_camera
+    if not after_hours or not any(by_camera.values()):
+        return by_camera
+    at = getattr(room, "sure_at", None) or sure_before(
+        getattr(room, "name", None), now)
+    if at is not None and 0 <= (now - at).total_seconds() <= \
+            ALONE_MINUTES * 60:
+        return by_camera
+    return {k: [] for k in by_camera}
+
+
 def drop_still(room, key, frame, boxes, after_hours, now=None):
     """At night, the boxes left once furniture is taken out.
 
@@ -1903,7 +1958,10 @@ def examine(room, frames, model, imgsz, iou, ac_units=None,
                        conf=room.conf_for(after_hours, key),
                        imgsz=imgsz, iou=iou, after_hours=after_hours)
         counted = [b for b in boxes if not ignored(b, room.ignore.get(key), getattr(room, "keep", {}).get(key))]
-        counted = drop_still(room, key, wide, counted, after_hours)
+        seen[key] = drop_still(room, key, wide, counted, after_hours)
+    seen = drop_alone(room, seen, after_hours)
+    for key, counted in seen.items():
+        wide = frames.get(key)
         here = len(counted)
         note_seats(room.name, key, counted, getattr(wide, "shape", (0, 0)))
         if progress_track is not None:
@@ -1920,7 +1978,6 @@ def examine(room, frames, model, imgsz, iou, ac_units=None,
         if keep is None or here > busiest:
             keep = wide
         busiest = max(busiest, here)
-        seen[key] = counted
     return head_count(room, seen), answered, keep, ac_state, ac_detail
 
 

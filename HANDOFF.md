@@ -28,6 +28,8 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
 * The pages at a phone's width, every tab: "Who comes when", Numbers and Where to start no longer price empty hours
   nobody saw an AC run in (CLAUDE.md, "The pages, 23 Dec"); one type family; the 3D counts the street apart. Not looked
   at: Management Preview and Progress on the hosted page (behind his passwords).
+* The chat understands questions as he types them, and both meter numbers in one line; a last reading's time was UTC.
+* At night a faint box alone in a room is nobody (`room_loop.drop_alone`): 61 of 70 such were chairs and the like.
 * AFTER THE NIGHT JOBS (~08:30): restart the loop once (rooms.yaml's new zones, the one-box rule, AdaFace, the hours at
   a desk, the pass without batches, let_pass.csv); then one loop, its memory, the gate counter back, cycles.csv's
   waiting_s (was 160 by day), `python let_pass.py`.

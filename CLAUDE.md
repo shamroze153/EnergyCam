@@ -866,7 +866,11 @@ a button at the bottom right of every campus tab -- enter a meter reading
 (the form's checks, then the form's own `write_reading`), the bills
 (`today_power`), AC stats (`live_ac` + the ledger's `seen_waste_*`), when
 teams are in (`cached_dept_hours`, teams only; hidden in the energy
-edition). Rule-based keywords (English / Roman Urdu), no outside AI. It is
+edition). Rule-based keywords (English / Roman Urdu), no outside AI (23 Dec:
+`_spelt` gives each word one spelling, `ASKING` words like "kitna" weigh little,
+`NAMES_IT` ones like "solar" double; tried on questions written after the rules, 33 of
+45 at the first try. A new phrase: its keyword, and a line in test_chatbot.py. Meter
+numbers may be typed as they are, both together: `by_value` finds each one's meter). It is
 behind the page's DASHBOARD_PASSWORD, as the form is. Same day, v2
 (Shamroze: "kahin se b open kro reading mange"): every campus's meters on
 every campus page (`chat_context` uses `everything`), a reminder in the
@@ -1497,6 +1501,10 @@ chair it set aside is not reported MISSED. Its clocks survive a restart
 (15 Nov): each pass keeps them, with the small grey picture each camera
 was last compared against, in `still_state.npz` -- pictures, so local and
 ignored, never a private-hours room, removed by day.
+And (23 Dec, `room_loop.drop_alone`) a box under 0.45 counts after hours only
+where somebody was plainly seen in the room (0.45 or more, any of its cameras)
+within the half hour before: of 70 that were alone, 61 were things by eye
+(docs/truth.md). By day nothing of this applies.
 
 ## Air conditioners
 

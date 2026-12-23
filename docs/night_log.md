@@ -2252,3 +2252,11 @@ twice, but the loop's pass under way saw them at 11:41-11:43 and the 11:48 pass 
   with nobody found at it is blurred with the seat round it.
 * YOLO26m alone in the blur's place was tried: some ten real people of 370 clear. Not done. YOLOv8s runs on the graphics
   instead, OSNet by OpenVINO (cosine 1.000000 of 96): PyTorch is out of the loop, 0.4 s a picture against 0.8.
+
+## 23 Dec, 05:40 (the chat; faint people at night)
+
+* The chat put 25 of 68 questions typed his way to the wrong answer ("abhi kitne log hain" gave the bills). Now 65, and
+  of 45 written afterwards 33 at the first try, 40 after mending. Three finance rooms: it asks which. Its "last reading"
+  was five hours early (UTC).
+* At night a faint box alone in a room was a chair, a bottle or a plant 61 times of 70 (docs/truth.md): not counted any
+  more until somebody is plainly seen there. In the loop from the next restart.

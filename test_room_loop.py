@@ -1270,6 +1270,42 @@ def main():
         check("a night-only bar applies at night and not by day", seen,
               [0.40, None])
 
+        # 23 Dec: at night a faint box alone in a room is a chair (61 of 70
+        # by eye); once somebody is plainly there, the faint ones count too
+        dark, both = room(channels=[10]), room(channels=[10, 14])
+        look = {"boxes": [(600, 100, 700, 300, 0.41)]}
+        room_loop.people_boxes = lambda frame, *a, **k: list(
+            look["boxes"] if frame == "frame" else [(0, 0, 50, 90, 0.8)])
+        one_cam = {("dvr2", 10): "frame"}
+
+        def night(r, frames=one_cam, after=True):
+            return room_loop.examine(r, frames, model=None, imgsz=1280,
+                                     iou=0.7, after_hours=after)[:2]
+
+        room_loop._sure_notes.update(day="2000-01-01", at={})
+        check("a faint box alone at night: nobody, and the camera answered",
+              night(dark), (0, 1))
+        check("by day it counts", night(dark, after=False), (1, 1))
+        check("another camera of the room is sure: it counts", night(
+            both, {("dvr2", 10): "frame", ("dvr2", 14): "sure"}), (1, 2))
+        look["boxes"].append((100, 100, 200, 300, 0.5))
+        check("one plainly there: both", night(dark), (2, 1))
+        look["boxes"].pop()
+        check("and the faint one alone, just after", night(dark), (1, 1))
+        dark.sure_at -= datetime.timedelta(minutes=31)
+        check("half an hour later: nobody", night(dark), (0, 1))
+        now = datetime.datetime(2026, 12, 23, 3, 0, tzinfo=PKT)
+        with _seat_tmp.TemporaryDirectory() as d:
+            with open(d + "/2026-12-23.csv", "w") as fh:
+                fh.write("time,room,score\n02:40:00,A,0.8\n02:50:00,A,0.3\n"
+                         "02:55:00,B,0.3\n")
+            room_loop._sure_notes.update(day=None, at={})
+            check("after a restart, from the day's own notes",
+                  [room_loop.sure_before(n, now, d) for n in "AB"],
+                  [now.replace(hour=2, minute=40), None])
+        room_loop._sure_notes.update(day=None, at={})
+        room_loop.people_boxes = fake_boxes
+
         # A night bar for one camera only: Room 17's chairs are on ch 3,
         # and a person working late on its ch 8 scored 0.37-0.57.
         one = room(channels=[3, 8], conf=0.30, conf_after_hours={3: 0.60})
