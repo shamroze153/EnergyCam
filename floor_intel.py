@@ -325,7 +325,7 @@ def build(places, live, history, seats, ledgers, work, campus="140-H",
     every = [dict(p, floor=out_floors[lv]["name"])
              for lv, ps in out["problems"].items() for p in ps
              if p["kind"] != "data"]
-    every.sort(key=lambda p: (p["rank"] > 2, -(p["monthly_rs"] or 0),
+    every.sort(key=lambda p: (p["rank"] > 2, -(p["spent_rs"] or 0),
                               p["rank"]))
     out["problems"]["campus"] = [dict(p, rank=i) for i, p in
                                  enumerate(every[:8], 1)]
@@ -575,8 +575,8 @@ def health(f, rooms):
 # ---------------------------------------------------------------- problems
 def problems(f, rooms, recs):
     """A floor's problems, the most pressing and costly first: [{rank,
-    title, kind (live / history / estimate / data), monthly_rs (None where
-    no rupees are known), evidence, action}]. Rupees only where the ledger
+    title, kind (live / history / estimate / data), spent_rs (over spent_days
+    finished days; None where no rupees are known), evidence, action}]. Rupees only where the ledger
     supports them: waste only for units a camera saw running empty."""
     out = []
     for name, r in rooms:
@@ -586,8 +586,9 @@ def problems(f, rooms, recs):
         if r.get("waste_now"):
             out.append({"sev": 1, "kind": "live",
                         "title": "%s: AC running with nobody in, now" % short,
-                        "monthly_rs": (w.get("seen_waste_rs") or 0) * 30
-                        or None,
+                        "spent_rs": (w.get("seen_waste_rs") or 0)
+                        * w.get("days", 0) or None,
+                        "spent_days": w.get("days", 0),
                         "evidence": "a camera sees the unit on and the room "
                                     "empty; Rs %s seen wasted today so far"
                                     % format(int(round(t.get("seen_waste_rs")
@@ -597,7 +598,8 @@ def problems(f, rooms, recs):
         elif (w.get("seen_waste_rs") or 0) >= 20:
             out.append({"sev": 2, "kind": "history",
                         "title": "%s: AC seen running with nobody in" % short,
-                        "monthly_rs": w["seen_waste_rs"] * 30,
+                        "spent_rs": w["seen_waste_rs"] * w.get("days", 0)
+                        or None, "spent_days": w.get("days", 0),
                         "evidence": "Rs %s a day on average over %d days "
                                     "(camera-read units only)"
                                     % (format(int(round(w["seen_waste_rs"])),
@@ -613,13 +615,13 @@ def problems(f, rooms, recs):
                         "title": "%s: %s" % ((rec["room"] or rec["floor"])
                                              .replace("140-H ", ""),
                                              rec["kind"]),
-                        "monthly_rs": None, "evidence": rec["evidence"],
+                        "spent_rs": None, "evidence": rec["evidence"],
                         "action": rec["action"]})
         elif rec["kind"] == "under-used":
             out.append({"sev": 4, "kind": "history",
                         "title": "%s: under-used" % rec["room"]
                         .replace("140-H ", ""),
-                        "monthly_rs": None, "ac_month_rs": ac.get("rs", 0) * 30
+                        "spent_rs": None, "ac_month_rs": ac.get("rs", 0) * 30
                         if ac else None,
                         "evidence": rec["evidence"] + (
                             "; its AC costs about Rs %s a month (estimate)"
@@ -629,7 +631,7 @@ def problems(f, rooms, recs):
         elif rec["kind"] in ("excess seats", "relocate"):
             out.append({"sev": 5, "kind": "history",
                         "title": "%s: %s" % (rec["floor"], rec["kind"]),
-                        "monthly_rs": None, "evidence": rec["evidence"],
+                        "spent_rs": None, "evidence": rec["evidence"],
                         "action": rec["action"]})
     if f.get("rooms") and f.get("watched_now") is not None and \
             f["watched_now"] < f["rooms"]:
@@ -637,10 +639,10 @@ def problems(f, rooms, recs):
                     "title": "%d place%s not watched now"
                     % (f["rooms"] - f["watched_now"],
                        "" if f["rooms"] - f["watched_now"] == 1 else "s"),
-                    "monthly_rs": None,
+                    "spent_rs": None,
                     "evidence": "their cameras did not answer the last pass",
                     "action": "Check the recorder or camera (Camera health)."})
-    out.sort(key=lambda p: (p["sev"], -(p["monthly_rs"] or 0)))
+    out.sort(key=lambda p: (p["sev"], -(p["spent_rs"] or 0)))
     for i, p in enumerate(out, 1):
         p["rank"] = i
         p.pop("sev", None)

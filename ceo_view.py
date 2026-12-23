@@ -78,18 +78,10 @@ def week(days, names):
 
 
 def spent(days):
-    """Each room's part of week(): {(campus, room): (rupees, days it was seen
-    left on with nobody in, finished days)}."""
+    """Each room's part of week(): {room: facility_manager.left_on's}."""
+    import facility_manager as fm
     import savings
-    this = [d for d in savings.weeks(days or [])[0] if d[1]]
-    out = {}
-    for d in this:
-        for r in d[1]:
-            rs = float(r.get("seen_waste_rs") or 0.0)
-            was = out.get((r.get("campus"), r["room"]), (0.0, 0))
-            out[(r.get("campus"), r["room"])] = (was[0] + rs,
-                                                 was[1] + (rs >= 1.0))
-    return {k: v + (len(this),) for k, v in out.items()}
+    return fm.left_on([d for d in savings.weeks(days or [])[0] if d[1]])
 
 
 def trend(days):
@@ -133,17 +125,21 @@ def _room(room, campus, found, live, now, part):
     its part of the week (spent)."""
     import facility_manager as fm
     on, again = NOW in found, found.get(AGAIN)
-    rs, on_days, n = part or (0.0, 0, 0)
+    p = part or {"rs": 0.0, "h": 0.0, "days": 0, "n": 0, "once": False}
     # what it cost these days, or tonight's to come where that is dearer
-    week_rs, left = rs if again else 0, live.get("left") or 0
+    week_rs, left = p["rs"] if again else 0, live.get("left") or 0
+    took, n = fm.for_hours(p["h"]), p["n"]
+    # the hours beside the rupees: a sum the reader can do
+    much = "%s with nobody in" % ("Left on " + took if took else "Left on")
     return {"place": short(str(room)), "campus": campus,
             "do": "Set an off time" if not on else
             "Switch it off, then set an off time" if again else
             "Switch it off",
             "on": fm._when(live.get("since"), now) if on else None,
             "what": "with nobody in" if on else
-            "Left on with nobody in" + (", %d of the last %d days" % (
-                on_days, n) if on_days else ""),
+            much + (", in one stretch" if p["once"] else
+                    ", on %d of the last %d days" % (p["days"], n)
+                    if p["days"] else ""),
             "owner": (found.get(NOW) or again)["owner"],
             "rs": max(week_rs, left) or None,
             "per": "by morning" if left > week_rs else "in %d day%s" % (
@@ -174,8 +170,7 @@ def todo(camps, now=None, most=MOST, days=None):
                 (silent if i["kind"] == SILENT else out).append(
                     _other(i, c["name"]))
         out += [_room(r, c["name"], found, (c.get("live") or {}).get(r) or {},
-                      now, part.get((c["name"], r))) for r, found in
-                rooms.items()]
+                      now, part.get(r)) for r, found in rooms.items()]
     out.sort(key=lambda t: (t["on"] is None, dear(t)))
     return silent[:1] + sorted(out[:most - len(silent[:1])], key=dear)
 

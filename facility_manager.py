@@ -40,6 +40,7 @@ SOURCES = ("CAMERA", "HISTORY", "METER", "ESTIMATE", "SHEET", "SYSTEM")
 STALE_MIN = 15           # the loop silent this long: nothing is live
 WASTE_LEAST_RS = 20.0    # seen waste a day, on average, worth an issue
 WASTE_LEAST_DAYS = 2     # ... on at least this many of the days looked at
+STRETCH = 2              # clock hours of people that do not part it in two
 WASTE_HIGH_MONTH = 3000  # rupees a month at that pace: high, not medium
 METER_HIGH, METER_LOW = 1.4, 0.6   # a meter's day against its usual day
 METER_LEAST_DAYS = 5     # periods needed before a meter has a "usual"
@@ -288,6 +289,47 @@ def energy_now(rooms, kw_on, rate, now=None):
     return out
 
 
+def left_on(days):
+    """What a camera saw each room's AC cost with nobody in over the finished
+    days given: {room: {"rs", "kwh", "h", "days" (with a rupee of it or more),
+    "n" (days looked at), "once"}}. once: all of it one stretch, midnights
+    and up to STRETCH clock hours of people between -- 23 Dec: 141 Room 20 ran from Monday noon to Tuesday
+    evening, one slip, and stood here as "again", on "2 of the last 6 days",
+    with its rupees multiplied up to a month (Shamroze: "ese to har digit
+    shak mein hai"). So what was spent is told, and in how many hours: hours
+    x a unit's rupees an hour is a sum the reader can do."""
+    whole = [rows for _, rows, so_far in days or [] if not so_far]
+    out, last = {}, {}
+    for k, rows in enumerate(whole):
+        for r in rows or []:
+            p = out.setdefault(r["room"], {"rs": 0.0, "kwh": 0.0, "h": 0.0,
+                                           "days": 0, "n": len(whole),
+                                           "parts": 0})
+            w = float(r.get("seen_waste_rs") or 0.0)
+            p["rs"] += w
+            p["kwh"] += float(r.get("seen_waste_kwh") or 0.0)
+            p["h"] += float(r.get("empty_on_h") or 0.0)
+            if w < 1.0:
+                continue
+            p["days"] += 1
+            if not r.get("hourly"):
+                p["parts"] += 2             # not known: never "once"
+            for h, (_, lost) in enumerate(r.get("hourly") or []):
+                if lost > 0:
+                    at, was = 24 * k + h, last.get(r["room"])
+                    p["parts"] += was is None or at - was - 1 > STRETCH
+                    last[r["room"]] = at
+    for p in out.values():
+        p["once"] = p.pop("parts") == 1
+    return out
+
+
+def for_hours(h):
+    """The hours of it, for a sentence: "27 h", "40 min", "" not known."""
+    return "" if not h else "%d h" % round(h) if h >= 1 else \
+        "%d min" % max(1, round(h * 60))
+
+
 def energy_recurring(days, alerts=None):
     """Rooms where a camera saw the AC run with nobody in on several of the
     last days. days: [(date, ledger rows, so_far)] (week_ledgers); a day
@@ -296,26 +338,21 @@ def energy_recurring(days, alerts=None):
     whole = [(d, rows) for d, rows, so_far in days or [] if not so_far]
     if not whole:
         return []
-    per = {}
+    per = left_on(days)
     for d, rows in whole:
         for r in rows or []:
-            p = per.setdefault(r["room"], {"rs": 0.0, "kwh": 0.0, "days": 0})
             # the latest day's units and reads (a unit calibrated mid-week
             # counts from then); days come oldest first
-            p.update(units=r.get("units"), read=r.get("read"),
-                     floor=r.get("floor"))
-            w = float(r.get("seen_waste_rs") or 0.0)
-            p["rs"] += w
-            p["kwh"] += float(r.get("seen_waste_kwh") or 0.0)
-            if w >= 1.0:
-                p["days"] += 1
+            per[r["room"]].update(units=r.get("units"), read=r.get("read"),
+                                  floor=r.get("floor"))
     n = len(whole)
     out = []
     for room, p in per.items():
         avg = p["rs"] / n
         if p["days"] < WASTE_LEAST_DAYS or avg < WASTE_LEAST_RS:
             continue
-        month = avg * 30
+        month = avg * 30            # to rank by and for the approval; not shown
+        took = for_hours(p["h"])
         units, read = int(p["units"] or 0), int(p["read"] or 0)
         evid = [ev("seen on", "%d of the last %d whole days" % (p["days"], n),
                    "HISTORY"),
@@ -332,11 +369,13 @@ def energy_recurring(days, alerts=None):
         out.append(issue(
             "ac_waste_recurring|%s" % room, "ac_waste_recurring",
             "high" if month >= WASTE_HIGH_MONTH else "medium", "energy",
-            "%s: AC left running in an empty room, again" % _short(room),
-            "%s: about %s a month at this pace, from the "
-            "units a camera reads alone."
-            % ("A habit, not a slip" if p["days"] * 2 >= n
-               else "Not the first time", _rs(month)),
+            "%s: AC left running in an empty room%s" % (
+                _short(room), ", once and long" if p["once"] else ", again"),
+            "%s: %s spent%s with nobody in over the last %d whole days, by "
+            "the units a camera reads alone."
+            % ("One long stretch" if p["once"] else "A habit, not a slip"
+               if p["days"] * 2 >= n else "Not the first time", _rs(p["rs"]),
+               " in " + took if took else "", n),
             "Agree an off time with the room's team (or a timer); the "
             "closed-loop e-mail will show whether it holds.", "Facilities",
             evid, ("high", "every unit is read by a camera") if read >= units
@@ -344,6 +383,7 @@ def energy_recurring(days, alerts=None):
                   % (read, units)),
             where={"floor": p.get("floor"), "room": room}, rs_month=month,
             period="last %d whole days" % n))
+        out[-1]["spent"] = {k: p[k] for k in ("rs", "h", "days", "n", "once")}
     return out
 
 
@@ -994,9 +1034,12 @@ def build(issues, states=None, compare=None, health_=None, freshness=None,
         if review:
             bits.append("%d more to review" % review)
         parts.append("; ".join(bits))
-    if month:
-        parts.append("about %s a month in AC seen cooling empty rooms, at the "
-                     "last days' pace" % _rs(month))
+    cost = [i["spent"] for i in live if i.get("spent")]
+    if cost:
+        parts.append("%s spent in %d room%s left cooling with nobody in, over "
+                     "the last %d whole days (estimate)"
+                     % (_rs(sum(s["rs"] for s in cost)), len(cost),
+                        "" if len(cost) == 1 else "s", cost[0]["n"]))
     down = [i for i in live if i["kind"] in ("recorder_down", "rooms_silent",
                                              "loop_silent")]
     if down:
@@ -1218,29 +1261,33 @@ def page(mode, b, campus, when, hosted=False):
                 '12px;color:%s">%s</span></div>' % (t["t1"], _esc(text),
                                                     t["muted"], _esc(sub)))
     out.append(title("Top %d issues requiring attention" % TOP,
-                     "ranked by severity, then rupees a month"))
+                     "ranked by severity, then rupees"))
     if b["top"]:
         out.append('<div style="display:grid;gap:10px">%s</div>' % "".join(
             card(t, i, n, dark) for n, i in enumerate(b["top"], 1)))
     else:
         out.append(tv._card(t, "Nothing needs attention right now."))
-    cost = [i for i in b["live"] if i.get("rs_month")]
+    cost = [i for i in b["live"] if i.get("spent")]
     if cost:
         rows = "".join(
             '<tr><td style="padding:6px 8px">%s</td><td style="padding:6px 8px;'
-            'text-align:right;font-weight:650">%s</td><td style="padding:6px '
+            'text-align:right">%s</td><td style="padding:6px 8px;text-align:'
+            'right;font-weight:650">%s</td><td style="padding:6px '
             '8px;color:%s">%s</td></tr>' % (
                 _esc(_short((i["where"] or {}).get("room")) or i["title"]),
-                _rs(i["rs_month"]), t["muted"], _esc(i["confidence"][0]))
+                _esc(for_hours(i["spent"]["h"])),
+                _rs(i["spent"]["rs"]), t["muted"], _esc(i["confidence"][0]))
             for i in cost)
-        out.append(title("Cost-saving opportunities", "rupees a month at the "
-                         "last days' pace; camera-read units only"))
+        out.append(title("Cost-saving opportunities", "spent with nobody in, "
+                         "the last %d whole days; camera-read units only"
+                         % cost[0]["spent"]["n"]))
         out.append(tv._card(t, '<div style="overflow-x:auto"><table style="'
                             'width:100%%;border-collapse:collapse;font-size:'
                             '13.5px"><tr style="color:%s;font-size:12px"><th '
                             'style="text-align:left;padding:4px 8px">Room</th>'
-                            '<th style="text-align:right;padding:4px 8px">A '
-                            'month</th><th style="text-align:left;padding:4px '
+                            '<th style="text-align:right;padding:4px 8px">'
+                            'Hours</th><th style="text-align:right;padding:'
+                            '4px 8px">Spent</th><th style="text-align:left;padding:4px '
                             '8px">Confidence</th></tr>%s</table></div>'
                             % (t["muted"], rows)))
     for cat in CATEGORY:

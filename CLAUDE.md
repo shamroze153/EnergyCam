@@ -229,7 +229,8 @@ person, so it is in the energy edition too. The rest of the front page is as it 
 details stay unfolded.
 * `night_rates.py`: the night mail's hours, rates and rupees, pure -- the hosted page has no OpenCV.
 * The things to do cost their part of the seven days above them (23 Dec, `spent`), never a month's guess: a page's rupees
-  are all of the same days, or each says its own.
+  are all of the same days, or each says its own. The AI Facility Manager and the 3D's problems the same day: what was
+  spent and in how many hours (`facility_manager.left_on`), and one long run ("once") is never "again".
 * What the front door calls must stand above `if campus is None:` in rooms_dashboard.py (the page
   runs from the top): `fm_issues` was moved there.
 * Every finished day of the AC ledger is kept by itself (`cached_past_day`, on disk): a new morning

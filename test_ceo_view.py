@@ -119,7 +119,20 @@ check("  the rooms' rupees are parts of the week's, never more than it",
 check("  since when the unit is on with nobody in, not since the room emptied",
       [x["on"] for x in got], ["11:01", "21 Dec 23:30", None])
 check("  left on again and again: on how many days",
-      got[2]["what"], "Left on with nobody in, 7 of the last 7 days")
+      got[2]["what"], "Left on with nobody in, on 7 of the last 7 days")
+def ran(hours):
+    """An hour at Rs 34 in each of these clock hours."""
+    return dict(row(R20, CD, 34.0 * len(hours), 20.0), empty_on_h=float(
+        len(hours)), hourly=[(34.0, 34.0) if h in hours else (0.0, 0.0)
+                             for h in range(24)])
+
+
+one = [(d, [ran(range(13, 24) if d.day == 20 else range(0, 18)
+                if d.day == 21 else ())], so) for d, _, so in days]
+x = cv.todo([camp(CD, one)], NOW, days=one)[0]
+check("  one run through a midnight is one, with its hours: hours x rupees an "
+      "hour is what it cost", (x["what"], round(x["rs"]), x["per"]),
+      ("Left on 29 h with nobody in, in one stretch", 29 * 34, "in 7 days"))
 check("  what to do, and whose job it is by the facility manager",
       [(x["do"], x["owner"]) for x in got], [
           ("Switch it off, then set an off time", "Facilities"),

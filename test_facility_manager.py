@@ -158,6 +158,28 @@ def test_recurring():
     check("Rs a month at the days' pace (A: 480 over 6 days = 80 a day)",
           (round(a["rs_month"]), a["severity"], round(d["rs_month"]),
            d["severity"]), (2400, "medium", 6000, "high"))
+    check("what is said is what was spent on those days, never the month",
+          ("Rs 480 spent" in a["why"] and "last 6 whole days" in a["why"],
+           "month" in a["why"], a["spent"]["rs"], a["spent"]["n"]),
+          (True, False, 480.0, 6))
+
+    def ran(*hours):
+        return dict(led("R", 34.0 * len(hours)), empty_on_h=len(hours),
+                    hourly=[(34.0, 34.0) if h in hours else (0.0, 0.0)
+                            for h in range(24)])
+    night, day_, none = ran(*range(13, 24)), ran(*range(0, 18)), ran()
+    got = [fm.left_on(week([[x] for x in rows]))["R"] for rows in (
+        (none, night, day_), (night, none, day_), (ran(9, 10, 13, 14),),
+        (ran(9, 10, 14, 15),), (none,))]
+    check("one stretch through a midnight, or with two hours of people in it, "
+          "is one; a day or three hours between are two",
+          [g["once"] for g in got], [True, False, True, False, False])
+    check("... its hours and rupees", (got[0]["h"], got[0]["rs"],
+                                       got[0]["days"]), (29.0, 986.0, 2))
+    once = fm.energy_recurring(week([[none], [night], [day_]]))[0]
+    check("... said so, not \"again\"", (once["title"], "One long stretch: Rs "
+          "986 spent in 29 h" in once["why"]),
+          ("R: AC left running in an empty room, once and long", True))
     check("the closed-loop log: e-mails and the median minutes to off",
           a["evidence"][-1]["value"],
           "3 e-mails; switched off a median 20 min after it")

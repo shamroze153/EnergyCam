@@ -2330,8 +2330,14 @@ days ago: 0.9 s.
   second finder alone. Seven of those in 141's offices were looked up in the recordings: Rooms 22, 24, 28 and 7 (two cameras)
   had somebody sitting there, 5 of 5; Squat Wolf Rooms 0 and 1 could not be looked at (that recorder gave no recording).
   Passes 7.4 minutes apart (12.8 at the same hour the day before); the gates 5.0 looks a second.
-* 11:05, Shamroze of the CEO view: "ye amount 7 din ki hai?" The big figure was seven days', the three under it a month's
+* 11:00, Shamroze of the CEO view: "ye amount 7 din ki hai?" The big figure was seven days', the three under it a month's
   (six days times five: 4,590 for one unit left on once). They are the same seven days' now: 920, 550, 360 of 2,200.
   Worked out again from the raw readings by another way: Room 20 26.6 h x 1 kW x half x Rs 67/81 = 918; Prompt Cafe 7.3 h x
   2.2 kW = 550; Mosque 9.4 unit-hours x 1 kW = 363. An hour of a 1 ton unit is Rs 34 by this, Rs 67 to 80 were its
   compressor never to rest: half is what fits the meters, and only a meter on an AC would settle it.
+* 11:10, "ese to har digit shak mein hai": the week's rupees added up again from the database's own rows by other code:
+  Rs 2,173 against the page's 2,200, room by room the same (140-H 1,033 / 1,030). 140-H's next bill by hand from the two
+  meters' readings: Rs 5.31 lakh against 5.4. What was wrong was the telling: a month's guess per room on three pages (CEO,
+  AI Facility Manager, the 3D's problems), and Room 20's one run of 27 h told of as "again, 2 days". All three say what was
+  spent, and in how many hours, now. How right each figure is had been checked; whether two figures on one screen are of
+  the same days had not.

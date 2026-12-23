@@ -4196,13 +4196,13 @@ function briefPanel(level) {
   const key = level == null ? 'campus' : String(level), t = I.brief[key] || '';
   const ps = (I.problems || {})[key] || [];
   const list = ps.length ? ps.map(p => '<div class="rec"><div><b>' + p.rank + '.</b> ' + esc(p.title) + ' ' + tg(p.kind === 'data' ? 'live' : p.kind) +
-    (p.monthly_rs ? ' <b style="color:#f87171">' + rup(p.monthly_rs) + ' a month</b>' : '') + '</div>' +
+    (p.spent_rs ? ' <b style="color:#f87171">' + rup(p.spent_rs) + ' in ' + p.spent_days + ' days</b>' : '') + '</div>' +
     '<div class="mut">' + esc(p.evidence) + '</div><div><b>Do:</b> ' + esc(p.action) + '</div></div>').join('') :
     '<div class="mut">No problem found in the figures.</div>';
   return card('Building intelligence briefing' + (level == null ? ' &middot; campus' : ' &middot; ' + esc(floorOf(level).name)),
     '<div class="brief">' + esc(t) + '</div>') +
     card('Problems, most pressing first', list +
-      '<div class="mut">Rupees a month only where a camera saw an AC running in an empty room (its average day &times; 30); other figures are counts. Written from the figures on these pages only.</div>');
+      '<div class="mut">Rupees only where a camera saw an AC running in an empty room, what it cost on those days; other figures are counts. Written from the figures on these pages only.</div>');
 }
 function intelPanel() {
   if (!I) { side.innerHTML = modeBar() + card('Intelligence', NA + '<div class="mut">The figures could not be worked out just now.</div>'); wireModes(); return; }

@@ -158,13 +158,15 @@ def main():
     check("brief: each sentence starts with a capital",
           ". desk" in out["brief"]["0"], False)
     pr = out["problems"]["0"]
-    check("problems: AC running empty now is first, with its monthly rupees",
-          (pr[0]["rank"], "Office B" in pr[0]["title"], pr[0]["monthly_rs"]),
-          (1, True, 67 * 30))
+    check("problems: AC running empty now is first, with what it cost on "
+          "the days looked at, no month's guess",
+          (pr[0]["rank"], "Office B" in pr[0]["title"], pr[0]["spent_rs"]
+           == 67 * pr[0]["spent_days"], pr[0]["spent_days"] > 0),
+          (1, True, True, True))
     check("problems: every one has evidence and an action",
           all(p["evidence"] and p["action"] for p in pr), True)
     check("problems: no rupees made up for a room nobody reads",
-          [p["monthly_rs"] for p in pr if "Office A" in p["title"]], [None])
+          [p["spent_rs"] for p in pr if "Office A" in p["title"]], [None])
     check("problems: the campus list ranks across floors",
           out["problems"]["campus"][0]["floor"], "Ground floor")
     import maintenance as mt
