@@ -80,13 +80,18 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       "Every camera's view"). All 197 cameras of both campuses held against older pictures of them: no other. The pages of
       20-23 Dec keep Room 24's and that corridor's wrong counts (never waste: Room 24's AC is in no camera).
       TO LOOK AT 24 Dec morning: "every camera's view" in people/night_jobs_last.json; it can speak for every camera
-      from 25 Dec (a day before is needed); at night `python view_check.py`: is a dark room ever "blind"?
+      from 25 Dec (a day before is needed). DONE 18:36, after dark: 191 cameras of 192 are 13% flat at most, the
+      unplugged one 97% (the bar is 70%).
       FOR IT, by Shamroze: plug in Squat Wolf Room 2's camera (cd_nvr3 ch 6).
    o. [x] 23 Dec 17:30: 19 people's named desks have stood empty for five days; five of them had a desk score of 0 to 3 of
       100 from somebody passing by (card 22 where it should say 77). A day under 30 minutes at a named desk is no day of
       its owner's now (`productivity_view.own_days`): 90 of 378 cards changed, hours a day 6.4 -> 7.5 for those, nearer the
       machines' own. Page only, no restart. The 19 names wait for their faces at another desk (the night's
       desk_face_name does that by itself).
+   p. [x] 23 Dec 18:50, the board between two passes: 32 s of work is 14, its sending 8.5 s is 1 (CLAUDE.md, "The board
+      between two passes"); 5,464 kept days worked out again, every one the same; the loop restarted 18:43. The hosted
+      Progress page reads a day in 1.0 s (3.3), the database grows by a third of what it did for these rows.
+      Older days' rows are as they were and are read as before. The fourteen past days go up again, one a pass.
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'

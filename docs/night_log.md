@@ -2374,3 +2374,9 @@ days ago: 0.9 s.
   day under 30 minutes no longer counts as its owner's (188 such days since 3 December; their first sight was 3-7 h off
   the person's usual). 90 of 378 cards changed; against the machines' own times (to 2 December) the usual time in went
   from 1.11 h off to 0.73 (41 people nearer, 8 farther). Bars of 15 to 120 minutes tried: at 30 the hours are the machines'.
+* 23 Dec 18:50. The board between two passes took 40 s by itself and 60-90 beside other work. A third of it was asking the
+  disk whether files had changed (the antivirus answers each); a past day read its passes anew for every person; the
+  rows went one at a time, twice over, 11 MB. Now 14 s and 1 s: old code and new put side by side on 162 people of today
+  and of 17 December, and on 5,464 kept days: not one figure differs. Loop restarted 18:43: 126 rooms in 355 s, the
+  board (with a past day and five hundred photos drawn once) 33 s. After dark no camera but the unplugged one is flat.
+  The act-now picture seen for the first time in its new blur: 141 Room 20, 18:31, its split running, nobody there.
