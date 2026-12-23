@@ -69,7 +69,8 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       since), and "every desk" was worked out whole every hour for the same reason; both fixed (CLAUDE.md, "Hours at a
       desk"); in the loop since 13:02. 13:20: a board reads each file once, not once a person (43 people: the same
       answers, a third of the work a person). NEXT: restart the loop for that at the 22:23 check, before the night's work at
-      23:30 (its first board then works ten days out anew, ~6 minutes). LOOK AT steps.csv, "every desk" and "the board".
+      23:30 (its first board then works ten days out anew, ~6 minutes). "Every desk" took 17 s at 13:11 (124 and 137 before);
+      the board still 97 until that restart, and the fourteen past days go to the hosted page again, one a pass.
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'
