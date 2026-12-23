@@ -109,6 +109,10 @@ class Own:
         self.start = self.today - pd.Timedelta(days=28)
         conf = yaml.safe_load(open("rooms.yaml", encoding="utf-8"))
         self.conf = conf["assumptions"]
+        # {room: (from, to)}: a camera never opened at these hours, and the
+        # Today tab leaves the room out of its count meanwhile
+        self.private = {r["name"]: r["private_hours"] for r in conf["rooms"]
+                        if r.get("private_hours")}
         self.rooms = ledger_data.rooms_frame("rooms.yaml").set_index("room")
         self.read = campus_view.calibrated_counts()
         self.flaps = ledger_data.flap_rooms()
@@ -490,7 +494,10 @@ def tally(folder):
         t.add(c + " Today", "rooms in use", t.find(
             s, r"\d+ people in (\d+) of"), {x[1] for x in o.people_at(c, at)})
         t.add(c + " Today", "rooms", t.find(
-            s, r"\d+ people in \d+ of (\d+)"), len(here))
+            s, r"\d+ people in \d+ of (\d+)"), {len(here) - sum(
+                a <= w.tz_convert(Z).strftime("%H:%M") < b
+                for r, (a, b) in o.private.items() if r in here)
+                for w in (at, at - o.pd.Timedelta(minutes=LATE))})
         s, at = t.page(c, "Monitor")
         t.add(c + " Monitor", "people in", t.find(
             s, r"People in now\s+(\d+)"), {x[0] for x in o.people_at(c, at)})
