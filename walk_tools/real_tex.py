@@ -76,3 +76,12 @@ for cy in range(cell):
         t = np.sin((np.hypot(dx + .05 * np.cos(a), dy + .05 * np.sin(a))) * 420) * w; h = np.where(w > 0.02, h * (1 - w) + t * w, h)
 v = 0.80 + 0.10 * h + 0.02 * noise(rs, 200, 200); save("comb_diff", np.dstack([v * 0.985, v, v * 0.99]), 66)
 normal("comb", h * 0.35, 1.0, 66)
+
+# the Board Room's carpet: planks of 0.25 x 1 m laid herringbone, dark grey-brown yarn in long broken streaks: 2 m
+yy, xx = np.mgrid[0:N, 0:N]; i, j = xx // 64, yy // 64; k = (i - j) % 8; flat = k < 4
+one = lambda a, b: noise(rs, a, b) + 0.75 * noise(rs, a * 2.6, b * 1.8) + 0.4 * noise(rs, a * 7, b * 1.2)
+H1, V1 = one(5, 150), one(150, 5)
+pid = np.where(flat, (j * 5 + ((i - k) % 8) * 3) % 23, 40 + (i * 7 + ((j + k) % 8) * 5) % 29); st = np.where(flat, np.roll(H1, 37, 0), V1)
+edge = np.minimum(np.where(flat, np.minimum(yy % 64, 63 - yy % 64), np.minimum(xx % 64, 63 - xx % 64)), 3) / 3.0
+v = 0.235 + 0.125 * st + each(rs, pid, 0.018) - 0.03 * (1 - edge) + 0.02 * noise(rs, 230, 230)
+save("carpet_diff", np.dstack([v * 1.03, v * 0.965, v * 0.93]), 58)
