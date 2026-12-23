@@ -611,6 +611,26 @@ NIGHT_FROM = 22
 BLINK = pd.Timedelta(minutes=7)
 
 
+# The last day worked out: somebody's today is asked for three times running
+# (their week, the day in focus, their history), a desk's twice. By the very
+# same notes and passes, not ones alike.
+_last = {"line": None}
+
+
+def day_line(person, day_notes, day_passes):
+    """timeline(), or the one just worked out from the same things: for
+    whoever does not change those notes between two askings."""
+    of = repr(sorted((k, repr(v)) for k, v in person.items()
+                     if k not in NOT_OF_A_DAY))
+    last = _last["line"]
+    if last is None or last[0] is not day_notes or last[1] is not day_passes \
+            or last[2] != of:
+        last = (day_notes, day_passes, of,
+                timeline(person, day_notes, day_passes))
+        _last["line"] = last
+    return list(last[3])
+
+
 def timeline(person, day_notes, day_passes, min_score=None):
     """Pass by pass: [(start, end, "desk" | "away")], one-pass blips gone.
 
@@ -748,7 +768,7 @@ def day_summary(person, day, day_notes=None, day_passes=None,
     """
     day_notes = notes(day) if day_notes is None else day_notes
     day_passes = passes(day) if day_passes is None else day_passes
-    line = timeline(on_day(person, day), day_notes, day_passes)
+    line = day_line(on_day(person, day), day_notes, day_passes)
     base = pd.Timestamp(day)
     lo, hi = base + pd.Timedelta(hours=hours[0]), \
         base + pd.Timedelta(hours=hours[1])
@@ -816,12 +836,16 @@ def strip(summary, frm=8, to=24, step=10):
     """The day in `step`-minute slots from `frm` to `to` o'clock:
     "desk", "away" (between first in and last out), "out" (before or
     after), or "unwatched"."""
+    def at(x):                      # as numbers: compared 144 x 250 times
+        return pd.Timestamp(x).value
     base = pd.Timestamp(summary["day"])
-    line = summary["line"]
+    line = [(at(p[0]), at(p[1]), p[2]) for p in summary["line"]]
+    first, last = (None if summary[k] is None else at(summary[k])
+                   for k in ("first", "last"))
     slots = []
-    t = base + pd.Timedelta(hours=frm)
-    end = base + pd.Timedelta(hours=to)
-    width = pd.Timedelta(minutes=step)
+    t = at(base + pd.Timedelta(hours=frm))
+    end = at(base + pd.Timedelta(hours=to))
+    width = pd.Timedelta(minutes=step).value
     while t < end:
         u = t + width
         here = [p for p in line if p[0] < u and p[1] > t]
@@ -829,8 +853,7 @@ def strip(summary, frm=8, to=24, step=10):
             slots.append("unwatched")
         elif any(p[2] == "desk" for p in here):
             slots.append("desk")
-        elif summary["first"] is not None and summary["first"] <= t \
-                and u <= summary["last"]:
+        elif first is not None and first <= t and u <= last:
             slots.append("away")
         else:
             slots.append("out")
@@ -1078,6 +1101,15 @@ def save_sighting_name(day, time_, code, room, recorder, channel, picture,
                     employee_id, datetime.now().strftime("%Y-%m-%d %H:%M:%S")])
 
 
+def _faces_of(path, employee_id):
+    """One employee's rows of a day's file of faces, sorted by person once."""
+    def make():
+        d = pd.read_csv(path, dtype={"employee_id": str, "time": str})
+        return {"": d.iloc[0:0], **dict(list(d.groupby("employee_id")))}
+    by = _read_once("faces", [path], make)
+    return by.get(str(employee_id), by[""])
+
+
 def cctv_rows(day, employee_id, code, folder=None, least=CCTV_MIN,
               margin=CCTV_MARGIN):
     """A named employee's face sightings on the campus cameras (cctv_faces)
@@ -1086,10 +1118,8 @@ def cctv_rows(day, employee_id, code, folder=None, least=CCTV_MIN,
     path = os.path.join(folder or CCTV_SIGHTINGS, day + ".csv")
     if not employee_id or not os.path.exists(path):
         return pd.DataFrame()
-    d = _read_once("faces", [path], lambda: pd.read_csv(
-        path, dtype={"employee_id": str, "time": str}))
-    d = d[(d["employee_id"] == str(employee_id))
-          & (d["score"] >= least) & (d["margin"] >= margin)]
+    d = _faces_of(path, employee_id)
+    d = d[(d["score"] >= least) & (d["margin"] >= margin)]
     return _seen_rows(day, code, d, d["room"])
 
 
@@ -1099,9 +1129,8 @@ def gate_rows(day, employee_id, code, folder=None):
     path = os.path.join(folder or GATE, day + ".csv")
     if not employee_id or not os.path.exists(path):
         return pd.DataFrame()
-    d = _read_once("faces", [path], lambda: pd.read_csv(
-        path, dtype={"employee_id": str, "time": str}))
-    d = d[(d["status"] == "named") & (d["employee_id"] == str(employee_id))]
+    d = _faces_of(path, employee_id)
+    d = d[d["status"] == "named"]
     return _seen_rows(day, code, d, [GATE_ROOM] * len(d))
 
 
@@ -1171,7 +1200,7 @@ def day_activity(person, day, rows=None, notes=None, passes=None,
             if len(mine) else mine
     start_of_day = pd.Timestamp(day) + pd.Timedelta(hours=DAY_FROM)
     line, read = [], 0
-    for start, end, state in timeline(person, notes, passes):
+    for start, end, state in day_line(person, notes, passes):
         if state == "desk":
             kind, room = "desk", own
             if len(acts):

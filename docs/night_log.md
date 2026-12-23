@@ -2360,3 +2360,5 @@ days ago: 0.9 s.
   desks, the desks moved every hour with today's notes, and the kept days did not know. Desks are now found from finished
   days only, a kept day names the desks it leaned on. 546 days kept through a change of desks: all as worked out afresh.
   And each file is read once a board, not once a person: 43 people's board the same to the last figure.
+* 15:05 loop well (126 rooms a pass, gate 5 looks a second), `checks/tally.py` 87 of 87 the same. The board works out each
+  person's today once, not three times (`progress_data.day_line`): a quarter less time, every answer the same.

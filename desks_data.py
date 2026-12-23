@@ -346,7 +346,7 @@ def extras(person, day, n, p, hours=None):
     core hours at the desk, a late start, minutes at the desk after the
     office day, and the desk minutes in each hour 08-22 (the heatmap)."""
     hours = hours or pdx.office_hours()
-    line = pdx.timeline(person, n, p)
+    line = pdx.day_line(person, n, p)
     out = {"focus_min": 0.0, "focus_blocks": 0, "core_pct": None,
            "late_min": None, "after_min": 0.0}
     out.update({"h%02d" % h: 0.0 for h in range(8, 23)})

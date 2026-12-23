@@ -71,6 +71,9 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       answers, a third of the work a person). NEXT: restart the loop for that at the 22:23 check, before the night's work at
       23:30 (its first board then works ten days out anew, ~6 minutes). "Every desk" took 17 s at 13:11 (124 and 137 before);
       the board still 97 until that restart, and the fourteen past days go to the hosted page again, one a pass.
+      15:05: somebody's today is worked out once a board, not three times (`progress_data.day_line`): 83 people 16.5 s ->
+      12.6, every answer the same; what is left is spread thin, nothing big to take out. It waits for the same restart.
+      `checks/tally.py` at 14:45: 87 figures of 87 the same.
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'

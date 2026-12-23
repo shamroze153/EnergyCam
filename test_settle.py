@@ -169,6 +169,33 @@ with tempfile.TemporaryDirectory() as d:
               building.cameras(p), {("x", 1): name, ("x", 2): name})
 
 
+held, worked = pdx.timeline, []
+try:
+    pdx.timeline = lambda *a: worked.append(1) or [len(worked)]
+    n1, n2, p1 = pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+    sits = {"seat": [1, 1], "name": "A"}
+    one = pdx.day_line(sits, n1, p1)
+    one.append("the caller's own")
+    check("a day's line asked for again is worked out once",
+          (pdx.day_line(dict(sits, name="B"), n1, p1), len(worked)), ([1], 1))
+    check("  another desk, other notes, other passes: its own", [
+        pdx.day_line(dict(sits, seat=[1, 2]), n1, p1),
+        pdx.day_line(sits, n1, p1), pdx.day_line(sits, n2, p1),
+        pdx.day_line(sits, n2, pd.DataFrame())], [[2], [3], [4], [5]])
+finally:
+    pdx.timeline = held
+    pdx._last["line"] = None
+with tempfile.TemporaryDirectory() as d:
+    with open(os.path.join(d, DAY + ".csv"), "w") as fh:
+        fh.write("time,status,employee_id,recorder,channel,score\n"
+                 "10:00:00,named,007,x,1,0.9\n10:05:00,unknown,007,x,1,0.2\n"
+                 "10:10:00,named,8,x,1,0.9\n10:20:00,named,007,x,1,0.8\n")
+    check("a person's own faces of the day, and nobody's where there are none",
+          [list(pdx.gate_rows(DAY, e, "c", d).get("time", []))
+           for e in ("007", "8", "9")],
+          [["10:00:00", "10:20:00"], ["10:10:00"], []])
+
+
 def slots(*parts):
     """09:00 to 10:00 in ten minutes each, from (minute, minute, kind)."""
     at = [pd.Timestamp(DAY + " 09:00") + pd.Timedelta(minutes=m)
