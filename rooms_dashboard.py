@@ -6341,7 +6341,9 @@ def chat_context(df, now):
         except Exception:                                   # noqa: BLE001
             let_pass.note()
             made = None
-        return save_ideas.lines(cbl.load(), karachi_heat.load(), made)
+        return save_ideas.lines(cbl.load(), karachi_heat.load(), made) + [
+            x for x in (in_3d("bill", "Try them on the building, in the 3D",
+                              campus),) if x]
 
     # 17 Dec night, the ideas Shamroze put in the chat (emergency.py): the
     # headcount, the closing checklist, before the peak, last night's AC --
@@ -7283,6 +7285,28 @@ def twin_ask(df, now, campus_):
     return out
 
 
+def twin_bill(now, campus_):
+    """"Cut the bill" (cut_bill.py) in the 3D: the campus's last twelve
+    K-Electric bills, what Karachi's heat and 140-H's own panels say of them,
+    and the week's share of the seen ACs' running that was with nobody in.
+    None without the bills: the 3D then has no such button."""
+    import ask_building
+    import campus_bills as cb
+    import cut_bill
+    import energy_view as ev
+    import karachi_heat as kh
+    try:
+        made = ev.solar_months(load_solar(400))
+    except Exception:                                       # noqa: BLE001
+        let_pass.note()
+        made = None                        # (no panels to move, the rest stays)
+    days = week_ledgers(now.tz_convert(PKT), campus_)
+    return cut_bill.data(
+        campus_, cb.with_typed(cb.load(), bills_under_way(now)[0]), kh.load(),
+        kh.load_sun(), made, cut_bill.idle_share(days, ask_building.span(
+            [d for d, _, so_far in days if not so_far])))
+
+
 def twin_live(campus_):
     """What the 3D's live layer gets now: {v, at, pass_at, rooms: {place:
     {p, st, ac, src, age, pts}}} (twin_watch.live_view)."""
@@ -7429,6 +7453,12 @@ def show_twin(df=None, now=None, campus_="140-H"):
         except Exception:                                   # noqa: BLE001
             let_pass.note()
             data["ask"] = {}
+        # 23 Dec, night: "Cut the bill" -- the levers on the real bills
+        try:
+            data["bill"] = twin_bill(now, campus_)
+        except Exception:                                   # noqa: BLE001
+            let_pass.note()
+            data["bill"] = None
         # the 3D first and Replay's day under it (3 Dec: on a phone the date
         # box above pushed the building half a screen down)
         holder = st.container()

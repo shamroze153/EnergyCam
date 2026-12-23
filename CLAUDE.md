@@ -129,7 +129,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
 `test_closing_time.py`, `test_let_pass.py`, `test_settle.py`, `test_db_line.py`,
 `test_kept_rows.py`, `test_tally.py`, `test_waste_view.py`, `test_view_check.py`, `test_day_rows.py`,
-`test_ask_building.py`.
+`test_ask_building.py`, `test_cut_bill.py`.
 
 Ask the building (23 Dec, night; two ideas he sent, "dono compile ... execute": a building you talk to, and the way to a
 room as a line on its plan). `ask_building.py` + `ask_building.js`, a layer over the 3D as the fire drill is: it reaches
@@ -147,6 +147,19 @@ twin_rooms.js only through `window.twinScene` / `window.twinWalk` and is added b
   room and AC answers carry one ("Show it in the 3D").
 * To look: `python walk_tools/preview.py`, then `python walk_tools/ask_try.py <folder> [390] [ask] [way] [night] [walk]`.
   141-C/D has no way drawn (no walk there).
+
+Cut the bill (23 Dec, night; his "value add wali cheez bana do, phir koi mazedar"). `cut_bill.py` (pure) + `cut_bill.js`, one
+more layer over the 3D, added by its own guarded line in `twin_rooms.page()`; its figures are `rooms_dashboard.twin_bill`
+-> `D.bill`. The last twelve K-Electric bills (or one) as coins before the building; four levers send them to "Saved": the
+ACs' setting 22-28 C (taken as 24 now), solar (141's two roofs; at 140-H its own 64 kW, for the bills before October 2026),
+no AC in an empty room (the week's share of the seen ACs' units), the peak under the sanctioned load.
+* The sums are written twice, `cut_bill.saved` and `sums()` in the .js: change both; `walk_tools/cut_try.py <folder> [390]
+  [141] [show] [prof] [nosums]` holds them side by side and takes the pictures (needs `walk_tools/preview.py`; /141 is C/D).
+* Solar is what 140-H's panels made in their first whole month, by each month's own sun (`karachi_sun.csv`, Open-Meteo, came
+  with `karachi_heat.py fetch`), at most half of a bill's units (`DAY_SHARE`); 140-H's meter behind them fell from 13,633 units
+  to 7,237 in a year, they made 6,380. What panels cost is not in it, and the page says so.
+* Everything is said as an estimate. A bill typed without its MDI moves neither the peak nor the rate.
+* A link opens it: `?campus=140-H&view=3D&ask=bill`; the ask box has its button, "Ways to save" in the chat links to it.
 
 Every camera's view (23 Dec, 17:00; `view_check.py`): 141-D Squat Wolf Room 2's camera was unplugged, its recorder went on
 answering with "HIKVISION" on black, and the room read "empty" for days; and two cameras of 141's 2nd floor had changed

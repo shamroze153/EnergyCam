@@ -32,7 +32,8 @@ JS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                   "ask_building.js")
 
 # (key, its button)
-CHIPS = [("now", "What needs me now?"), ("people", "Where is everybody?"),
+CHIPS = [("now", "What needs me now?"), ("bill", "Cut the bill"),
+         ("people", "Where is everybody?"),
          ("free", "Free meeting room"), ("waste", "Most AC waste"),
          ("night", "Night round")]
 
@@ -52,6 +53,10 @@ WORDS = {
     "waste": ["waste", "wasted", "wasting", "zaya", "most waste",
               "sabse zyada waste", "sabse zyada energy", "sabse zyada ac",
               "week", "hafta", "7 days", "kharcha", "energy"],
+    "bill": ["bill", "bijli", "bijli ka bill", "bill kam", "kam bill",
+             "bachat", "save", "saving", "savings", "solar", "solar panel",
+             "agar", "what if", "26", "26 degree", "electricity", "paise bachao",
+             "cut the bill", "lakh", "crore"],
     "night": ["night", "raat", "round", "guard", "chowkidar", "raat round",
               "night round", "guard round", "walk round"],
 }

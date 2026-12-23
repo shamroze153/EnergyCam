@@ -101,6 +101,13 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       camera, at once: 21 rooms' looks went unread since 15:00, 1-3 in three hours before that. It is the recorder, not
       `view_check`. More since the pass has no batches: its cameras are asked closer together. TO DO: fewer of its streams
       at a time, or one more ask later in the pass (never after a refused login); measure; needs a loop restart.
+   t. [x] 23 Dec 23:21 "Cut the bill" in the 3D (CLAUDE.md has it): a year's bills as coins, four levers. Page only, no restart.
+   u. [~] 23 Dec 23:20, two agents on the 3D, each in a git worktree of its own, nothing pushed by them:
+      `smooth-3d` (C:\hfm_smooth_3d: never hangs, better light) and `real-rooms` (C:\hfm_real_rooms: 140-H's rooms after his
+      photos, videos and kept CCTV pictures; its sheets in frames/for_shamroze/real_rooms, local). TO DO: look at each branch,
+      measure, merge into main (smooth-3d first), tests, pictures to him, push, then `git worktree remove` of both. If the
+      session ended meanwhile: every commit on those branches works by itself.
+   v. IDEA, only on his yes: a printed box for the IR blaster (Claude's 3D Builds makes the STL).
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'

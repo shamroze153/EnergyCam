@@ -699,6 +699,7 @@ if __name__ == "__main__":
         try:                   # Karachi's temperatures to the bills' end
             import karachi_heat
             print(karachi_heat.fetch(), "days of Karachi's heat")
+            print(karachi_heat.fetch_sun(), "days of its sun")
         except Exception as e:                              # noqa: BLE001
             print("Karachi's heat not refreshed:", e)
         for line in mail_lines(load()):

@@ -15,7 +15,9 @@ left out of the fit). Then "after the weather": the change between two
 bills with the fit's own weather change taken out.
 
 `python karachi_heat.py fetch` refreshes the file (campus_bills.py import
-does it too).
+does it too), and karachi_sun.csv (23 Dec): the sun on a square metre tilted
+to the south each day, kWh, from the same archive -- what cut_bill.py puts
+140-H's panels' month to other months with.
 """
 import csv
 import json
@@ -27,12 +29,17 @@ import campus_bills as cb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, "karachi_heat.csv")
+SUN_CSV = os.path.join(HERE, "karachi_sun.csv")
 BASE_C = 22.0
 LAT, LON = 24.86, 67.01            # Karachi, the city (not a building)
 SOLAR_FROM = {"140-H": "2026-10"}  # rooms.yaml solar_since: a new normal
 URL = ("https://archive-api.open-meteo.com/v1/archive?latitude=%s&longitude="
        "%s&start_date=%s&end_date=%s&daily=temperature_2m_mean"
        "&timezone=Asia%%2FKarachi")
+SUN_URL = ("https://archive-api.open-meteo.com/v1/archive?latitude=%s&"
+           "longitude=%s&start_date=%s&end_date=%s&hourly="
+           "global_tilted_irradiance&tilt=20&azimuth=0"
+           "&timezone=Asia%%2FKarachi")
 
 
 def fetch(start="2024-10-01", end=None, path=CSV):
@@ -50,6 +57,34 @@ def fetch(start="2024-10-01", end=None, path=CSV):
         w.writerow(["day", "t_mean"])
         w.writerows(rows)
     return len(rows)
+
+
+def fetch_sun(start="2024-10-01", end=None, path=SUN_CSV):
+    """The sun of each whole day to `path`; returns the days kept."""
+    end = end or (date.today() - timedelta(days=3)).isoformat()
+    req = urllib.request.Request(SUN_URL % (LAT, LON, start, end),
+                                 headers={"User-Agent": "energycam-heat"})
+    with urllib.request.urlopen(req, timeout=90) as fh:
+        d = json.load(fh)["hourly"]
+    by = {}
+    for t, v in zip(d["time"], d["global_tilted_irradiance"]):
+        if v is not None:
+            by.setdefault(t[:10], []).append(float(v))
+    rows = [(t, round(sum(v) / 1000.0, 2)) for t, v in sorted(by.items())
+            if len(v) == 24]
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["day", "kwh_m2"])
+        w.writerows(rows)
+    return len(rows)
+
+
+def load_sun(path=SUN_CSV):
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as fh:
+        return {r["day"]: float(r["kwh_m2"]) for r in csv.DictReader(fh)
+                if r.get("kwh_m2")}
 
 
 def load(path=CSV):
@@ -159,6 +194,7 @@ if __name__ == "__main__":
     import sys
     if sys.argv[1:2] == ["fetch"]:
         print(fetch(), "days written to", CSV)
+        print(fetch_sun(), "days written to", SUN_CSV)
     else:
         t = load()
         r = cb.load()

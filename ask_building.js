@@ -234,7 +234,7 @@ html.asks .hint #how{display:none}html.asks .hint .kd{margin:0;gap:2px 10px;flex
 @media (prefers-reduced-motion:reduce){.askn{transition:none}}`;
 document.head.appendChild(css);
 const box = document.createElement('div'); box.className = 'askb';
-box.innerHTML = '<div class="askc" role="group" aria-label="Questions">' + KNOW.chips.filter(c => c[0] !== 'night' || W).map(c => '<button type="button" data-k="' + c[0] + '">' + esc(c[1]) + '</button>').join('') +
+box.innerHTML = '<div class="askc" role="group" aria-label="Questions">' + KNOW.chips.filter(c => c[0] !== 'night' || W).filter(c => c[0] !== 'bill' || D.bill).map(c => '<button type="button" data-k="' + c[0] + '">' + esc(c[1]) + '</button>').join('') +
   '</div><form class="aski"><input type="text" enterkeyhint="search" autocomplete="off" maxlength="80" aria-label="Ask the building" placeholder="' + (small() ? 'Ask, or a room: cafe, ' + (W ? 'masjid…' : 'gym…') : 'Ask the building, or type a room: cafe, ' + (W ? 'masjid, creative…' : 'finance, gym…')) +
   '"><button type="submit" aria-label="Ask">&#8593;</button></form>';
 const card = document.createElement('div'); card.className = 'askk'; card.setAttribute('role', 'status');
@@ -295,12 +295,15 @@ function draw(again) {
 }
 function room(n) { chip(null); cur = {n}; draw(); return n; }
 function run(k) {
+  if (k === 'bill') return bill(0);
   chip(k);
   if (k === 'night') return round(0);
   const a = answer(k);
   if (!a.rooms.length) { chip(null); note(a.none, k === 'now', 7000); return []; }
   cur = {k, list: a.rooms, i: 0, head: a.head}; draw(); return a.rooms.map(x => x.n);
 }
+// "Cut the bill" is a layer of its own (cut_bill.js), ready a moment after this one
+function bill(n) { chip(null); if (window.cutBill) return window.cutBill.open() ? 'bill' : null; if (n > 20 || !D.bill) { note('The bills are not on this page now.'); return null; } setTimeout(() => bill(n + 1), 300); return 'bill'; }
 function pick(names, way) {
   open('<div class="h">Which one?</div><div class="r">' + names.map((n, i) => '<button type="button" data-i="' + i + '">' + esc(short(n)) + '</button>').join('') + '</div>');
   card.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const n = names[+b.dataset.i]; close(); if (way && W) wayTo(n); else room(n); });

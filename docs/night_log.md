@@ -2387,3 +2387,6 @@ days ago: 0.9 s.
 * 23 Dec 22:50. Every camera looked at once at night with the new finder: 189 answered; of its 29 boxes 24 were people, 3
   things in the street and the parking, 2 could not be settled; no office room had somebody made up. `check_room --all` held
   every picture till its end (a gigabyte beside the loop): now one batch at a time. cd_nvr3 refuses a camera now and then.
+* 23 Dec 23:21. "Cut the bill" in the 3D. Its sums in the browser against `cut_bill.saved`: 312 settings a campus, none differs.
+  On the real page, both campuses, laptop and phone: opened by the chat's link in 18-31 s, no error. Found on the way: 140-H's
+  December bill was typed without its MDI, which had hidden the peak lever and priced a unit too high; now neither happens.

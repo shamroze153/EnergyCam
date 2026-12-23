@@ -10,10 +10,16 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(HERE); sys.path.insert(0, HERE)
 
 
-def build():
+def build(campus="140-H"):
     import importlib, twin_rooms, twin_look, twin_watch
     importlib.reload(twin_rooms); importlib.reload(twin_watch)
-    data = twin_rooms.scene()
+    data = twin_rooms.scene(campus=campus)
+    try:                           # "Cut the bill": the real bills, a week's share made up
+        import campus_bills, cut_bill, karachi_heat as kh
+        data["bill"] = cut_bill.data(campus, campus_bills.load(), kh.load(), kh.load_sun(), {"2026-11": 6380.0},
+                                     {"share": 0.07, "span": "16–22 Dec"})
+    except Exception as e:
+        print("no bill:", e)
     try:
         cl = twin_look.clouds(rooms=None)
         data["photos"] = {r: {k: c[k] for k in ("cam", "gw", "gh", "g", "eye", "photo")}
@@ -34,10 +40,10 @@ class H(http.server.BaseHTTPRequestHandler):
         if p == "/frame":              # as on the page: in a frame, the live feed on the window round it
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers()
             self.wfile.write(b'<meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0"><iframe src="/" style="border:0;width:100vw;height:100vh"></iframe>'); return
-        if p not in ("/", "/index.html"):
+        if p not in ("/", "/index.html", "/141"):      # /141: 141-C/D's rooms
             self.send_response(404); self.end_headers(); return
         try:
-            body, code = build().encode(), 200
+            body, code = build("141-C/D" if p == "/141" else "140-H").encode(), 200
         except Exception:
             import traceback; body, code = ("<pre>" + traceback.format_exc()).encode(), 500
         self.send_response(code); self.send_header("Content-Type", "text/html; charset=utf-8")
