@@ -205,18 +205,21 @@ const picks = [], glows = [];
 // place; compactRoom joins copies of it.
 const BOXES = new Map();
 function box(w, h, d, mat, x, y, z, parent, round) {
-  const key = (round ? 'r' + round : 'b') + ':' + w.toFixed(4) + ':' + h.toFixed(4) + ':' + d.toFixed(4);
+  const mu = mat && mat.userData && mat.userData.m, vc = mu && mat.userData.vc;
+  const key = (round ? 'r' + round : 'b') + (mu ? vc ? 'v' : 'm' : '') + ':' + w.toFixed(4) + ':' + h.toFixed(4) + ':' + d.toFixed(4);
   let g = BOXES.get(key);
-  if (!g) { g = round ? new RoundedBoxGeometry(w, h, d, 3, round) : new THREE.BoxGeometry(w, h, d); BOXES.set(key, g); }
+  if (!g) { g = round ? new RoundedBoxGeometry(w, h, d, 3, round) : vc && h > 2.2 ? tallBox(w, h, d) : new THREE.BoxGeometry(w, h, d); if (mu) metreUV(g, vc); BOXES.set(key, g); }
   const m = new THREE.Mesh(g, mat); m.position.set(x, y, z);
   m.castShadow = m.receiveShadow = true; (parent || root).add(m); return m;
 }
 function cyl(r1, r2, h, mat, x, y, z, parent, seg) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg || 20), mat);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg || 20), mat), u = mat && mat.userData;
+  if (u && u.m) { const uv = m.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.PI * 2 * r1, uv.getY(i) * h); if (u.vc) whiteOf(m.geometry); }
   m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; (parent || root).add(m); return m;
 }
 function plane(w, h, mat, x, y, z, ry, parent) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z);
+  if (mat && mat.userData && mat.userData.m) metreUV(m.geometry, mat.userData.vc);
   m.rotation.y = ry || 0; m.receiveShadow = true; (parent || root).add(m); return m;
 }
 // a glowing marker on an asset (his "click any glowing asset")
@@ -240,16 +243,18 @@ let segRec = null;
 function glassWall(len, x, z, ry, parent, doorFrom, doorTo) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; (parent || root).add(g);
   plane(len, H, M.glass, len / 2, H / 2, 0, 0, g).castShadow = false;
-  box(len, 0.05, 0.06, M.frame, len / 2, H - 0.03, 0, g); box(len, 0.05, 0.06, M.frame, len / 2, 0.03, 0, g);
-  for (let p = 0; p <= len + 1e-6; p += Math.max(0.9, len / Math.round(len / 1.1))) box(0.05, H, 0.06, M.frame, Math.min(p, len), H / 2, 0, g);
-  if (doorFrom != null) { box(doorTo - doorFrom, 0.08, 0.07, M.frame, (doorFrom + doorTo) / 2, 2.25, 0, g); }
+  const fr = is141 ? M.frame : RS.frame;           // (140-H's are white, his photos)
+  box(len, 0.05, 0.06, fr, len / 2, H - 0.03, 0, g); box(len, 0.05, 0.06, fr, len / 2, 0.03, 0, g);
+  for (let p = 0; p <= len + 1e-6; p += Math.max(0.9, len / Math.round(len / 1.1))) box(0.05, H, 0.06, fr, Math.min(p, len), H / 2, 0, g);
+  if (doorFrom != null) { box(doorTo - doorFrom, 0.08, 0.07, fr, (doorFrom + doorTo) / 2, 2.25, 0, g);
+    if (!is141) glassDoor(g, doorFrom, doorTo); }
   if (segRec) segRec.push({o: g, len, d: doorFrom != null ? [doorFrom, doorTo] : null, glass: 1});
   return g;
 }
 function wall(len, x, z, ry, mat, parent, h) {
   const m = box(len, h || H, 0.12, mat || M.wall, 0, (h || H) / 2, 0, parent);
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; m.position.set(len / 2, (h || H) / 2, 0);
-  g.add(m); (parent || root).add(g);
+  g.add(m); (parent || root).add(g); if ((h || H) > 2) skirt(0, len, g);
   if (segRec && (h || H) > 0.9) segRec.push({o: g, len, d: null, h: h || H});
   return g;
 }
@@ -262,7 +267,7 @@ function doorWall(len, x, z, ry, mat, parent, d0, d1) {
   box(d0, H, 0.12, m, d0 / 2, H / 2, 0, g); box(len - d1, H, 0.12, m, (d1 + len) / 2, H / 2, 0, g);
   box(d1 - d0, H - DH, 0.12, m, (d0 + d1) / 2, (H + DH) / 2, 0, g);
   for (const p of [d0, d1]) box(0.06, DH, 0.15, M.frame, p, DH / 2, 0, g);
-  box(d1 - d0 + 0.06, 0.06, 0.15, M.frame, (d0 + d1) / 2, DH, 0, g);
+  box(d1 - d0 + 0.06, 0.06, 0.15, M.frame, (d0 + d1) / 2, DH, 0, g); skirt(0, d0 - 0.03, g); skirt(d1 + 0.03, len, g);
   if (segRec) segRec.push({o: g, len, d: [d0, d1], h: H});
   return g;
 }
@@ -280,17 +285,124 @@ function sofa(len, x, z, ry, parent, cushions) {
   }
   return g;
 }
+// ============================================== 23 Dec: what the rooms are made of
+// Shamroze: "existing 3D ... real bnade pics video dekh kr ... CCTV se bhi, real walls". Every wall was a
+// brown plaster stretched over its whole length and nearly every floor the same blue-grey stone. Now:
+//  - RS: the surfaces themselves. photo_*.webp are cut from his own phone photos (his yes, 23 Dec): a bare
+//    patch, laid flat, its light taken out; rr_*.webp are drawn (walk_tools/real_tex.py). Each is laid at
+//    its real size: a material with userData.m has its geometry's UVs in metres (metreUV);
+//  - a wall is a little darker at its foot and under the ceiling (vertex colours, tallBox), has a skirting,
+//    and a room has a ceiling, seen only from below (its back is not drawn, so from above nothing hides).
+const RS = {}, RT = {files: [], got: {}};
+// name, its colour until the picture is there, its tint on it, roughness, the pictures [colour, relief, gloss],
+// their size in metres (0 = laid once on the whole piece), how strong the relief, a wall (shaded at foot and top)
+function surf(k, flat, tint, rough, tx, unit, ns, vc) {
+  const m = new THREE.MeshStandardMaterial({color: flat, roughness: rough, vertexColors: !!vc});
+  m.userData = {m: unit ? 1 : 0, vc: vc ? 1 : 0, tx, tint, unit, ns: ns == null ? 1 : ns};
+  for (const f of tx) if (f && !RT.files.includes(f)) RT.files.push(f); return (RS[k] = m);
+}
+const cutOf = n => ['photo_' + n + '_diff', 'photo_' + n + '_nor'];
+surf('paint', 0xe2dfd9, [0.955, 0.925, 0.885], 0.86, cutOf('stairs_paint'), [0.78, 0.78], 0.45, 1); M.wall = RS.paint;
+surf('cement', 0xb9b3a9, [0.98, 0.97, 0.96], 0.88, cutOf('basement_cement'), [1.65, 1.4], 1.2, 1);
+surf('comb', 0xc6cac8, [1, 1, 1], 0.7, ['rr_comb_diff', 'rr_comb_nor'], [1.6, 1.6], 0.8, 1);
+surf('porcelain', 0xdcdad5, [0.82, 0.815, 0.81], 0.62, ['rr_porcelain_diff', 'rr_porcelain_nor', 'rr_porcelain_rough'], [2.4, 2.4], 0.5);
+surf('cafetile', 0xb3a698, [0.80, 0.745, 0.68], 0.8, ['rr_porcelain_diff', 'rr_porcelain_nor', 'rr_porcelain_rough'], [2.4, 2.4], 0.5);
+surf('darktile', 0x39322e, [0.8, 0.78, 0.76], 0.5, cutOf('ways_darktile'), [1.8, 1.8], 1);
+surf('greytile', 0x8a8782, [1.02, 1, 0.98], 0.95, ['rr_greytile_diff', 'rr_tile60_nor', 'rr_tile60_rough'], [2.4, 2.4], 0.4);
+surf('lightplank', 0xa98f78, [1.1, 1.08, 1.04], 0.55, cutOf('lounge_plank'), [2.1, 1.2], 1);
+surf('stone', 0xa89a8a, [1.02, 1, 0.97], 0.72, cutOf('basement_stone'), [2.4, 1.2], 1);
+surf('stoneD', 0x7d736a, [0.72, 0.68, 0.63], 0.72, cutOf('basement_stone'), [2.4, 1.2], 1);
+surf('slat', 0xc49d78, [1.12, 1.1, 1.0], 0.6, cutOf('ways_oak'), [0.6, 1.04], 1);
+surf('turf', 0x3f8a33, [1.25, 1.35, 1.3], 1, ['photo_courtyard_turf_diff'], [0.62, 0.76]);
+surf('felt', 0x1f4a26, [0.55, 0.62, 0.8], 1, ['photo_courtyard_turf_diff'], [0.62, 0.76]);                  // the dark green strips by the doors
+surf('ash', 0xe9e4d8, [0.9, 0.87, 0.82], 0.5, cutOf('reception_ash'), [0.576, 0.7], 1);
+surf('coral', 0xc2503c, [1.12, 1.1, 1.05], 0.6, cutOf('reception_coral'), [0.75, 1.22], 1);
+surf('rosette', 0xb9b1a2, [1.4, 1.36, 1.27], 0.9, cutOf('reception_rosette'), [0.66, 0.62], 2.6);
+surf('mosaic', 0x223a66, [1.1, 1.1, 1.12], 0.4, cutOf('reception_mosaic'), 0, 1);
+surf('rug', 0xb8ada0, [0.92, 0.9, 0.88], 1, cutOf('reception_rug'), 0, 1);
+surf('stairwood', 0x9a5a38, [1, 1, 1], 0.5, cutOf('stairs_wood'), 0, 1);
+// plain ones: skirtings (white, the offices' grey tile, the corridors' dark), the ceilings
+const plainS = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: r}, o || {}));
+RS.skW = plainS(0xe6e3dd, 0.5); RS.skG = plainS(0x7d7a75, 0.7); RS.skD = plainS(0x332d2a, 0.6);
+RS.ceil = plainS(0xf3f2ee, 0.95, {emissive: 0xf3f2ee, emissiveIntensity: 0.42}); RS.ceilD = plainS(0x1b1c1e, 0.95);
+RS.frame = plainS(0xe4e6e5, 0.38, {metalness: 0.25});                              // the glass's white aluminium profiles
+RS.chair = plainS(0x191a1c, 0.88); RS.nylon = plainS(0x202225, 0.55);
+RS.steel = plainS(0xc3c6c9, 0.28, {metalness: 0.85});
+RS.film = plainS(0xc4d2cb, 0.4, {side: THREE.DoubleSide});                     // the frosted film on the meeting rooms' glass
+RS.velvet = plainS(0x25506f, 0.95); RS.cream = plainS(0xcac3b5, 0.9); RS.black = plainS(0x17181a, 0.5);
+RS.joint = plainS(0xa9a49c, 0.9);                                              // the thin lines between wall panels
+function dressSurf(got) {
+  RT.files.forEach((n, i) => { if (got && got[i]) RT.got[n] = got[i]; }); const X = RT.got;
+  for (const k of Object.keys(RS)) { const m = RS[k], u = m.userData, tx = u.tx; if (!tx || !X[tx[0]]) continue;
+    for (const f of tx) if (X[f]) { if (u.unit) X[f].repeat.set(1 / u.unit[0], 1 / u.unit[1]); else { X[f].wrapS = X[f].wrapT = THREE.RepeatWrapping; X[f].repeat.set(-1, 1); } }      // (the building is drawn mirrored)
+    m.map = X[tx[0]]; m.color.setRGB(...u.tint);
+    if (X[tx[1]]) { m.normalMap = X[tx[1]]; m.normalScale.set(u.ns, u.ns); }
+    if (X[tx[2]] && !phone) m.roughnessMap = X[tx[2]];
+    u.real = true; m.needsUpdate = true; }
+}
+// UVs in metres, by which way each face looks (the pieces are made round their own middle)
+function metreUV(geo, vc) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    if (ay > ax && ay > az) uv.setXY(i, p.getX(i), p.getZ(i)); else if (ax > az) uv.setXY(i, p.getZ(i), p.getY(i)); else uv.setXY(i, p.getX(i), p.getY(i)); }
+  if (vc && !geo.attributes.color) whiteOf(geo); return geo;
+}
+function whiteOf(geo) { geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3)); return geo; }
+// a glass door in a glass wall: its white stiles and the long steel pull handles, one each side
+function glassDoor(g, a, b) {
+  for (const p of [a, b]) box(0.045, 2.22, 0.075, RS.frame, p, 1.11, 0, g);
+  for (const s of [-1, 1]) { cyl(0.014, 0.014, 0.52, RS.steel, b - 0.13, 1.12, s * 0.06, g, 8); for (const y of [0.95, 1.29]) box(0.018, 0.018, 0.055, RS.steel, b - 0.13, y, s * 0.032, g); }
+}
+// a full-height wall or column: rows of vertices where the light falls off, at its foot and under the ceiling
+const SHADE = [[0, 0.66], [0.07, 0.82], [0.38, 1], [-0.42, 1], [-0.08, 0.92], [0, 0.8]];
+function tallBox(w, h, d) {
+  const g = new THREE.BoxGeometry(w, h, d, 1, 5, 1), p = g.attributes.position; whiteOf(g); const c = g.attributes.color;
+  for (let i = 0; i < p.count; i++) { const k = Math.round((p.getY(i) / h + 0.5) * 5), [o, v] = SHADE[k];
+    p.setY(i, (k < 3 ? -h / 2 : h / 2) + o); c.setXYZ(i, v, v * (k ? 1 : 0.985), v * (k ? 1 : 0.97)); }
+  return g;
+}
+// the place being built, and what it has: its floor, its skirting, its ceiling
+let roomNow = null;
+const FLOORS_OF = {'140-H Reception': 'porcelain', 'Main Lobby': 'porcelain', 'Marketing': 'greytile', 'Admin Room': 'greytile', 'AutoOS': 'greytile', 'Creative Room': 'greytile', 'Wellows': 'greytile',
+  'HR Room': 'greytile', 'IT Head Room': 'greytile', 'Small Meeting Room': 'lightplank', 'Left Lane': 'darktile', 'Back Passage': 'darktile', 'UPS Room': 'greytile', 'H Stairs': 'darktile',
+  'Meeting Pod': 'lightplank', 'Old Finance Room': 'greytile', 'Cyber Security Room': 'greytile', 'Room 17': 'greytile', 'Room 18': 'greytile', 'Data Centre Operations': 'greytile',
+  'DR Rooms Lobby': 'darktile', 'First Floor Corridor': 'darktile', 'First Floor Lobby': 'darktile', 'H First Floor Lobby': 'lightplank', 'H First Floor Sitting Area': 'turf',
+  'Basement': 'stone', 'DL Department': 'stone', 'Basement Meeting Room': 'stoneD', 'Prompt Cafe': 'cafetile', 'Pantry': 'cafetile', 'Mosque': 'porcelain', 'Ablution Area': 'porcelain',
+  'Cafe Shoe Rack': 'porcelain', 'Prompt Cafe Gate': 'porcelain', 'Cafe Hand Washing': 'porcelain'};
+const floorOfRoom = r => is141 ? null : RS[FLOORS_OF[r.name]] || null;
+const SKIRT = {porcelain: 'skW', cafetile: 'skW', darktile: 'skD', greytile: 'skG', lightplank: 'skD', turf: 'skD', stone: null, stoneD: null};
+function skirt(a, b, g) { if (!roomNow || b - a < 0.05) return; const k = SKIRT[FLOORS_OF[roomNow.name]]; if (!k || is141) return;
+  box(b - a, 0.1, 0.146, RS[k], (a + b) / 2, 0.05, 0, g).castShadow = false; }
+const CEIL_KIND = new Set(['reception', 'boardroom', 'lobby', 'openoffice', 'admin', 'mosque', 'pantry', 'datacentre', 'lounge', 'corridor', 'ups', 'coffee', 'inverter', 'shoerack', 'ablution', 'advisor', 'gcr', 'washroom', 'hall', 'cafe']);
+function ceiling(r, g) {
+  if (is141 || !CEIL_KIND.has(r.kind) || (r.kind === 'openoffice' && ((rooms[r.name] || r).level || 0) < 0 && 0)) return;
+  const dark = r.kind === 'cafe' || (r.kind === 'openoffice' && ((rooms[r.name] || r).level || 0) < 0);
+  const c = plane(r.w, r.d, dark ? RS.ceilD : RS.ceil, r.w / 2, H - 0.004, r.d / 2, 0, g); c.rotation.x = Math.PI / 2; c.receiveShadow = false; c.userData.noAO = true;
+}
+// ============================================== (end of 23 Dec's block)
 // Its back is on +z: the sitter faces -z (1 Dec: run(), the meeting table,
 // the Board Room and the data centre had turned theirs to the desk)
 function officeChair(x, z, ry, parent, seat, back) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry || 0; (parent || root).add(g);
-  g.userData.seatRy = ry || 0;
-  cyl(0.03, 0.03, 0.4, M.chrome, 0, 0.25, 0, g);
-  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; const l = box(0.3, 0.03, 0.04, M.black, Math.cos(a) * 0.15, 0.05, Math.sin(a) * 0.15, g); l.rotation.y = -a; }
-  box(0.5, 0.08, 0.48, seat, 0, 0.47, 0, g, 0.03);
-  const b = box(0.48, 0.62, 0.06, back, 0, 0.86, 0.24, g, 0.03); b.rotation.x = 0.12;
-  box(0.36, 0.14, 0.05, seat, 0, 1.12, 0.28, g, 0.02);
-  return g;
+  g.userData.seatRy = ry || 0; const c = chairParts(), put = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; g.add(m); };
+  const cloth = m => m === M.black || m === M.dark ? RS.chair : m;
+  if (is141 || seat === back) { put(c.seat, cloth(seat)); put(c.back, cloth(back)); } else { put(c.seat, cloth(seat)); put(c.back, cloth(back)); put(c.head, cloth(seat)); }
+  put(c.base, RS.nylon); return g;
+}
+// 23 Dec, his photos: a high curved back of black mesh, a waterfall seat, T arms, a black five-star base on
+// castors. The parts are made once and shared: 700 triangles a chair (1,900 before).
+let CHP = null;
+function chairParts() {
+  if (CHP) return CHP;
+  const at = (geo, x, y, z, rx, ry) => { if (rx) geo.rotateX(rx); if (ry) geo.rotateY(ry); geo.translate(x, y, z); return geo.index ? geo.toNonIndexed() : geo; }, B = (w, h, d, a, b, c) => new THREE.BoxGeometry(w, h, d, a, b, c);
+  const bend = (geo, f) => { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const v = f(p.getX(i), p.getY(i), p.getZ(i)); p.setXYZ(i, v[0], v[1], v[2]); } geo.computeVertexNormals(); return geo; };
+  const seat = at(bend(B(0.5, 0.08, 0.48, 6, 1, 5), (x, y, z) => [x * (1 - 0.1 * (z > 0 ? z / 0.24 : 0)), y * (1 - 0.35 * Math.pow(Math.abs(x) / 0.25, 4)) - (z < -0.1 ? Math.pow((-z - 0.1) / 0.14, 2) * 0.045 : 0) + 0.012 * Math.pow(x / 0.25, 2), z]), 0, 0.47, 0);
+  const back = at(bend(B(0.46, 0.66, 0.035, 6, 7, 1), (x, y, z) => { const t = y / 0.66 + 0.5, w = 0.86 + 0.14 * Math.sin(Math.PI * Math.min(1, t * 1.15)); return [x * w, y, z - 0.055 * Math.pow(x / 0.23, 2) + 0.05 * Math.pow(t - 0.35, 2) * 2 - 0.03 * Math.sin(Math.PI * t)]; }), 0, 0.88, 0.25, 0.1);
+  const head = at(bend(B(0.3, 0.15, 0.04, 4, 2, 1), (x, y, z) => [x, y, z - 0.04 * Math.pow(x / 0.15, 2)]), 0, 1.3, 0.31, 0.12);
+  const L = [at(new THREE.CylinderGeometry(0.028, 0.034, 0.36, 8), 0, 0.26, 0), at(B(0.3, 0.05, 0.26), 0, 0.41, 0.02), at(B(0.07, 0.42, 0.03), 0, 0.62, 0.285, 0.12)];
+  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5 + 0.3; L.push(at(B(0.29, 0.028, 0.045), Math.cos(a) * 0.155, 0.082, Math.sin(a) * 0.155, 0, -a), at(B(0.05, 0.055, 0.03), Math.cos(a) * 0.29, 0.03, Math.sin(a) * 0.29, 0, -a + 0.6)); }
+  for (const s of [-1, 1]) L.push(at(B(0.03, 0.22, 0.05), s * 0.27, 0.56, 0.04), at(B(0.07, 0.025, 0.25), s * 0.275, 0.68, 0));
+  return (CHP = {seat, back, head, base: mergeGeometries(L, false)});
 }
 // 1 Dec ("3d bh max krdi effort real bnao"): a figure with a head, hair,
 // shoulders, arms, hands and legs instead of a box and a can -- one merged
@@ -514,7 +626,7 @@ function downlights(r, g, n, cols, key) {
   const rows = Math.ceil(n / cols), grp = new THREE.Group(); g.add(grp);
   for (let i = 0; i < n; i++) { const c = i % cols, w = Math.floor(i / cols);
     const x = r.w * (c + 0.5) / cols, z = r.d * (w + 0.5) / rows;
-    cyl(0.07, 0.07, 0.02, M.shelfLight, x, H - 0.01, z, grp); halo(x, H - 0.05, z, 0xfff6e0, 0.55, grp); }
+    cyl(0.085, 0.085, 0.02, M.shelfLight, x, H - 0.01, z, grp); halo(x, H - 0.05, z, 0x544f46, 0.3, grp); }
   asset(grp, r, key);
 }
 // 1 Dec (Shamroze: "3d hang ho rahi"): a place is built the first time it is
@@ -530,7 +642,9 @@ function buildRoom(r) {
   r = local(r);                     // a room turned to the side is built in its own frame
   if (r.kind === 'entrance') { buildEntrance(r, g); return; }
   if (r.kind === 'skylight') { buildSkylight(r, g); return; }      // glass over a hole: no floor
-  const floorMat = r.kind === 'boardroom' ? M.carpet.clone() : M.floor.clone();
+  const own = floorOfRoom(r); roomNow = r;           // (23 Dec: the place's own floor, RS)
+  const floorMat = own || (r.kind === 'boardroom' ? M.carpet.clone() : M.floor.clone());
+  if (!own) {
   floorMat.map = floorMat.map.clone(); floorMat.map.needsUpdate = true;
   if (r.kind === 'boardroom') floorMat.color.setHex(0x8a8c90);    // 10 Dec, his photos: a charcoal carpet, not light grey
   if (r.kind === 'reception' && M.floor.userData.real) floorMat.color.setRGB(2.2, 2.2, 2.15);   // and the Reception's white porcelain
@@ -538,10 +652,12 @@ function buildRoom(r) {
   floorMat.map.repeat.set(r.w / unit, r.d / unit);
   if (floorMat.normalMap) { floorMat.normalMap = floorMat.normalMap.clone(); floorMat.normalMap.needsUpdate = true; floorMat.normalMap.repeat.set(r.w / unit, r.d / unit); }
   if (floorMat.roughnessMap) { floorMat.roughnessMap = floorMat.roughnessMap.clone(); floorMat.roughnessMap.needsUpdate = true; floorMat.roughnessMap.repeat.set(r.w / unit, r.d / unit); }
+  }
   const f = plane(r.w, r.d, floorMat, r.w / 2, 0, r.d / 2, 0, g); f.rotation.x = -Math.PI / 2;
   f.userData.room = r.name; picks.push(f);
   segRec = [];
-  try { builderOf(r)(r, g); } finally { roomWalls[r.name] = wallsOf(r, g, segRec); segRec = null; }
+  try { builderOf(r)(r, g); } finally { roomWalls[r.name] = wallsOf(r, g, segRec); segRec = null; roomNow = null; }
+  ceiling(r, g);
   colourRoom(r, g);
   try { roomSign(r, g); } catch (e) {}
   try { doorSlats(r, g); } catch (e) {}
@@ -645,22 +761,18 @@ function neutral(hex, keep, lo, hi) {
   c.setHSL(hsl.h, hsl.s * keep, Math.min(hi == null ? 1 : hi, Math.max(lo || 0, hsl.l))); return c;
 }
 function cementWall() {      // the basement's grey microcement: the plaster texture, tinted
-  const m = M.wall.clone();
-  if (M.wall.userData.real) { m.color.setRGB(1.9, 2.05, 2.4); m.normalScale = new THREE.Vector2(0.5, 0.5);
-    if (m.map) { m.map = m.map.clone(); m.map.repeat.set(4, 2); m.map.needsUpdate = true; } }
-  else m.color.setHex(0xbdbbb6);
-  m.emissive = new THREE.Color(0x1a1a19); return m;
+  return RS.cement;
 }
 function colourRoom(r, g) {
   const c = r.colors; if (!c || r.kind === 'reception' || r.kind === 'boardroom') return;
   const made = {}, furn = (c.furniture || []).filter(h => { const n = parseInt(h.slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) < 300; });
-  const wallC = c.wall && neutral(c.wall, 0.2, 0.86), floorC = c.floor && neutral(c.floor, 0.25, 0.42, 0.8);
+  const wallC = c.wall && neutral(c.wall, 0.1, 0.9), floorC = c.floor && neutral(c.floor, 0.25, 0.42, 0.8);
   // 10 Dec, his basement photos (b001-b080): light grey cement walls, a light
   // beige-grey stone floor, the meeting room's a darker grey -- the cameras'
   // colours down there come out dim and brown under its lights
   const B = ((rooms[r.name] || r).level || 0) < 0 && r.kind === 'openoffice', meet = B && (r.style || {}).layout === 'meeting';
   g.traverse(o => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || (o.userData.room && o.material.userData.m)) return;          // (its own floor, RS: as it is)
     if (B && o.userData.room === r.name) {
       // (14 Dec, ch21/23/24 and DL's dvr2 ch1: a grey stone, lighter than the meeting room's, not near-white)
       if (o.material.userData.real) o.material.color.setRGB(...(meet ? [1.45, 1.36, 1.24] : [2.1, 2.0, 1.82])); else o.material.color.setHex(meet ? 0x8c8780 : 0xa8a298);
@@ -668,7 +780,7 @@ function colourRoom(r, g) {
     }
     // (14 Dec, DL's camera dvr2 ch1: its walls and columns are painted white; the cement is the
     // big office's and the meeting room's, the rooms marked walls: concrete)
-    if (B && (r.style || {}).walls === 'concrete' && (o.material === M.wall || o.material === M.beige || o.material === M.concrete)) { o.material = made.b || (made.b = cementWall()); return; }
+    if (B && (r.style || {}).walls === 'concrete' && o.material === M.wall) { o.material = cementWall(); return; }
     if (o.userData.room === r.name && floorC) {
       // on a real tile texture the measured colour tints it, lighter (the texture brings its own shade)
       const col = floorC.clone();
@@ -679,8 +791,7 @@ function colourRoom(r, g) {
     // without it a back wall in the key light's shadow read dark brown, the cameras' walls are white)
     // (14 Dec, his first-floor photos 48-71: the offices' walls are a clean white paint; on the
     // plaster texture the measured colour left them a mottled grey-beige -- lifted there)
-    if ((o.material === M.wall || o.material === M.beige) && wallC) o.material = made.w || (made.w = new THREE.MeshStandardMaterial({color: ((rooms[r.name] || r).level || 0) === 1 && M.wall.userData.real ? wallC.clone().multiplyScalar(1.4) : wallC, roughness: 0.9, emissive: wallC, emissiveIntensity: 0.18,
-      map: M.wall.userData.real ? M.wall.map : null, normalMap: M.wall.userData.real ? M.wall.normalMap : null}));
+    if (o.material === M.wall && wallC) { if (!made.w) { made.w = M.wall.clone(); made.w.color.copy(wallC); made.w.emissive = wallC; made.w.emissiveIntensity = 0.18; } o.material = made.w; }
     else if (o.material === M.concrete && c.wall) { if (!made.c) { made.c = M.concrete.clone(); made.c.color.copy(neutral(c.wall, 0.2)); } o.material = made.c; }
     else if (o.material === M.chairOrange && furn[0]) { if (!made.o) { made.o = M.chairOrange.clone(); made.o.color.set(furn[0]); } o.material = made.o; }   // (a clone keeps the real fabric)
   });
@@ -816,68 +927,81 @@ function buildReception(r, g) {
   // a navy stripe -- the same textures, tinted (never flat colours).
   const real = m => m.userData.real, tint = (m, rr, gg, bb, rep) => { const c = m.clone();
     if (real(m)) { c.color.setRGB(rr, gg, bb); if (rep && c.map) { c.map = c.map.clone(); c.map.repeat.set(rep[0], rep[1]); c.map.needsUpdate = true; } } return c; };
-  const rw = tint(M.wall, 2.7, 2.8, 3.05, [9, 3]), ash = tint(M.oak, 2.6, 3.6, 5.2);
-  if (!real(M.oak)) ash.color.setHex(0xf4f1ea);
-  if (rw.normalMap) rw.normalScale = new THREE.Vector2(0.35, 0.35);     // a smooth painted wall, not rough plaster
+  // 23 Dec: these surfaces are his photos' own now (RS): the paint, the indigo tiles, the rust panels, the
+  // carved rosettes, the limed ash of the counter, the rug
+  const rw = M.wall, ash = RS.ash, golden = tint(M.oak, 2.3, 2.15, 1.75); if (!real(M.oak)) golden.color.setHex(0xd6aa73);
+  const joint = (x, y, z, w, h, d) => { box(w, h, d, RS.joint, x, y, z, g).castShadow = false; };
   const rx = x => Math.min(r.w - 2.4, x);                           // (a shorter plan keeps the order)
   wall(r.w, 0, r.d, 0, rw, g);
   const xs = {sofa: 2.15, rust1: rx(4.2), mos: rx(5.9), rust2: rx(7.6), jali: rx(9.05)};
-  plane(0.9, H, M.rust, xs.rust1, H / 2, r.d - 0.07, Math.PI, g);
-  plane(2.5, H, M.mosaic, xs.mos, H / 2, r.d - 0.07, Math.PI, g);
-  plane(0.9, H, M.rust, xs.rust2, H / 2, r.d - 0.07, Math.PI, g);
+  const BEAM = 0.42, hb = H - BEAM;             // the beam along the wall: the panels end under it (his photos 14, 33)
+  plane(0.9, hb, RS.coral, xs.rust1, hb / 2, r.d - 0.07, Math.PI, g);
+  plane(2.5, hb, RS.mosaic, xs.mos, hb / 2, r.d - 0.07, Math.PI, g);
+  plane(0.9, hb, RS.coral, xs.rust2, hb / 2, r.d - 0.07, Math.PI, g);
+  { const x0 = xs.rust1 - 0.6, x1 = Math.min(r.w - 0.06, xs.jali + 0.97);
+    box(x1 - x0, BEAM, 0.26, M.wall, (x0 + x1) / 2, H - BEAM / 2, r.d - 0.19, g);
+    for (const px of [xs.rust1 - 0.525, xs.rust2 + 0.525, xs.jali + 0.91]) if (px < r.w - 0.1) box(0.15, hb, 0.2, M.wall, px, hb / 2, r.d - 0.16, g); }
+  for (const jx of [0.95, 2.15, 3.35]) joint(jx, H / 2 + 0.05, r.d - 0.062, 0.006, H - 0.1, 0.006);
+  joint(xs.sofa - 0.3, H - BEAM, r.d - 0.062, xs.rust1 + 0.0 - 0.6, 0.006, 0.006);
   // the counter in front of the mosaic, its return toward the stairs
   const counter = new THREE.Group(), cx0 = xs.mos; g.add(counter);
-  box(3.0, 1.05, 0.55, ash, cx0, 0.525, r.d - 1.55, counter, 0.02);
-  box(3.1, 0.04, 0.72, ash, cx0, 1.07, r.d - 1.5, counter);
-  box(0.55, 1.05, 1.05, ash, cx0 + 1.775, 0.525, r.d - 1.05, counter, 0.02);
-  box(3.0, 0.07, 0.07, M.blue, cx0, 0.035, r.d - 1.84, counter);
-  { const st = plane(1.3, 0.07, M.blue, cx0 - 1.08, 0.55, r.d - 1.83, Math.PI, counter); st.rotation.z = 0.86; st.castShadow = false; }
+  const navy = plainS(0x232c42, 0.45);
+  box(3.0, 0.98, 0.55, ash, cx0, 0.57, r.d - 1.55, counter, 0.03);
+  box(3.04, 0.045, 0.74, ash, cx0, 1.075, r.d - 1.49, counter, 0.015);
+  box(0.55, 0.98, 1.05, ash, cx0 + 1.775, 0.57, r.d - 1.05, counter, 0.03);
+  box(2.94, 0.09, 0.5, navy, cx0, 0.045, r.d - 1.54, counter); box(0.5, 0.09, 1.0, navy, cx0 + 1.775, 0.045, r.d - 1.05, counter);
+  { const st = plane(1.72, 0.085, navy, cx0 - 0.76, 0.575, r.d - 1.829, Math.PI, counter); st.rotation.z = 0.6; st.castShadow = false; }      // the dark channel across its front
   officeChair(cx0 + 0.3, r.d - 0.85, 0, g, M.white, M.white);
   const lap = new THREE.Group(); g.add(lap);
   box(0.34, 0.02, 0.24, M.black, cx0 + 0.1, 1.1, r.d - 1.45, lap);
   const sc = box(0.34, 0.22, 0.015, M.black, cx0 + 0.1, 1.21, r.d - 1.33, lap); sc.rotation.x = 0.25;
   box(0.5, 0.03, 0.2, M.black, cx0 + 1.0, 1.1, r.d - 1.6, lap);      // the keyboard
-  asset(lap, r, 'PC-01'); halo(cx0 + 0.1, 1.25, r.d - 1.4, 0xfff6e0, 0.5, g);
+  asset(lap, r, 'PC-01');
   // the lounge end: the orange TV wall, the tower AC in its corner, the tree
   // trunk in its lit niche by the glass; the long sofa under the logo
   wall(r.d, 0, r.d, Math.PI / 2, rw, g);
-  plane(r.d - 1.15, H, M.orange, 0.07, H / 2, (r.d + 1.1) / 2, Math.PI / 2, g);
+  { const oz = (r.d + 1.1) / 2, ow = r.d - 1.15;                     // its lacquered panels: four across, two high
+    plane(ow, H - 0.1, plainS(0xbd4431, 0.45), 0.068, H / 2 + 0.05, oz, Math.PI / 2, g);
+    const dk = plainS(0x8f3322, 0.8);
+    for (const k of [-0.25, 0, 0.25]) box(0.006, H - 0.1, 0.006, dk, 0.068, H / 2 + 0.05, oz + k * ow, g).castShadow = false;
+    box(0.006, 0.006, ow, dk, 0.068, 1.18, oz, g).castShadow = false; box(0.006, 0.006, ow, dk, 0.068, 1.92, oz, g).castShadow = false; }
   const tvz = (r.d + 1.1) / 2 - 0.1, tv = new THREE.Group(); g.add(tv);
   box(0.06, 0.74, 1.3, M.black, 0.1, 1.55, tvz, tv);
   plane(1.24, 0.68, M.screen, 0.135, 1.55, tvz, Math.PI / 2, tv);
-  asset(tv, r, 'TV-01'); halo(0.3, 1.55, tvz, 0xfff6e0, 0.7, g);
-  const tower = new THREE.Group(); g.add(tower);
-  box(0.42, 1.85, 0.42, M.white, 0.32, 0.925, r.d - 0.32, tower, 0.08);
-  box(0.06, 1.15, 0.12, M.dark, 0.54, 1.15, r.d - 0.32, tower);
+  asset(tv, r, 'TV-01');
+  const tower = new THREE.Group(); g.add(tower);        // (a round white one, his photo 36)
+  cyl(0.2, 0.2, 1.72, M.white, 0.34, 0.9, r.d - 0.34, tower, 28); cyl(0.23, 0.2, 0.1, M.white, 0.34, 1.81, r.d - 0.34, tower, 28); cyl(0.25, 0.25, 0.04, M.white, 0.34, 0.02, r.d - 0.34, tower, 28);
+  box(0.02, 1.2, 0.15, RS.joint, 0.535, 1.0, r.d - 0.36, tower, 0.008);
+  { const ex = new THREE.MeshStandardMaterial({color: 0xb3271f, roughness: 0.4}); cyl(0.055, 0.055, 0.36, ex, 0.62, 0.19, r.d - 0.18, g, 12); cyl(0.02, 0.045, 0.06, RS.black, 0.62, 0.4, r.d - 0.18, g, 8); box(0.02, 0.12, 0.05, RS.black, 0.665, 0.37, r.d - 0.18, g); }
   asset(tower, r, 'AC-02'); acHalo(r, 'AC-02', 0.6, 1.3, r.d - 0.4, g);
-  { const bark = new THREE.MeshStandardMaterial({color: 0x7a5a40, roughness: 0.95});
-    box(0.06, H - 0.1, 0.75, new THREE.MeshStandardMaterial({color: 0x3a3430, roughness: 0.9}), 0.05, H / 2, 0.6, g);
-    const t1 = cyl(0.07, 0.11, 2.3, bark, 0.25, 1.15, 0.6, g, 7); t1.rotation.x = 0.08;
-    const t2 = cyl(0.03, 0.06, 0.9, bark, 0.25, 2.1, 0.75, g, 6); t2.rotation.x = -0.5;
-    halo(0.3, 0.3, 0.6, 0xffd9a0, 0.7, g); }
+  { const bark = new THREE.MeshStandardMaterial({color: 0x8a7059, roughness: 0.95});     // (the trunk leans and bends, his photo 36)
+    box(0.06, 2.45, 0.85, new THREE.MeshStandardMaterial({color: 0x6b655d, roughness: 0.9}), 0.04, 1.225, 0.6, g);
+    const C = new THREE.CatmullRomCurve3([[0.18, 0, 0.42], [0.2, 0.55, 0.52], [0.19, 1.1, 0.44], [0.2, 1.65, 0.5], [0.18, 2.05, 0.7], [0.16, 2.42, 0.98]].map(p => new THREE.Vector3(...p)));
+    const tr = new THREE.Mesh(new THREE.TubeGeometry(C, 26, 0.062, 9), bark), p = tr.geometry.attributes.position, q = rnd(77); for (let i = 0; i < p.count; i++) { const k = 1.12 - 0.12 * p.getY(i); p.setX(i, p.getX(i) + (q() - 0.5) * 0.012 * k); p.setZ(i, p.getZ(i) + (q() - 0.5) * 0.012); } tr.geometry.computeVertexNormals(); tr.castShadow = true; g.add(tr);
+    for (const z of [0.17, 1.03]) box(0.08, 2.5, 0.05, M.wall, 0.06, 1.25, z, g); }
   // the room is mirrored into place, so its lettering is drawn mirrored too
   const lt = logo('disrupt.com', '#16181c'); lt.wrapS = THREE.RepeatWrapping; lt.repeat.x = -1;
   plane(2.1, 0.55, new THREE.MeshBasicMaterial({map: lt, transparent: true}), xs.sofa, 2.05, r.d - 0.075, Math.PI, g);
-  // 15 Dec, his photos 40-44: the logo and the sofa sit in a white arched alcove (a round-headed
-  // frame standing proud of the wall), the sofa's navy cushions set on their points, the ottoman teal
-  { const ah = new THREE.Shape(), o = 1.6, i = 1.42, ys = 2.25, am = new THREE.MeshStandardMaterial({color: 0xf2f0eb, roughness: 0.85});
-    ah.moveTo(-o, H - 0.02); ah.lineTo(-o, ys); ah.lineTo(-i, ys); ah.quadraticCurveTo(0, ys + 0.72, i, ys); ah.lineTo(o, ys); ah.lineTo(o, H - 0.02); ah.lineTo(-o, H - 0.02);
-    const arch = new THREE.Mesh(new THREE.ExtrudeGeometry(ah, {depth: 0.14, bevelEnabled: false, curveSegments: 16}), am);
-    arch.position.set(xs.sofa, 0, r.d - 0.2); arch.castShadow = arch.receiveShadow = true; g.add(arch);
-    for (const s of [-1, 1]) box(o - i, ys, 0.14, am, xs.sofa + s * (o + i) / 2, ys / 2, r.d - 0.13, g); }
-  { const sf = sofa(2.8, xs.sofa, r.d - 0.48, Math.PI, g, 3);           // under the logo
-    for (const c of sf.children.slice(-3)) { c.rotation.z = Math.PI / 4; c.scale.set(0.85, 0.85, 1); } }
-  const rug = box(2.6, 0.015, 1.9, M.rug, xs.sofa, 0.008, r.d - 1.85, g); rug.castShadow = false;
-  { const tb = cyl(0.5, 0.36, 0.38, new THREE.MeshStandardMaterial({color: 0xecebe6, roughness: 0.75}), xs.sofa, 0.2, r.d - 1.75, g, 4); tb.rotation.y = Math.PI / 4; }
-  { const teal = M.blue.clone(); teal.color.setHex(0x2f6680);
-    box(0.62, 0.42, 0.62, teal, 1.0, 0.21, (r.d + 1.1) / 2 - 0.4, g, 0.06); }   // the blue ottoman
+  // (15 Dec's white arch round the logo is gone, 23 Dec: in his photos taken inside the wall is plain --
+  // from the garden it was the arch of the house opposite, seen in the glass)
+  const settee = (len, x, z, n) => {                                   // armless, cream, on a limed-ash plinth, its cushions on their points
+    const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = Math.PI; g.add(s); s.userData.seatRy = 0; s.userData.seatR = len / 2 + 0.25;
+    box(len + 0.08, 0.05, 0.96, ash, 0, 0.105, 0, s, 0.01); for (const lx of [-len / 2 + 0.12, len / 2 - 0.12]) for (const lz of [-0.36, 0.36]) cyl(0.045, 0.045, 0.08, ash, lx, 0.04, lz, s, 12);
+    box(len, 0.32, 0.88, RS.cream, 0, 0.29, 0.02, s, 0.045); box(len, 0.44, 0.24, RS.cream, 0, 0.6, -0.3, s, 0.07);
+    for (let i = 0; i < n; i++) { const c = box(0.4, 0.4, 0.13, RS.velvet, n > 1 ? -len / 2 + 0.6 + i * (len - 1.2) / (n - 1) : 0, 0.7, -0.1, s, 0.055); c.rotation.set(-0.3, 0, Math.PI / 4); } };
+  settee(2.8, xs.sofa, r.d - 0.48, 3);           // under the logo
+  const rug = box(2.6, 0.015, 1.9, RS.rug, xs.sofa, 0.008, r.d - 1.85, g); rug.castShadow = false;
+  { const tb = cyl(0.52, 0.34, 0.33, ash, xs.sofa, 0.18, r.d - 1.75, g, 4); tb.rotation.y = Math.PI / 4; box(0.9, 0.05, 0.9, ash, xs.sofa, 0.37, r.d - 1.75, g, 0.01); }
+  { const oz = (r.d + 1.1) / 2 - 0.4; box(0.62, 0.34, 0.62, RS.velvet, 1.0, 0.27, oz, g, 0.05);          // the blue velvet ottoman on wooden feet
+    for (const a of [-0.24, 0.24]) for (const b of [-0.24, 0.24]) cyl(0.03, 0.025, 0.11, ash, 1.0 + a, 0.055, oz + b, g, 8); }
   // the jali alcove: the carved white panel, the split AC over it, two
   // armchairs and the small round table with the framed bird between them
-  plane(1.7, H, M.jali, xs.jali, H / 2, r.d - 0.07, Math.PI, g);
-  const split = box(1.0, 0.3, 0.22, M.white, xs.jali, 2.62, r.d - 0.16, g, 0.04);
-  asset(split, r, 'AC-01'); acHalo(r, 'AC-01', xs.jali, 2.62, r.d - 0.45, g);
-  sofa(0.72, xs.jali - 0.5, r.d - 0.55, Math.PI, g, 1); sofa(0.72, xs.jali + 0.5, r.d - 0.55, Math.PI, g, 1);
-  cyl(0.16, 0.16, 0.03, M.oak, xs.jali, 0.55, r.d - 0.4, g, 18); cyl(0.05, 0.08, 0.55, M.oak, xs.jali, 0.27, r.d - 0.4, g, 10);
+  plane(1.68, hb, RS.rosette, xs.jali, hb / 2, r.d - 0.07, Math.PI, g);
+  const split = box(1.0, 0.3, 0.22, M.white, xs.jali, 2.26, r.d - 0.18, g, 0.04);
+  box(0.9, 0.012, 0.02, RS.joint, xs.jali, 2.15, r.d - 0.285, g);
+  asset(split, r, 'AC-01'); acHalo(r, 'AC-01', xs.jali, 2.26, r.d - 0.45, g);
+  settee(0.72, xs.jali - 0.5, r.d - 0.6, 1); settee(0.72, xs.jali + 0.5, r.d - 0.6, 1);
+  cyl(0.16, 0.16, 0.03, ash, xs.jali, 0.55, r.d - 0.4, g, 18); cyl(0.05, 0.08, 0.55, ash, xs.jali, 0.27, r.d - 0.4, g, 10);
   { const bird = tex(128, 128, (c, w, h) => { c.fillStyle = '#efe6d6'; c.fillRect(0, 0, w, h); c.fillStyle = '#2f6fb0'; c.beginPath(); c.ellipse(64, 70, 30, 18, -0.4, 0, Math.PI * 2); c.fill();
       c.fillStyle = '#d9533a'; c.beginPath(); c.arc(88, 50, 11, 0, Math.PI * 2); c.fill(); c.fillStyle = '#e8b13a'; c.beginPath(); c.moveTo(97, 50); c.lineTo(110, 54); c.lineTo(97, 56); c.fill();
       c.strokeStyle = '#8a6a48'; c.lineWidth = 8; c.strokeRect(4, 4, w - 8, h - 8); });
@@ -886,23 +1010,41 @@ function buildReception(r, g) {
   // (9 Dec: it is entered from the Reception), the stair's glass railing
   doorWall(r.d, r.w, 0, -Math.PI / 2, rw, g, RECEP_BOARD[0], RECEP_BOARD[1]);
   const shelf = new THREE.Group(); g.add(shelf);
-  box(0.32, 2.5, 1.6, M.white, r.w - 0.22, 1.25, r.d - 1.0, shelf);
-  for (const dz of [-0.8, -0.27, 0.27, 0.8]) box(0.36, 2.5, 0.05, M.oak, r.w - 0.24, 1.25, r.d - 1.0 + dz, shelf);
-  // the books (his photos: oak shelves packed with spines of every colour)
+  // 23 Dec, his photos 19 and 25: three bays of golden oak with a dark upright between, dark shelves, the
+  // indigo tiles behind and a few books standing face out
+  const dkw = plainS(0x3d3733, 0.7);
+  box(0.36, 0.05, 1.68, golden, r.w - 0.24, 2.46, r.d - 1.0, shelf);
+  for (const dz of [-0.82, -0.31, -0.23, 0.23, 0.31, 0.82]) box(0.36, 2.46, 0.03, golden, r.w - 0.24, 1.23, r.d - 1.0 + dz, shelf);
+  for (const dz of [-0.27, 0.27]) box(0.34, 2.44, 0.05, dkw, r.w - 0.24, 1.22, r.d - 1.0 + dz, g);
+  for (const y of [0.55, 1.03, 1.5, 1.98]) box(0.28, 0.025, 1.6, dkw, r.w - 0.21, y, r.d - 1.0, g);
+  // the books
   for (let c = 0; c < 3; c++) {
-    const bk = tex(128, 512, (q, w, h) => { const rr = rnd(1601 + c); q.fillStyle = '#2b2722'; q.fillRect(0, 0, w, h);
-      const PAL = ['#b23a2e', '#2f5f8a', '#d9b44a', '#3e7a4f', '#e8e2d4', '#5a3d6b', '#c96d2f', '#1f2f45', '#8e9aa3', '#f1efe8', '#7a2f2f'];
-      for (let row = 0; row < 5; row++) { const y1 = (row + 1) * h / 5 - 8; let x = 3;
-        while (x < w - 6) { const bw = 5 + rr() * 9, bh = (h / 5 - 14) * (0.7 + rr() * 0.3); q.fillStyle = PAL[Math.floor(rr() * PAL.length)];
-          q.fillRect(x, y1 - bh, bw - 1, bh); q.fillStyle = 'rgba(255,255,255,.18)'; q.fillRect(x + 1, y1 - bh + 6, bw - 3, 2); x += bw + (rr() < 0.08 ? 6 : 0); }
-        q.fillStyle = '#c9a77c'; q.fillRect(0, y1, w, 8); } });
-    plane(0.48, 2.3, new THREE.MeshStandardMaterial({map: bk, roughness: 0.8}), r.w - 0.39, 1.2, r.d - 1.53 + c * 0.53, -Math.PI / 2, shelf);
+    const bk = tex(128, 640, (q, w, h) => { const rr = rnd(1601 + c), S = h / 2.46; q.fillStyle = '#1c2740'; q.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 64) for (let x = 0; x < w; x += 64) {        // the block-printed tiles behind
+        const k = rr(); q.fillStyle = k < 0.3 ? '#16203a' : k < 0.6 ? '#27497a' : '#1a2c50'; q.fillRect(x, y, 63, 63); q.strokeStyle = k > 0.75 ? 'rgba(232,232,226,.75)' : 'rgba(150,180,210,.35)'; q.lineWidth = 4;
+        for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; q.beginPath(); q.arc(x + 32 + Math.cos(a) * 15, y + 32 + Math.sin(a) * 15, 13, 0, 7); q.stroke(); } }
+      const sh = q.createLinearGradient(0, 0, w, 0); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(0.25, 'rgba(0,0,0,.1)'); sh.addColorStop(0.75, 'rgba(0,0,0,.1)'); sh.addColorStop(1, 'rgba(0,0,0,.45)'); q.fillStyle = sh; q.fillRect(0, 0, w, h);
+      const PAL = ['#d9892f', '#2f6f9a', '#d8b84a', '#c7402f', '#ecebe4', '#ece6d8', '#1f2f45', '#2d2d30', '#3d7f86', '#b9c3c8'];
+      for (const y of [0.55, 1.03, 1.5, 1.98]) { let x = 8 + rr() * 14; const n = 2 + Math.floor(rr() * 3);
+        for (let i = 0; i < n && x < w - 26; i++) { const bw = 20 + rr() * 16, bh = (0.2 + rr() * 0.07) * S, y1 = h - (y + 0.012) * S; q.fillStyle = PAL[Math.floor(rr() * PAL.length)]; q.fillRect(x, y1 - bh, bw, bh);
+          q.fillStyle = 'rgba(0,0,0,.35)'; q.fillRect(x + bw, y1 - bh + 2, 2, bh); q.fillStyle = 'rgba(255,255,255,.55)'; q.fillRect(x + 4, y1 - bh * 0.8, bw - 8, 3); q.fillRect(x + 4, y1 - bh * 0.68, (bw - 8) * 0.7, 3); x += bw + 1; }
+        q.fillStyle = 'rgba(0,0,0,.45)'; q.fillRect(0, h - (y - 0.012) * S, w, 9); } });
+    plane(0.47, 2.44, new THREE.MeshStandardMaterial({map: bk, roughness: 0.8}), r.w - 0.13, 1.22, r.d - 1.54 + c * 0.54, -Math.PI / 2, shelf);
   }
-  asset(shelf, r, 'LT-02'); halo(r.w - 0.5, 1.4, r.d - 1.0, 0xdde8ff, 0.9, g);
-  const hole = box(1.2, 0.02, 1.5, new THREE.MeshBasicMaterial({color: 0x1a1d22}), r.w - 0.7, 0.012, 0.85, g); hole.castShadow = false;
-  const rail = glassWall(1.5, r.w - 1.3, 0.1, -Math.PI / 2, g); rail.scale.y = 0.38;
-  // the third unit, which no camera sees: a dashed outline, place unknown
-  const ghost = box(1.0, 0.3, 0.22, new THREE.MeshBasicMaterial({color: 0x9aa4b1, wireframe: true}), 0.9, 2.62, 1.6, g);
+  asset(shelf, r, 'LT-02');
+  // (the dark hole and rail of a stair by the Board Room's door are gone, 23 Dec: photos 19-24 show the
+  // floor there whole.) The door is frameless glass on black patches, a long black pull; a small screen beside it
+  { const a = RECEP_BOARD[0], b = RECEP_BOARD[1], zd = a > b ? [b, a] : [a, b], zm = (zd[0] + zd[1]) / 2, dw = zd[1] - zd[0], pane = plane(dw - 0.04, 2.1, M.glass, r.w, 1.06, zm, -Math.PI / 2, g); pane.castShadow = false;
+    for (const y of [0.05, 2.1]) for (const z of [zd[0] + 0.12, zd[1] - 0.12]) box(0.03, 0.09, 0.2, RS.black, r.w, y, z, g);
+    for (const s of [-1, 1]) box(0.025, 1.3, 0.035, RS.black, r.w + s * 0.045, 1.05, zd[1] - 0.1, g);
+    box(0.03, 0.34, 0.22, RS.black, r.w - 0.08, 1.45, zd[0] - 0.24, g, 0.006); plane(0.19, 0.3, new THREE.MeshStandardMaterial({color: 0x14306e, emissive: 0x2a55b8, emissiveIntensity: 0.5, roughness: 0.3}), r.w - 0.097, 1.45, zd[0] - 0.24, -Math.PI / 2, g); }
+  // the white discs hanging from the ceiling and the black spots over the counter
+  for (const [dx, dz] of [[1.2, 1.6], [2.9, 1.2], [4.4, 2.0], [6.2, 1.2], [7.6, 2.0], [9.0, 1.3]]) if (dx < r.w - 0.5) { const c = cyl(0.17, 0.17, 0.012, M.white, dx, 2.52, Math.min(dz, r.d - 0.8), g, 22); c.rotation.z = Math.PI / 2; box(0.004, 0.24, 0.004, RS.joint, dx, 2.78, Math.min(dz, r.d - 0.8), g).castShadow = false; }
+  box(2.2, 0.03, 0.035, RS.black, cx0, H - 0.02, r.d - 1.35, g);
+  for (const s of [-0.8, -0.35, 0.1]) { const c = cyl(0.04, 0.04, 0.19, RS.black, cx0 + s, H - 0.16, r.d - 1.3, g, 12); c.rotation.x = -0.6; box(0.015, 0.08, 0.015, RS.black, cx0 + s, H - 0.06, r.d - 1.35, g); }
+  // the third unit, which no camera sees and no photo shows: its place is not known, so it is not drawn
+  // (23 Dec; it was a wire box in the air) -- the spot still answers a tap
+  const ghost = box(1.0, 0.3, 0.22, new THREE.MeshBasicMaterial({color: 0x9aa4b1, visible: false}), 0.9, 2.62, 1.6, g); ghost.castShadow = false;
   asset(ghost, r, 'AC-03');
   downlights(r, g, 12, 4, 'LT-01');
   people(r, g, [[cx0 + 0.3, r.d - 0.85, true], [xs.sofa - 0.7, r.d - 0.6, true], [2.6, 1.3, false], [xs.jali - 0.5, r.d - 0.7, true], [xs.sofa + 0.7, r.d - 0.6, true]]);
@@ -1183,7 +1325,7 @@ function buildLobby(r, g) {
 // at z0 + d (the door in the side toward x0), rising toward z0. Its walls
 // are plain walls (no doorWall), so the place's own door stays its own.
 function fireExit([x0, z0, w, d], g, r) {
-  const wm = M.concrete, DW = 0.95, dz = d - 0.3 - DW, n = 15, rise = H / n, go = 0.3, foot = z0 + d - 1.3;
+  const wm = RS.cement, DW = 0.95, dz = d - 0.3 - DW, n = 15, rise = H / n, go = 0.3, foot = z0 + d - 1.3;
   // 14 Dec (Shamroze: "basement bahut ajeeb ... stairs"): the stair down from the vending machine
   // (BSTAIR) comes in through this passage's far side at its foot -- that side stops short of it
   const xf = r ? r.x + x0 + w : null, keep = r && r.level === -1 && xf > BSTAIR[0] && xf < BSTAIR[0] + BSTAIR[2] && BSTAIR[1] < r.z + z0 + d ? Math.max(0, BSTAIR[1] - (r.z + z0)) : d;
@@ -1214,7 +1356,7 @@ function buildOpenOffice(r, g) {
   // screens a seat, grey roller blinds over the windows on the left, the
   // frosted glass on the right, split ACs high on the walls, a glass board.
   const st0 = r.style || {};
-  const wm = st0.walls === 'concrete' ? M.concrete : M.wall;
+  const wm = st0.walls === 'concrete' ? RS.cement : M.wall;
   // 10 Dec (Shamroze: the basement is one L): a side may be 'open' (the next
   // place's floor goes on), a solid 'wall', or glass with a 'door' (st0.door)
   const SD = st0.sides || {};
@@ -5451,14 +5593,15 @@ async function useRealMaterials() {
   // 13 Dec (Shamroze: "Han kro Zara kr k Dekho"): the board room's carpet, the
   // lawns and the chairs' and sofas' fabric are Poly Haven's too (CC0). Their
   // colour maps were evened to the drawn colours, so each room's tint stays.
-  const names = ['large_floor_tiles_02', 'white_plaster_02', 'white_oak_veneer', 'concrete_floor_02', 'asphalt_02', 'rectangular_paving',
+  const names = ['large_floor_tiles_02', 'white_oak_veneer', 'concrete_floor_02', 'asphalt_02', 'rectangular_paving',
     'dirty_carpet', 'leafy_grass', 'poly_wool_herringbone'];
   // and on a computer the tiles' and the oak's own sheen (shiny tile, matt grout)
   const roughs = phone ? [] : ['large_floor_tiles_02', 'white_oak_veneer'];
   // 3 Dec: a phone takes 512-px colour maps (376 KB in all against 1.47 MB),
   // so the real look usually comes inside the wait instead of after it
   const diff = phone ? '_diff_512' : '_diff';
-  const all = Promise.all([...names.flatMap(n => [one(n + diff, true), one(n + '_nor', false)]), ...roughs.map(n => one(n + '_rough', false))]);
+  const all = Promise.all([...names.flatMap(n => [one(n + diff, true), one(n + '_nor', false)]), ...roughs.map(n => one(n + '_rough', false)),
+    ...RT.files.map(n => phone && n.endsWith('_rough') ? null : one(n, n.endsWith('_diff')))]);          // (23 Dec: what the rooms are made of, RS)
   const got = await Promise.race([all, new Promise(r => setTimeout(() => r(null), phone ? 3500 : 2500))]);
   // 3 Dec (Shamroze: "kabhi real lagti hai, ab achanak cartoonish"): a set
   // that came after the wait was never put on, so a slow visit -- a phone's
@@ -5472,6 +5615,7 @@ async function useRealMaterials() {
 // is 0.84 / 0.73, so these keep the old overall sheen (0.28, 0.55)
 const ROUGH = {large_floor_tiles_02: 0.33, white_oak_veneer: 0.75};
 function realOn(names, got, roughs) {
+  dressSurf(got.slice(2 * names.length + (roughs || []).length));
   const X = {}; names.forEach((n, i) => { X[n] = got[2 * i]; X[n + '_n'] = got[2 * i + 1]; });
   (roughs || []).forEach((n, i) => { X[n + '_r'] = got[2 * names.length + i]; });
   const put = (mat, n, rep, rough, keepColor) => {
@@ -5485,7 +5629,7 @@ function realOn(names, got, roughs) {
   };
   put(M.floor, 'large_floor_tiles_02', 1, 0.28); M.floor.userData.unit = 2.4;
   M.floor.color.setRGB(1.3, 1.3, 1.3);     // the grey stone texture brought to the white porcelain of 140-H
-  put(M.wall, 'white_plaster_02', 2, 0.92, true);
+
   put(M.oak, 'white_oak_veneer', 1, 0.55);
   put(M.concrete, 'concrete_floor_02', 2, 0.95, true);
   put(M.asphalt, 'asphalt_02', 6, 0.95);

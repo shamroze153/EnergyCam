@@ -131,6 +131,32 @@ Shamroze found the first walk boring and jerky. He wanted to see the floor from 
 * **Phone.** Walk opens on the whole screen, and the side panel is hidden while walking. Pinch zooms, and the stick pushed far runs.
 * **Check.** `window.__rooms.walk()` now also gives the camera mode, distance, places found and beacons. `walkCam('over'|'close')` switches the camera. `walkAdapt(false)` keeps the pixel ratio fixed, for pictures.
 
+## What the rooms are made of (23 Dec)
+
+The block "what the rooms are made of" in `twin_rooms.js` holds them: `surf()` makes a material that carries its size in metres, `box`, `cyl` and `plane` lay it at that size, `dressSurf()` puts the pictures in once they have loaded, and `skirt()`, `ceiling()` and `glassDoor()` add what every room here has. A new surface: one line `surf('name', flat colour, tint, roughness, files, [metres across, metres up], relief)`.
+
+**Cut from Shamroze's own phone photographs of the building** (his word, 23 Dec: bare surfaces only). Each was set square, its light evened out and its edges made to meet; no person, no reflection, no writing, no EXIF, each looked at in full size before a push. Never from a CCTV picture.
+
+| `static/tex/` | Surface | Metres |
+|---|---|---|
+| `photo_reception_mosaic` | the indigo patchwork tiles behind the Reception's counter | the wall once |
+| `photo_reception_coral` | the coral plaster panels beside it | 0.75 x 1.22 |
+| `photo_reception_rosette` | the pressed rosette plaster | 0.66 x 0.62 |
+| `photo_reception_ash` | the counter's white ash | 0.58 x 0.70 |
+| `photo_reception_rug` | the lounge's rug | the rug once |
+| `photo_stairs_paint` | the warm white wall paint, everywhere | 0.78 x 0.78 |
+| `photo_stairs_wood` | the main stair's tread and riser | a step once |
+| `photo_ways_darktile` | the dark 0.6 m tile of the corridors | 1.8 x 1.8 |
+| `photo_ways_oak` | the oak boards beside the doors | 0.60 x 1.04 |
+| `photo_lounge_plank` | light floor boards | 2.1 x 1.2 |
+| `photo_courtyard_turf` | turf, on the floor and (darker) on walls | 0.62 x 0.76 |
+| `photo_basement_cement` | trowelled microcement | 1.65 x 1.4 |
+| `photo_basement_stone` | the basement's stone tile | 2.4 x 1.2 |
+
+`_diff` is the colour, `_nor` a gentle relief worked out from the same picture's fine detail.
+
+**Drawn by `walk_tools/real_tex.py`** (noise and lines, no photograph): `rr_porcelain` (2.4 m of 1.2 x 0.6 tiles), `rr_tile60` and `rr_greytile` (0.6 m tiles), `rr_comb` (combed plaster).
+
 ## Correcting a room after his voice note
 
 1. Find the room in `ROOMS` and change `x`, `z`, `w`, `d` (and `opens` if it faces another way). If it is a plan room, change the same numbers in `twin_plan.yaml`.

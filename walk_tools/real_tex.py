@@ -1,0 +1,78 @@
+"""The 3D's own drawn surfaces (static/tex/rr_*.webp): what 140-H's walls and floors are made of.
+
+No photograph: every picture here is noise and lines worked out by this script (numpy), at the real sizes read off
+the building: the tiles whose photographs show too many reflections, and the cafe stairs' combed plaster. What could be
+cut from Shamroze's own phone photographs is static/tex/photo_*.webp (docs/twin_3d.md has the table).
+Written once and kept in git; run it again only to change one:   python walk_tools/real_tex.py
+23 Dec 2026.
+"""
+import os
+import numpy as np
+from PIL import Image
+
+OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "tex")
+N = 512
+
+
+def noise(rs, fx, fy, n=N):
+    """smooth noise that repeats at the edges, -1..1: fx, fy waves across the picture"""
+    f = np.fft.fft2(rs.standard_normal((n, n)))
+    kx, ky = np.meshgrid(np.fft.fftfreq(n) * n, np.fft.fftfreq(n) * n)
+    v = np.real(np.fft.ifft2(f * np.exp(-((kx / fx) ** 2 + (ky / fy) ** 2) / 2)))
+    return v / (np.abs(v).max() + 1e-9)
+
+
+def save(name, a, q=82):
+    im = Image.fromarray(np.clip(a * 255 + 0.5, 0, 255).astype(np.uint8), "RGB" if a.ndim == 3 else "L").convert("RGB")
+    p = os.path.join(OUT, "rr_%s.webp" % name); im.save(p, quality=q, method=6); print("%-18s %6.1f KB" % (name, os.path.getsize(p) / 1024))
+
+
+def normal(name, h, k, q=80):
+    """a height picture (0..1) as a normal map, k = steepness; three.js reads green up"""
+    dx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * k; dy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * k
+    l = np.sqrt(dx * dx + dy * dy + 1); save(name + "_nor", np.dstack([-dx / l, dy / l, 1 / l]) * 0.5 + 0.5, q)
+
+
+def grid(cols, rows, px, stagger=0.0):
+    """tiles over the picture: which tile each pixel is in, and how near a joint it is (1 on it)"""
+    y, x = np.mgrid[0:N, 0:N] + 0.5; row = np.floor(y / N * rows).astype(int)
+    xs = (x / N * cols + (row % 2) * stagger) % cols; col = np.floor(xs).astype(int)
+    fx, fy = xs - np.floor(xs), y / N * rows - row
+    d = np.minimum(np.minimum(fx, 1 - fx) * N / cols, np.minimum(fy, 1 - fy) * N / rows)
+    return row * cols + col, np.clip(px - d + 0.5, 0, 1), d
+
+
+def each(rs, ids, spread):
+    v = rs.uniform(-1, 1, ids.max() + 1) * spread; return v[ids]
+
+
+def mix(a, c, m):
+    return a * (1 - m[..., None]) + np.asarray(c)[None, None] * m[..., None]
+
+
+rs = np.random.RandomState(140)
+# white porcelain, 1.2 x 0.6 m tiles with a thin grey joint, a faint vein: 2.4 m
+ids, j, d = grid(2, 4, 0.55)
+vein = np.exp(-(noise(rs, 5, 9) * 14) ** 2) * (noise(rs, 6, 6) > 0.12)
+v = 0.945 + each(rs, ids, 0.012) + 0.008 * noise(rs, 40, 40) + 0.006 * noise(rs, 200, 200) - 0.035 * vein
+save("porcelain_diff", mix(np.dstack([v, v * 0.995, v * 0.982]), (0.60, 0.59, 0.57), j * 0.9), 82)
+edge = np.clip(d / 2.2, 0, 1); normal("porcelain", edge * 0.5 + 0.02 * noise(rs, 6, 6), 1.1)
+save("porcelain_rough", np.clip(0.42 + 0.10 * noise(rs, 9, 9) + each(rs, ids, 0.03) + 0.5 * j, 0, 1), 70)
+
+# the 0.6 m tile's joint, relief and gloss: the offices' grey one, 2.4 m
+ids4, j4, d4 = grid(4, 4, 0.5)
+edge4 = np.clip(d4 / 2.0, 0, 1); normal("tile60", edge4 * 0.5 + 0.03 * noise(rs, 8, 8), 1.0)
+save("tile60_rough", np.clip(0.52 + 0.10 * noise(rs, 10, 10) + each(rs, ids4, 0.05) + 0.4 * j4, 0, 1), 70)
+# the offices' matt grey tile, 0.6 x 0.6 m
+v = 0.50 + each(rs, ids4, 0.013) + 0.022 * noise(rs, 12, 12) + 0.020 * noise(rs, 90, 90) + 0.022 * noise(rs, 230, 230)
+save("greytile_diff", mix(np.dstack([v * 1.015, v, v * 0.972]), (0.34, 0.33, 0.32), j4 * 0.75), 80)
+
+# the cafe stairs' wall, combed plaster (fans of a trowel): 1.6 m
+yv, xv = np.mgrid[0:N, 0:N] / N; h = np.zeros((N, N)); cell = 10
+for cy in range(cell):
+    for cx in range(cell):
+        ox, oy, a = (cx + rs.uniform(.2, .8)) / cell, (cy + rs.uniform(.2, .8)) / cell, rs.uniform(0, 6.28)
+        dx, dy = (xv - ox + .5) % 1 - .5, (yv - oy + .5) % 1 - .5; r = np.hypot(dx, dy); w = np.clip(1 - r / 0.095, 0, 1) ** 0.6
+        t = np.sin((np.hypot(dx + .05 * np.cos(a), dy + .05 * np.sin(a))) * 420) * w; h = np.where(w > 0.02, h * (1 - w) + t * w, h)
+v = 0.80 + 0.10 * h + 0.02 * noise(rs, 200, 200); save("comb_diff", np.dstack([v * 0.985, v, v * 0.99]), 66)
+normal("comb", h * 0.35, 1.0, 66)
