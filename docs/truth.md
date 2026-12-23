@@ -265,7 +265,13 @@ dark, a water bottle, a pool table's leg, plants, a spoilt picture, a camera's o
   From 20:00 to 05:30 it takes away 116 of 1,825.
 * What it costs: a guard sitting half out of the picture at 140-H's machine, 4 looks of 90; the one who worked all night
   in 141 Room 22, 3 of 57. A room is called empty only after more misses than that.
-* By day (50 such boxes in 9 hours, of 8,971) it was not looked at, and nothing is changed.
+* By day such boxes are as often people as things: of 33 looked at the same way (09:00-18:30, 50 in 9 hours of 8,971
+  boxes) about half were somebody, dark behind glass or half hidden. So nothing changes by day.
+* A box of 0.45 or more alone at night: 38 looked at, nearly all of those over 0.55 somebody walking through; of the
+  seven between 0.45 and 0.55 one was a person. The bar stays at 0.45 all the same: at 0.55 the one who worked all night
+  in 141 Room 22 would have been lost 7 times, not 3.
+* The recorders refuse a second reader of their recordings while the night's replay runs ("453 Not Enough Bandwidth"):
+  do such a look by day, or after the replay.
 
 ## ACs, every unit -- 22 Dec 2026, judged on 23 Dec, night
 
