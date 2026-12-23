@@ -7,7 +7,11 @@ conditioners run, on two Disrupt campuses in Karachi. Owner: Shamroze.
 **"Pending kaam batao"** = answer from `HANDOFF.md`'s "PENDING KAAM" list (top of the file), in
 order, and keep that list current.
 
-**13 Dec 2026: a new session starts at the top of `HANDOFF.md` (section 00000, newest first)**:
+**A new session starts at the top of `HANDOFF.md`, "ABHI KAHAN HAIN"** (23 Dec): what is running, what waits, in
+order. Keep that list current and push it with each piece (his ask: when the credit ends, the next session goes on from
+there). `checks/`: the tools that look at the page and run every test (`python checks/run_tests.py <folder> 6`).
+
+**13 Dec 2026: section 00000 of `HANDOFF.md`**:
 the 3D walk's state, `walk_tools/` to check it, and the waiting phone-camera idea
 (`docs/idea_phone_camera.md`). Before that, 2 Dec: section 00 ("START HERE") -- what runs by
 itself now (night_jobs.py from the loop at 23:30), the open list (xvr3 offline first), the four

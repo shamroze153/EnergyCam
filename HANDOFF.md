@@ -1,12 +1,40 @@
-# EnergyCam: handoff -- START HERE (updated 18 Dec 2026 night: section 18 DEC first, then PENDING KAAM, 00000 ...)
+# EnergyCam: handoff -- START HERE (updated 23 Dec 2026, 06:50)
 
-**Prompt for a new session (Shamroze pastes this; 18 Dec):** "C:\hfm_energy_project mein kaam continue
-karna hai. Pehle CLAUDE.md aur HANDOFF.md parho: sab se upar '18 DEC' section, phir PENDING KAAM. Kaam
-Slack se shuru karo: mujhe step-by-step, ek ek qadam, Slack app banwao (token main khud .env mein daalunga,
-chat mein kabhi nahi), phir `python alerts.py --slack-test`, phir loop restart ka command do. Uske baad
-pending kaam ki list short Roman Urdu mein number ke saath do. Loop chal raha ho to doosra loop kabhi mat
-chalao; kuch start karna ho to command mujhe do. Credit kam hai: jo bana hua hai wahi use karo, lambi
-reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply/submit/payment nahi."
+**Prompt for a new session (Shamroze pastes this; 23 Dec):** "C:\hfm_energy_project mein kaam wahin se jaari rakho
+jahan ruka tha. Pehle CLAUDE.md, phir HANDOFF.md ka sab se upar wala hissa ('ABHI KAHAN HAIN') parho aur us ki list
+ko number se karo. Loop chal raha ho to doosra loop kabhi mat chalao. Har tukda tests ke baad push. Mujhe short Roman
+Urdu mein batao."
+
+## ABHI KAHAN HAIN -- where it stands now (keep this list current: tick, add the time, push)
+
+Everything written is on GitHub main; what may not be there (names, faces, pictures) is on this laptop, below.
+
+1. [ ] The night's jobs (night_jobs.py, the loop's child) read the recordings until about 08:30:
+   `people/night_jobs.log` ends with "night of 2026-12-22 done". Do not restart the loop before that.
+2. [ ] Then restart the loop ONCE (`checks/restart_once.py` says how; never WMI, never a second loop). Only then are
+   live: the new zones in rooms.yaml, one box one person, the hours at a desk, the pass without batches, the blur of
+   every screen, no chairs counted at night (`drop_alone`), a loop without PyTorch, let_pass.csv.
+   Look after it: one loop; cycles.csv's waiting_s well under 160 by day; its memory (was 2.8 GB); the gate counter
+   back; the act-now picture blurred; `python checks/behind_the_door.py "140-H" Progress people=3`; `python let_pass.py`.
+   The first board after it takes minutes: every finished day is worked out afresh once.
+3. [ ] Give Shamroze the 13 doubtful names: people/session_handoff/Shak_23_Dec.pdf (local, to him only). His reply is
+   the WRONG numbers -> `python desk_face_name.py --answer 3,5`, which names every row he does not call wrong: only
+   when he has answered. The list before it: people/face_review_numbered_22_Dec.json. Ask him also about desk
+   xvr3.5-10 (its name was moved there from xvr3.8-2 by the machine).
+4. [ ] The morning report to him, short, in Roman Urdu: docs/night_log.md (23 Dec) has all of it. Say plainly: some
+   screens had stayed clear in blurred pictures (people never); hours at a desk will look higher (they were a third
+   too short); "phone / talking / computer", his wish of 23 Nov, was right one time in three and is off the card.
+5. [~] Being tried on the real data, 23 Dec 06:45: a. "what is different today" -- a room or an AC far from its own
+   usual day; b. "it is cool outside and the AC runs": 1-22 Dec, units a camera reads, under 22 C outside: about 97 kWh
+   of 1,150 (140-H 51, 141-C/D 45), most of it Prompt Cafe, 141 Room 26, Admin Room, Marketing. So a line, not a page.
+6. [ ] Then the open items of "22 DEC STRATEGY" below.
+
+Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'
+looks and measurements; what is of lasting use is in `checks/`), the PDFs in `people/session_handoff/`,
+`frames/truth/` (pictures counted by eye), `.env`, `models/`.
+
+To check anything: `python checks/run_tests.py <a folder> 6` (every test, a minute), `checks/all_tabs.py`,
+`checks/tab_times.py`, `checks/tab_profile.py`, `checks/behind_the_door.py`, `checks/ask_chat.py`.
 
 ## 23 DEC, THE NIGHT (his "poori raat ... full control tumhare paas hai"; docs/night_log.md has it all)
 
@@ -72,7 +100,7 @@ reports nahi. 3D mein tabdeeli: pehle tasveer, push meri OK ke baad. Kabhi apply
    Names: name_check.py holds a name its desk's faces speak against (22 Dec: 9 held). Tried for more proof and
    not better than AdaFace alone: LVFace-B and ArcFace R100 (one face right 38% against 51%; blends no gain),
    centring the cameras' look out, WCCN. AdaFace on the Intel graphics at f32 is exact now (135 ms a face
-   against ~1,000 on the processor): worth putting in adaface.py with a self-check, for the night's jobs.
+   against ~1,000 on the processor); looked at on 23 Dec and left: the night's time goes on opening recordings.
  To do: after
    ~14:00 again with today's faces; ONE PDF that replaces the two of last night (their 19 + 24 rows) --
    the held ones, the other doubts, and each unnamed sitter by a clear picture from the FRONT GATE, not
