@@ -67,7 +67,9 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       night. TO LOOK AT 24 Dec morning: its step in people/night_jobs_last.json.
    m. [~] 23 Dec 13:10, strategy item 3: the board's kept days were wrong for 6 in 100 (the desks beside a person had moved
       since), and "every desk" was worked out whole every hour for the same reason; both fixed (CLAUDE.md, "Hours at a
-      desk"). The loop is to be restarted for it. TO LOOK AT: steps.csv, "every desk" and "the board" after it.
+      desk"); in the loop since 13:02. 13:20: a board reads each file once, not once a person (43 people: the same
+      answers, a third of the work a person). NEXT: restart the loop for that at the 22:23 check, before the night's work at
+      23:30 (its first board then works ten days out anew, ~6 minutes). LOOK AT steps.csv, "every desk" and "the board".
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'

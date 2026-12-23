@@ -84,7 +84,7 @@ def passes(day, path=CYCLES):
     every camera). timeline() keeps a person's own cameras' only."""
     out = pd.DataFrame(columns=["start", "end", "camera"])
     if os.path.exists(path):
-        c = pd.read_csv(path)
+        c = _read_once("cycles", [path], lambda: pd.read_csv(path))
         end = pd.to_datetime(c["time"])
         keep = end.dt.strftime("%Y-%m-%d") == day
         out = pd.DataFrame({"end": end[keep]})
@@ -511,10 +511,11 @@ def two_people(a, b, day_notes):
     return both > max(CLASH_LEAST, CLASH * min(len(s) for s in slots))
 
 
-def with_seat_days(person, employee_id, rows, seat_of, notes_of):
+def with_seat_days(person, employee_id, rows, seat_of, notes_of, files=None):
     """The person with "seat_days": {day: what on_day puts in place of
     their desk}. rows: seat_days(); seat_of: {code: (recorder, channel, x,
-    y, room)}; notes_of(day): that day's seat notes.
+    y, room)}; notes_of(day): that day's seat notes; files(day): what a
+    finished day is read from, so that its answer may be kept (kept_day).
 
     A day their face was at another desk is read there -- and at their own
     too, unless the two were taken at the same time (then their own was
@@ -540,13 +541,9 @@ def with_seat_days(person, employee_id, rows, seat_of, notes_of):
                 and not person.get("also"):
             days.setdefault(r["day"], {"at": [], "taken": False})[
                 "taken"] = True
-    out = {}
-    for day, g in days.items():
-        if not g["at"]:
-            if g["taken"]:
-                out[day] = {"unwatched": True}
-            continue
-        at = sorted(g["at"], reverse=True)
+    also = list(person.get("also") or [])
+
+    def sat_at(day, at, taken):
         n = notes_of(day)
         kept, codes = [], []
         for _, code, s in at:
@@ -554,24 +551,41 @@ def with_seat_days(person, employee_id, rows, seat_of, notes_of):
                 kept.append(s)
                 codes.append(code)
         home = any(_near(s, own) for s in kept)
-        if not home and not g["taken"] \
+        if not home and not taken \
                 and not any(two_people(own, k, n) for k in kept):
             home = True
             kept.insert(0, own)
         if home and all(_near(s, own) for s in kept):
-            continue                     # at their own desk: nothing to say
+            return None                  # at their own desk: nothing to say
         first = own if home else kept[0]
         rest = [list(s[:4]) for s in kept if not _near(s, first)]
         new = {"recorder": first[0], "channel": int(first[1]),
                "seat": [first[2], first[3]], "desk_codes": codes,
-               "also": (list(person.get("also") or []) if home else [])
-               + rest}
+               "also": (also if home else []) + rest}
         if not home:
             new["reach"] = None
             room = first[4] if len(first) > 4 else ""
             if room:
                 new["department"] = room
-        out[day] = new
+        return new
+    out = {}
+    for day, g in days.items():
+        if not g["at"]:
+            if g["taken"]:
+                out[day] = {"unwatched": True}
+            continue
+        at = sorted(g["at"], reverse=True)
+
+        def work():
+            return {"new": sat_at(day, at, g["taken"])}
+        of = files(day) if files else None
+        new = (work() if of is None else kept_day(
+            "sat", day, person.get("code", "?"),
+            (of, at, own, also, g["taken"], desks_by({
+                "recorder": own[0], "channel": own[1],
+                "also": [s for _, _, s in at]})), work))["new"]
+        if new:
+            out[day] = dict(new)
     return dict(person, seat_days=out) if out else person
 
 
@@ -1072,7 +1086,8 @@ def cctv_rows(day, employee_id, code, folder=None, least=CCTV_MIN,
     path = os.path.join(folder or CCTV_SIGHTINGS, day + ".csv")
     if not employee_id or not os.path.exists(path):
         return pd.DataFrame()
-    d = pd.read_csv(path, dtype={"employee_id": str, "time": str})
+    d = _read_once("faces", [path], lambda: pd.read_csv(
+        path, dtype={"employee_id": str, "time": str}))
     d = d[(d["employee_id"] == str(employee_id))
           & (d["score"] >= least) & (d["margin"] >= margin)]
     return _seen_rows(day, code, d, d["room"])
@@ -1084,7 +1099,8 @@ def gate_rows(day, employee_id, code, folder=None):
     path = os.path.join(folder or GATE, day + ".csv")
     if not employee_id or not os.path.exists(path):
         return pd.DataFrame()
-    d = pd.read_csv(path, dtype={"employee_id": str, "time": str})
+    d = _read_once("faces", [path], lambda: pd.read_csv(
+        path, dtype={"employee_id": str, "time": str}))
     d = d[(d["status"] == "named") & (d["employee_id"] == str(employee_id))]
     return _seen_rows(day, code, d, [GATE_ROOM] * len(d))
 
@@ -2243,7 +2259,8 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
                               also=list(person.get("also") or []) + more)
         if sat and eid:
             try:
-                person = with_seat_days(person, eid, sat, seat_of, notes_of)
+                person = with_seat_days(person, eid, sat, seat_of, notes_of,
+                                        files_of)
             except Exception:                               # noqa: BLE001
                 let_pass.note()
         summaries = week(person, days, hours, cache, files_of, (frm, to))
@@ -2653,22 +2670,18 @@ def from_payloads(rows):
 def kind_slots(day_summary_, frm=8, to=24, step=10):
     """progress_track.progress_day's line as `step`-minute slots: the kind
     that held most of each slot, or "unwatched"."""
-    base = pd.Timestamp(day_summary_["day"])
-    line = day_summary_["line"]
-    out = []
-    t = base + pd.Timedelta(hours=frm)
-    end = base + pd.Timedelta(hours=to)
-    width = pd.Timedelta(minutes=step)
-    while t < end:
-        u = t + width
-        share = {}
-        for s, e, k, _ in line:
-            a, b = max(s, t), min(e, u)
-            if b > a:
-                share[k] = share.get(k, 0.0) + (b - a).total_seconds()
-        out.append(max(share, key=share.get) if share else "unwatched")
-        t = u
-    return out
+    begin = pd.Timestamp(day_summary_["day"]) + pd.Timedelta(hours=frm)
+    width = step * 60.0
+    shares = [{} for _ in range(int(-(-(to - frm) * 60 // step)))]
+    for s, e, k, _ in day_summary_["line"]:
+        a, b = (s - begin).total_seconds(), (e - begin).total_seconds()
+        for i in range(max(0, int(a // width)), len(shares)):
+            if i * width >= b:
+                break
+            held = min(b, (i + 1) * width) - max(a, i * width)
+            if held > 0:
+                shares[i][k] = shares[i].get(k, 0.0) + held
+    return [max(x, key=x.get) if x else "unwatched" for x in shares]
 
 
 def usual(summaries, whole_min=0.0):

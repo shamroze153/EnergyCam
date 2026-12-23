@@ -2355,3 +2355,8 @@ days ago: 0.9 s.
   watched: 140-H 61 places by 93 cameras, 23 of 58 ACs read; 141-C/D 65 by 107, 29 of 85. Nine pictures looked at: five show
   the unit running with nobody in, four the room as it last stood empty (their waste is older than the three days of frames
   kept). A question in Hindi letters, as his phone writes when he speaks, was not understood at all until now.
+* 13:20, why the board took 50-100 s after every pass, and a fault found on the way: 136 of 2,295 kept days of people were not
+  what the same files give (a day at a desk out by up to three hours). A camera's people are shared out among all its
+  desks, the desks moved every hour with today's notes, and the kept days did not know. Desks are now found from finished
+  days only, a kept day names the desks it leaned on. 546 days kept through a change of desks: all as worked out afresh.
+  And each file is read once a board, not once a person: 43 people's board the same to the last figure.

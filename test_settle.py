@@ -154,6 +154,36 @@ with tempfile.TemporaryDirectory() as d:
         pdx._memo.clear()
         pdx._memo.update(held[3])
 
+print("-- read once a board, not once a person")
+with tempfile.TemporaryDirectory() as d:
+    import building
+    p = os.path.join(d, "rooms.yaml")
+    for n, name in enumerate(("One", "Two")):
+        with open(p, "w") as fh:
+            fh.write("rooms:\n- {name: %s, recorder: x, channels: [1, 2]}\n"
+                     % name)
+        os.utime(p, (n + 1, n + 1))
+        got = building.cameras(p)
+        got.clear()                                   # the caller's own copy
+        check("the cameras' rooms, as the file stands (%s)" % name,
+              building.cameras(p), {("x", 1): name, ("x", 2): name})
+
+
+def slots(*parts):
+    """09:00 to 10:00 in ten minutes each, from (minute, minute, kind)."""
+    at = [pd.Timestamp(DAY + " 09:00") + pd.Timedelta(minutes=m)
+          for m in range(-30, 121)]
+    return pdx.kind_slots({"day": DAY, "line": [
+        (at[a + 30], at[b + 30], k, None) for a, b, k in parts]}, 9, 10)
+
+
+check("each ten minutes are what held most of them; none is not watched",
+      slots((-20, 14, "desk"), (14, 27, "away"), (27, 30, "desk"),
+            (45, 90, "seen")),
+      ["desk", "away", "away", "unwatched", "seen", "seen"])
+check("two alike: the one that came first", slots((0, 5, "a"), (5, 10, "b"))[
+    0], "a")
+
 print("-- the desks are found from finished days")
 import desk_seats                                               # noqa: E402
 import seat_map                                                 # noqa: E402

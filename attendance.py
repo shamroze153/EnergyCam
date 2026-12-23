@@ -285,9 +285,10 @@ def day(employee_id, day_, campus=CAMPUS, data=None):
     data = load() if data is None else data
     if not employee_id or data is None or not len(data):
         return None
-    mine = data[(data["eid"] == code(employee_id))
-                & (data["at"].dt.strftime("%Y-%m-%d") == day_)
-                & data["place"].str.startswith(campus)]
+    mine = data[data["eid"] == code(employee_id)]     # theirs first: few rows
+    if len(mine):
+        mine = mine[(mine["at"].dt.strftime("%Y-%m-%d") == day_)
+                    & mine["place"].str.startswith(campus)]
     return _day_of(mine)
 
 

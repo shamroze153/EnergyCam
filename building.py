@@ -114,10 +114,18 @@ def route(b, a, z):
     return way[::-1]
 
 
+_cams = {"key": None, "out": {}}
+
+
 def cameras(rooms_path="rooms.yaml", recorders=None):
     """{(recorder, channel): room name} from rooms.yaml -- every camera of
-    every room (of `recorders`, if given)."""
+    every room (of `recorders`, if given). The file is read again only when
+    it changes: a second and more, with every board."""
     try:
+        key = (os.path.abspath(rooms_path), os.stat(rooms_path).st_mtime_ns,
+               tuple(recorders or ()))
+        if _cams["key"] == key:
+            return dict(_cams["out"])
         with open(rooms_path, encoding="utf-8") as fh:
             cfg = yaml.safe_load(fh) or {}
     except OSError:
@@ -136,7 +144,8 @@ def cameras(rooms_path="rooms.yaml", recorders=None):
                 out[(rec, int(ch))] = r.get("name")
             except (TypeError, ValueError):
                 continue
-    return out
+    _cams.update(key=key, out=out)
+    return dict(out)
 
 
 def campus_rooms(rooms_path="rooms.yaml", recorders=None):
