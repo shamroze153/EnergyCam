@@ -460,6 +460,16 @@ def bill_history(months, all_meters=None, pace=None):
         if pace.get("rs"):
             line += ", about **Rs %s**" % n(pace["rs"])
         out.append(line + ". It comes after the cycle closes.")
+        # the same bill of other years, as on the Today card (23 Dec)
+        past = [(lab, u) for lab, u in pace.get("vs") or []
+                if u and not lab.startswith("Last bill")]
+        if past:
+            out.append("The same bill of other years: %s." % "; ".join(
+                "%s %s units (%s)" % (lab, n(u), "about the same"
+                                      if abs(pace["units"] / u - 1) < 0.005
+                                      else "%+.0f%% now" % (
+                                          100.0 * (pace["units"] / u - 1)))
+                for lab, u in past))
     chart = [(m["label"][:3] + " " + m["label"][-2:], round(m["rs"]))
              for m in months[-12:] if m["rs"] and not m["bad"]]
     if len(chart) >= 2:

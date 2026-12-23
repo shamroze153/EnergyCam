@@ -355,8 +355,12 @@ check("months", [m["label"] for m in months],
       ["Sep 2026", "Oct 2026", "Nov 2026"])
 check("month sums", (months[1]["units"], months[1]["rs"]), (19063.0,
                                                            1300000.0))
-lines = cb.bill_history(months, 2, {"units": 20000, "rs": 1400000,
-                                    "span": "07 Nov to 07 Dec"})
+lines = cb.bill_history(months, 2, {
+    "units": 20000, "rs": 1400000, "span": "07 Nov to 07 Dec",
+    "vs": [("Last bill, Oct 2026", 19063.0), ("Nov 2025", 25000.0)]})
+check("and the same bill a year before, never the last one twice",
+      [x for x in lines if isinstance(x, str) and "other years" in x],
+      ["The same bill of other years: Nov 2025 25,000 units (-20% now)."])
 ok("last whole bill is Oct (Nov has one meter)",
    lines[0].startswith("**Last bill: Oct 2026** (to 8 Oct 2026): 19,063 "
                        "units, **Rs 1,300,000**"))
