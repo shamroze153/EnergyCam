@@ -98,6 +98,10 @@ for x in lines:
     x.close()
 check("two lie on the shelf at most",
       len(db_line._IDLE["many"]) == 2 and sum(x.closed for x in lines) == 2)
+check("one clock is running, not one for each", len(db_line._CLOCK) == 1)
+db_line._ring()
+check("and it is wound again while a line lies there",
+      len(db_line._CLOCK) == 1 and len(db_line._IDLE["many"]) == 2)
 now = db_line.time.monotonic()
 check("nothing is swept before its time", db_line.sweep(now + 10) == 0)
 check("and all of it after", db_line.sweep(now + 200) == 2

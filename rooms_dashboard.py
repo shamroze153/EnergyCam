@@ -841,8 +841,8 @@ def load_daily_coverage(days=28):
     return (frame.drop_duplicates().groupby("day").size() / 6.0).to_dict()
 
 
-def _history_between(start, end):
-    """Every row in [start, end), as load_history gives them."""
+def _rows_between(start, end):
+    """Every row in [start, end) as the database has them."""
     conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     try:
         df = pd.read_sql_query(
@@ -853,13 +853,28 @@ def _history_between(start, end):
     finally:
         conn.close()
     df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
-    return ledger_data.old_flaps(ledger_data.carry_over(df), end)
+    return df
+
+
+def _history_between(start, end, read=_rows_between):
+    """Every row in [start, end), as load_history gives them."""
+    return ledger_data.old_flaps(ledger_data.carry_over(read(start, end)),
+                                 end)
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
 def _history_past(start_iso, end_iso):
-    """The finished days' rows: they do not change, so six hours."""
-    return _history_between(pd.Timestamp(start_iso), pd.Timestamp(end_iso))
+    """The finished days' rows: they do not change, so six hours; and the
+    older ones are kept on the disk (kept_rows.py)."""
+    import hashlib
+    from urllib.parse import urlsplit
+    import kept_rows
+    at = urlsplit(DATABASE_URL or "")       # which database, never its password
+    whose = hashlib.sha256(("%s@%s" % (at.username, at.hostname)).encode()
+                           ).hexdigest()[:12]
+    return _history_between(
+        pd.Timestamp(start_iso), pd.Timestamp(end_iso),
+        lambda a, b: kept_rows.rows(a, b, _rows_between, whose=whose))
 
 
 @st.cache_data(ttl=60, show_spinner=False)
@@ -884,7 +899,10 @@ def load_history(days=28):
     """
     now = pd.Timestamp.now(tz=PKT)
     split = (now.normalize() - HISTORY_SPLIT).tz_convert("UTC")
-    first = (now - pd.Timedelta(days=days)).normalize().tz_convert("UTC")
+    # one month for whoever asks for less (23 Dec: 8, 21 and 28 days were
+    # three readings of the same rows); cut to the days asked for below
+    first = (now - pd.Timedelta(days=max(28, days))).normalize().tz_convert(
+        "UTC")
     parts = []
     if first < split:
         parts.append(_history_past(first.isoformat(), split.isoformat()))
@@ -894,8 +912,8 @@ def load_history(days=28):
         "UTC")]
     # Rooms in the database's own order (its collation, not Python's), as
     # the one query gave them; within a room, by time.
-    return (df.assign(_r=pd.factorize(df["room"])[0]).sort_values(["_r", "timestamp"],
-                                             kind="stable")
+    return (df.assign(_r=pd.factorize(df["room"])[0])
+            .sort_values(["_r", "timestamp"], kind="stable")
             .drop(columns="_r").reset_index(drop=True))
 
 

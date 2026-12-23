@@ -27,6 +27,7 @@ _LOCK = threading.Lock()
 _IDLE = {}          # address -> [(line, since when)]
 _FACTS = {}         # address -> what is true of that database (see units_column)
 _KIND = []
+_CLOCK = []
 
 
 def _kind():
@@ -63,9 +64,25 @@ def _shelve(line):
         over = [idle.pop(0)[0] for _ in range(len(idle) - MOST)]
     for old in over:
         old.let_go()
-    clock = threading.Timer(KEEP + 1, sweep)
-    clock.daemon = True
+    _wind()
+
+
+def _wind():
+    """One clock at a time to close what lies too long."""
+    with _LOCK:
+        if _CLOCK or not any(_IDLE.values()):
+            return
+        clock = threading.Timer(KEEP + 1, _ring)
+        clock.daemon = True
+        _CLOCK.append(clock)
     clock.start()
+
+
+def _ring():
+    with _LOCK:
+        _CLOCK.clear()
+    sweep()
+    _wind()
 
 
 def sweep(now=None):

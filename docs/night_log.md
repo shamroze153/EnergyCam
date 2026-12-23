@@ -2270,4 +2270,6 @@ when" 6 s before, 2.5 now. The same answers: 1,270 room-days and 127 rooms, none
 
 23 Dec, 06:25 -- a cold front door, on this laptop, 22 s before and 11 now: one line to the database instead of nine
 (`db_line.py`; on the hosted page, an ocean away from it, that is most of the wait), the AC ledger's and the machines'
-sums over plain lists (513 room-days and 435 people, none different), rooms.yaml parsed once.
+sums over plain lists (513 room-days and 435 people, none different), rooms.yaml parsed once. The month's rows
+(139,000, six seconds, read three times over for tabs that asked for 8, 21 and 28 days) are one, kept on the disk up to two
+days ago: 0.9 s.
