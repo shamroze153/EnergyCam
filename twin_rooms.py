@@ -1110,5 +1110,9 @@ def page(data, height=640, phone_height=420, js=None):
         out = out.replace("</body>", __import__("fire_drill").script_tag() + "</body>")
     except Exception:  # noqa: BLE001
         let_pass.note()
+    try:  # 23 Dec: "Ask the building" (ask_building.py), the same way
+        out = out.replace("</body>", __import__("ask_building").script_tag() + "</body>")
+    except Exception:  # noqa: BLE001
+        let_pass.note()
     js = js.replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
     return out.replace("__JS__", js)

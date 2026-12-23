@@ -79,6 +79,9 @@ def answer(key, info=None):
     if key == "3d":
         return ["The **3D** tab: walk the building floor by floor, with "
                 "people and ACs live from the cameras.",
+                "Type a room or a question there (“cafe”, “what needs me "
+                "now?”): it flies to the place, and “Show the way” draws "
+                "the way from the Reception.",
                 "Tap a room, an AC or the genset for its card and history.",
                 "On a phone: walk mode, and turn the phone to look around.",
                 "Open it: %s" % link(info, "3D", "3D")]

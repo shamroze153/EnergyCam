@@ -91,6 +91,13 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       between two passes"); 5,464 kept days worked out again, every one the same; the loop restarted 18:43. The hosted
       Progress page reads a day in 1.0 s (3.3), the database grows by a third of what it did for these rows.
       Older days' rows are as they were and are read as before. The fourteen past days go up again, one a pass.
+   q. [x] 23 Dec 22:15, his "execute, sab permission hai": "Ask the building" in the 3D (CLAUDE.md has it): ask or type a
+      room, the 3D flies there with a card; "Show the way" draws the line from the Reception (cafe by the first floor's
+      stair); the night round as a line; the card turns green when a camera sees the AC off. Page only, no loop restart.
+      TO ASK HIM: is any way drawn otherwise than people walk it (the plan is a sketch from the cameras).
+   r. [~] Strategy 1e, YOLO26m at 480 px for the gates, on the 14 recordings: running 23 Dec evening in the scratchpad;
+      its scripts (g26*.py) are in tools_23_Dec. The live gate counter is as it was until every differing crossing has
+      been looked at.
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'

@@ -2380,3 +2380,7 @@ days ago: 0.9 s.
   and of 17 December, and on 5,464 kept days: not one figure differs. Loop restarted 18:43: 126 rooms in 355 s, the
   board (with a past day and five hundred photos drawn once) 33 s. After dark no camera but the unplugged one is flat.
   The act-now picture seen for the first time in its new blur: 141 Room 20, 18:31, its split running, nobody there.
+* 23 Dec 22:15. "Ask the building" in the 3D. Tried in a real browser at a laptop's and a phone's width: 14 questions in
+  English, Roman Urdu and Hindi letters, the way to each of 140-H's 61 places (57 have one, 1.4 s for all of them; the
+  roof's three and the skylight have none), the round of 8 rooms on four floors, a way walked to its end, an AC put off
+  while its card was open. On the page's real data: 141 Room 20, AC on with nobody in for 2 h 23 min, Rs 40 an hour.

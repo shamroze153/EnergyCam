@@ -5338,6 +5338,19 @@ if (!is141) {
   window.twinWalk = {st, THREE, root, D, cx, cz, cam, ctl, openGate, LEVEL, BUILDING, ANNEX, wrap, fig, gait: () => ({G, SK, amp}), beacons, walkable, floorSegs, groundY: westY, popup, floorTitle, invalidate: ms => invalidate(ms),
   npc: k => { try { return npcWalker(k); } catch (e) { return null; } },
   person: k => HUM.u.length ? new THREE.Mesh(figure(false, k), figMatOf(false, k)) : null, go: (l, p, yaw, sub, after) => later(floorTitle(l), () => { go(l, p, yaw); if (after) after(); }, sub)};
+  // 23 Dec: "Ask the building" (ask_building.js) draws the way to a place: the stairs people use (never the
+  // fire exits), each its two ends on the plan and its treads between; the Cafe floor is reached from the first
+  // floor's stair (Shamroze: "cafe stair b 1st floor se"). ready(l): a floor's places and walls there to go by.
+  st.ways = () => { const out = [];
+    if (HS) out.push({id: 'hs', name: 'H Stairs', lo: 0, hi: 1, foot: HS_OUT, top: HS_UP_AT, path: hsPath()});
+    if (CSR) out.push({id: 'cafe', name: 'Cafe Stairs', lo: 1, hi: 2, foot: CAFE_IN, top: CAFE_AT, path: cafePath()});
+    out.push({id: 'base', name: 'Basement stair', lo: -1, hi: 0, foot: [BXB - 0.9, BZ], top: [BXT + 0.6, BSTAIR[1] - 0.4], path: bsPath()},
+      {id: 'commons', name: 'Commons steel stair', lo: 0, hi: 1, foot: [CS_UP[0][0], CS.foot - 0.4], top: [ANNEX[0] + 0.7, CS.zt + 0.6], path: CS_UP.slice(), far: 15});
+    return out; };
+  st.ready = l => { try { piece('slab:' + l); piece('walls:' + l); } catch (e) {}
+    for (const r of D.rooms) if ((r.level || 0) === l && !built[r.name]) { try { buildRoom(r); } catch (e) {} groups[r.name].visible = inView(r) && !hidden(r); }
+    showShells(); };
+  st.doorSpot = doorSpot;
   st.info = () => ({mode: st.mode, dist: +st.dist.toFixed(1), pitch: +st.pitch.toFixed(2), found: found.size, goal: GOAL.length, beacons: beaconList.length, busy: st.busy});
   cv.tabIndex = 0;
   const KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
@@ -5678,6 +5691,9 @@ function livePhoto() {
 }
 applyLive();
 setInterval(() => { applyLive(); livePhoto(); }, 2000);
+// 23 Dec: "Ask the building" (ask_building.js, a layer of its own) is handed the 3D
+window.twinScene = {THREE, D, root, cam, ctl, cv, wrap, rooms, groups, MX, cx, cz, LEVEL, is141, phone, coarse, esc, ops: OPS, sev: SEVBG,
+  view: () => view, live: () => liveL, show, invalidate: ms => invalidate(ms), level: r => r.level || 0, walk: () => walkSt, photoOn: () => !!phOn};
 window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, draws: () => ({calls: R.info.render.calls, tris: R.info.render.triangles}),
   live: () => ({v: liveV, camera: D.rooms.filter(r => r.src === 'camera').map(r => [r.name, r.people, (r.pts || []).length]),
     people: D.rooms.reduce((s, r) => s + (r.people || 0), 0)}), view: () => view, parts: () => Object.keys(parts).filter(k => parts[k].visible), real: () => !!M.floor.userData.real, rebuild: rebuildBuilt, show: v => show(v),

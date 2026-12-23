@@ -6205,13 +6205,28 @@ def chat_context(df, now):
         return ["AC at %s." % (campus or "both campuses")] + chatbot.ac_lines(
             live_ac.rows(df, campus_view.calibrated_counts()), today) + [
             "[Every running AC, both campuses](%s)" % overview.link(
-                dict(LINK_BASE, campus=None), only="ac")]
+                dict(LINK_BASE, campus=None), only="ac")] + [
+            x for x in (in_3d("now", "See them in the 3D", campus),) if x]
 
     # 23 Dec (Shamroze: "bot me b dalskte ho ... konse room sbse zada energy
     # waste krte hyn along with picture ... kitne room monitor kar rahe ho,
     # kitne AC ... mujhe bar bar tumse na puchna pare"): both campuses from
     # any page, the figures the CEO view, Savings and the live panel have
     where_is = dict(zip(everything["room"], everything["campus"]))
+
+    def in_3d(what, text, c=None):
+        """"[text](the 3D, asked for `what`)", or None where it has none:
+        what is a button's key of "Ask the building", or a loop room."""
+        import ask_building
+        import twin_rooms as trm
+        c = c or where_is.get(what)
+        # (the front door's chat comes before the tabs are set)
+        if "3D" not in globals().get("VIEWS", ("3D",)) or not c:
+            return None
+        if what not in {k for k, _ in ask_building.CHIPS}:
+            what = ask_building.places(trm.campus_rooms(c)).get(what)
+        return "[%s](%s)" % (text, overview.link(dict(
+            LINK_BASE, campus=c), view="3D", ask=what)) if what else None
 
     def _week():
         import energy_rooms as er
@@ -6443,6 +6458,9 @@ def chat_context(df, now):
         out = chatbot.room_lines(d, " ".join(x for x in (
             closing_time.room_line(table, name, day),
             ac_hours.room_line(table, name, day)) if x))
+        there = in_3d(name, "Show it in the 3D")
+        if there:
+            out.append(there)
         try:
             rs, h = _week()[0]["rooms"].get(name, (0.0, 0.0))
         except psycopg2.Error:
@@ -7163,15 +7181,16 @@ TWIN_LIVE_S = 20
 @st.cache_data(ttl=15, show_spinner=False)
 def twin_live_rows(hosted):
     """({loop room: (status, people, ac_state)} of the latest pass, the time
-    of its newest row, and on the hosted page the quick look's row with its
-    age on the database's clock -- (payload, seconds) or None). Kept 15 s,
-    shared by every open 3D."""
+    of its newest row, on the hosted page the quick look's row with its age
+    on the database's clock -- (payload, seconds) or None --, and {room: how
+    many of its units run}). Kept 15 s, shared by every open 3D."""
     import json as _json
     conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     try:
         cur = conn.cursor()
         cur.execute("SELECT DISTINCT ON (room) room, status, people, ac_state,"
-                    " timestamp FROM room_events ORDER BY room, timestamp DESC")
+                    " timestamp, %s FROM room_events"
+                    " ORDER BY room, timestamp DESC" % units_column(conn))
         got = cur.fetchall()
         cur.execute("SELECT max(timestamp) FROM heartbeat")
         beat = (cur.fetchone() or (None,))[0]
@@ -7199,7 +7218,69 @@ def twin_live_rows(hosted):
             for r in got}
     newest = max((r[4] for r in got if r[4] is not None), default=None)
     import twin_watch
-    return twin_watch.standing(rows, age(beat)), newest, quick
+    return (twin_watch.standing(rows, age(beat)), newest, quick,
+            {r[0]: r[5] for r in got})
+
+
+def twin_running(campus_, rows, units):
+    """{3D place: what its running AC costs, how many units run, how long it
+    has run with nobody in} (ask_building.running) from the latest pass's
+    rows: "Ask the building" says them of a room, and sees by them when a
+    unit has been switched off."""
+    import analysis_view as av
+    import ask_building
+    import campus_view
+    import live_ac
+    import twin_rooms as trm
+    d = everything[(everything["campus"] == campus_)
+                   & everything["room"].isin(list(rows))].copy()
+    if not len(d):
+        return {}
+    for i, k in enumerate(("status", "people", "ac_state")):
+        d[k] = [rows[r][i] for r in d["room"]]
+    d["ac_units_on"] = [(units or {}).get(r) for r in d["room"]]
+    items = live_ac.rows(d, campus_view.calibrated_counts())
+    local, a = pd.Timestamp.now(tz=PKT), load_assumptions()
+    win, hour = av.peak_window(a), local.hour + local.minute / 60.0
+    rate = float(a.get("peak_rs_per_kwh" if win[0] <= hour < win[1]
+                       else "tariff_rs_per_kwh", 67) or 67)
+    alone = tuple(sorted(r["room"] for r in items if r["waste"]))
+    since = cached_open_episodes(alone, _to_5min(local)) if alone else {}
+    return ask_building.running(
+        items, ask_building.places(trm.campus_rooms(campus_)), rate,
+        float(a.get("ac_duty", 1) or 1), since, local)
+
+
+def twin_ask(df, now, campus_):
+    """What "Ask the building" (ask_building.py) knows beside the 3D's own
+    rooms: the week's waste, the meeting rooms, the running ACs, tonight's
+    round (its four weeks are read for the 3D's issues already), and what a
+    link asked for."""
+    import ask_building
+    import energy_rooms as er
+    import meeting_rooms
+    import twin_rooms as trm
+    where = ask_building.places(trm.campus_rooms(campus_))
+    out = {"free": ask_building.free(
+        {r: meeting_rooms.seats_of(r) for r in df["room"]
+         if meeting_rooms.is_meeting(r)}, where)}
+    text, at = st.session_state.get("_twin_ask") or (None, 0)
+    if text and time.time() - at < 45:     # (not again at a later redraw)
+        out["open"] = ask_building.wanted(text, where.values())
+    days = week_ledgers(now.tz_convert(PKT), campus_)
+    out["week"] = ask_building.week(
+        er.seen_week(days, lambda a, b: {})["rooms"], where)
+    out["span"] = ask_building.span([d for d, _, so_far in days
+                                     if not so_far])
+    rows, _, _, units = twin_live_rows(
+        not os.path.exists(__import__("progress_data").CONFIG))
+    out["on"] = twin_running(campus_, rows, units)
+    if not str(campus_).startswith("141"):          # (its ways are not drawn)
+        inside, today = office_rooms(df), now.tz_convert(PKT).strftime(
+            "%Y-%m-%d")
+        out["night"] = ask_building.night(
+            office_night(office_days(df, today), today, inside), where)
+    return out
 
 
 def twin_live(campus_):
@@ -7210,10 +7291,10 @@ def twin_live(campus_):
     import twin_watch
     hosted = not os.path.exists(progress_data.CONFIG)
     try:
-        rows, newest, quick = twin_live_rows(hosted)
+        rows, newest, quick, units = twin_live_rows(hosted)
     except Exception:                                       # noqa: BLE001
         let_pass.note()
-        rows, newest, quick = {}, None, None
+        rows, newest, quick, units = {}, None, None, {}
     if str(campus_).startswith("141"):
         quick = None                       # the quick look is 140-H's
     elif hosted:
@@ -7229,6 +7310,10 @@ def twin_live(campus_):
            "at": datetime.now(PKT).strftime("%H:%M:%S"), "pass_at": pass_at,
            "rooms": twin_watch.live_view(trm.campus_rooms(campus_), rows,
                                          quick)}
+    try:
+        out["on"] = twin_running(campus_, rows, units)
+    except Exception:                                       # noqa: BLE001
+        let_pass.note()                    # the 3D lives without it
     if twin_photos_allowed(campus_):
         # the Camera view's newest pictures (this laptop only)
         out["photos"] = twin_watch.live_photos()
@@ -7338,6 +7423,12 @@ def show_twin(df=None, now=None, campus_="140-H"):
             data["hist"] = {}
             st.caption("The assets' history could not be worked out (%s)."
                        % type(e).__name__)
+        # 23 Dec: "Ask the building" -- the question box in the 3D
+        try:
+            data["ask"] = twin_ask(df, now, campus_)
+        except Exception:                                   # noqa: BLE001
+            let_pass.note()
+            data["ask"] = {}
         # the 3D first and Replay's day under it (3 Dec: on a phone the date
         # box above pushed the building half a screen down)
         holder = st.container()
@@ -9624,8 +9715,13 @@ if clicked and st.session_state.get("_came_from") != clicked:
 wanted_view = st.query_params.get("view")
 if wanted_view in VIEWS:
     st.session_state["view"] = wanted_view
+    # 23 Dec: ...&ask=<a room, or "now">: the 3D opens and flies there
+    if st.query_params.get("ask"):
+        st.session_state["_twin_ask"] = (st.query_params["ask"], time.time())
     try:
         del st.query_params["view"]
+        if "ask" in st.query_params:
+            del st.query_params["ask"]
     except Exception:                                       # noqa: BLE001
         let_pass.note()
 

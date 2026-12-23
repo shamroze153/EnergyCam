@@ -128,7 +128,25 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`,
 `test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
 `test_closing_time.py`, `test_let_pass.py`, `test_settle.py`, `test_db_line.py`,
-`test_kept_rows.py`, `test_tally.py`, `test_waste_view.py`, `test_view_check.py`, `test_day_rows.py`.
+`test_kept_rows.py`, `test_tally.py`, `test_waste_view.py`, `test_view_check.py`, `test_day_rows.py`,
+`test_ask_building.py`.
+
+Ask the building (23 Dec, night; two ideas he sent, "dono compile ... execute": a building you talk to, and the way to a
+room as a line on its plan). `ask_building.py` + `ask_building.js`, a layer over the 3D as the fire drill is: it reaches
+twin_rooms.js only through `window.twinScene` / `window.twinWalk` and is added by one guarded line in `twin_rooms.page()`.
+* A question bar in the 3D of both campuses: five buttons (what needs me now, where is everybody, free meeting room,
+  most AC waste, night round) or a room's name typed (Roman Urdu and Hindi letters too, by the chat's own words). The 3D
+  flies there, the room glows, a card says what the cameras say now. Rules only, no AI; rooms only, never a person.
+* Its figures are the page's: `rooms_dashboard.twin_ask` (the week by `energy_rooms.seen_week`, the round by
+  `office_night`) and `twin_running`, sent every 20 s as `on` in `__twinLive`: a room's running AC in Rs an hour, its units,
+  since when. An AC seen on in an empty room that a camera then sees off turns the card green ("Switched off").
+* "Show the way" (140-H): from the Reception over the walk's own floors, walls and doors; the stairs are `st.ways()` in
+  twin_rooms.js. The Cafe floor is reached from the FIRST floor's stair (Shamroze, 23 Dec); never by a fire exit, nor over
+  the skylight. "Walk it" sets the walk's figure on the line. Metres are the plan's, minutes at 1.2 m a second.
+* A link opens it: `?campus=140-H&view=3D&ask=Prompt Cafe` (a place's own name or a button's key, else nothing); the chat's
+  room and AC answers carry one ("Show it in the 3D").
+* To look: `python walk_tools/preview.py`, then `python walk_tools/ask_try.py <folder> [390] [ask] [way] [night] [walk]`.
+  141-C/D has no way drawn (no walk there).
 
 Every camera's view (23 Dec, 17:00; `view_check.py`): 141-D Squat Wolf Room 2's camera was unplugged, its recorder went on
 answering with "HIKVISION" on black, and the room read "empty" for days; and two cameras of 141's 2nd floor had changed
