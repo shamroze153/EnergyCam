@@ -16,8 +16,8 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
    nothing let pass but the water tank's board (it is off). `verify_live` at 08:38: 103 rooms agree; the 10 "ghosts" were
    people who had walked through minutes before, the one "missed" a cleaner who came in between two passes.
    140-H's Presence: 35 report cards opened, none with a part missing.
-   The 3D's quick look runs from 10:00 (21 places, seen 10:09). STILL TO LOOK AT today: the act-now picture blurred the
-   new way (no AC ran in an empty room this morning). DONE 10:40: rooms in use by faint boxes alone, 5 of 5 were people.
+   The 3D's quick look runs from 10:00 (21 places, seen 10:09). DONE 20:40: the act-now picture blurred the new way
+   (141 Room 20, its light lit, nobody there; Slack told of it at 20:15). DONE 10:40: rooms in use by faint boxes alone, 5 of 5 were people.
 3. [~] SENT to Shamroze 23 Dec 09:00, waiting for his reply: the 13 doubtful names, people/session_handoff/Shak_23_Dec.pdf
    (local, to him only). His reply is
    the WRONG numbers -> `python desk_face_name.py --answer 3,5`, which names every row he does not call wrong: only
@@ -68,11 +68,10 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
    m. [~] 23 Dec 13:10, strategy item 3: the board's kept days were wrong for 6 in 100 (the desks beside a person had moved
       since), and "every desk" was worked out whole every hour for the same reason; both fixed (CLAUDE.md, "Hours at a
       desk"); in the loop since 13:02. 13:20: a board reads each file once, not once a person (43 people: the same
-      answers, a third of the work a person). NEXT: restart the loop for that at the 22:23 check, before the night's work at
-      23:30 (its first board then works ten days out anew, ~6 minutes). "Every desk" took 17 s at 13:11 (124 and 137 before);
-      the board still 97 until that restart, and the fourteen past days go to the hosted page again, one a pass.
+      answers, a third of the work a person). In the loop since 18:43. "Every desk" took 17 s at 13:11 (124 and 137 before).
       15:05: somebody's today is worked out once a board, not three times (`progress_data.day_line`): 83 people 16.5 s ->
-      12.6, every answer the same; what is left is spread thin, nothing big to take out. It waits for the same restart.
+      12.6, every answer the same; what is left is spread thin, nothing big to take out. 20:40: the board is 9 to 14 s a pass (97 in the morning),
+      a pass 281 to 297 s, one every five minutes.
       `checks/tally.py` at 14:45: 87 figures of 87 the same.
    n. [~] 23 Dec 17:20, from looking at the emptied rooms' own pictures: a camera with NO picture read as an empty room
       (141-D Squat Wolf Room 2, unplugged), and two cameras of 141's 2nd floor had changed places (Room 24 / corridor,
@@ -130,8 +129,9 @@ To check anything: `python checks/run_tests.py <a folder> 6` (every test, a minu
 
 0. DONE 22 Dec 21:50, his evening asks: come_back.py (an AC told of after 10 minutes where usually nobody comes
    back) and closing_time.py + closed_view.py (when each room, floor and department empties, on the Today tab,
-   with a blurred picture of each room once it has). To look at on 23 Dec evening: the pictures on the hosted
-   page (it is behind his password: ask him), and steps.csv for "emptied rooms' pictures" (2 s each, 5 a pass).
+   with a blurred picture of each room once it has). LOOKED AT 23 Dec 20:40: the emptied rooms' pictures (16 since 18:15, nobody in any; their step was never over 5 s),
+   and the evening against the table of the night before: 140-H 5 rooms foretold empty by then, 6 were; 141-C/D 16
+   and 20. Of the 5 rooms due by their "8 evenings of 10" time, 4 were empty. On the hosted page: ask him.
    DONE the same night: ac_hours.py, each room's AC on and off time (front door -> "AC hours"; the chat).
    DONE too: an AC no camera reads now by the day's heat, from the meters (day_heat.py; refit in April).
    Not built, his call: sending that timetable or the evening's list to the facilities team on Slack.
