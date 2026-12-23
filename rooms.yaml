@@ -923,6 +923,12 @@ rooms:
     ignore:
       24:
         - [570, 0, 1050, 275]   # the wall TV
+        # 23 Dec: the garden, through the window and the glass door. Whoever
+        # walks there was counted as in the room: 11 looks in two weeks, 8 of
+        # them with nobody in it (0.45-0.86). It leaves out those 11 of 2,880
+        # boxes and nobody at the table: a sitter at the far chairs reaches
+        # below it.
+        - [1240, 0, 1960, 300]
     note: >
       A board room empties all at once and the unit gets left on, so thirty
       minutes rather than forty-five. If its unit can be brought into frame

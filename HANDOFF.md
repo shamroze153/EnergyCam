@@ -1,4 +1,4 @@
-# EnergyCam: handoff -- START HERE (updated 23 Dec 2026, 06:50)
+# EnergyCam: handoff -- START HERE (updated 23 Dec 2026, 09:00)
 
 **Prompt for a new session (Shamroze pastes this; 23 Dec):** "C:\hfm_energy_project mein kaam wahin se jaari rakho
 jahan ruka tha. Pehle CLAUDE.md, phir HANDOFF.md ka sab se upar wala hissa ('ABHI KAHAN HAIN') parho aur us ki list
@@ -9,20 +9,21 @@ Urdu mein batao."
 
 Everything written is on GitHub main; what may not be there (names, faces, pictures) is on this laptop, below.
 
-1. [ ] The night's jobs (night_jobs.py, the loop's child) read the recordings until about 08:30:
-   `people/night_jobs.log` ends with "night of 2026-12-22 done". Do not restart the loop before that.
-2. [ ] Then restart the loop ONCE (`checks/restart_once.py` says how; never WMI, never a second loop). Only then are
-   live: the new zones in rooms.yaml, one box one person, the hours at a desk, the pass without batches, the blur of
-   every screen, no chairs counted at night (`drop_alone`), a loop without PyTorch, let_pass.csv, and the old finder asked
-   before an office is read empty by day (`Finder.alone`; look at a few such rooms by eye in the afternoon).
-   Look after it: one loop; cycles.csv's waiting_s well under 160 by day; its memory (was 2.8 GB); the gate counter
-   back; the act-now picture blurred; `python checks/behind_the_door.py "140-H" Progress people=3`; `python let_pass.py`.
-   The first board after it takes minutes: every finished day is worked out afresh once.
-3. [ ] Give Shamroze the 13 doubtful names: people/session_handoff/Shak_23_Dec.pdf (local, to him only). His reply is
+1. [x] 08:30 The night's jobs are done; the rest of 140-H's recordings goes on tonight. Known well after it: 140-H 136
+   of 152 people with their hours (30 the whole day), 141-C/D 101 of 226. Desk names: 83 proven, 27 backed, 9 held.
+2. [x] 08:31 The loop restarted once (pid in Task Manager: one `room_loop.py`). Everything of the night is live. Seen
+   after it: 126 rooms a pass, waiting 74-95 s (114-159 before), 1.7 GB (2.8 before), gate counter 5 looks a second,
+   nothing let pass but the water tank's board (it is off). `verify_live` at 08:38: 103 rooms agree; the 10 "ghosts" were
+   people who had walked through minutes before, the one "missed" a cleaner who came in between two passes.
+   140-H's Presence: 35 report cards opened, none with a part missing.
+   STILL TO LOOK AT today: the act-now picture blurred the new way (no AC ran in an empty room this morning), the 3D's
+   quick look from 10:00 (progress/twin_live.json), the rooms the old finder was asked about, in the afternoon.
+3. [~] SENT to Shamroze 23 Dec 09:00, waiting for his reply: the 13 doubtful names, people/session_handoff/Shak_23_Dec.pdf
+   (local, to him only). His reply is
    the WRONG numbers -> `python desk_face_name.py --answer 3,5`, which names every row he does not call wrong: only
    when he has answered. The list before it: people/face_review_numbered_22_Dec.json. Ask him also about desk
    xvr3.5-10 (its name was moved there from xvr3.8-2 by the machine).
-4. [ ] The morning report to him, short, in Roman Urdu: docs/night_log.md (23 Dec) has all of it. Say plainly: some
+4. [x] 23 Dec 09:00 The morning report to him, short, in Roman Urdu: docs/night_log.md (23 Dec) has all of it. Say plainly: some
    screens had stayed clear in blurred pictures (people never); hours at a desk will look higher (they were a third
    too short); "phone / talking / computer", his wish of 23 Nov, was right one time in three and is off the card.
 5. [x] 23 Dec 07:35, two ideas tried on the real data. a. "What is different today": of 1,184 room-days 9 were far from
@@ -30,8 +31,9 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
    which room was far emptier than on any day of four weeks (`office_use.fallen`; Room 21 and Old Finance Room for 22
    Dec), and an office about to be read empty is put to the old finder too. b. "Cool outside, AC still on": 97 of 1,150
    kWh in 1-22 Dec, about Rs 7,100: a line in "Ways to save" (`save_ideas.COOL`, measured once; again in February).
-   TO LOOK AT by day: 140-H Board Room (nvr1 ch24) held 3 hours of people on 22 Dec, 9 at least before: its `conf: 0.40`
-   in rooms.yaml was set for YOLOv8's chair and may hide people from the new finder. Old Finance Room (xvr3 ch7) too.
+   LOOKED AT 08:50 on their recordings: 140-H Board Room and Old Finance Room really were all but empty on 22 Dec, the
+   finder missed nobody there. But people in the garden, seen through the Board Room's glass, were counted as in it: a
+   zone in rooms.yaml, live from the loop's NEXT start (small: 11 looks in two weeks, no restart for it alone).
 6. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'
@@ -63,9 +65,7 @@ To check anything: `python checks/run_tests.py <a folder> 6` (every test, a minu
   at: Management Preview and Progress on the hosted page (behind his passwords).
 * The chat understands questions as he types them, and both meter numbers in one line; a last reading's time was UTC.
 * At night a faint box alone in a room is nobody (`room_loop.drop_alone`): 61 of 70 such were chairs and the like.
-* AFTER THE NIGHT JOBS (~08:30): restart the loop once (rooms.yaml's new zones, the one-box rule, AdaFace, the hours at
-  a desk, the pass without batches, let_pass.csv); then one loop, its memory, the gate counter back, cycles.csv's
-  waiting_s (was 160 by day), `python let_pass.py`.
+* DONE 08:31: the loop's restart after the night jobs (item 2 at the top).
 * To ask him, with the next PDF: desk xvr3.5-10 (its name was moved there from xvr3.8-2 by the machine).
 
 ## 22 DEC STRATEGY -- approved by Shamroze ("adopt kro"), work it in this order

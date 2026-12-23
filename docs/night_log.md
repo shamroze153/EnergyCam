@@ -2285,3 +2285,13 @@ days ago: 0.9 s.
   wrong. In the loop from its next start.
 * PyTorch out of the night's replay as well. A room's minutes laid out three times as quick (1.4 -> 0.4 s a campus pair).
 * "Ways to save": the ACs that ran while it was under 22 C outside, 97 kWh, about Rs 7,100 in 22 days.
+
+## 23 December 2026, 08:30 to 09:00
+
+* The night's jobs ended; the loop restarted once, everything of the night is live. A pass waits 74-95 s for cameras
+  (114-159 before), the loop holds 1.7 GB (2.8 before).
+* `verify_live`, every room, 08:38: 103 agree. 10 "ghosts" were people who had passed minutes before (scores 0.54-0.94), the
+  one "missed" a cleaner who came in between two passes. No real fault.
+* 140-H Board Room and Old Finance Room, said to be far emptier than ever on 22 December, on their recordings: they
+  really were. People in the garden were counted as in the Board Room through its glass: zoned (from the next start).
+* One person alone in a room: right for 97 looks of 100 (docs/truth.md).

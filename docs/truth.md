@@ -87,6 +87,17 @@ were given to YOLOv8s as well, and every box looked at: 216 to choose the bar, t
 One reading in fifty of "nobody here" was wrong, and is put right now
 (`people_finder.ALONE`). At night it is not asked: there it takes chairs for people.
 
+### One person alone in a room (20-22 Dec, judged on 23 Dec)
+
+The reading that hides waste if it is wrong: a room "in use" by one box alone. 924 such looks (08:30 to 23:30, 48 AC
+cameras) had their picture kept in the same pass, at 263 places. One picture of each of the 96 commonest places, 699 of
+the looks: 91 were somebody there. The other five places, 23 looks, 3 of 100: a corridor and a wooden post behind AutoOS'
+glass (zoned since), a dark empty desk in infrared (141 Room 7; `drop_alone` has it now), chairs behind the First Floor
+Lobby's glass at night (the same), somebody outside the Learning Center's glass door (no zone: whoever sits at that end
+of its table stands in the same place of the picture). The 167 rarer places, 225 looks, were not looked at.
+One of the faint ones written as 0.30 was right 30 times: somebody from behind in 141 Room 7.
+The Board Room's garden was found the same morning: 11 looks in two weeks, 8 with nobody in the room; zoned.
+
 ## ACs on or off -- 22 Dec 2026
 
 35 readings of 21 Dec 09:00 to 22 Dec 10:45, over the 49 units a camera read in
