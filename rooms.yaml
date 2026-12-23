@@ -2765,6 +2765,11 @@ rooms:
     zone: Outside & plant
     recorder: cd_nvr4
     channels: [4, 5]
+    # 23 Dec: a red fire extinguisher on wheels, 15x35, 0.25-0.66: every one
+    # of 64 looks on nine days of the last two weeks was it.
+    ignore:
+      5:
+        - [414, 114, 436, 162]
     ac: none
     empty_after_minutes: null
 

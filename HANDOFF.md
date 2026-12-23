@@ -85,8 +85,10 @@ To check anything: `python checks/run_tests.py <a folder> 6` (every test, a minu
    Noon: the second look (faint ones, the mirror, 12 minutes' memory) in room_loop.with_faint, 67 of 71.
    a. gate_count shares the graphics: its looks a second (people/gate/looks.json, 5 before) must stay over
    2 through a working day; tonight `python check_room.py --all` once: the cameras with no AC have not been
-   seen at night with the new finder; b. tonight things.json learns the new finder's own fixed things -- look at
-   Commons, Marketing, 141 Room 25 in the morning; c. DONE: ACs by eye, 35 readings, none wrong (141 Room 20
+   seen at night with the new finder; b. DONE 23 Dec 09:00: the 48 places
+   where the new finder kept seeing one faint box, looked at on the empty rooms' cameras: 43 are bare now (they were
+   people), the pool table's leg is zoned since the night, a red fire extinguisher at 141-D Genset is zoned (from the
+   loop's next start); things.json has 51, a motorbike in H Basement Parking (three of the 48) may join it; c. DONE: ACs by eye, 35 readings, none wrong (141 Room 20
    ch1's bright plate in infrared is not its display); d. DONE: truth.yaml, trust_view.py under every tab;
    e. gate_count itself with the new finder only after that (31 of 31 by eye with the old one).
 2. [~] DONE 22 Dec 13:45, his "front gate se lelena": gate_groups.py sorts the gates' faces into people with no
@@ -113,10 +115,12 @@ To check anything: `python checks/run_tests.py <a folder> 6` (every test, a minu
 3. [~] The laptop: 22 Dec 13:00, finished days are kept, not worked out again (every desk 350 s -> ~35, the
    board 116 -> 44; same rows byte for byte): steps.csv shows what is left. 14:20: passes 10-12 minutes apart (20+
    at noon); the board's week kept too, 75 -> 22 s by itself. Gate backfill out of the night (nobody new in 3 days), 140-H's replay finishes instead;
-   resume check every 2 h, not 30 min. To do: memory (0.8 GB free at night; the loop grows to 2.7 GB).
+   resume check every 2 h, not 30 min. DONE 23 Dec: memory, the loop holds 1.8 GB (2.8), PyTorch is out of it.
 4. [ ] Real rupees: an energy meter on 2-3 ACs (his to buy or borrow) against rating x duty 0.5; lights'
    0.4 kW a room is a guess too.
-5. [~] One screen for the CEO: DONE 22 Dec 19:45 (item 8). rooms_dashboard.py (11,900 lines) in
+5. [~] show_arrivals and show_management looked at on 23 Dec for a file of their own and left: they lean on 30 of the
+   page's own names, set as it runs; no reader would see a difference and it could break.
+   One screen for the CEO: DONE 22 Dec 19:45 (item 8). rooms_dashboard.py (11,900 lines) in
    parts, page by page, tests green at every step. Front page's look: show him first.
 6. [~] Then new: lights left on at night -- DONE 22 Dec (lights.py; the first look's "9 rooms all night" was
    mostly corridor light through glass: really 8 rooms for some hours, Rs ~600). Ask him: is 141-C Cafe's
