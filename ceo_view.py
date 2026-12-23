@@ -13,11 +13,16 @@ rooms_dashboard.ceo_figures brings the figures):
   next bills     K-Electric's, foreseen, each campus
   how right      one quiet line
 
-Nothing is worked out here that another module works out already: the rooms,
-the owners and the rupees a month are facility_manager's issues, the weeks
+Nothing is worked out here that another module works out already: the rooms
+and the owners are facility_manager's issues, the weeks
 savings.weeks over the AC ledger's seen_waste_rs (a unit a camera SAW running
 in an empty room; never the all-units estimate), the bills campus_bills.
-forecast, the accuracy trust_view. Two things are chosen here, on purpose:
+forecast, the accuracy trust_view. Three things are chosen here, on purpose:
+
+  * What a room costs is its part of the figure above it, the same seven days
+    (`spent`). Until 23 Dec it was the issue's rupees a month: 9,150 for three
+    rooms under a week of 2,200 (Shamroze: "ye amount 7 din ki hai?"), and one
+    unit left on for 28 hours once was told of as if it did so all month.
 
   * "Since when" is when the unit was seen to start with nobody in
     (proof.episodes), not when the room emptied: 22 Dec, 141 Room 20 was empty
@@ -72,6 +77,21 @@ def week(days, names):
             "whole": sum(1 for d in this if savings.whole(d))}
 
 
+def spent(days):
+    """Each room's part of week(): {(campus, room): (rupees, days it was seen
+    left on with nobody in, finished days)}."""
+    import savings
+    this = [d for d in savings.weeks(days or [])[0] if d[1]]
+    out = {}
+    for d in this:
+        for r in d[1]:
+            rs = float(r.get("seen_waste_rs") or 0.0)
+            was = out.get((r.get("campus"), r["room"]), (0.0, 0))
+            out[(r.get("campus"), r["room"])] = (was[0] + rs,
+                                                 was[1] + (rs >= 1.0))
+    return {k: v + (len(this),) for k, v in out.items()}
+
+
 def trend(days):
     """The week beside the one before it, on the rooms whose AC was read in
     both: {"now", "before" (rupees a usual week, from the days watched whole),
@@ -108,33 +128,35 @@ def _other(i, campus):
             "owner": i["owner"], "rs": None, "per": ""}
 
 
-def _room(room, campus, found, live, now):
-    """One room, from its issues ({kind: issue}) and what is known of it now."""
+def _room(room, campus, found, live, now, part):
+    """One room, from its issues ({kind: issue}), what is known of it now and
+    its part of the week (spent)."""
     import facility_manager as fm
     on, again = NOW in found, found.get(AGAIN)
-    seen = [e["value"].replace(" whole", "") for e in (again or {}).get(
-        "evidence") or [] if e["label"] == "seen on"]
-    # what it costs if nobody acts: a month of it, or tonight's where dearer
-    month, left = (again or {}).get("rs_month") or 0, live.get("left") or 0
+    rs, on_days, n = part or (0.0, 0, 0)
+    # what it cost these days, or tonight's to come where that is dearer
+    week_rs, left = rs if again else 0, live.get("left") or 0
     return {"place": short(str(room)), "campus": campus,
             "do": "Set an off time" if not on else
             "Switch it off, then set an off time" if again else
             "Switch it off",
             "on": fm._when(live.get("since"), now) if on else None,
             "what": "with nobody in" if on else
-            ", ".join(["Left on with nobody in"] + seen[:1]),
+            "Left on with nobody in" + (", %d of the last %d days" % (
+                on_days, n) if on_days else ""),
             "owner": (found.get(NOW) or again)["owner"],
-            "rs": max(month, left) or None,
-            "per": "by morning" if left > month else "a month" if month
-            else ""}
+            "rs": max(week_rs, left) or None,
+            "per": "by morning" if left > week_rs else "in %d day%s" % (
+                n, "" if n == 1 else "s") if week_rs else ""}
 
 
-def todo(camps, now=None, most=MOST):
+def todo(camps, now=None, most=MOST, days=None):
     """The things to do, dearest first, a room once: [{"place", "campus",
     "do", "on" (since when its AC is on now, "" not known; None: not on now),
     "what", "owner", "rs", "per"}]. A room whose AC is left on again and again
-    costs its rupees a month; one left on only now, what it costs till the
-    office is in (10:00). A room on now is picked before a dearer one that is
+    costs its part of the week's rupees (days: the ledger, as figures' own);
+    one left on only now, what it costs till the office is in (10:00). A room
+    on now is picked before a dearer one that is
     not: the sentence above says it, and has to be answered here. Silent
     cameras come before any rupees, once for both campuses: nothing else is
     known without them. The rest that has no rupees is here only when it is
@@ -142,7 +164,7 @@ def todo(camps, now=None, most=MOST):
 
     def dear(t):
         return -(t["rs"] or 0.0)
-    silent, out = [], []
+    silent, out, part = [], [], spent(days)
     for c in camps:
         rooms = {}
         for i in _open(c.get("issues")):
@@ -152,7 +174,8 @@ def todo(camps, now=None, most=MOST):
                 (silent if i["kind"] == SILENT else out).append(
                     _other(i, c["name"]))
         out += [_room(r, c["name"], found, (c.get("live") or {}).get(r) or {},
-                      now) for r, found in rooms.items()]
+                      now, part.get((c["name"], r))) for r, found in
+                rooms.items()]
     out.sort(key=lambda t: (t["on"] is None, dear(t)))
     return silent[:1] + sorted(out[:most - len(silent[:1])], key=dear)
 
@@ -181,7 +204,7 @@ def figures(camps, days, now, age_min=None, bills=None, trust=None,
         "now": {"rooms": len(cost), "rs_hour": sum(cost) if cost and all(cost)
                 else None} if fresh else None,
         "week": week(days, names), "trend": trend(days),
-        "todo": todo(camps, now),
+        "todo": todo(camps, now, days=days),
         "bills": [(n, bills[n]) for n in names if n in (bills or {})],
         # no gate on this screen: only the rows that are both campuses'
         "trust": [r for r in trust or [] if not r.get("campus")],
@@ -348,7 +371,7 @@ def _todo_html(rows, known=True):
                 'chase.</span></div></div>') if known else ""
     # the unit is said once, over the column, unless the rows' differ
     pers = {t["per"] for t in rows if t["rs"]}
-    monthly = pers == {"a month"}
+    one = len(pers) == 1 and pers != {"by morning"}
     out = []
     for t in rows:
         why = esc(t["what"])
@@ -363,13 +386,14 @@ def _todo_html(rows, known=True):
                 if t["campus"] else "",
                 "<b>%s.</b> " % esc(t["do"]) if t["do"] else "", why,
                 '<div class="r">%s%s</div>' % (
-                    _rs(_tens(t["rs"])), "" if monthly else
+                    _rs(_tens(t["rs"])), "" if one else
                     "<small>%s</small>" % esc(t["per"])) if t["rs"] else "",
                 esc(t["owner"])))
     return ('<div class="cv-card"><div class="cv-h"><b>%s to do</b><span>%s'
             '</span></div>%s</div>' % (
-                _count(len(rows), "thing"), "cost a month, estimated"
-                if monthly else "estimated cost" if pers else "",
+                _count(len(rows), "thing"), "spent %s" % esc(
+                    min(pers).replace("in ", "in the same ")) if one
+                else "estimated cost" if pers else "",
                 "".join(out)))
 
 

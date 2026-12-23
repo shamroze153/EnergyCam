@@ -2330,3 +2330,8 @@ days ago: 0.9 s.
   second finder alone. Seven of those in 141's offices were looked up in the recordings: Rooms 22, 24, 28 and 7 (two cameras)
   had somebody sitting there, 5 of 5; Squat Wolf Rooms 0 and 1 could not be looked at (that recorder gave no recording).
   Passes 7.4 minutes apart (12.8 at the same hour the day before); the gates 5.0 looks a second.
+* 11:05, Shamroze of the CEO view: "ye amount 7 din ki hai?" The big figure was seven days', the three under it a month's
+  (six days times five: 4,590 for one unit left on once). They are the same seven days' now: 920, 550, 360 of 2,200.
+  Worked out again from the raw readings by another way: Room 20 26.6 h x 1 kW x half x Rs 67/81 = 918; Prompt Cafe 7.3 h x
+  2.2 kW = 550; Mosque 9.4 unit-hours x 1 kW = 363. An hour of a 1 ton unit is Rs 34 by this, Rs 67 to 80 were its
+  compressor never to rest: half is what fits the meters, and only a meter on an AC would settle it.

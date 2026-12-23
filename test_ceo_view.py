@@ -108,31 +108,37 @@ on = [graded(R20, T("21 21:49"))]
 hall = {"Hall": {"since": T("21 23:30"), "rs_hour": 40.0, "left": 700.0}}
 both = [camp(H, days, [graded("Hall", T("21 20:00"))], hall),
         camp(CD, days, on, live)]
-got = cv.todo(both, NOW)
+got = cv.todo(both, NOW, days=days)
 check("dearest first, a room once", [(x["place"], x["campus"], round(x["rs"]),
                                       x["per"]) for x in got],
-      [("Room 20 (1st floor)", CD, 10000, "a month"),
-       ("Cafe", H, 2700, "a month"), ("Hall", H, 700, "by morning")])
+      [("Room 20 (1st floor)", CD, 2000, "in 7 days"),
+       ("Hall", H, 700, "by morning"), ("Cafe", H, 630, "in 7 days")])
+check("  the rooms' rupees are parts of the week's, never more than it",
+      (sum(x["rs"] for x in got if x["per"] == "in 7 days"),
+       sum(rs for _, rs in w["camps"])), (2630.0, 2630.0))
 check("  since when the unit is on with nobody in, not since the room emptied",
-      [x["on"] for x in got], ["11:01", None, "21 Dec 23:30"])
+      [x["on"] for x in got], ["11:01", "21 Dec 23:30", None])
 check("  left on again and again: on how many days",
-      got[1]["what"], "Left on with nobody in, 6 of the last 6 days")
+      got[2]["what"], "Left on with nobody in, 7 of the last 7 days")
 check("  what to do, and whose job it is by the facility manager",
       [(x["do"], x["owner"]) for x in got], [
           ("Switch it off, then set an off time", "Facilities"),
-          ("Set an off time", "Facilities"), ("Switch it off", "Facilities")])
+          ("Switch it off", "Facilities"), ("Set an off time", "Facilities")])
 six = [(d, [row("R%d" % k, H, 50.0 + k) for k in range(6)], so)
        for d, _, so in days]
-check("never more than three", [x["place"] for x in cv.todo([camp(H, six)])],
+check("never more than three", [x["place"] for x in cv.todo(
+    [camp(H, six)], days=six)],
       ["R5", "R4", "R3"])
 check("  a room on now is among them, however cheap: the sentence says it is",
       [(x["place"], x["on"]) for x in cv.todo([camp(
           H, six, [graded("R0", T("22 13:00"))], {"R0": {
-              "since": T("22 13:10"), "rs_hour": 9.0, "left": 170.0}})], NOW)],
+              "since": T("22 13:10"), "rs_hour": 9.0, "left": 170.0}})], NOW,
+          days=six)],
       [("R5", None), ("R4", None), ("R0", "13:10")])
-check("  tonight dearer than its usual month: tonight's is told", [
+check("  tonight dearer than its whole week: tonight's is told", [
     (round(x["rs"]), x["per"]) for x in cv.todo([camp(CD, ledger(r20=(
-        0.0, 25.0)), on, live)], NOW)], [(660, "by morning")])
+        0.0, 25.0)), on, live)], NOW, days=ledger(r20=(0.0, 25.0)))],
+    [(660, "by morning")])
 gone = [dict(i, state={"status": "dismissed"}) for i in both[1]["issues"]]
 check("what management dismissed is not asked again, nor counted", (
     [x["place"] for x in cv.todo([dict(both[1], issues=gone)], NOW)],
@@ -141,13 +147,14 @@ check("what management dismissed is not asked again, nor counted", (
 down = fm.monitoring(1.0, [
     {"room": r, "status": "unknown", "since": T("22 14:05")}
     for r in ("A", "B")], {"A": ("nvr9",), "B": ("nvr9",)}, NOW)
-got = cv.todo([camp(H, days, extra=down)], NOW)
+got = cv.todo([camp(H, days, extra=down)], NOW, days=days)
 check("a recorder down has no rupees: after them, in plain words, IT's",
       [(x["place"], x["what"], x["owner"], x["rs"]) for x in got[1:]],
       [("Cameras", "A recorder is down since 14:05: its rooms are not seen",
         "IT", None)])
 silent = fm.monitoring(42.0, [], {}, NOW)
-got = cv.todo([camp(c, days, extra=silent) for c in (H, CD)], NOW)
+got = cv.todo([camp(c, days, extra=silent) for c in (H, CD)], NOW,
+              days=days)
 check("the cameras silent: first, and once for both campuses",
       [(x["place"], x["campus"]) for x in got],
       [("Cameras", ""), ("Room 20 (1st floor)", CD), ("Cafe", H)])
@@ -200,7 +207,7 @@ for mode in ("light", "dark"):
         "141-C/D Rs 2,000")))
     check("  what to do, what it costs and whose it is", all(p in x for p in (
         "Three things to do estimated cost", "Room 20 (1st floor) 141-C/D",
-        "Rs 10,000 a month", "Rs 700 by morning", "On since 11:01 with nobody "
+        "Rs 2,000 in 7 days", "Rs 700 by morning", "On since 11:01 with nobody "
         "in",
         "Facilities")))
     check("  better or not, next bills in lakh, how right", all(
@@ -222,8 +229,8 @@ check("the way back, where the page gives one, escaped", (
     words(h).endswith("All pages "), shut(h)), (True, True, []))
 month = cv.figures([camp(H, days), camp(CD, days)], days, NOW, 1.0)
 check("one unit for all: said once, over the column", (
-    words(cv.page("light", month)).count("a month"), "cost a month, estimated"
-    in words(cv.page("light", month))), (1, True))
+    words(cv.page("light", month)).count("in 7 days"), "spent in the same 7 "
+    "days" in words(cv.page("light", month))), (0, True))
 
 print("-- figures that are missing")
 bare = words(cv.page("light", cv.figures([{"name": H}], None, NOW)))

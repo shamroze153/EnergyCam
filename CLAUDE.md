@@ -228,6 +228,8 @@ works out already (`fm_issues(..., quick=True)`: without the parts that bring no
 person, so it is in the energy edition too. The rest of the front page is as it was: his people
 details stay unfolded.
 * `night_rates.py`: the night mail's hours, rates and rupees, pure -- the hosted page has no OpenCV.
+* The things to do cost their part of the seven days above them (23 Dec, `spent`), never a month's guess: a page's rupees
+  are all of the same days, or each says its own.
 * What the front door calls must stand above `if campus is None:` in rooms_dashboard.py (the page
   runs from the top): `fm_issues` was moved there.
 * Every finished day of the AC ledger is kept by itself (`cached_past_day`, on disk): a new morning
