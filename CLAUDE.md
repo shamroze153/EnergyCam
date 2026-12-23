@@ -99,6 +99,9 @@ fire-exit plan photos in `twin_scans/` (git-ignored).
    the frames are unblurred people at their desks. `frames/`, `evidence/`,
    `ac_survey/`, `pack_*`, `field_audit_*`, `*.jpg`, `*.zip` are ignored —
    still run `git status` before every commit and look.
+   Shamroze's one exception (23 Dec, 23:35), for the 3D: textures of BARE surfaces (wall, floor, ceiling, wood, fabric)
+   cut from his OWN phone photos and videos in `twin_scans/`, as `static/tex/photo_*.webp`: no person or part of one, no
+   reflection, no writing or screen, no EXIF, each looked at full size before the push. Never from a CCTV picture.
 2. **Credentials live only in `.env`.** Never print, paste, log or commit a
    password or a database URL. Never put one in a commit message.
 3. Do not widen database grants; the camera machine's role stays narrow.

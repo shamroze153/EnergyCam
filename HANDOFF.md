@@ -106,7 +106,8 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       `smooth-3d` (C:\hfm_smooth_3d: never hangs, better light) and `real-rooms` (C:\hfm_real_rooms: 140-H's rooms after his
       photos, videos and kept CCTV pictures; its sheets in frames/for_shamroze/real_rooms, local). TO DO: look at each branch,
       measure, merge into main (smooth-3d first), tests, pictures to him, push, then `git worktree remove` of both. If the
-      session ended meanwhile: every commit on those branches works by itself.
+      session ended meanwhile: every commit on those branches works by itself. 23:35 he allowed real surfaces cut from his own
+      phone photos (CLAUDE.md, rule 1): look at frames/for_shamroze/real_rooms/patches.png at full size before that merge.
    v. IDEA, only on his yes: a printed box for the IR blaster (Claude's 3D Builds makes the STL).
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
