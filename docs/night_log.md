@@ -2326,7 +2326,7 @@ days ago: 0.9 s.
 * `verify_live`, every room, 10:19 to 10:28: 1 "missed" (somebody who came between two looks), 3 "ghosts": two rooms people had
   just left, and Room 26, where somebody does sit against the light and only the loop had seen them. No real fault.
 * 140-H has 61 rooms on every page now (a recorder's three dead channels were a row of their own on some).
-* 10:50, the first forty minutes of office hours: of 192 camera looks with somebody in them, 17 rest on a faint box or the
+* 10:40, the first forty minutes of office hours: of 192 camera looks with somebody in them, 17 rest on a faint box or the
   second finder alone. Seven of those in 141's offices were looked up in the recordings: Rooms 22, 24, 28 and 7 (two cameras)
   had somebody sitting there, 5 of 5; Squat Wolf Rooms 0 and 1 could not be looked at (that recorder gave no recording).
   Passes 7.4 minutes apart (12.8 at the same hour the day before); the gates 5.0 looks a second.
