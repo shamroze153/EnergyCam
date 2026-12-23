@@ -5235,26 +5235,25 @@ def show_cameras(df, now):
                     html.escape(r) for r in back["room"])),
             unsafe_allow_html=True)
     health = health.sort_values("blind_minutes", ascending=False)
-    bars = ""
+    bars, rest, folded = "", "", 0
     for _, r in health.iterrows():
         share = 100.0 * r["blind_minutes"] / week_minutes
         colour = (INK["Fault"]["bar"] if r["silent_now"]
                   else INK["Amber"]["bar"] if r["drops"] and
                   r["room"] not in set(back["room"])
                   else INK["Green"]["bar"])
-        bars += (
-            '<div style="display:flex;align-items:center;gap:9px;'
-            'margin-bottom:4px;">'
-            '<span style="flex:0 0 150px;font-size:.76rem;color:%s;'
+        line = (
+            '<div class="cam-line">'
+            '<span class="cam-name" style="font-size:.76rem;color:%s;'
             'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">%s'
             '</span>'
-            '<span style="flex:1 1 auto;height:12px;background:%s;'
+            '<span class="cam-bar" style="background:%s;'
             'border-radius:3px;overflow:hidden;">'
             '<span style="display:block;height:12px;width:%.2f%%;background:%s;'
             'border-radius:3px;"></span></span>'
-            '<span style="flex:0 0 86px;text-align:right;font-size:.72rem;'
+            '<span style="flex:0 0 76px;text-align:right;font-size:.72rem;'
             'color:%s;">%s</span>'
-            '<span style="flex:0 0 78px;text-align:right;font-size:.68rem;'
+            '<span style="flex:0 0 66px;text-align:right;font-size:.68rem;'
             'color:%s;">%s</span></div>'
             % (TEXT, r["room"], SUNKEN, max(share, 0.4),
                colour, MUTED,
@@ -5262,6 +5261,26 @@ def show_cameras(df, now):
                FAINT,
                "%d drop%s" % (r["drops"], "" if r["drops"] == 1 else "s")
                if r["drops"] else "steady"))
+        # under an hour in a week is a camera doing its job: one line for all
+        if r["blind_minutes"] >= 60 or r["silent_now"]:
+            bars += line
+        else:
+            rest, folded = rest + line, folded + 1
+    # on a phone the bar takes a line of its own under the name (23 Dec: it
+    # had no width left there at all)
+    st.markdown(
+        "<style>.cam-line{display:flex;align-items:center;gap:9px;"
+        "margin-bottom:4px}.cam-name{flex:0 0 190px}.cam-bar{flex:1 1 auto;"
+        "height:12px}@media(max-width:640px){.cam-line{flex-wrap:wrap;"
+        "gap:2px 9px;margin-bottom:9px}.cam-name{flex:1 1 0;min-width:0}"
+        ".cam-bar{order:9;flex:0 0 100%;height:7px}}</style>",
+        unsafe_allow_html=True)
+    if rest:
+        bars += (
+            '<details style="margin-top:8px;"><summary style="cursor:pointer;'
+            'font-size:.78rem;color:%s;">%d more room%s, under an hour in the'
+            ' week each</summary><div style="margin-top:8px;">%s</div>'
+            '</details>' % (MUTED, folded, "" if folded == 1 else "s", rest))
     st.markdown(bars, unsafe_allow_html=True)
     st.caption("Measured from the rooms' own recorded state, not guessed at"
                " from whether anybody was seen. Counted as separate outages"
