@@ -1311,7 +1311,7 @@ def shown_ink(row):
     return ink
 
 
-ROOM_KINDS = (("people", "people in"), ("waste", "AC running, nobody in"),
+ROOM_KINDS = (("people", "with people"), ("waste", "AC running, nobody in"),
               ("off", "empty, AC off"), ("unread", "empty, AC not read"),
               ("none", "empty, no AC"), ("private", "private hours"),
               ("silent", "camera silent"))
@@ -4734,7 +4734,8 @@ def show_arrivals(df, now):
         if not days:
             return
         rows_e = days[0] if len(days) == 1 else er.average(days)
-        when = span_text + ("" if hour_pick == "Whole day"
+        when = "both campuses · " + span_text + (
+            "" if hour_pick == "Whole day"
                             else " · " + hour_pick.lower())
         if len(days) > 1:
             when += " · a day, on average"
@@ -6544,7 +6545,10 @@ def _done():
     st.stop()
 
 
-df = everything[everything["campus"] == campus].copy()
+# a recorder's three dead channels ("Unused") are a row and no room (23 Dec:
+# 62 rooms on some pages, 61 on others)
+df = everything[(everything["campus"] == campus)
+                & (everything["zone"] != "Unused")].copy()
 # A switch of campus keeps the tab that is open; One room is a room of this
 # campus, so the other campus opens on its Overview.
 # On the load a link opened, the tab is still in the address (?view=,
@@ -8122,10 +8126,8 @@ def show_today(df, now):
             night = _json.load(fh)
     except (OSError, ValueError):
         pass
-    # 23 Dec: "62 of 62 rooms answering" under a front door of 61: a recorder's
-    # three dead channels ("Unused") are kept as a row and are no room
     s = today_view.summary(
-        df[df["zone"] != "Unused"].to_dict("records"), rate, kw_on=kw_on,
+        df.to_dict("records"), rate, kw_on=kw_on,
         people_now=figures.get("inside_now"), last_pass_min=beat_age,
         meters_today=meters_today, attendance_h=attendance_h, night=night,
         changed=changed, by_face=(got or {}).get("how") == "faces")
