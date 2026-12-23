@@ -48,6 +48,10 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       night's is `plain_at` now). let_pass.csv said so at its first line. Nothing was lost; three clean passes since.
    h. [x] 10:15 Camera health: the gym's private hours are no fault (it led the list with 34 h); mended cameras are named
       "Well again"; readable on a phone. 61 rooms on every page; the chat compares this bill with other years.
+   i. [x] 10:28 `verify_live` by day's own rules (from 10:00): 4 rooms of 126 to look at, no real fault by eye: in Room 26
+      somebody does sit by the bright door (the page was right, the check blind), the others were people coming and going.
+   j. Old pictures nothing reads: frames/ac_live and frames/ac_watch (11-14 November's calibrating, 1.5 GB). C: has 9.7 GB
+      free; they may go when room is needed.
    f. ASK HIM: one more word on Slack at 18:30 about an AC told of by day and still running in its empty room (one
       message in two weeks; Room 20 ran 28 hours after its only one). Written and tested, OFF: `PEAK_REMINDER=1` in
       .env and a loop restart turn it on, only on his yes.

@@ -2323,3 +2323,6 @@ days ago: 0.9 s.
 * `verify_live` stopped by day at an office YOLOv8 alone saw somebody in: its box came in parts of a pixel.
 * Camera health: the gym, shut to its camera 14:55-20:05, led the broken ones with 34 hours; those hours are left out.
   Five rooms of 141, silent 22-30 hours between 17 and 19 December, are "Well again".
+* `verify_live`, every room, 10:19 to 10:28: 1 "missed" (somebody who came between two looks), 3 "ghosts": two rooms people had
+  just left, and Room 26, where somebody does sit against the light and only the loop had seen them. No real fault.
+* 140-H has 61 rooms on every page now (a recorder's three dead channels were a row of their own on some).

@@ -1529,6 +1529,8 @@ And (23 Dec, `room_loop.drop_alone`) a box under 0.45 counts after hours only
 where somebody was plainly seen in the room (0.45 or more, any of its cameras)
 within the half hour before: of 70 that were alone, 61 were things by eye
 (docs/truth.md). By day nothing of this applies.
+What a rule keeps on a room needs a name of its own: `plain_at` is this one's, `sure_at` is `remembered()`'s by day. On
+23 Dec both were `sure_at`, and the first pass of office hours would have failed on every room with somebody in it.
 
 ## Air conditioners
 
