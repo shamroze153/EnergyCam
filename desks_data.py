@@ -30,6 +30,7 @@ import pandas as pd
 
 import progress_data as pdx
 import let_pass
+import one_look
 
 CAMPUS_140 = {"nvr1", "nvr4", "dvr2", "xvr3"}
 # 27 Nov (Shamroze: "141C/D ka banana shru kro ... camera ke through"):
@@ -435,6 +436,7 @@ def assign_notes(day_notes, desks):
     return {c: day_notes.loc[ix] for c, ix in out.items()}
 
 
+@one_look.looked
 def build(upto=None, count=20, folder=pdx.SEATS, out=OUT, desks=None,
           activity=ACTIVITY, codes=None, keep=False):
     """Every desk's working days up to `upto` to progress/desks.csv: one

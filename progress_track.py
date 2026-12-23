@@ -45,7 +45,9 @@ import reid
 # the dashboard reads without OpenCV; this module is the loop's half.
 from progress_data import (AT_DESK, CROPS, KINDS, PLACES,  # noqa: F401
                            place_of)
+import day_rows
 import let_pass
+import one_look
 
 PKT = timezone(timedelta(hours=5))
 OUT = pdx.ACTIVITY
@@ -414,14 +416,7 @@ _published = {"at": 0.0, "missing": False, "told": False}
 # machines' place prefix ("141-D IN", "141-D GCR OUT" -> "141").
 OTHER_CAMPUSES = ("141",)
 
-# The payload is given twice rather than read back as EXCLUDED.payload:
-# reading an EXCLUDED column needs SELECT on that column of the table, and
-# the camera machine may read only (day, code) -- 23 Nov, the first real
-# write was "permission denied for table progress_days".
-UPSERT = ("INSERT INTO progress_days (day, code, payload, updated_at)"
-          " VALUES (%s, %s, %s::jsonb, now())"
-          " ON CONFLICT (day, code) DO UPDATE SET payload = %s::jsonb,"
-          " updated_at = now()")
+# How the rows go: day_rows.py (packed, their words once, forty to a journey).
 
 
 def _is_141(p):
@@ -494,6 +489,47 @@ def publish(connect, now=None, clock=time.time, force=False):
                            for r in p.get("history") or []])
     except OSError:
         pass
+    with one_look.look():
+        rows = _day_rows(cfg, people, day, hours, now, clock)
+    import psycopg2
+    try:
+        conn = connect()
+        try:
+            cur = conn.cursor()
+            day_rows.send(cur, [(day, code, day_rows.pack(j))
+                                for code, j in rows])
+            conn.commit()
+            cur.close()
+        finally:
+            conn.close()
+    except psycopg2.Error as e:
+        missing = (getattr(e, "pgcode", None) in ("42P01", "42501")
+                   or isinstance(e, (psycopg2.errors.UndefinedTable,
+                                     psycopg2.errors.InsufficientPrivilege)))
+        if not missing:
+            raise
+        # No table yet, or no grant: an administrator runs sql/11 once.
+        _published["missing"] = True
+        if not _published["told"]:
+            _published["told"] = True
+            print(">> progress_days is not there yet: the hosted Progress tab"
+                  " stays empty until an administrator runs"
+                  " sql/11_progress.sql once (the laptop's tab is unaffected)")
+        return False
+    _published["missing"] = False
+    # And one earlier day each time, until the last fortnight is all there
+    # (Shamroze, 23 Nov: "kal, parson dekhna chahun" on the hosted page):
+    # each worked out to its own end, then never again this run.
+    try:
+        _publish_past(connect, cfg, day, hours)
+    except Exception:                                       # noqa: BLE001
+        let_pass.note()
+    return True
+
+
+def _day_rows(cfg, people, day, hours, now, clock):
+    """[(code, json)] of a day: everybody on the board, every desk room by
+    room, and each campus's employees by the machines."""
     rows = pdx.to_payloads(cfg, people, hours, now.strftime("%d %b %H:%M"))
     # Every desk, room by room (desks_data.room_summary): rooms and numbers
     # only, never a name or a desk's code (24 Nov).
@@ -538,39 +574,7 @@ def publish(connect, now=None, clock=time.time, force=False):
                              json.dumps(pdx._jsonable(att))))
         except Exception:                                   # noqa: BLE001
             let_pass.note()
-    import psycopg2
-    try:
-        conn = connect()
-        try:
-            cur = conn.cursor()
-            cur.executemany(UPSERT, [(day, code, j, j) for code, j in rows])
-            conn.commit()
-            cur.close()
-        finally:
-            conn.close()
-    except psycopg2.Error as e:
-        missing = (getattr(e, "pgcode", None) in ("42P01", "42501")
-                   or isinstance(e, (psycopg2.errors.UndefinedTable,
-                                     psycopg2.errors.InsufficientPrivilege)))
-        if not missing:
-            raise
-        # No table yet, or no grant: an administrator runs sql/11 once.
-        _published["missing"] = True
-        if not _published["told"]:
-            _published["told"] = True
-            print(">> progress_days is not there yet: the hosted Progress tab"
-                  " stays empty until an administrator runs"
-                  " sql/11_progress.sql once (the laptop's tab is unaffected)")
-        return False
-    _published["missing"] = False
-    # And one earlier day each time, until the last fortnight is all there
-    # (Shamroze, 23 Nov: "kal, parson dekhna chahun" on the hosted page):
-    # each worked out to its own end, then never again this run.
-    try:
-        _publish_past(connect, cfg, day, hours)
-    except Exception:                                       # noqa: BLE001
-        let_pass.note()
-    return True
+    return rows
 
 
 PAST_DAYS = 14
@@ -643,7 +647,7 @@ def _publish_past(connect, cfg, today, hours):
     conn = connect()
     try:
         cur = conn.cursor()
-        cur.executemany(UPSERT, [(d, code, j, j) for code, j in rows])
+        day_rows.send(cur, [(d, code, day_rows.pack(j)) for code, j in rows])
         conn.commit()
         cur.close()
     finally:

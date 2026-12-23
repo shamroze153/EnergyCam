@@ -128,7 +128,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`,
 `test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
 `test_closing_time.py`, `test_let_pass.py`, `test_settle.py`, `test_db_line.py`,
-`test_kept_rows.py`, `test_tally.py`, `test_waste_view.py`, `test_view_check.py`.
+`test_kept_rows.py`, `test_tally.py`, `test_waste_view.py`, `test_view_check.py`, `test_day_rows.py`.
 
 Every camera's view (23 Dec, 17:00; `view_check.py`): 141-D Squat Wolf Room 2's camera was unplugged, its recorder went on
 answering with "HIKVISION" on black, and the room read "empty" for days; and two cameras of 141's 2nd floor had changed
@@ -1052,6 +1052,15 @@ Roadmap: `docs/roadmap_2026-12.md`.
 3D Floor Intelligence (3 Dec, `floor_intel.py` + the 3D side panel's nine
 views: floor, room, seating, space, what-if, replay, energy, health,
 briefing): `docs/floor_intelligence.md`.
+The board between two passes (23 Dec, 19:00): 32 s of work became 14, and its sending 8.5 s became 1.
+* `one_look.py`: while a board is made each file is asked after once (`@one_look.looked` on `progress_data.build` and
+  `desks_data.build`; `one_look.stat` / `there` / `kept`). The antivirus answers every os.stat: ten thousand of them were a
+  third of the board. Never `os.path.exists` or a whole day's table once a person in there.
+* `day_rows.py`: progress_days' rows of the board go packed (`{"z": ...}`, a quarter of the size, and of the database's
+  growth), their words once, forty to a journey. Whoever reads those rows calls `day_rows.unpack` (it reads the old ones
+  too). The other rows (`_ac_view`, `_gate`, ...) are as they were. No grant changed: day and code are all that is read.
+* Any change of progress_data.py, desks_data.py or settle.py has every kept day worked out again: beforehand, beside the
+  loop (people/session_handoff/tools_23_Dec/wn3.py), or its first board takes four minutes.
 The database's line (23 Dec, `db_line.py`): what the page only reads asks through `db_line.read(DATABASE_URL,
 DB_SSLMODE)`, a connection kept warm for 90 s and used again (a cold front door opened nine, each seven journeys to
 Mumbai); what writes keeps `psycopg2.connect` and its commit (test_db_line.py looks). `yaml.safe_load` on the page parses

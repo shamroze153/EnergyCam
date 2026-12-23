@@ -639,6 +639,7 @@ guard()
 
 # The rooms and their money, shared with the weekly mail (18 Nov): what a
 # room's units draw, how many it has, and the rest of rooms.yaml's reading.
+import day_rows  # noqa: E402  (23 Dec: progress_days' rows, packed)
 import db_line  # noqa: E402  (23 Dec: a warm line to the database)
 import ledger_data  # noqa: E402
 from ledger_data import (floor_level, sizes_text, tons_of,  # noqa: E402,F401
@@ -5781,7 +5782,6 @@ def cached_presence(bucket, day):
     mein maujood hain"). Counts only. The laptop reads its own export; the
     hosted page the rows the laptop sent (progress_days "_attendance" and
     "_attendance_141"). {} when there are none; never raises."""
-    import json as _json
     import productivity_view as prv
     import progress_data
 
@@ -5830,9 +5830,7 @@ def cached_presence(bucket, day):
         out = {}
         for name, code in (("140-H", "_attendance"),
                            ("141-C/D", "_attendance_141")):
-            p = got.get(code)
-            if isinstance(p, str):
-                p = _json.loads(p)
+            p = day_rows.unpack(got.get(code))
             rows = (p or {}).get("rows")
             out[name] = (machines(rows)
                          or prv.seen_today(rows, (p or {}).get("faces"), day,
@@ -5899,7 +5897,6 @@ def cached_dept_hours(bucket, what="hours"):
     in the energy edition as well, as the front door's In / Out is).
     The laptop reads its export; the hosted page the rows the laptop sent.
     {} without them; never raises. Clock times, counts and shares only."""
-    import json as _json
     import productivity_view as prv
     import progress_data
     import today_view
@@ -5932,9 +5929,7 @@ def cached_dept_hours(bucket, what="hours"):
         out = {}
         for name, code in (("140-H", "_attendance"),
                            ("141-C/D", "_attendance_141")):
-            p = got.get(code)
-            if isinstance(p, str):
-                p = _json.loads(p)
+            p = day_rows.unpack(got.get(code))
             out[name] = fn((p or {}).get("rows"), None, prv.crew_group)
         return out
     except Exception:                                       # noqa: BLE001

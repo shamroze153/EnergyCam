@@ -35,7 +35,9 @@ from datetime import datetime, timedelta
 import pandas as pd
 import yaml
 
+import day_rows
 import let_pass
+import one_look
 
 CONFIG = "progress.yaml"
 SEATS = "seats"
@@ -175,11 +177,8 @@ def _stamps(paths):
     """The files as they stand: ((path, time, size), ...)."""
     out = []
     for p in paths:
-        try:
-            s = os.stat(p)
-            out.append((p, s.st_mtime_ns, s.st_size))
-        except OSError:
-            out.append((p, None, None))
+        s = one_look.stat(p)
+        out.append((p, s.st_mtime_ns, s.st_size) if s else (p, None, None))
     return tuple(out)
 
 
@@ -343,7 +342,7 @@ def _desks_now():
     """The desks as last found (desks_data.OUT, this laptop's): [{code,
     recorder, channel, seat}]."""
     path = os.path.join("progress", "desks.csv")
-    if not os.path.exists(path):
+    if not one_look.there(path):
         return []
 
     def read():
@@ -352,7 +351,8 @@ def _desks_now():
         return [{"code": r.code, "recorder": r.recorder,
                  "channel": int(r.channel), "seat": [float(r.x), float(r.y)]}
                 for r in d.drop_duplicates("code", keep="last").itertuples()]
-    return _read_once("desks", [path], read)
+    return one_look.kept(("desks", path),
+                         lambda: _read_once("desks", [path], read))
 
 
 def desks_by(person):
@@ -361,8 +361,9 @@ def desks_by(person):
     of."""
     cams = {(str(person.get("recorder")), int(person.get("channel") or 0))}
     cams |= {(str(a[0]), int(a[1])) for a in person.get("also") or []}
-    return [(d["code"], d["seat"]) for d in _desks_now()
-            if (str(d["recorder"]), d["channel"]) in cams]
+    return one_look.kept(("desks by", frozenset(cams)), lambda: [
+        (d["code"], d["seat"]) for d in _desks_now()
+        if (str(d["recorder"]), d["channel"]) in cams])
 
 
 def reach(person, cam_notes):
@@ -375,6 +376,18 @@ def reach(person, cam_notes):
 
 
 HINT_SCORE = 0.25               # a note this sure is a hint (desk_notes, hints)
+
+
+def _of_camera(day_notes, recorder, channel):
+    """One camera's notes; while a board is made (one_look) the day's are
+    parted by camera once, not looked through for each desk."""
+    if not one_look.on():
+        return day_notes[(day_notes["recorder"] == recorder)
+                         & (day_notes["channel"] == channel)]
+    by = one_look.kept(("cameras", id(day_notes)), lambda: (day_notes, dict(
+        list(day_notes.groupby(["recorder", "channel"], sort=False)))))[1]
+    got = by.get((recorder, channel))
+    return day_notes.iloc[0:0] if got is None else got
 
 
 def desk_notes(person, day_notes, min_score=None, hints=False):
@@ -408,8 +421,7 @@ def desk_notes(person, day_notes, min_score=None, hints=False):
         parts = [p for p in parts if p is not None and len(p)]
         return pd.concat(parts) if parts else day_notes.iloc[0:0]
     min_score = DESK_MIN_SCORE if min_score is None else min_score
-    cam = day_notes[(day_notes["recorder"] == person["recorder"])
-                    & (day_notes["channel"] == int(person["channel"]))]
+    cam = _of_camera(day_notes, person["recorder"], int(person["channel"]))
     if "score" in cam.columns and min_score > 0:
         cam = cam[cam["score"] >= (min(HINT_SCORE, min_score) if hints
                                    else min_score)]
@@ -422,11 +434,13 @@ def desk_notes(person, day_notes, min_score=None, hints=False):
         r = float(person["reach"])
     else:
         width = float(cam["frame_w"].iloc[0])
-        r = (SEAT_REACH * cam["h"]).clip(lower=SEAT_RADIUS * width)
+        r = (SEAT_REACH * cam["h"].to_numpy(float)).clip(
+            min=SEAT_RADIUS * width)
     if "fx" in cam.columns:                                # settle.py
-        fx, fy = cam["fx"], cam["fy"]
+        fx, fy = cam["fx"].to_numpy(float), cam["fy"].to_numpy(float)
     else:
-        fx, fy = cam["cx"], cam["cy"] + cam["h"] / 2.0
+        fx = cam["cx"].to_numpy(float)
+        fy = cam["cy"].to_numpy(float) + cam["h"].to_numpy(float) / 2.0
     return cam[((fx - x) ** 2 + (fy - y) ** 2) <= r * r]
 
 
@@ -864,8 +878,9 @@ def strip(summary, frm=8, to=24, step=10):
 def working_days(upto, count=5, folder=SEATS, skip=(5, 6)):
     """The last `count` days (Mon-Fri) up to and including `upto` that have
     seat notes, newest last."""
-    have = sorted(f[:-4] for f in os.listdir(folder)
-                  if f.endswith(".csv")) if os.path.isdir(folder) else []
+    have = one_look.kept(("days", folder), lambda: sorted(
+        f[:-4] for f in os.listdir(folder) if f.endswith(".csv"))
+        if os.path.isdir(folder) else [])
     days = [d for d in have if d <= upto
             and datetime.strptime(d, "%Y-%m-%d").weekday() not in skip]
     return days[-count:]
@@ -1032,11 +1047,29 @@ def load_activity(day, folder=None):
     return _read_once("activity", [path], make)
 
 
+def activity_of(person, day, folder=None):
+    """load_activity's rows of one person that day, in order: theirs, and
+    those of the desks they were at (day_activity picks among these)."""
+    if not one_look.on():
+        return load_activity(day, folder)
+
+    def by_code():
+        rows = load_activity(day, folder)
+        return rows, (rows.groupby("code").indices if len(rows) else {})
+    rows, at = one_look.kept(("activity", day, folder), by_code)
+    if not len(rows):
+        return rows
+    codes = frozenset([person["code"],
+                       *(on_day(person, day).get("desk_codes") or ())])
+    return one_look.kept(("activity of", day, folder, codes), lambda: rows.iloc[
+        sorted(i for c in codes for i in at.get(c, ()))])
+
+
 def load_reviews(day, folder=None):
     """What a person said about the day's possible sightings:
     {(time, code, room): "yes" | "no"}, the latest word for each."""
     path = os.path.join(folder or ACTIVITY, "review_%s.csv" % day)
-    if not os.path.exists(path):
+    if not one_look.there(path):
         return {}
     d = pd.read_csv(path, dtype=str).fillna("")
     return {(r["time"], r["code"], r["room"]): r["verdict"]
@@ -1116,7 +1149,7 @@ def cctv_rows(day, employee_id, code, folder=None, least=CCTV_MIN,
     as activity rows -- kind "seen", state "face" -- those at least `least`
     and `margin` clear of the next person (CCTV_MARGIN, above)."""
     path = os.path.join(folder or CCTV_SIGHTINGS, day + ".csv")
-    if not employee_id or not os.path.exists(path):
+    if not employee_id or not one_look.there(path):
         return pd.DataFrame()
     d = _faces_of(path, employee_id)
     d = d[(d["score"] >= least) & (d["margin"] >= margin)]
@@ -1127,7 +1160,7 @@ def gate_rows(day, employee_id, code, folder=None):
     """The gate's named passages of an employee (entrance_watch, faces on
     the way out) as activity rows in GATE_ROOM."""
     path = os.path.join(folder or GATE, day + ".csv")
-    if not employee_id or not os.path.exists(path):
+    if not employee_id or not one_look.there(path):
         return pd.DataFrame()
     d = _faces_of(path, employee_id)
     d = d[d["status"] == "named"]
@@ -1184,10 +1217,10 @@ def day_activity(person, day, rows=None, notes=None, passes=None,
     exits = sorted(mine.loc[(mine["kind"] == "seen")
                             & (mine["room"] == GATE_ROOM), "at"]) \
         if len(mine) else []
-    acts = mine[(mine["kind"] == "desk") & (mine["state"] != "away")] \
-        if len(mine) else mine
-    if (presence_only(person) or not AT_DESK_READ) and len(acts):
-        acts = acts.iloc[0:0]          # where they are, not what they do
+    if presence_only(person) or not AT_DESK_READ or not len(mine):
+        acts = mine.iloc[0:0]          # where they are, not what they do
+    else:
+        acts = mine[(mine["kind"] == "desk") & (mine["state"] != "away")]
     # A sighting by face (progress_track, faces.py) stands as confirmed
     # whatever its number -- a face is only "face" far above the line --
     # unless somebody says no; one by the body needs SEEN_MIN.
@@ -1222,17 +1255,22 @@ def day_activity(person, day, rows=None, notes=None, passes=None,
     if at and len(seen):
         lo = line[at[0]][0] - SEEN_WINDOW
         hi = line[at[-1]][1] + SEEN_WINDOW
+        # the times as plain numbers (23 Dec): most passes hold no sighting,
+        # and asking the table so for each was half of the board's time
+        when = seen["at"].to_numpy().astype("datetime64[ns]").astype("int64")
+        looks = seen.to_dict("records")
         for p in line:
             if p[2] != "unseen" or p[0] < lo or p[1] > hi:
                 continue
-            inside = seen[(seen["at"] > p[0]) & (seen["at"] <= p[1])]
-            if not len(inside):
+            these = ((when > p[0].value) & (when <= p[1].value)).nonzero()[0]
+            if not len(these):
                 continue
-            inside = inside.assign(verdict=[
-                reviews.get((r["time"], code, str(r["room"])), "")
-                or ("yes" if str(r.get("state", "")) == "face" else "")
-                for _, r in inside.iterrows()])
-            for _, r in inside.iterrows():
+            inside = [looks[k] for k in these]
+            for r in inside:
+                r["verdict"] = reviews.get(
+                    (r["time"], code, str(r["room"])), "") or (
+                    "yes" if str(r.get("state", "")) == "face" else "")
+            for r in inside:
                 if r["verdict"] == "no":
                     continue
                 how = "face" if str(r.get("state", "")) == "face" and \
@@ -1243,14 +1281,14 @@ def day_activity(person, day, rows=None, notes=None, passes=None,
                                   "how": how, "score": float(r["score"]),
                                   "recorder": str(r["recorder"]),
                                   "channel": int(r["channel"])})
-            yes = inside[inside["verdict"] == "yes"]
-            if len(yes):
-                best = yes.loc[yes["score"].idxmax()]
+            yes = [r for r in inside if r["verdict"] == "yes"]
+            if yes:
+                best = max(yes, key=lambda r: r["score"])
                 p[2], p[3] = place_of(best["room"], own), str(best["room"])
                 continue
-            open_ = inside[inside["verdict"] == ""]
-            if len(open_):
-                best = open_.loc[open_["score"].idxmax()]
+            open_ = [r for r in inside if r["verdict"] == ""]
+            if open_:
+                best = max(open_, key=lambda r: r["score"])
                 possible.append({
                     "time": str(best["time"]), "room": str(best["room"]),
                     "kind": place_of(best["room"], own),
@@ -2173,6 +2211,7 @@ def desk_people(people, hand, seats, rooms, roster=None, machine=None,
     return out
 
 
+@one_look.looked
 def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
           now=None, history_days=20, keep=False):
     """Everything the Progress page draws, desk by desk: the last `count`
@@ -2277,7 +2316,6 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
         # what they do at the desk: the five's own reading (progress/), or
         # every desk's (desk_watch) for a desk named on the tab
         acts = person.get("activity")
-        rows_today = load_activity(focus, acts) if acts else None
         if second and eid and person.get("seat"):
             import attendance
             more = [list(seat_of[c][:4])
@@ -2292,6 +2330,7 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
                                         files_of)
             except Exception:                               # noqa: BLE001
                 let_pass.note()
+        rows_today = activity_of(person, focus, acts) if acts else None
         summaries = week(person, days, hours, cache, files_of, (frm, to))
         state = {"state": "out", "label": "Not in today", "since": None,
                  "minutes": None, "place": ""}
@@ -2301,7 +2340,10 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
                               there.get("department", ""))
         way = []
         try:
-            n, p = cache.get(focus) or (notes(focus), passes(focus))
+            # (23 Dec: a finished day, whose records are kept, was read anew
+            # for each of 162 people: 16 s of a past day's board)
+            notes_of(focus)
+            n, p = cache[focus]
             at_gate = person.get("department") in GATE_BLIND
             seen = [x for x in (cctv_rows(focus, eid, person.get("code")),
                                 pd.DataFrame() if at_gate else
@@ -2325,7 +2367,8 @@ def build(cfg, today, hours=(10, 20), count=5, folder=SEATS, frm=8, to=24,
             the_day = None
         try:
             past = history(person, today, history_days, folder, cache, stored,
-                           rows_for=(lambda d, a=acts: load_activity(d, a))
+                           rows_for=(lambda d, a=acts, who=person:
+                                     activity_of(who, d, a))
                            if acts else None,
                            files=lambda d, a=acts: files_of(d, a))
         except Exception:                                   # noqa: BLE001
@@ -2438,6 +2481,9 @@ PHOTOS = os.path.join("people", "photos")
 ICON = 96
 
 
+_icons = {}              # {(photo, size): (the file as it stood, icon)}
+
+
 def photo_icon(employee_id, folder=None, size=ICON):
     """The directory photo of `employee_id` as a small square JPEG, as a
     "data:image/jpeg;base64,..." string; "" with no photo, an ID that is
@@ -2447,8 +2493,13 @@ def photo_icon(employee_id, folder=None, size=ICON):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,20}", eid):
         return ""
     path = os.path.join(folder or PHOTOS, "%s.jpg" % eid)
-    if not os.path.exists(path):
+    if not one_look.there(path):
         return ""
+    # drawn once while the photo stays as it is: every publish drew five
+    # hundred of them again (23 Dec)
+    of = _stamps([path])
+    if _icons.get((path, size), ("",))[0] == of:
+        return _icons[(path, size)][1]
     try:
         import base64
         import io
@@ -2467,8 +2518,10 @@ def photo_icon(employee_id, folder=None, size=ICON):
     except Exception:                                       # noqa: BLE001
         let_pass.note()
         return ""                  # a broken photo is no icon, not an error
-    return "data:image/jpeg;base64," + base64.b64encode(
+    icon = "data:image/jpeg;base64," + base64.b64encode(
         buf.getvalue()).decode("ascii")
+    _icons[(path, size)] = (of, icon)
+    return icon
 
 
 # ------------------------------------------------- the hosted page's copy
@@ -2632,7 +2685,7 @@ def attendance_payload(cfg, campus="140-H", start=10.0, people=None):
 def from_payloads(rows):
     """(cfg, people, made, hours) back from progress_days rows
     [(code, payload)] or [(code, payload, updated_at)] -- payload a dict
-    (psycopg2 reads JSONB so) or text.
+    (psycopg2 reads JSONB so) or text, packed (day_rows.py) or not.
 
     With updated_at, an employee's row older than the day's "_project" row
     by STALE_ROW_MIN is one the laptop stopped sending, and is left out
@@ -2640,7 +2693,6 @@ def from_payloads(rows):
     row stayed, and she was on the page twice; the laptop may not delete).
     And one employee is never shown twice: by employee ID, the listed code
     (P13) over a desk's, else the newer row."""
-    import json
     from datetime import timedelta
     cfg, people, made, hours = {}, [], "", (10.0, 20.0)
     rows = [tuple(r) + (None,) * (3 - len(r)) for r in rows]
@@ -2655,8 +2707,7 @@ def from_payloads(rows):
         if code in ("_twin_live", "_ac_view", "_gate", "_closed_view",
                     "_waste_view"):
             continue                    # nobody's day (pictures: not read)
-        data = payload if isinstance(payload, dict) else json.loads(payload)
-        data = _restore(data)
+        data = _restore(day_rows.unpack(payload))
         if code == "_project":
             cfg.update({"campus": data.get("campus", ""),
                         "stages": data.get("stages") or [],

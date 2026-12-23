@@ -21,12 +21,14 @@ import pickle
 
 import pandas as pd
 
+import one_look
+
 FOLDER = os.path.join("people", "attendance")
 MANUAL = ("CheckInManual", "CheckOutManual")
 CAMPUS = "140-H"
 # Out and back in within this long is the turnstile twice, not an outing.
 BLIP = pd.Timedelta(minutes=2)
-_cache = {"key": None, "data": None}
+_cache = {"key": None, "data": None, "by": None}
 
 
 def code(x):
@@ -40,8 +42,11 @@ def load(folder=None):
     """Every machine punch in the folder's CSVs (read again when they
     change): eid (code()), at, kind ("in" / "out"), place."""
     folder = folder or FOLDER
-    files = sorted(glob.glob(os.path.join(folder, "*.csv")))
-    key = tuple((f, os.path.getmtime(f)) for f in files)
+
+    def look():
+        files = sorted(glob.glob(os.path.join(folder, "*.csv")))
+        return files, tuple((f, os.path.getmtime(f)) for f in files)
+    files, key = one_look.kept(("attendance", folder), look)
     if _cache["key"] == key and _cache["data"] is not None:
         return _cache["data"]
     parts = []
@@ -67,8 +72,19 @@ def load(folder=None):
             "kind": d["status"].astype(str).map({"0": "in", "1": "out"}),
             "place": d["machine_location"].astype(str)})
         data = data.dropna(subset=["at", "kind"]).sort_values("at")
-    _cache.update(key=key, data=data)
+    _cache.update(key=key, data=data, by=None)
     return data
+
+
+def _theirs(data, eid):
+    """One employee's punches, in order: found once for everybody, not by
+    going through half a million for each."""
+    if data is not _cache["data"]:
+        return data[data["eid"] == eid]
+    by = _cache["by"]                 # of which punches, beside where in them
+    if by is None or by[0] is not data:
+        by = _cache["by"] = (data, data.groupby("eid").indices)
+    return data.iloc[by[1].get(eid, [])]
 
 
 def inside(employee_id, day_, campus=CAMPUS, data=None, pad=None):
@@ -285,10 +301,13 @@ def day(employee_id, day_, campus=CAMPUS, data=None):
     data = load() if data is None else data
     if not employee_id or data is None or not len(data):
         return None
-    mine = data[data["eid"] == code(employee_id)]     # theirs first: few rows
+    mine = _theirs(data, code(employee_id))           # theirs first: few rows
     if len(mine):
-        mine = mine[(mine["at"].dt.strftime("%Y-%m-%d") == day_)
-                    & mine["place"].str.startswith(campus)]
+        start = pd.Timestamp(day_)
+        mine = mine[(mine["at"] >= start)
+                    & (mine["at"] < start + pd.Timedelta(days=1))]
+    if len(mine):
+        mine = mine[mine["place"].str.startswith(campus)]
     return _day_of(mine)
 
 

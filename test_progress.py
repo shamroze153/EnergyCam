@@ -1655,6 +1655,8 @@ def check_now_and_history():
 
 def check_publish():
     print("-- the numbers sent to the hosted page")
+    import json
+    import day_rows
     import progress_track as pt
 
     class Cur:
@@ -1664,7 +1666,9 @@ def check_publish():
         def executemany(self, sql, rows):
             if self.fail:
                 raise self.fail
-            self.rows += list(rows)
+            # (day, code, the words as they were before packing)
+            self.rows += [(day, code, json.dumps(day_rows.unpack(j)))
+                          for j, day, code in rows]
 
         def close(self):
             pass
@@ -1719,10 +1723,6 @@ def check_publish():
         check("every desk goes room by room, with no desk code or name in it",
               all('"code"' not in r[2] and '"name"' not in r[2]
                   for r in desks_rows), True)
-        check("the payload goes in twice: no EXCLUDED column is read (the "
-              "camera machine may read only day and code)",
-              ("EXCLUDED" in pt.UPSERT, cur.rows[0][2] == cur.rows[0][3]),
-              (False, True))
         check("and one earlier day goes with it, for the day picker",
               len({r[0] for r in cur.rows}), 2)
         check("not again within five minutes",
