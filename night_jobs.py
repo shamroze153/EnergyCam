@@ -65,6 +65,10 @@ def steps(day):
         ("the pages' figures added up again",
          [py, os.path.join("checks", "tally.py"),
           os.path.join("progress", "tally")], 10 * 60),
+        # 23 Dec: the most wasting rooms' blurred pictures for the chat, from
+        # the kept AC frames before they are three days old (a minute)
+        ("pictures of the rooms that waste most", [py, "waste_view.py"],
+         10 * 60),
         # 22 Dec: what the cameras took for people and never moved (seconds)
         ("things taken for people", [py, "fixed_things.py"], 10 * 60),
         ("faces to numbers", [py, "desk_ada.py", "embed"], 2 * 3600),

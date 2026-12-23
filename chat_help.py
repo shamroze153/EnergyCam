@@ -48,8 +48,8 @@ def answer(key, info=None):
                 "2. An AI model counts the people in it, on the laptop.",
                 "3. The AC's display or louvre says on or off.",
                 "4. **Empty + AC on** → an alert and the rupees it costs.",
-                "Numbers go to the page. The only pictures: empty rooms with "
-                "the AC on, blurred first."]
+                "Numbers go to the page. The only pictures: empty rooms, "
+                "blurred first."]
     if key == "right":
         import trust_view
         rows = info.get("truth")
@@ -84,8 +84,7 @@ def answer(key, info=None):
                 "Open it: %s" % link(info, "3D", "3D")]
     if key == "privacy":
         return ["The page gets counts. The only camera pictures that leave "
-                "the office laptop are of empty rooms with the AC on, blurred "
-                "first.",
+                "the office laptop are of empty rooms, blurred first.",
                 "The 141 gym's camera is never opened 15:00–20:00.",
                 "Bills and meters: no account or meter numbers on the page."]
     return ["Anything about this page, A to Z. Pick a topic 👇"]

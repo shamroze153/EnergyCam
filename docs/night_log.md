@@ -2350,3 +2350,8 @@ days ago: 0.9 s.
   an AC's hour (Rs 67 / 34), a room's evening (HR Room 9:43 at night / 6:40), "47 in, the busiest so far 45", the panels'
   "not bought from the grid" beside half of it. My own sum was wrong five times too, each time in what I took a word to mean.
   The rupees stay an estimate: the adding is right, whether a unit draws half its rating no meter has said.
+* 12:10, the chat answers two more questions he kept asking here: which rooms waste the most AC (five, dearest first, each
+  with a blurred picture that opens at a tap: Room 20 Rs 920, Prompt Cafe 550, Mosque 360, as on the CEO view), and what is
+  watched: 140-H 61 places by 93 cameras, 23 of 58 ACs read; 141-C/D 65 by 107, 29 of 85. Nine pictures looked at: five show
+  the unit running with nobody in, four the room as it last stood empty (their waste is older than the three days of frames
+  kept). A question in Hindi letters, as his phone writes when he speaks, was not understood at all until now.

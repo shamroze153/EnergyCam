@@ -7,6 +7,8 @@ import os
 CODE = "_ac_view"
 LOCAL = os.path.join("progress", "ac_view.json")
 FRESH_MIN = 30           # the page shows a picture no older than this
+WASTE_CODE = "_waste_view"  # the most wasting rooms' (waste_view.py, nightly)
+WASTE_LOCAL = os.path.join("progress", "waste_view.json")
 
 
 def fresh(data, now_ts, within=FRESH_MIN):

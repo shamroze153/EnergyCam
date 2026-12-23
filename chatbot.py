@@ -4,10 +4,13 @@ hote") -- a small button at the page's corner opens it; it greets, offers
 four choices as buttons and answers from the app's own figures.
 
 Rule-based only: typed words are matched to the choices by keywords
-(English and Roman Urdu); nothing is sent to any outside AI service. It
-never shows a camera picture, a person's name, or a meter's account or
-serial number -- only what the pages already show: the meters by their
-label, rooms, and teams' hours (counts and clock times).
+(English, Roman Urdu, and Hindi letters as a phone's dictation writes them);
+nothing is sent to any outside AI service. It never shows a person's name, or
+a meter's account or serial number -- only what the pages already show: the
+meters by their label, rooms, and teams' hours (counts and clock times). Its
+only pictures (23 Dec, Shamroze: "along with picture") are the most wasting
+rooms' (waste_view.py): empty, blurred on the laptop; none in the energy
+edition.
 
 A reading goes in through the page's own save (rooms_dashboard.
 write_reading, the readings form's), after the form's own checks
@@ -22,6 +25,7 @@ thin Streamlit part (`render`) that rooms_dashboard draws in guarded().
 
 import html
 import re
+import unicodedata
 from datetime import date, datetime, time, timedelta, timezone
 
 import brand
@@ -36,6 +40,11 @@ CHOICES = [("today", "Today"),
            ("bills", "Bills"),
            ("saving", "Before vs after"),
            ("ac", "AC now"),
+           # 23 Dec (Shamroze: "bot me b dalskte ho ... konse room sbse zada
+           # energy waste krte hyn along with picture ... kitne room monitor
+           # kar rahe ho")
+           ("waste", "Most waste"),
+           ("watched", "What I watch"),
            ("help", "Help"),
            ("hours", "Teams in"),
            # 17 Dec night (Shamroze: the ideas "bot me dalna ... wahan Puch
@@ -62,8 +71,20 @@ KEYWORDS = {
               "kharcha", "kharch", "kitna", "kitne", "cost", "payment",
               "mahina", "month", "bill dekhna", "kitna bill"],
     "ac": ["ac", "acs", "a/c", "aircon", "air", "conditioner", "cooling",
-           "thanda", "waste", "zaya", "khali", "empty", "chal", "chalra",
-           "ac stats"],
+           "thanda", "khali", "empty", "chal", "chalra", "ac stats",
+           "ac chal", "ac on", "ac on hai", "ac on hain", "ac abhi"],
+    # 23 Dec: where the most is wasted, with pictures; what is watched
+    "waste": ["waste", "wasted", "wasting", "wastage", "zaya", "most waste", "energy waste", "zyada waste",
+              "waste room", "waste rooms", "sabse zyada", "sab se zyada",
+              "konse room", "kon se room", "konsa room", "konse kamre",
+              "worst", "worst rooms", "top rooms", "fuzool"],
+    "watched": ["monitor", "monitors", "monitoring", "monitored", "watched",
+                "watching", "coverage", "covered", "kitne room",
+                "kitne rooms", "kitne kamre", "kitne ac", "kitne acs",
+                "kitne camera", "kitne cameras", "how many rooms",
+                "how many ac", "how many acs", "how many cameras",
+                "total rooms", "total ac", "total acs", "kul room", "kul ac",
+                "konse ac", "kon se ac"],
     "hours": ["kab", "aate", "ate", "aty", "jaate", "jate", "jaty",
               "employee", "employees", "staff", "team", "teams", "timing",
               "timings", "hours", "office", "log", "maintenance", "arrive",
@@ -133,13 +154,14 @@ KEYWORDS = {
                   "evacuation", "evacuate", "andar", "inside", "head count",
                   "kitne andar", "andar kitne", "koi andar", "andar kaun",
                   "log andar", "abhi andar", "kitne log", "log hain",
+                  "me log", "room me log",
                   "kon kon", "koi hai", "kitne banday", "kitne bande",
                   "how many people"],
     "closing": ["closing", "close", "checklist", "lock", "lockup", "chutti",
                 "closing checklist", "office band", "band karne se pehle",
                 "jane se pehle", "ghar jane"],
     # 22 Dec: when each room's AC goes on and off (ac_hours.py)
-    "ac_hours": ["ac hours", "ac timing", "ac timetable", "ac schedule",
+    "ac_hours": ["on karna", "off karna", "ac hours", "ac timing", "ac timetable", "ac schedule",
                  "ac kab", "kab ac", "ac on karna", "ac off karna",
                  "ac kis time", "ac kitne baje", "when to switch",
                  "ac band karna", "ac chalana", "ac band karwaun",
@@ -162,7 +184,9 @@ KEYWORDS = {
     "today": ["today", "aaj", "aj", "summary", "khulasa", "status", "haal",
               "overview", "update", "aaj ka haal", "aj ka haal",
               "kya haal", "kia haal", "sab theek", "all good",
-              "kya chal raha hai", "kya ho raha hai", "kya news", "scene"],
+              "kya chal raha hai", "kya ho raha hai", "kya news", "scene",
+              "room khali", "rooms khali", "kamre khali", "kitne room khali",
+              "kitne rooms khali", "kitne kamre khali", "room use"],
     "thanks": ["thanks", "thank", "thankyou", "shukriya", "meherbani",
                "zabardast", "great", "awesome", "nice", "thank you"],
     "cameras": ["camera", "cameras", "cctv", "offline", "recorder", "nvr",
@@ -189,6 +213,8 @@ ASKING = {"kitna", "kitne", "kitni", "kab", "when", "how", "kaise", "month",
 NAMES_IT = {"solar", "genset", "gensets", "generator", "diesel", "camera",
             "cameras", "cctv", "tank", "tanki", "pani", "paani", "zaya",
             "waste", "sardi", "garmi", "winter", "summer", "raat",
+            "wasted", "wasting", "wastage", "monitor", "monitors",
+            "monitoring", "monitored", "watched", "watching", "coverage",
             "overnight", "3d", "mdi", "fixed", "emergency", "aag", "bachat", "bacha",
             "picture", "pictures", "photo", "photos", "tasveer"}
 SPELT = {"kitny": "kitne", "kitnay": "kitne", "ktne": "kitne", "ktny":
@@ -206,11 +232,72 @@ SPELT = {"kitny": "kitne", "kitnay": "kitne", "ktne": "kitne", "ktny":
          "kyon": "kyun", "ayga": "ayega", "kharch": "kharcha", "aj": "aaj",
          "hota": "hota", "hoti": "hoti", "khaali": "khali", "chl": "chal",
          "bjli": "bijli", "bijly": "bijli", "bjly": "bijli", "mje": "mujhe",
-         "sahe": "sahi", "shi": "sahi", "thek": "theek", "thik": "theek"}
+         "sbse": "sabse", "sbsy": "sabse", "sabsay": "sabse",
+         "konsy": "konse", "konsay": "konse", "konc": "konse",
+         "kounse": "konse", "kaunse": "konse", "kaunsa": "konsa",
+         "kamray": "kamre", "kamry": "kamre", "kamro": "kamre",
+         "kamron": "kamre", "krty": "karte", "krtay": "karte",
+         "ziya": "zaya", "zaaya": "zaya", "moniter": "monitor",
+         "monitar": "monitor", "sahe": "sahi", "shi": "sahi", "thek": "theek", "thik": "theek"}
+
+
+# 23 Dec: Shamroze speaks to his phone and it writes Hindi letters; the words
+# a question here is made of, each in the Roman spelling the rules know
+HINDI = {
+    "कौन": "kon", "कौनसे": "konse", "कौनसा": "konsa", "से": "se", "सा": "sa",
+    "सबसे": "sabse", "सब": "sab", "रूम": "room", "रूम्स": "rooms",
+    "कमरा": "room", "कमरे": "kamre", "कमरों": "kamre", "कितना": "kitna",
+    "कितने": "kitne", "कितनी": "kitni", "एसी": "ac", "एयर": "air",
+    "मॉनिटर": "monitor", "मॉनीटर": "monitor", "मानिटर": "monitor",
+    "मॉनिटरिंग": "monitoring", "वेस्ट": "waste", "वेस्टेज": "waste",
+    "ज्यादा": "zyada", "जाया": "zaya", "एनर्जी": "energy", "बिजली": "bijli",
+    "बिल": "bill", "मीटर": "meter", "रीडिंग": "reading", "आज": "aaj",
+    "कल": "kal", "रात": "raat", "को": "ko", "में": "me", "मे": "me",
+    "है": "hai", "हैं": "hain", "कर": "kar", "करते": "karte", "रहे": "rahe",
+    "रहा": "raha", "रही": "rahi", "हो": "ho", "होता": "hota", "होती": "hoti",
+    "होते": "hote", "हुआ": "hua", "चल": "chal", "बंद": "band", "बन्द": "band",
+    "करना": "karna", "करने": "karne", "ऑन": "on", "ऑफ": "off",
+    "खाली": "khali", "कब": "kab", "बजे": "baje", "लोग": "log",
+    "अभी": "abhi", "अंदर": "andar", "कैमरा": "camera", "कैमरे": "cameras",
+    "कैमरों": "cameras", "टीम": "team", "स्टाफ": "staff", "आते": "aate",
+    "आता": "aata", "जाते": "jate", "ऑफिस": "office", "सोलर": "solar",
+    "जनरेटर": "generator", "जेनरेटर": "generator", "डीजल": "diesel",
+    "टंकी": "tanki", "टैंक": "tank", "पानी": "pani", "आग": "aag",
+    "तस्वीर": "tasveer", "फोटो": "photo", "पिक्चर": "picture", "हां": "haan",
+    "नहीं": "nahi", "मस्जिद": "mosque", "कैफे": "cafe", "फाइनेंस": "finance",
+    "मार्केटिंग": "marketing", "एडमिन": "admin", "क्रिएटिव": "creative",
+    "रिसेप्शन": "reception", "बोर्ड": "board", "एचआर": "hr", "जिम": "gym",
+    "फ्लोर": "floor", "का": "ka", "की": "ki", "के": "ke", "क्या": "kya",
+    "कैसे": "kaise", "क्यों": "kyun", "बचत": "bachat", "पैसा": "paisa",
+    "पैसे": "paise", "खर्चा": "kharcha", "खर्च": "kharcha", "सही": "sahi",
+    "नंबर": "number", "कुल": "kul", "टोटल": "total", "पीक": "peak",
+    "मदद": "madad", "हाल": "haal", "सर्वर": "server", "रेट": "rate",
+    "सीडी": "cd", "महीना": "mahina", "महीने": "month", "गर्मी": "garmi",
+    "सर्दी": "sardi", "मौसम": "mausam", "शुक्रिया": "shukriya"}
+
+
+def _roman(text):
+    """Hindi letters to the rules' Roman words; one not known is a gap. The
+    dot below and the moon-dot are written either way, so neither counts."""
+    t = str(text or "")
+    if not re.search("[\u0900-\u097f]", t):
+        return t
+    t = unicodedata.normalize("NFD", t).replace("\u093c", "").replace(
+        "\u0901", "\u0902")
+    return re.sub("[\u0900-\u097f]+",
+                  lambda m: " %s " % HINDI.get(m.group(), " "), t)
 
 
 def _words(text):
-    return re.findall(r"[a-z0-9/]+", str(text or "").lower())
+    return re.findall(r"[a-z0-9/]+", _roman(text).lower())
+
+
+def campus_in(text):
+    """The campus typed words name ("141", "cd" / "140"), or None."""
+    w = set(_words(text))
+    cd = bool(w & {"141", "141c", "141d", "cd", "c/d"})
+    return None if cd == bool(w & {"140", "140h"}) else \
+        "141-C/D" if cd else "140-H"
 
 
 def _spelt(text):
@@ -248,7 +335,8 @@ def intent(text):
     if best == 0:
         return "menu" if set(words) & MENU_WORDS else None
     # typed-only choices (no chip of their own) after the chips'
-    for key in [k for k, _ in CHOICES] + ["ac_hours", "empties", "headcount",
+    for key in [k for k, _ in CHOICES if k != "watched"] + [
+            "watched", "ac_hours", "empties", "headcount",
                                           "before_peak",
                                           "closing", "last_night",
                                           "campus_bills", "heat", "ideas",
@@ -617,6 +705,117 @@ def price_lines(ke_rate, ke_from, cfg, solar_kwh=None, solar_span=""):
     out.append({"chart": chart, "title": "Rs a unit", "unit": "Rs"})
     return out
 
+def tens(v):
+    """Rupees as the CEO view rounds them: 917 -> '920', under 100 as is."""
+    return n(round(float(v) / 10.0) * 10 if v >= 100 else v)
+
+
+def waste_rows(rooms, where, pics=None, only=None):
+    """[(room, rupees, hours)] as rows for rooms_html."""
+    return [{"name": r[4:] if r.startswith("141 ") else r,
+             "sub": "%s%s with nobody in" % (
+                 "" if only else "%s · " % where.get(r),
+                 "%d h" % round(h) if h >= 1 else "under an hour"),
+             "rs": "Rs %s" % tens(rs), "pic": (pics or {}).get(r)}
+            for r, rs, h in rooms]
+
+
+def waste_lines(got, where, pics=None, only=None, today=None, now_on=None,
+                units=None, most=5):
+    """The rooms where the most AC ran with nobody in, dearest first.
+
+    got: energy_rooms.seen_week over the last seven whole days of both
+    campuses, with "from" / "to" (dates); where: {room: campus}; only: one
+    campus; pics: {room: {"at", "on", "jpg"}} (waste_view.py), None where no
+    picture is shown; today: {campus: rupees so far}; now_on: rooms empty with
+    a unit seen running now; units: (read, all)."""
+    rooms = sorted(((r, rs, h) for r, (rs, h) in (got or {}).get(
+        "rooms", {}).items() if only in (None, where.get(r))),
+        key=lambda x: -x[1])
+    span = ""
+    if got and got.get("from") and got.get("to"):
+        a, b = got["from"], got["to"]
+        span = " (%s – %s)" % (
+            str(a.day) if a.month == b.month else a.strftime("%d %b").lstrip(
+                "0"), b.strftime("%d %b").lstrip("0"))
+    out = ["**Most AC wasted%s**, last 7 days%s: running with nobody in."
+           % (" at " + only if only else "", span)]
+    if not rooms:
+        out.append("None seen by a camera. ✓")
+    else:
+        by = {}
+        for r, rs, _ in rooms:
+            by[where.get(r)] = by.get(where.get(r), 0.0) + rs
+        out.append("In all about **Rs %s**%s." % (
+            tens(sum(by.values())), "" if len(by) < 2 else " (%s)" % ", ".join(
+                "%s Rs %s" % (c, tens(v)) for c, v in sorted(by.items()))))
+    # the list last: the chat opens at an answer's end
+    rest, tail = rooms[most:], []
+    if rest:
+        tail.append("%d more room%s: Rs %s" % (
+            len(rest), "" if len(rest) == 1 else "s",
+            tens(sum(x[1] for x in rest))))
+    if today:
+        tail.append("Today so far: Rs %s" % tens(
+            sum(v for c, v in today.items() if only in (None, c))))
+    if tail:
+        out.append(" · ".join(tail))
+    if now_on is not None:
+        mine = [r for r in now_on if only in (None, where.get(r))]
+        out.append("Right now: %s." % (
+            "**%s** — AC on, nobody in" % ", ".join(mine[:4])
+            + (" and %d more" % (len(mine) - 4) if len(mine) > 4 else "")
+            if mine else "none"))
+    out.append("An estimate, of the ACs a camera reads%s.%s" % (
+        " (%d of %d)" % tuple(units) if units and only is None else "",
+        " Tap a room for its picture." if any(
+            (pics or {}).get(x[0]) for x in rooms[:most]) else ""))
+    if rooms:
+        out.append({"rooms": waste_rows(rooms[:most], where, pics, only)})
+    return out
+
+
+def watched_lines(camps, only=None):
+    """What the cameras watch. camps: [{"campus", "rooms" (indoors),
+    "outside", "cameras", "answering" (of all places), "units", "read",
+    "read_rooms": {room: (read, units)}}]."""
+    out, mine = [], [c for c in camps if only in (None, c["campus"])]
+    for c in mine:
+        places = c["rooms"] + c["outside"]
+        out += ["**%s**" % c["campus"],
+                "• Watched: **%d** (%d rooms%s), by %d cameras" % (
+                    places, c["rooms"], " and %d places outside"
+                    % c["outside"] if c["outside"] else "", c["cameras"]),
+                "• Answering now: %s" % (
+                    "all %d" % places if c["answering"] >= places else
+                    "%d of %d" % (c["answering"], places)),
+                "• ACs: **%d**. A camera reads on / off on **%d** of them, in "
+                "%d rooms" % (c["units"], c["read"], len(c["read_rooms"]))]
+    if len(mine) > 1:
+        read, units = sum(c["read"] for c in mine), sum(
+            c["units"] for c in mine)
+        out.append("**Both:** %d watched, %d ACs, %d of them read." % (
+            sum(c["rooms"] + c["outside"] for c in mine), units, read))
+    out.append("People are counted in every room. An AC is read only where a "
+               "camera sees its light or flap; the others say \"not known\".")
+    return out
+
+
+def watched_ac_lines(camps, only=None):
+    """Which rooms' ACs a camera reads, and how many of the room's."""
+    out = []
+    for c in camps:
+        if only not in (None, c["campus"]):
+            continue
+        out.append("**%s**, %d of %d ACs read:" % (c["campus"], c["read"],
+                                                   c["units"]))
+        out += ["• %s: %s" % (r[4:] if r.startswith("141 ") else r,
+                              "%d of %d" % (a, b) if b > 1 else "1")
+                for r, (a, b) in sorted(c["read_rooms"].items(),
+                                        key=lambda kv: (-kv[1][0], kv[0]))]
+    return out or ["No AC is read by a camera yet."]
+
+
 def ac_lines(live, today=None, private=()):
     """live: live_ac.rows' dicts (units a camera reads); today:
     energy_rooms.totals of today's AC ledger so far. Only units a camera
@@ -746,6 +945,9 @@ def room_lines(r, now_text=""):
                 many, " — in an empty room" if status == "empty" else ""))
         elif st_ == "off":
             out.append("AC: off.")
+        elif r.get("read"):
+            out.append("AC: not known now (a camera reads %s of its %s)." % (
+                n(r["read"]), n(units or r["read"])))
         else:
             out.append("AC: no camera reads it, so not known.")
     else:
@@ -986,6 +1188,16 @@ def step(state, said, ctx):
             return state, ctx[choice](), menu
         if choice == "ac":
             return state, ctx["ac"](), menu
+        if choice in ("waste", "watched", "watched_ac"):
+            if not ctx.get(choice):
+                return state, ["That is not on this page."], menu
+            more = [("go:waste", "Most waste"), ("go:watched", "What I watch"),
+                    ("go:watched_ac", "Which ACs?"), ("go:ac", "AC now"),
+                    ("go:menu", "Main menu")]
+            return state, ctx[choice](None if said.startswith("go:")
+                                      else campus_in(said)), [
+                b for b in more if b[0] != "go:" + choice and not (
+                    choice == "waste" and b[0] == "go:watched_ac")]
         if choice == "prices":
             return state, ctx["prices"](), menu
         if choice == "tank":
@@ -1376,8 +1588,27 @@ rgba(255,176,32,.16),rgba(255,120,32,.06));box-shadow:0 0 14px
 rgba(255,176,32,.25);}
 .nx-warn .h{font-weight:800;color:#ffc24d !important;font-size:13.5px;}
 .nx-warn .s{font-size:12.5px;color:#f2e6cf !important;}
+.cw-all{margin:2px 0 4px;display:grid;gap:6px;}
+.cw{border:1px solid rgba(120,170,255,.28);border-radius:12px;
+background:rgba(255,255,255,.05);overflow:hidden;}
+.cw-s{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;
+list-style:none;}
+summary.cw-s{cursor:pointer;}
+.cw-s::-webkit-details-marker{display:none;}
+.cw-s img{width:84px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;
+flex:0 0 auto;margin:0;}
+.cw-t{flex:1 1 auto;min-width:0;}
+.cw-t b{display:block;font-size:13px;line-height:1.25;overflow-wrap:anywhere;}
+.cw-t i{display:block;font-style:normal;font-size:11px;line-height:1.3;
+color:#a9c4ec;}
+.cw-r{flex:0 0 auto;font-size:13.5px;font-variant-numeric:tabular-nums;}
+.cw[open] .cw-s{flex-wrap:wrap;padding:6px;}
+.cw[open] .cw-s img{width:100%%;max-width:100%%;}
+.cw-n{font-size:11px;color:#a9c4ec;padding:0 8px 8px;}
 .chat-chart{font-size:12px;color:#a9c4ec;margin:2px 0 -4px 30px;}
-%(p)s .st-key-chat_chips button{width:auto !important;}
+%(p)s .st-key-chat_chips button{width:auto !important;
+padding:3px 11px !important;min-height:34px !important;}
+%(p)s .st-key-chat_chips{gap:7px !important;}
 .chat-u b{color:#fff !important;}
 .chat-new{position:relative;}
 .chat-new .chat-txt{animation:chatin .22s ease-out .55s both;}
@@ -1546,9 +1777,36 @@ def draw_chart(st, item):
         st.altair_chart(chart, use_container_width=True)
 
 
+def rooms_html(items):
+    """The most wasting rooms as rows, each with its small picture; a tap
+    opens it to the chat's width (one picture, two sizes)."""
+    out = []
+    for i, r in enumerate(items, 1):
+        pic = r.get("pic") or {}
+        jpg = str(pic.get("jpg") or "")
+        words = ('<span class="cw-t"><b>%s%s</b><i>%s</i></span><b class='
+                 '"cw-r">%s</b>' % ("%d. " % i if len(items) > 1 else "",
+                                    html.escape(r["name"]),
+                                    html.escape(r["sub"]),
+                                    html.escape(r["rs"])))
+        if not re.fullmatch(r"[A-Za-z0-9+/=]+", jpg):
+            out.append('<div class="cw"><div class="cw-s">%s</div></div>'
+                       % words)
+            continue
+        at = datetime.fromisoformat(pic["at"])
+        out.append(
+            '<details class="cw"><summary class="cw-s"><img alt="%s, blurred" '
+            'src="data:image/jpeg;base64,%s">%s</summary><div class="cw-n">%s '
+            '%s, blurred.</div></details>' % (
+                html.escape(r["name"]), jpg, words,
+                "Its AC on with nobody in," if pic.get("on")
+                else "The room, empty,", when_text(at)))
+    return '<div class="cw-all">%s</div>' % "".join(out)
+
+
 def segments(lines):
-    """A message's items in order as ("text", [str]) and ("chart", dict),
-    so a chart sits where its answer puts it."""
+    """A message's items in order as ("text", [str]), ("chart", dict) and
+    ("rooms", dict), so each sits where its answer puts it."""
     out, buf = [], []
     for x in lines:
         if isinstance(x, dict):
@@ -1557,6 +1815,8 @@ def segments(lines):
                 buf = []
             if x.get("chart"):
                 out.append(("chart", x))
+            elif x.get("rooms"):
+                out.append(("rooms", x))
         else:
             buf.append(x)
     if buf:
@@ -1612,7 +1872,10 @@ def render(make_ctx, hours_ok=True, nudge=None, snap=None):
         if snap:
             st.markdown(snapshot_html(snap), unsafe_allow_html=True)
         try:
-            box = st.container(height=240, border=False, autoscroll=True)
+            # taller for an answer with pictures, its chips being few
+            tall = 380 if any(isinstance(x, dict) and x.get("rooms")
+                              for x in ss["chat_log"][-1][1]) else 240
+            box = st.container(height=tall, border=False, autoscroll=True)
         except TypeError:
             box = st.container(height=240, border=False)
         with box:
@@ -1631,7 +1894,11 @@ def render(make_ctx, hours_ok=True, nudge=None, snap=None):
                         new = False
                         continue
                     try:
-                        draw_chart(st, part)
+                        if kind == "rooms":
+                            st.markdown(rooms_html(part["rooms"]),
+                                        unsafe_allow_html=True)
+                        else:
+                            draw_chart(st, part)
                     except Exception:                       # noqa: BLE001
                         let_pass.note()
             # shown by CSS only while the answer is being worked out

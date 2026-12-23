@@ -37,7 +37,19 @@ ok("'acceptance' is not the ac", cb.intent("acceptance") != "ac")
 for text, want in (("abhi kitne log hain", "headcount"),
                    ("kitny log hyn abi", "headcount"),
                    ("office me kon kon hai", "headcount"),
-                   ("aaj kitna paisa zaya hua", "ac"),
+                   ("aaj kitna paisa zaya hua", "waste"),
+                   ("konse room sbse zada energy waste krte hyn", "waste"),
+                   ("tm kitne room monitor kr rahe ho", "watched"),
+                   ("140 me kitne ac monitor kr rhe ho", "watched"),
+                   ("141 cd kitne rooms monitor", "watched"),
+                   ("कौन से रूम सबसे ज़्यादा एनर्जी वेस्ट करते हैं", "waste"),
+                   ("तुम कितने रूम मॉनिटर कर रहे हो", "watched"),
+                   ("कितने एसी मॉनिटर कर रहे हो", "watched"),
+                   ("एसी चल रहा है", "ac"), ("कितने लोग हैं", "headcount"),
+                   ("kitne ac chal rahe hain", "ac"),
+                   ("kitne room khali hain", "today"),
+                   ("kitne room me log hain", "headcount"),
+                   ("ac on karna chahiye kab", "ac_hours"),
                    ("141 ka bill", "campus_bills"),
                    ("sardi me kitna kharcha hota", "campus_bills"),
                    ("is month ka bill ktna h", "bills"),
@@ -124,8 +136,8 @@ def talk(*said, c=None):
 
 state, out = talk("")
 check("greets with its choices", [b[0] for b in out[0][1]],
-      ["today", "reading", "bills", "saving", "ac", "help", "hours",
-       "safety"])
+      ["today", "reading", "bills", "saving", "ac", "waste", "watched",
+       "help", "hours", "safety"])
 ok("greeting", cb.GREETING in out[0][0])
 
 state, out = talk("go:reading", "m:gf_basement", "100,520", "d:today",
@@ -255,7 +267,8 @@ ok("one meter: straight to the number", state["stage"] == "value")
 # the energy-only edition: no teams' hours
 state, out = talk("", c=ctx(hours_ok=False))
 check("no hours button", [b[0] for b in out[0][1]],
-      ["today", "reading", "bills", "saving", "ac", "help", "safety"])
+      ["today", "reading", "bills", "saving", "ac", "waste", "watched",
+       "help", "safety"])
 state, out = talk("kab aate", c=ctx(hours_ok=False))
 ok("hours refused", "not part" in out[0][0][0])
 state, out = talk("bill", "ac", "kab aate", "solar vs genset", "unit price")
@@ -570,6 +583,10 @@ rl = cb.room_lines({"room": "Admin Room", "status": "empty", "people": 0,
 ok("room lines: empty with an AC running says so",
    "Empty right now." in rl and any("running" in x and "empty room" in x
                                     and "1 of 2" in x for x in rl))
+ok("room lines: some of its units read, none of them now", any(
+    "reads 3 of its 5" in x for x in cb.room_lines({
+        "room": "Prompt Cafe", "status": "occupied", "people": 9,
+        "has_unit": True, "units": 5, "read": 3, "ac_state": "unknown"})))
 ok("room lines: private hours never opened",
    "private" in cb.room_lines({"room": "141 Gym", "private": True,
                                "status": "empty"})[1])
@@ -599,6 +616,72 @@ ok("cameras: by recorder, the biggest first",
    cl[0].startswith("**3 rooms**") and cl[1].startswith("• xvr3: A, B"))
 check("cameras: all answered", cb.camera_lines([]),
       ["Every camera answered on the last pass. ✓"])
+
+# 23 Dec: where the most is wasted, with pictures, and what is watched
+WHERE = {"141 Room 20 (1st floor)": "141-C/D", "Prompt Cafe": "140-H",
+         "Mosque": "140-H"}
+GOT = {"rooms": {"Prompt Cafe": (551.4, 7.3), "Mosque": (361.0, 6.4),
+                 "141 Room 20 (1st floor)": (917.0, 26.6)},
+       "from": date(2026, 12, 16), "to": date(2026, 12, 22)}
+PICS = {"141 Room 20 (1st floor)": {"at": "2026-12-22T17:16:00+05:00",
+                                    "on": True, "jpg": "QUJD"},
+        "Mosque": {"at": "2026-12-21T20:33:00+05:00", "on": False,
+                   "jpg": '"><script>'}}
+wl = cb.waste_lines(GOT, WHERE, PICS, None, {"140-H": 0.0, "141-C/D": 41.0},
+                    ["Mosque"], (52, 143))
+rows = wl[5]["rooms"]
+check("waste: dearest first, rounded as the CEO view",
+      [(r["name"], r["rs"]) for r in rows],
+      [("Room 20 (1st floor)", "Rs 920"), ("Prompt Cafe", "Rs 550"),
+       ("Mosque", "Rs 360")])
+ok("waste: which days, the sum and each campus's", "(16 – 22 Dec)" in wl[0]
+   and "Rs 1,830" in wl[1] and "140-H Rs 910" in wl[1])
+ok("waste: today, now and how many ACs", "Rs 41" in wl[2]
+   and "**Mosque**" in wl[3] and "52 of 143" in wl[4]
+   and "Tap a room" in wl[4])
+wo = cb.waste_lines(GOT, WHERE, None, "140-H", {"140-H": 0.0, "141-C/D": 41.0},
+                    ["141 Room 7"])
+ok("waste: one campus alone", [r["name"] for r in wo[5]["rooms"]] ==
+   ["Prompt Cafe", "Mosque"] and "Rs 910" in wo[1] and "140-H" in wo[0]
+   and "Rs 0" in wo[2] and wo[3] == "Right now: none."
+   and "Tap" not in wo[4])
+ok("waste: none seen", "None seen" in cb.waste_lines(
+    {"rooms": {}}, WHERE)[1])
+page = cb.rooms_html(rows)
+ok("waste: the picture opens at a tap, with its time",
+   page.count("<details") == 1 and "Tue 22 Dec, 5:16 pm" in page
+   and "blurred" in page)
+ok("waste: nothing but a picture is drawn as one", "<script" not in page)
+check("segments keep the rooms in their place",
+      [k for k, _ in cb.segments(wl)], ["text", "rooms"])
+CAMPS = [{"campus": "140-H", "rooms": 40, "outside": 21, "cameras": 70,
+          "answering": 61, "units": 58, "read": 23,
+          "read_rooms": {"Marketing": (2, 5), "HR Room": (1, 1)}},
+         {"campus": "141-C/D", "rooms": 55, "outside": 10, "cameras": 90,
+          "answering": 64, "units": 85, "read": 29,
+          "read_rooms": {"141 Room 7": (1, 2)}}]
+wt = "\n".join(cb.watched_lines(CAMPS))
+ok("watched: rooms, cameras and ACs of each, and both", all(x in wt for x in (
+    "**61** (40 rooms and 21 places outside), by 70 cameras", "all 61",
+    "64 of 65", "**58**", "**23** of them, in 2 rooms",
+    "126 watched, 143 ACs, 52 of them")))
+ok("watched: one campus asked for", "141-C/D" not in "\n".join(
+    cb.watched_lines(CAMPS, "140-H")))
+check("watched: which rooms' ACs", cb.watched_ac_lines(CAMPS, "140-H"),
+      ["**140-H**, 23 of 58 ACs read:", "• Marketing: 2 of 5",
+       "• HR Room: 1"])
+check("the campus typed", [cb.campus_in(t) for t in (
+    "140 me", "141 CD", "141-C", "140 aur 141", "kitne room", "140-H ka")],
+    ["140-H", "141-C/D", "141-C/D", None, None, "140-H"])
+ASKED = []
+c3 = ctx(waste=lambda only=None: ASKED.append(("waste", only)) or ["w"],
+         watched=lambda only=None: ASKED.append(("watched", only)) or ["x"])
+state, out = talk("go:waste", "141 me konse room zyada waste karte hain",
+                  "140 mein kitne ac monitor kar rahe ho", c=c3)
+check("chat: the campus typed goes with the question", ASKED,
+      [("waste", None), ("waste", "141-C/D"), ("watched", "140-H")])
+ok("chat: one question leads to the other", ("go:watched", "What I watch")
+   in out[0][1] and ("go:watched_ac", "Which ACs?") in out[2][1])
 
 if FAILURES:
     print("FAILED:")

@@ -128,7 +128,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`,
 `test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
 `test_closing_time.py`, `test_let_pass.py`, `test_settle.py`, `test_db_line.py`,
-`test_kept_rows.py`, `test_tally.py`.
+`test_kept_rows.py`, `test_tally.py`, `test_waste_view.py`.
 
 The pages, 23 Dec, night (every tab looked at on a phone's width, 390 px):
 * Rupees are only what a camera saw run, now on the last three places that priced every empty minute at full power too:
@@ -155,6 +155,18 @@ a "NO" is a failed night job. It caught 7 on that morning's pages. Run it after 
 * 140-H's bill: the days to come at the level of the last seven days (`energy_view.now_means`), not of four weeks: on the
   days already read that was out by 10-15%, the four weeks' by 27% too high (use falls with the cold).
 * A room's evening on the Overview's cards is `closing_time`'s, as on the Today tab.
+
+The chat's "Most waste" and "What I watch" (23 Dec, Shamroze: "bot me b dalskte ho ... konse room sbse zada energy waste
+krte hyn along with picture ... kitne room, kitne AC monitor kar rahe ho"): both campuses from any page, or the one
+named in the question ("141 me ...", "140 me ...").
+* Most waste = `energy_rooms.seen_week` of the same seven whole days as every page, rounded as the CEO view. A room's own
+  answer has its week too.
+* The pictures: `waste_view.py`, a night job: eight rooms a campus, the newest kept AC frame of the room empty with its
+  unit running (kept a week), else the room as it last stood empty; blurred, never a private-hours room; in
+  progress/waste_view.json and the `_waste_view` progress_days row under yesterday's date (heavy: the Progress queries
+  leave it out). None in the energy edition, so the laptop's own page shows no picture.
+* Watched = places, cameras, those answering now, ACs in all and ACs read, and "Which ACs?" room by room.
+* Hindi letters, as his phone's dictation writes them, are read too (`chatbot.HINDI`): a new word goes there.
 
 The report card (23 Dec, night): one person, one way of measuring (`productivity_view.one_way`, e["by"]).
 * The turnstile's days (to 2 Dec) and the desk camera's after them were one row of days. A camera's first sight of a desk

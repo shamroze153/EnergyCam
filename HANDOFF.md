@@ -62,6 +62,9 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       Put right: two sums of "could save" (2,244 / 2,200), three kinds of "7 days", an AC's hour at full power on two pages,
       140-H's January bill (Rs 5.4 -> 4.7 lakh: the days to come were priced at four weeks' level, use has fallen since),
       a room's evening told two ways. CLAUDE.md, "One thing, one figure".
+   l. [x] 23 Dec 12:10, his ask: the chat's "Most waste" (rooms, rupees, hours, a blurred picture of each) and "What I
+      watch" (places, cameras, ACs read, both campuses); Hindi letters understood. `waste_view.py` makes the pictures every
+      night. TO LOOK AT 24 Dec morning: its step in people/night_jobs_last.json.
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'

@@ -3130,6 +3130,13 @@ def cached_closed_view(five):
     return _night_row(closing_time.LOCAL, closing_time.CODE)
 
 
+@st.cache_data(ttl=600, show_spinner=False)
+def cached_waste_view(ten):
+    """The most wasting rooms' blurred pictures (waste_view.py, nightly)."""
+    import ac_view_data
+    return _night_row(ac_view_data.WASTE_LOCAL, ac_view_data.WASTE_CODE)
+
+
 def emptying(df, now, where):
     """What closing_time draws from for one campus: its share of the night's
     table, each room's state now, the evening's minute."""
@@ -6199,6 +6206,67 @@ def chat_context(df, now):
             "[Every running AC, both campuses](%s)" % overview.link(
                 dict(LINK_BASE, campus=None), only="ac")]
 
+    # 23 Dec (Shamroze: "bot me b dalskte ho ... konse room sbse zada energy
+    # waste krte hyn along with picture ... kitne room monitor kar rahe ho,
+    # kitne AC ... mujhe bar bar tumse na puchna pare"): both campuses from
+    # any page, the figures the CEO view, Savings and the live panel have
+    where_is = dict(zip(everything["room"], everything["campus"]))
+
+    def _week():
+        import energy_rooms as er
+        days = [d for c in campuses for d in week_ledgers(
+            now.tz_convert(PKT), c)]
+        got = er.seen_week(days, lambda a, b: {})
+        whole = [d for d, _, so_far in days if not so_far]
+        if whole:
+            got.update({"from": min(whole), "to": max(whole)})
+        soon = {}
+        for _, rows, so_far in days:
+            for r in (rows or []) if so_far else ():
+                c = where_is.get(r["room"])
+                soon[c] = soon.get(c, 0.0) + float(
+                    r.get("seen_waste_rs") or 0.0)
+        return got, soon
+
+    def _waste_pics():
+        # never in the energy edition: no camera stills there
+        return None if ENERGY_ONLY else (cached_waste_view(int(
+            time.time() // 600)) or {}).get("rooms")
+
+    def watched_campuses():
+        import campus_view
+        read = campus_view.calibrated_counts()
+        out = []
+        for c in campuses:
+            here = everything[everything["campus"] == c]
+            fig = front_figures(c)
+            cooled = here[here["has_unit"].fillna(False).astype(bool)]
+            units = dict(zip(cooled["room"], pd.to_numeric(
+                cooled["ac_count"], errors="coerce").fillna(0).astype(int)))
+            places = here[here["zone"].fillna("") != "Unused"]
+            silent = places["status"].fillna("unknown") == "unknown"
+            if "private_now" in places.columns:  # not opened: not silent
+                silent &= ~places["private_now"].fillna(False).astype(bool)
+            out.append({
+                "campus": c, "rooms": int(fig["rooms_total"]),
+                "outside": len(places) - int(fig["rooms_total"]),
+                "cameras": int(places["cameras"].sum()),
+                "answering": len(places) - int(silent.sum()),
+                "units": sum(units.values())
+                + load_unwatched().get(c, (0, 0.0))[0],
+                "read": sum(read.get(r, 0) for r in units),
+                "read_rooms": {r: (read[r], u) for r, u in units.items()
+                               if read.get(r)}})
+        return out
+
+    def waste(only=None):
+        got, soon = _week()
+        camps = watched_campuses()
+        return chatbot.waste_lines(
+            got, where_is, _waste_pics(), only, soon,
+            sorted(r["room"] for r in _live_all() if r.get("waste")),
+            (sum(c["read"] for c in camps), sum(c["units"] for c in camps)))
+
     def hours():
         dh = cached_dept_hours(pd.Timestamp(local).strftime("%Y-%m-%d %H"))
         if campus is not None:
@@ -6364,14 +6432,25 @@ def chat_context(df, now):
             d["units"] = int(units) if units is not None else None
         except (TypeError, ValueError):
             d["units"] = None
+        import campus_view
+        d["read"] = campus_view.calibrated_counts().get(name, 0)
         d["private"] = bool(_val(r, "private_now"))
         import ac_hours
         import closing_time
         table = cached_come_back(int(time.time() // 1800))
         day = pd.Timestamp(local).strftime("%Y-%m-%d")
-        return chatbot.room_lines(d, " ".join(x for x in (
+        out = chatbot.room_lines(d, " ".join(x for x in (
             closing_time.room_line(table, name, day),
             ac_hours.room_line(table, name, day)) if x))
+        try:
+            rs, h = _week()[0]["rooms"].get(name, (0.0, 0.0))
+        except psycopg2.Error:
+            return out
+        if rs >= 1 and not d["private"]:
+            out.append("Last 7 days its AC ran with nobody in:")
+            out.append({"rooms": chatbot.waste_rows(
+                [(name, rs, h)], {}, _waste_pics(), True)})
+        return out
 
     def today():
         snap = chat_snapshot(df)
@@ -6394,7 +6473,11 @@ def chat_context(df, now):
             "bills": bills, "bill_meters": bill_meters, "ac": ac,
             "campus_bills": all_bills,
             "hours": hours, "prices": prices, "empties": empties,
-            "ac_hours": ac_times,
+            "ac_hours": ac_times, "waste": waste,
+            "watched": lambda only=None: chatbot.watched_lines(
+                watched_campuses(), only),
+            "watched_ac": lambda only=None: chatbot.watched_ac_lines(
+                watched_campuses(), only),
             "tank": tank, "saving": saving, "mdi": mdi, "ideas": ideas,
             "headcount": headcount, "closing": closing,
             "before_peak": before_peak, "last_night": last_night,
@@ -6611,12 +6694,13 @@ def cached_progress_cloud(bucket, day=None):
         if day:
             cur.execute("SELECT code, payload, updated_at FROM progress_days"
                         " WHERE day = %s AND code NOT IN ('_ac_view',"
-                        " '_closed_view')", (day,))
+                        " '_closed_view', '_waste_view')", (day,))
         else:
             cur.execute("SELECT code, payload, updated_at FROM progress_days"
                         " WHERE day = (SELECT max(day) FROM progress_days"
                         " WHERE code NOT IN ('_twin_live', '_ac_view', '_gate'))"
-                        " AND code NOT IN ('_ac_view', '_closed_view')")
+                        " AND code NOT IN ('_ac_view', '_closed_view',"
+                        " '_waste_view')")
         rows = cur.fetchall()
         cur.close()
     except psycopg2.Error:
