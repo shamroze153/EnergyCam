@@ -74,6 +74,14 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       15:05: somebody's today is worked out once a board, not three times (`progress_data.day_line`): 83 people 16.5 s ->
       12.6, every answer the same; what is left is spread thin, nothing big to take out. It waits for the same restart.
       `checks/tally.py` at 14:45: 87 figures of 87 the same.
+   n. [~] 23 Dec 17:20, from looking at the emptied rooms' own pictures: a camera with NO picture read as an empty room
+      (141-D Squat Wolf Room 2, unplugged), and two cameras of 141's 2nd floor had changed places (Room 24 / corridor,
+      since the weekend of 19 Dec). Both put right; `view_check.py` finds such a thing by itself every night (CLAUDE.md,
+      "Every camera's view"). All 197 cameras of both campuses held against older pictures of them: no other. The pages of
+      20-23 Dec keep Room 24's and that corridor's wrong counts (never waste: Room 24's AC is in no camera).
+      TO LOOK AT 24 Dec morning: "every camera's view" in people/night_jobs_last.json; it can speak for every camera
+      from 25 Dec (a day before is needed); at night `python view_check.py`: is a dark room ever "blind"?
+      FOR IT, by Shamroze: plug in Squat Wolf Room 2's camera (cd_nvr3 ch 6).
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'

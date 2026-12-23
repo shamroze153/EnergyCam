@@ -31,7 +31,8 @@ BUSY = {"Admin Room": 2, "Prompt Cafe": 9, "140-H Entry Area": 3}
 # passes by not running is worse than no test.
 DEAD_ROOM = "H Stairs"
 
-FRAME = np.zeros((360, 640, 3), dtype=np.uint8)
+# (grain, not one flat black: that is a camera with no picture, 23 Dec)
+FRAME = np.random.RandomState(1).randint(0, 40, (360, 640, 3), dtype=np.uint8)
 FRAME[100:260, 200:420] = 90
 
 _asked = []
@@ -71,6 +72,7 @@ import tempfile as _seat_tmp  # noqa: E402
 # The stand-in people these tests count must not land in the real seat notes.
 room_loop.SEATS_DIR = _seat_tmp.mkdtemp()
 room_loop.AC_KEEP_DIR = _seat_tmp.mkdtemp()
+room_loop.view_check.KEEP = _seat_tmp.mkdtemp()
 # Nor in the Progress employees' rows and desk pictures (23 Nov 21:54:11:
 # this test's pass wrote "away" for all five into the day's real file).
 if getattr(room_loop, "progress_track", None) is not None:

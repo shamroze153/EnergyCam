@@ -2362,3 +2362,10 @@ days ago: 0.9 s.
   And each file is read once a board, not once a person: 43 people's board the same to the last figure.
 * 15:05 loop well (126 rooms a pass, gate 5 looks a second), `checks/tally.py` 87 of 87 the same. The board works out each
   person's today once, not three times (`progress_data.day_line`): a quarter less time, every answer the same.
+* 23 Dec 17:20, resume check. Loop fine; `verify_live` 16:39: 126 rooms, 12 to look at, one of them real: "141 Room 24: page
+  empty, 4 seen". Looking at the emptied rooms' pictures the same hour: 141-D Squat Wolf Room 2's was the recorder's own
+  card, "HIKVISION" on black. So (1) a flat picture is a camera not read, never an empty room; (2) every camera of both
+  campuses (197) held against an older picture of itself: cd_xvr1's ch 11 and 12 had changed places since the weekend of
+  19 December, no other; rooms.yaml put right, their one zone with them; two desk names on the old view let go (nobody had
+  sat there since 9 December; people/desk_moves.csv has them); H Smoking Area's zone lay on the garden path, now on the
+  tree trunk alone; cd_nvr3's eight channels with no camera are no longer asked for; (3) `view_check.py`, a night job.

@@ -761,6 +761,76 @@ def trust_weak(blocks, blips=TRUST_BLIPS, edge=TRUST_EDGE, least=12):
     return out
 
 
+VIEWS_PATH = "views.json"      # view_check.py writes it nightly (laptop only)
+
+
+def camera_views(found, now=None, stale_days=2):
+    """A camera that gives no picture, or shows another place than it did
+    (views.json, the nightly check). 23 Dec: an unplugged one had left its
+    room reading "empty" for four days, and two that changed places on their
+    recorder had each room counting the other's people."""
+    out = []
+    if not found or not found.get("day"):
+        return out
+    if now is not None:
+        try:
+            age = (now.date() - datetime.strptime(found["day"],
+                                                  "%Y-%m-%d").date()).days
+        except (TypeError, ValueError):
+            return out
+        if age > stale_days:
+            return out
+    for r in found.get("changes") or []:
+        rec, ch = r["camera"].rsplit(".", 1)
+        name, cam = _short(r["room"]), "%s ch %s" % (rec, ch)
+        if r["kind"] == "blind":
+            sev, title = "medium", "%s: its camera gives no picture" % name
+            why = ("The recorder answers with a blank card instead of the "
+                   "room. The room is \"not watched\" until it is back -- "
+                   "never empty.")
+            do = "Check the camera's cable and power on site."
+            who = "IT"
+        elif r["kind"] == "swapped":
+            sev = "high"
+            title = "%s: its camera shows %s" % (
+                name, _short(r.get("with_room") or r.get("with") or "another"
+                             " place"))
+            why = ("The two cameras changed places on the recorder, so each "
+                   "room is told the other's people and AC.")
+            do = ("Put the cables back, or change the two channels in "
+                  "rooms.yaml, then look at their zones and desks.")
+            who = "IT"
+        elif r["kind"] == "moved":
+            sev, title = "medium", "%s: its camera looks elsewhere" % name
+            why = ("Its picture is unlike every day before at the same "
+                   "hours: the camera was turned, or the room was rebuilt. "
+                   "What is drawn on it (zones, desks, AC boxes) no longer "
+                   "fits.")
+            do = ("Look at the picture (frames/views/changed), then draw its "
+                  "zones again.")
+            who = "Facilities"
+        else:
+            continue
+        evid = [ev("camera", cam, "CAMERA"), ev("since", r["day"], "CAMERA")]
+        if r.get("own") is not None:
+            evid.append(ev("like its days before", "%.2f of 1" % r["own"],
+                           "CAMERA"))
+        if r.get("other") is not None:
+            evid.append(ev("like %s" % r["with"], "%.2f of 1" % r["other"],
+                           "CAMERA"))
+        out.append(issue(
+            "camera_view|%s|%s" % (r["kind"], r["camera"]), "camera_view",
+            sev, "data", title, why, do, who, evid,
+            ("high", "its pictures of the day beside the days before"),
+            where={"room": r["room"]}))
+    return out
+
+
+def load_views(path=VIEWS_PATH):
+    """The last nightly look at every camera's view, or None."""
+    return load_trust(path)
+
+
 def load_trust(path=TRUST_PATH):
     """The last nightly AC cameras' check, or None (the hosted page has
     none). Never raises."""
@@ -963,12 +1033,13 @@ def gather(rooms, beat_age, now, recorder_of=None, kw_on=None, rate=67.0,
            meter_latest=None, local_hour=0, recs=None, meeting_rows=None,
            verdict=None, seats_of=None, label=None, night=None,
            attendance_h=None, people=True, assets=None, ac_trust=None,
-           passed=None, fallen=None):
+           passed=None, fallen=None, views=None):
     """Every rule over what the dashboard gathered, one issue per key. With
     the loop silent, nothing is said about now (no waste now, no hot room):
     what the cameras last saw is not now. assets: asset_intel.ac_profiles.
     ac_trust: the nightly AC cameras' check (ac_trust.load()); passed:
-    let_pass.keeps(...); fallen: office_use.fallen(...)."""
+    let_pass.keeps(...); fallen: office_use.fallen(...); views:
+    load_views()."""
     out = monitoring(beat_age, rooms, recorder_of or {}, now)
     if beat_age is not None and beat_age <= STALE_MIN:
         out += energy_now(rooms, kw_on or {}, rate, now)
@@ -981,6 +1052,7 @@ def gather(rooms, beat_age, now, recorder_of=None, kw_on=None, rate=67.0,
     out += parts_failing(passed)
     out += gone_quiet(fallen)
     out += ac_cameras(ac_trust, now)
+    out += camera_views(views, now)
     seen, uniq = set(), []
     for i in out:
         if i["key"] not in seen:

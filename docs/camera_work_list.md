@@ -28,7 +28,7 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 | 141 Room 21 (1st floor) | cd_nvr1:23 | 1 (?) | 1 | done | a split cut by the top right edge, by its flap (17 Dec); ch24 is Room 32 (green carpet)'s |
 | 141-D Squat Wolf Room 0 | cd_nvr3:4 | 1 (?) | 0 | bring a unit into frame |  |
 | 141-D Squat Wolf Room 1 | cd_nvr3:5 | 1 (?) | 0 | bring a unit into frame |  |
-| 141-D Squat Wolf Room 2 | cd_nvr3:6 | 1 (?) | 0 | bring a unit into frame |  |
+| 141-D Squat Wolf Room 2 | cd_nvr3:6 | 1 (?) | 0 | **plug the camera in again**, then bring a unit into frame | 23 Dec: no picture, only the recorder's own card, since about 19 December |
 | 141-D Squat Wolf Room 3 | cd_nvr3:7 | 1 (?) | 0 | bring a unit into frame |  |
 | 141-D Squat Wolf Room 4 | cd_nvr3:8 | 1 (?) | 0 | bring a unit into frame |  |
 
@@ -49,7 +49,7 @@ Shamroze, 14 Nov: the camera team starts Monday -- 141-C first, then 141-D, then
 | Room | Cameras | Units (tons) | Read | To do | Notes |
 |---|---|---|---|---|---|
 | 141 Room 22 (2nd floor) | cd_xvr1:1 | 1 (?) | 0 | bring a unit into frame | ch1 right third dark and blurred: clean lens |
-| 141 Room 24 (2nd floor) | cd_xvr1:11 | 1 (?) | 0 | bring a unit into frame |  |
+| 141 Room 24 (2nd floor) | cd_xvr1:12 | 1 (?) | 0 | bring a unit into frame | ch 11 until about 19 December: changed places with the corridor's |
 | 141 Room 25 (2nd floor) | cd_xvr1:8 | 1 (?) | 0 | bring a unit into frame | alcove chair reads as a person at night: angle, or a second camera |
 | 141 Room 26 (2nd floor) | cd_xvr1:10 cd_xvr1:15 | 2 (?) | 2 | done | |
 | 141 Room 27 (2nd floor) | cd_xvr1:7 | 2 (?) | 2 when in frame | turn ch7 back to its two units, stream at 1920x1080 | since 14 Dec at the latest it shows desks only, at 1280x720: neither unit is read (no. 14) |

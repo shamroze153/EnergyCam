@@ -1140,7 +1140,10 @@ rooms:
     # also hides the person sitting in it.
     ignore:
       12:
-        - [415, 1, 633, 322]     # tree trunk, 0.58 -- counted as a person every pass
+        # The tree trunk, 0.58 with the finder of November. 23 Dec: the camera
+        # has turned since; the zone lay over the garden path beside it and
+        # hid whoever walked there. Now on the trunk alone.
+        - [368, 1, 492, 345]
     ac: none
     empty_after_minutes: null
 
@@ -2199,7 +2202,10 @@ rooms:
     building: 141-D
     zone: Offices
     recorder: cd_xvr1
-    channels: [11]
+    # 23 Dec: ch 12. It was 11 until the weekend of 19 December, when this
+    # camera and the corridor's changed places on the recorder: until today
+    # whoever walked down the corridor was counted here (view_check.py).
+    channels: [12]
     ac: hidden
     empty_after_minutes: 45
 
@@ -2312,7 +2318,8 @@ rooms:
     dept: Shared
     zone: Cafe & common
     recorder: cd_xvr1
-    channels: [5, 6, 12, 16]
+    # 23 Dec: ch 11, not 12: it changed places with Room 24's, above.
+    channels: [5, 6, 11, 16]
     ac: none
     empty_after_minutes: null
     # 12 Nov 16:50 check_room: on ch 6 a chair in the room beyond the glass
@@ -2328,8 +2335,8 @@ rooms:
         - [0, 150, 560, 1080]      # the office through the left glass wall
       6:
         - [1540, 400, 1920, 900]   # the next room, through the glass
-      # ch 12 is 1280x720: a chair beyond its left glass wall at 0.33.
-      12:
+      # ch 11 is 1280x720: a chair beyond its left glass wall at 0.33.
+      11:
         - [0, 0, 320, 470]         # the office through the left glass wall
 
   # ---- XVR 3 (192.168.67.78): 141, ground floor ---------------------------
@@ -2788,7 +2795,10 @@ rooms:
     dept: Security
     zone: Outside & plant
     recorder: cd_nvr3
-    channels: [1, 2, 3, 9, 10, 11, 12, 13, 14, 15, 16]
+    # 23 Dec: 9 to 16 left out. No camera is plugged in there: the recorder
+    # answers with its maker's name on black, eight pictures a pass for
+    # nothing.
+    channels: [1, 2, 3]
     ac: none
     empty_after_minutes: null
     # 20 Nov: ch 3 (352x288) counted the potted palm at its bottom-right

@@ -128,7 +128,19 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`,
 `test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
 `test_closing_time.py`, `test_let_pass.py`, `test_settle.py`, `test_db_line.py`,
-`test_kept_rows.py`, `test_tally.py`, `test_waste_view.py`.
+`test_kept_rows.py`, `test_tally.py`, `test_waste_view.py`, `test_view_check.py`.
+
+Every camera's view (23 Dec, 17:00; `view_check.py`): 141-D Squat Wolf Room 2's camera was unplugged, its recorder went on
+answering with "HIKVISION" on black, and the room read "empty" for days; and two cameras of 141's 2nd floor had changed
+places on cd_xvr1 since the weekend of 19 December (ch 11 and 12: the corridor's people counted in Room 24).
+* `no_picture`: a frame 70% or more one flat value (the recorder's card, black, the grey of an undecoded picture) is a
+  camera not read (`room_loop.fetch`), never an empty room. The darkest real picture of 15,871 kept: 54%.
+* The loop keeps a small grey picture of every camera at 05, 11, 15 and 20 (frames/views, local, 8 days); a night job
+  ("every camera's view") holds each day against the days before at the same hour, by its edges: "swapped" (shows what
+  another camera of the recorder showed), "moved", "blind" -> views.json, a "then | now" picture in frames/views/changed,
+  and issues of the AI Facility Manager on the laptop. Same place: 0.36 to 0.98 alike; another place: under 0.30.
+* After one: rooms.yaml's channels, then that camera's zones, then its desks' names (a desk on a camera that sees a
+  corridor now says "0 h" of somebody every day).
 
 The pages, 23 Dec, night (every tab looked at on a phone's width, 390 px):
 * Rupees are only what a camera saw run, now on the last three places that priced every empty minute at full power too:

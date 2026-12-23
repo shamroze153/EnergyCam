@@ -62,6 +62,12 @@ if getattr(room_loop, "seat_faces", None) is not None:
 if getattr(room_loop, "cctv_faces", None) is not None:
     room_loop.cctv_faces.SIGHTINGS = _seat_tmp.mkdtemp()
 
+# The frames these tests hand out are blank, which since 23 Dec is a camera
+# with no picture; check_no_picture puts the real rule back for its own.
+NO_PICTURE = room_loop.view_check.no_picture
+room_loop.view_check.no_picture = lambda frame: False
+room_loop.view_check.keep = lambda *a, **k: None
+
 T0 = datetime.datetime(2026, 11, 5, 18, 0, tzinfo=PKT)
 FAILURES = []
 
@@ -915,6 +921,38 @@ def check_units_count(check, room):
     room_loop.UNITS_COLUMN["present"] = None
 
 
+def check_no_picture(check, room):
+    """23 Dec: an unplugged camera's recorder answers with its maker's name on
+    black. 141-D Squat Wolf Room 2 read "empty" for days by it."""
+    import numpy as np
+    card = np.full((90, 160, 3), 16, np.uint8)
+    card[40:50, 60:100] = 120
+    real = np.random.RandomState(1).randint(0, 200, (90, 160, 3), np.uint8)
+    kept = []
+    was = room_loop.grab, room_loop.widen, room_loop.view_check.keep
+    room_loop.view_check.no_picture = NO_PICTURE
+    room_loop.view_check.keep = lambda key, frame, **k: kept.append(
+        (key, frame is None))
+    room_loop.widen = lambda f: f
+    try:
+        r = room(name="R", recorder="n1", channels=[6])
+        recs = {"n1": {"host": "h", "user": "u", "password": "p"}}
+        room_loop.grab = lambda url, **kw: (card, "ok")
+        got = room_loop.fetch(r, recs, 1.0)
+        check("a recorder's card is no picture: the camera is not read",
+              got, {("n1", 6): None})
+        check("and the night's look at every view is told", kept,
+              [(("n1", 6), True)])
+        r.observe(people=0, answered=0, now=at(0))
+        check("so the room is unknown, never empty", r.status, "unknown")
+        room_loop.grab = lambda url, **kw: (real, "ok")
+        check("a picture goes through as it came",
+              room_loop.fetch(r, recs, 1.0)[("n1", 6)] is real, True)
+    finally:
+        room_loop.grab, room_loop.widen, room_loop.view_check.keep = was
+        room_loop.view_check.no_picture = lambda frame: False
+
+
 def check_ac_from(check, room):
     """A camera that only reads a room's unit, through the glass (17 Dec)."""
     import os
@@ -980,6 +1018,7 @@ def check_ac_from(check, room):
 
 def main():
     check_ac_from(check, room)
+    check_no_picture(check, room)
     # Seeing a person settles it. One camera is enough to prove occupancy.
     r = room()
     r.observe(people=1, answered=1, now=T0)

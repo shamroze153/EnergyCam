@@ -85,6 +85,7 @@ import come_back
 from schedule import (WORKING, describe, in_operations, period,  # noqa: F401
                       wait_before_reporting)
 from test_camera import build_url, grab, split_host
+import view_check
 
 # Progress (23 Nov): the watched employees' desk activity, read from the
 # frames this loop already has. Optional: if it cannot load, the loop runs
@@ -1919,6 +1920,12 @@ def fetch(room, recorders, timeout):
         if frame is None and why == "no stream":
             note_open_failed(name, rec)
         note_camera(name, frame is not None)
+        # 23 Dec: a recorder whose camera is unplugged goes on answering, with
+        # its maker's name on black, and 141-D Squat Wolf Room 2 read "empty"
+        # for days. No picture is not an empty room: it is not read.
+        if frame is not None and view_check.no_picture(frame):
+            view_check.keep(key, None)
+            frame = None
         frames[key] = widen(frame) if frame is not None else None
     return frames
 
@@ -1956,6 +1963,9 @@ def examine(room, frames, model, imgsz, iou, ac_units=None,
                 note_unread(key)
             continue
         answered += 1
+        if not private and hasattr(wide, "shape"):
+            # Four small pictures a day, for the night's "every camera's view".
+            view_check.keep(key, wide)
         if face_sweep is not None and hasattr(wide, "shape"):
             # the pass's picture size, to scale zones and seats by
             face_sweep.PASS_SIZE[(key[0], int(key[1]))] = wide.shape[:2]

@@ -3419,6 +3419,12 @@ def fm_issues(df, now, where=None, days=None, quick=False):
     except Exception:                                       # noqa: BLE001
         let_pass.note()
         trust = None
+    # every camera's view, last night (laptop only, as above)
+    views = fm.load_views()
+    if views:
+        mine = {r["room"] for r in rooms}
+        views = dict(views, changes=[c for c in views.get("changes") or []
+                                     if c.get("room") in mine])
     # a room far emptier than on any day of four weeks: its camera, perhaps
     fallen = None
     try:
@@ -3438,7 +3444,7 @@ def fm_issues(df, now, where=None, days=None, quick=False):
         seats_of=mr.seats_of if meeting_rows else None,
         label=mr.label if meeting_rows else None, night=night,
         attendance_h=attendance_h, people=not ENERGY_ONLY, assets=assets_,
-        ac_trust=trust,
+        ac_trust=trust, views=views,
         # the laptop's own clock wrote those lines, so it reads them
         passed=let_pass.keeps(let_pass.load(), datetime.now()))
     # since yesterday: the AC seen cooling empty rooms, today so far against
