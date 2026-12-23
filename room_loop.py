@@ -1646,11 +1646,13 @@ def drop_alone(room, by_camera, after_hours, now=None):
     now = now or datetime.now(PKT)
     if any((b[4] if len(b) > 4 else 1.0) >= ALONE_SURE
            for boxes in by_camera.values() for b in boxes):
-        room.sure_at = now
+        # not `sure_at`: that is remembered()'s, by day (23 Dec, 10:01: the
+        # night's time stood in the day's place, and a room failed)
+        room.plain_at = now
         return by_camera
     if not after_hours or not any(by_camera.values()):
         return by_camera
-    at = getattr(room, "sure_at", None) or sure_before(
+    at = getattr(room, "plain_at", None) or sure_before(
         getattr(room, "name", None), now)
     if at is not None and 0 <= (now - at).total_seconds() <= \
             ALONE_MINUTES * 60:

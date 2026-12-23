@@ -1292,7 +1292,7 @@ def main():
         check("one plainly there: both", night(dark), (2, 1))
         look["boxes"].pop()
         check("and the faint one alone, just after", night(dark), (1, 1))
-        dark.sure_at -= datetime.timedelta(minutes=31)
+        dark.plain_at -= datetime.timedelta(minutes=31)
         check("half an hour later: nobody", night(dark), (0, 1))
         now = datetime.datetime(2026, 12, 23, 3, 0, tzinfo=PKT)
         with _seat_tmp.TemporaryDirectory() as d:
@@ -1304,6 +1304,28 @@ def main():
                   [room_loop.sure_before(n, now, d) for n in "AB"],
                   [now.replace(hour=2, minute=40), None])
         room_loop._sure_notes.update(day=None, at={})
+
+        # 23 Dec, 10:01: the first pass of the day after a night. Both the
+        # night's rule and the day's faint ones kept something on the room
+        # under one name, and every room with somebody in it failed
+        import people_finder
+
+        class Graphics(people_finder.Finder):
+            def __init__(self):
+                pass
+
+            def more(self, frame, here, before):
+                return []
+
+            def alone(self, frame):
+                return []
+
+        look["boxes"] = [(100, 100, 200, 300, 0.8)]
+        turn = room(channels=[10])
+        check("night, then day after day: somebody plainly there each time", [
+            room_loop.examine(turn, one_cam, model=Graphics(), imgsz=1280,
+                              iou=0.7, after_hours=a)[:2]
+            for a in (True, False, False, True, False)], [(1, 1)] * 5)
         room_loop.people_boxes = fake_boxes
 
         # A night bar for one camera only: Room 17's chairs are on ch 3,
