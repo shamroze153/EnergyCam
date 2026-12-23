@@ -292,7 +292,9 @@ def summary(rows, rate, kw_on=None, people_now=None, last_pass_min=None,
         health.append((False, "rooms not read for %d min"
                        % round(last_pass_min)))
     else:
-        health.append((not down, "%d of %d rooms answering%s"
+        # "rooms and places": the street, the lobbies and the plant are
+        # looked at too, and are none of the "14 of 40 rooms" beside it
+        health.append((not down, "%d of %d rooms and places answering%s"
                        % (len(rows) - len(down), len(rows),
                           (" (%d private now, not opened)" % len(private))
                           if private else "")))
@@ -1226,7 +1228,7 @@ def page(mode, s, campus, when, views=None):
     answering = rooms - len(down)
     cams = int(s.get("cams") or rooms)
     cams_up = cams - int(s.get("cams_down") or 0)
-    c4 = [_sub(t, "in %d of %s answering" % (answering, _pl(rooms, "room"))),
+    c4 = [_sub(t, "in %d of %d rooms and places" % (answering, rooms)),
           _pill(t, "warn", "not reporting") if silent else
           _pill(t, "warn", "%d not answering" % s.get("cams_down", len(down)))
           if down else _pill(t, "good", "All answering"),

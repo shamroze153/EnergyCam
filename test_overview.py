@@ -558,7 +558,7 @@ def main():
     same("today: the Cameras card counts cameras (a room with none said "
          "counts one), not rooms",
          (cs["rooms"], cs["cams"], cs["cams_down"], ">6/8<" in cp,
-          "6 of 8 cameras answering" in cp, "in 3 of 4 rooms answering" in cp,
+          "6 of 8 cameras answering" in cp, "in 3 of 4 rooms and places" in cp,
           "2 cameras not answering" in tv.headline(cs)[2]),
          (4, 8, 2, True, True, True, True))
     # 22 Dec: "10 people in 16 of 62 rooms" -- the street and the car park are

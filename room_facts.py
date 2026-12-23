@@ -482,16 +482,54 @@ def split_by_day(start, end):
     return out
 
 
-def drops_since(mine, since):
-    """How many times a room went silent since `since`, from its rows in
-    order: one a silence, however many rows it has. 22 Dec: the page called
-    the whole month's 240 "this week"."""
-    drops, previous = 0, None
-    for t, state in zip(mine["timestamp"], mine["status"]):
-        if state == "unknown" and previous != "unknown" and t >= since:
-            drops += 1
-        previous = state
-    return drops
+def unanswered(mine, spec, start, now, pad=15):
+    """(minutes, times) a room's cameras did not answer between start and
+    now, from its rows in order; a silence is one however many rows it has
+    (22 Dec: the page called the whole month's 240 "this week"). Without its
+    private hours (`spec`, as
+    private_now reads it), when nobody asks them. 23 Dec: the gym, never
+    opened 15:00 to 20:00, stood first among the broken cameras with 34
+    hours. pad: minutes either side of them that are not a fault (the pass
+    that finds the door shut, and the first one after)."""
+    rows = list(zip(mine["timestamp"], mine["status"]))
+    spells, k = [], 0
+    while k < len(rows):
+        if rows[k][1] != "unknown":
+            k += 1
+            continue
+        a = rows[k][0]
+        while k < len(rows) and rows[k][1] == "unknown":
+            k += 1
+        spells.append((a, rows[k][0] if k < len(rows) else now))
+    shut = []
+    times = [t.strip() for t in spec.split(",")] \
+        if isinstance(spec, str) and "," in spec else []
+    day = pd.Timestamp(start).tz_convert(PKT).normalize() \
+        - pd.Timedelta(days=1)
+    while times and day <= pd.Timestamp(now).tz_convert(PKT):
+        for a_, b_ in zip(times[0::2], times[1::2]):
+            try:
+                a, b = (day + pd.Timedelta(hours=int(t.split(":")[0]),
+                                           minutes=int(t.split(":")[1]))
+                        for t in (a_, b_))
+            except ValueError:
+                continue
+            if b <= a:
+                b += pd.Timedelta(days=1)
+            shut.append((a - pd.Timedelta(minutes=pad),
+                         b + pd.Timedelta(minutes=pad)))
+        day += pd.Timedelta(days=1)
+    minutes, count = 0.0, 0
+    for a, b in spells:
+        began = a >= start
+        parts = [(max(a, start), min(b, now))]
+        for s, e in shut:
+            parts = [p for x, y in parts for p in
+                     ((x, min(y, s)), (max(x, e), y)) if p[1] > p[0]]
+        parts = [(x, y) for x, y in parts if y > x]
+        minutes += sum((y - x).total_seconds() / 60.0 for x, y in parts)
+        count += bool(parts and began)
+    return minutes, count
 
 
 def _h12(h):

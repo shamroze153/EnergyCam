@@ -975,19 +975,37 @@ def main():
     check("the Rooms search echoes what was typed escaped",
           "html.escape(hunt)" in source, True)
     # 22 Dec: Camera health called the month's 240 silences "this week"
-    if "drops_since" in namespace:
+    if "unanswered" in namespace:
         at = pd.Timestamp("2026-12-01", tz="UTC")
         seen = pd.DataFrame(
             {"timestamp": [at + pd.Timedelta(days=d)
                            for d in (0, 1, 2, 9, 10, 11, 12)],
              "status": ["unknown", "empty", "unknown", "unknown", "empty",
                         "unknown", "occupied"]})
-        got = (namespace["drops_since"](seen, at),
-               namespace["drops_since"](seen, at + pd.Timedelta(days=8)))
-        check("a room's silences are counted from the day asked for",
-              got == (3, 1), repr(got))
+        un, end = namespace["unanswered"], at + pd.Timedelta(days=13)
+        got = (un(seen, None, at, end),
+               un(seen, "", at + pd.Timedelta(days=8), end))
+        check("a room's silences are counted from the day asked for, and"
+              " its minutes with them",
+              got == ((10 * 1440.0, 3), (3 * 1440.0, 1)), repr(got))
+        # 23 Dec: the gym, shut to the camera 15:00 to 20:00, stood first
+        # among the broken cameras with 34 hours of the week
+        k = pd.Timestamp("2026-12-21", tz="Asia/Karachi")
+        gym = pd.DataFrame([
+            (k + pd.Timedelta(hours=h), s) for h, s in (
+                (0, "empty"), (15, "unknown"), (20.2, "empty"),
+                (34, "unknown"), (36, "empty"), (38, "unknown"),
+                (45, "occupied"))], columns=["timestamp", "status"])
+        got = un(gym, "14:55,20:05", k, k + pd.Timedelta(days=2))
+        check("private hours are no fault: only the two hours at ten, and"
+              " what lies outside them on either side",
+              (round(got[0]), got[1]) == (120 + 40 + 40, 2), repr(got))
+        check("a room of its own hours, silent since yesterday's: nothing"
+              " while they last",
+              un(gym.iloc[:2], "14:55,20:05", k,
+                 k + pd.Timedelta(hours=17)) == (0.0, 0))
     else:
-        check("drops_since is up there to be tested", False)
+        check("unanswered is up there to be tested", False)
     # 22 Dec: every finished day of the AC ledger is kept by itself, so a new
     # morning works out one day, not the whole fortnight
     if check("cached_past_days is up there to be tested",

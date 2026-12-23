@@ -1191,7 +1191,8 @@ def page(mode, b, campus, when, hosted=False):
     if fr.get("answering"):
         a, n = fr["answering"]
         chips.append(tv._badge(t, "good" if a == n else "warn",
-                               "%d of %d rooms answering" % (a, n)))
+                               "%d of %d rooms and places answering"
+                               % (a, n)))
     if fr.get("ac_read"):
         a, n = fr["ac_read"]
         chips.append(tv._badge(t, "info", "%d of %d AC units read by a "

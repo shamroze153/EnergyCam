@@ -362,13 +362,14 @@ import overview  # noqa: E402  (the front pages: welcome and campus overview)
 import nav_sections  # noqa: E402  (9 Dec: six sections, each a row of chips)
 import room_facts                                           # noqa: E402
 from room_facts import (_clock12, _h12, _to_10min, _to_5min,  # noqa: E402
-                        drops_since, grade, head_count,
+                        grade, head_count,
                         head_count_parts, headcount_colour,
                         hour_pattern, minutes_since, money, PKT,
                         private_now, room_kind, run_started,
                         settles_at, slot_people, slot_states, spell,
                         split_by_day, STALE_AFTER_MINUTES,
                         status_minutes, stretch, STRIP_HOURS, to_local,
+                        unanswered,
                         unit_off_started)
 from page_look import (ac_inks, anchor, app_chrome, door_css,  # noqa: E402
                        door_head, jump_chips, THEMES)
@@ -5151,17 +5152,25 @@ def show_cameras(df, now):
     rows = []
     for _, room in df.iterrows():
         mine = month[month["room"] == room["room"]].sort_values("timestamp")
-        blind = status_minutes(month, room["room"], week_start, now).get(
-            "unknown", 0.0)
         # Times it went silent, not rows: a camera that flaps produces a row
-        # each way, and counting rows would double every outage.
-        drops = drops_since(mine, week_start)
+        # each way, and counting rows would double every outage. And never
+        # the hours nobody asks it (23 Dec: the gym's)
+        blind, drops = unanswered(mine, room.get("private_hours"),
+                                  week_start, now)
+        shut = private_now(room.get("private_hours"),
+                           now.tz_convert("Asia/Karachi"))
         answered = mine[mine["status"] != "unknown"]
         rows.append({
             "room": room["room"], "zone": room["zone"],
             "cameras": room["cameras"], "level": room["level"],
-            "silent_now": room["status"] == "unknown",
+            "silent_now": room["status"] == "unknown" and not shut,
+            "private": isinstance(room.get("private_hours"), str)
+            and "," in room["private_hours"],
             "blind_minutes": blind, "drops": drops,
+            # the last two days alone: a camera that was mended is not one
+            # to send somebody to
+            "lately": unanswered(mine, room.get("private_hours"),
+                                 now - pd.Timedelta(days=2), now)[0],
             "last_answer": (answered["timestamp"].max()
                             if not answered.empty else pd.NaT)})
     health = pd.DataFrame(rows)
@@ -5183,7 +5192,9 @@ def show_cameras(df, now):
                        "separate outages, not readings",
                        INK["Amber"]["fg"] if health["drops"].sum() else TEXT),
             figure_row("Worst room", spell(worst) if worst else "\u2014",
-                       "longest unanswered in seven days")),
+                       "%s, in seven days" % health.loc[
+                           health["blind_minutes"].idxmax(), "room"]
+                       if worst else "nothing unanswered in seven days")),
         unsafe_allow_html=True)
 
     if not silent.empty:
@@ -5213,12 +5224,23 @@ def show_cameras(df, now):
         'every room, worst first. A bar that is barely there is a camera doing'
         ' its job.</div>' % MUTED, unsafe_allow_html=True)
 
+    back = health[(health["blind_minutes"] >= 360) & (health["lately"] < 45)
+                  & ~health["silent_now"]]
+    if len(back):
+        st.markdown(
+            '<div style="font-size:.8rem;color:%s;margin-bottom:9px;"><b>Well'
+            ' again:</b> %s. Silent for hours earlier in the week, answering'
+            ' for the last two days.</div>' % (
+                INK["Green"]["fg"], ", ".join(
+                    html.escape(r) for r in back["room"])),
+            unsafe_allow_html=True)
     health = health.sort_values("blind_minutes", ascending=False)
     bars = ""
     for _, r in health.iterrows():
         share = 100.0 * r["blind_minutes"] / week_minutes
         colour = (INK["Fault"]["bar"] if r["silent_now"]
-                  else INK["Amber"]["bar"] if r["drops"]
+                  else INK["Amber"]["bar"] if r["drops"] and
+                  r["room"] not in set(back["room"])
                   else INK["Green"]["bar"])
         bars += (
             '<div style="display:flex;align-items:center;gap:9px;'
@@ -5245,7 +5267,11 @@ def show_cameras(df, now):
                " from whether anybody was seen. Counted as separate outages"
                " rather than readings, so a camera that flaps in and out is"
                " one drop per outage. Only covers time the loop was running:"
-               " a camera cannot be found silent while nothing was asking.")
+               " a camera cannot be found silent while nothing was asking."
+               + (" %s: its private hours, when its camera is never opened,"
+                  " are not counted." % ", ".join(
+                      health.loc[health["private"], "room"])
+                  if health["private"].any() else ""))
 
 
 def show_stills(cooled, now):
