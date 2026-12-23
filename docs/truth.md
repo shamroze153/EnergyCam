@@ -185,6 +185,22 @@ and back (the finder is half sure of her); and one who came out and went round t
 an OUT and an IN, not a walk between the buildings. Tried and left out: carrying a person on by the finder's
 faint boxes (0.25-0.40): one more OUT, one true IN less. 140-H's two recordings: the same as before.
 
+### The rooms' newer finder at the gates: tried, and left (23 Dec 2026, night)
+
+YOLO26m at 480 px in place of YOLOv8 small, the same counter behind it, on 14 recordings of both gates (18 and 22 December,
+day, evening, night). At 140-H's gate the two say the same, crossing for crossing. At 141's, of 295 crossings, the
+places where they differ by more than the second it is written down, looked at by eye:
+
+| | |
+|---|---|
+| right, and only the new one had them | 5 (two running through, one at the wall, two who came in by the turnstile) |
+| right, and only the old one had them | 4 (two in by the turnstile, two out of it) |
+| said by the new one, and nobody went | 3 OUT |
+
+No nearer, and 60 to 85 ms a look for 57. The old finder at a softer bar (0.30, 0.35) finds none of the runners and loses
+one at the turnstile: `gate_count.CONF` stays 0.40. What is still missed is people hidden behind another at the turnstile:
+a camera's place, not a network's.
+
 ## One person counted twice, and the faint ones on a full day -- 23 Dec 2026, night
 
 From the seat notes of 21 and 22 December and the pictures kept beside them.

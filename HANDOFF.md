@@ -95,9 +95,8 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       room, the 3D flies there with a card; "Show the way" draws the line from the Reception (cafe by the first floor's
       stair); the night round as a line; the card turns green when a camera sees the AC off. Page only, no loop restart.
       TO ASK HIM: is any way drawn otherwise than people walk it (the plan is a sketch from the cameras).
-   r. [~] Strategy 1e, YOLO26m at 480 px for the gates, on the 14 recordings: running 23 Dec evening in the scratchpad;
-      its scripts (g26*.py) are in tools_23_Dec. The live gate counter is as it was until every differing crossing has
-      been looked at.
+   r. [x] 23 Dec 22:35 Strategy 1e, YOLO26m at 480 px for the gates, on 14 recordings: tried and left. 5 more right, 4 right ones
+      lost, 3 made up, and slower (docs/truth.md, "The rooms' newer finder at the gates"). The live counter is as it was.
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'
@@ -155,7 +154,7 @@ To check anything: `python checks/run_tests.py <a folder> 6` (every test, a minu
    people), the pool table's leg is zoned since the night, a red fire extinguisher at 141-D Genset is zoned (from the
    loop's next start); things.json has 51, a motorbike in H Basement Parking (three of the 48) may join it; c. DONE: ACs by eye, 35 readings, none wrong (141 Room 20
    ch1's bright plate in infrared is not its display); d. DONE: truth.yaml, trust_view.py under every tab;
-   e. gate_count itself with the new finder only after that (31 of 31 by eye with the old one).
+   e. [x] gate_count itself with the new finder: tried on 23 Dec, no better, left (docs/truth.md).
 2. [~] DONE 22 Dec 13:45, his "front gate se lelena": gate_groups.py sorts the gates' faces into people with no
    names, then puts each group to the photos (docs/truth.md); 96.3% of the machines' own faces named (90.5%), right
    99.3%; a night job before "whose desk each day"; the live cameras keep the last six gate faces (no better there).
