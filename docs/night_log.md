@@ -2314,3 +2314,12 @@ days ago: 0.9 s.
   foretold Rs 11 lakh for 140-H's December bill, which had come at 7.4; it now gives January's by the meters, 5.4.
 * `verify_live`, every room, two rounds: 105 agree, nobody missed, two passers-by.
 * A second word on Slack at the peak about an AC still running: written, off, waiting for Shamroze's yes.
+
+## 23 December 2026, 10:05 to 10:25
+
+* 10:01, let_pass.csv: `remembered` failed on a room. The night's new rule and the day's kept different things on a room under
+  one name, `sure_at`; from the first pass of office hours every room with somebody in it would have failed. Put right and
+  the loop restarted at 10:04, before that pass had begun; a test now goes from night to day and back.
+* `verify_live` stopped by day at an office YOLOv8 alone saw somebody in: its box came in parts of a pixel.
+* Camera health: the gym, shut to its camera 14:55-20:05, led the broken ones with 34 hours; those hours are left out.
+  Five rooms of 141, silent 22-30 hours between 17 and 19 December, are "Well again".

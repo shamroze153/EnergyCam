@@ -3308,7 +3308,8 @@ def fm_issues(df, now, where=None, days=None, quick=False):
     def shut(v):                       # numpy's bool too; NaN is not private
         return v is not None and v == v and bool(v)
     rooms = []
-    for _, r in df.iterrows():
+    # a recorder's three dead channels ("Unused") are a row and no room
+    for _, r in df[df["zone"] != "Unused"].iterrows():
         rooms.append({
             "room": r["room"], "status": r.get("status"),
             "level": r.get("level"), "private": shut(r.get("private_now")),
@@ -3433,10 +3434,7 @@ def fm_issues(df, now, where=None, days=None, quick=False):
     # since yesterday: the AC seen cooling empty rooms, today so far against
     # yesterday up to the same clock (the Today page's own figures)
     waste = {} if quick else _waste_so_far(local, where)
-    # a recorder's three dead channels ("Unused") are a row and no room
-    dead = set(df.loc[df["zone"] == "Unused", "room"])
-    judged = [r for r in rooms if not r["private"] and
-              (r.get("room") or r.get("name")) not in dead]
+    judged = [r for r in rooms if not r["private"]]
     answering = sum(1 for r in judged if r["status"] in ("occupied", "empty"))
     unseen_units, _ = load_unwatched().get(where, (0, 0.0))
     read_n = sum(n for room_name, n in read.items()

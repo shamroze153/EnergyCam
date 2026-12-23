@@ -16,8 +16,8 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
    nothing let pass but the water tank's board (it is off). `verify_live` at 08:38: 103 rooms agree; the 10 "ghosts" were
    people who had walked through minutes before, the one "missed" a cleaner who came in between two passes.
    140-H's Presence: 35 report cards opened, none with a part missing.
-   STILL TO LOOK AT today: the act-now picture blurred the new way (no AC ran in an empty room this morning), the 3D's
-   quick look from 10:00 (progress/twin_live.json), the rooms the old finder was asked about, in the afternoon.
+   The 3D's quick look runs from 10:00 (21 places, seen 10:09). STILL TO LOOK AT today: the act-now picture blurred the
+   new way (no AC ran in an empty room this morning); the rooms the old finder was asked about, in the afternoon.
 3. [~] SENT to Shamroze 23 Dec 09:00, waiting for his reply: the 13 doubtful names, people/session_handoff/Shak_23_Dec.pdf
    (local, to him only). His reply is
    the WRONG numbers -> `python desk_face_name.py --answer 3,5`, which names every row he does not call wrong: only
@@ -43,6 +43,11 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       than Dec 2024" was 8%; 140-H's December bill (Rs 7.4 lakh) had come while the CEO view foretold it at 11.
    e. [x] `verify_live` by day, 09:48: 105 of 126 agree, nobody missed; the two "ghosts" a corridor and the street.
       141's Presence no longer calls people "away" whom no camera catches (56 came daily to the machines' last day).
+   g. [x] 10:04 THE LOOP RESTARTED AGAIN: at 10:00, the first pass by day after the night's new rule (drop_alone) would
+      have failed on every room with somebody in it (two rules kept something on a room under one name, `sure_at`; the
+      night's is `plain_at` now). let_pass.csv said so at its first line. Nothing was lost; three clean passes since.
+   h. [x] 10:15 Camera health: the gym's private hours are no fault (it led the list with 34 h); mended cameras are named
+      "Well again"; readable on a phone. 61 rooms on every page; the chat compares this bill with other years.
    f. ASK HIM: one more word on Slack at 18:30 about an AC told of by day and still running in its empty room (one
       message in two weeks; Room 20 ran 28 hours after its only one). Written and tested, OFF: `PEAK_REMINDER=1` in
       .env and a loop restart turn it on, only on his yes.
