@@ -60,4 +60,5 @@ with sync_playwright() as p:
             time.sleep(4.2); print("show:", state()["caption"].replace("\n", " ")); shot("show%d" % i)
     time.sleep(10); print("still drawing after ten quiet seconds:", state()["moving"])
     pg.evaluate("cutBill.close()"); time.sleep(1); print("closed:", not state()["on"], pg.evaluate("[twinScene.view(), getComputedStyle(document.getElementById('side')).display]")); shot("closed")
+    said = pg.evaluate("document.querySelector('.cutp').innerText + document.querySelector('.cuth').innerText"); errs += ["NaN on the page"] if "NaN" in said or "undefined" in said else []
     print("errors:", errs or "none"); b.close()

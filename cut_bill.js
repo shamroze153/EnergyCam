@@ -11,7 +11,7 @@ const wait = setInterval(() => {
 }, 250);
 
 function init(T) {
-const {THREE, D, root, cam, ctl, cv, wrap, rooms, MX, cx, cz, LEVEL, is141, esc} = T, B = D.bill, HTML = document.documentElement;
+const {THREE, D, root, cam, ctl, cv, wrap, rooms, MX, cx, cz, LEVEL, is141, esc} = T, B = Object.assign({day: 0.5}, D.bill), HTML = document.documentElement;
 const NOW = 24, N = B.months.length, ROOFS = B.of.length, FULL = Math.round(B.kwp * ROOFS), CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const START = {p: 'y', t: NOW, kw: 0, idle: false, peak: false};
 let S = Object.assign({}, START), on = false, home = null, before = null;
@@ -60,7 +60,7 @@ html.cutb .askb,html.cutb .askk,html.cutb .askl,html.cutb .hint,html.cutb .live,
 .cuth{position:absolute;left:0;right:0;bottom:12px;z-index:6;display:none;flex-direction:column;align-items:center;gap:7px;pointer-events:none;padding:0 10px;box-sizing:border-box}
 html.cutb .cuth{display:flex}
 .cuth .c{background:rgba(18,24,33,.92);border:1px solid #2f3b4c;border-radius:12px;padding:8px 14px;font-size:14px;line-height:1.35;color:#e8edf2;text-align:center;max-width:min(520px,100%);box-sizing:border-box;opacity:0;transform:translateY(6px);transition:opacity .3s,transform .3s}
-.cuth .c.on{opacity:1;transform:none}.cuth .c b{color:#4ade80}.cuth .c b.o{color:#fb923c}
+.cuth .c.on{opacity:1;transform:none}.cuth .c b{color:#4ade80}.cuth .c b.w{color:#fdba74}
 .cuth .o{display:flex;align-items:baseline;gap:9px;background:rgba(250,251,253,.97);color:#0f1722;border-radius:16px;padding:9px 18px 8px;box-shadow:0 8px 26px rgba(0,0,0,.38);white-space:nowrap}
 .cuth .o small{font-size:12px;color:#51606f;font-weight:600}.cuth .o .n{display:flex;font-size:27px;line-height:32px;font-weight:300;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .cuth .o .u{font-size:17px;color:#51606f;margin-right:-4px}.cuth .n .d{display:inline-block;height:32px;overflow:hidden}.cuth .n .d i{display:block;font-style:normal;transition:transform .75s cubic-bezier(.2,.8,.2,1)}.cuth .n .d i span{display:block;height:32px;text-align:center}
@@ -284,7 +284,7 @@ async function show() {
   const me = ++run, rest = ms => new Promise(r => setTimeout(r, ms)), on_ = () => on && run === me, p = S.p;
   q('[data-a="show"]').innerHTML = '&#9632; Stop'; set(Object.assign({}, START, {p}));
   if (!CALM) { const a = aim(); flyTo(a, 1500); setTimeout(() => { if (on_()) { sway = {p: a.p, t: a.t, at: performance.now()}; wake(); } }, 1550); }
-  let o = sums(S), was = 0; caption(p === 'y' ? 'A year of electricity: <b class="o">' + said(o.bill) + '</b>' : B.months[p].name + ': <b class="o">' + said(o.bill) + '</b>');
+  let o = sums(S), was = 0; caption(p === 'y' ? 'A year of electricity: <b class="w">' + said(o.bill) + '</b>' : B.months[p].name + ': <b class="w">' + said(o.bill) + '</b>');
   await rest(3400);
   const steps = [['ACs at 26 °C, not 24', {t: 26}], [is141 ? 'Panels on both roofs, ' + FULL + ' kW' : 'The roof’s ' + FULL + ' kW of panels, all along', {kw: FULL}], ['No AC running in an empty room', {idle: true}], ['The peak under the sanctioned load', {peak: true}]];
   for (const [text, s] of steps) { if (!on_()) return; const k = Object.keys(s)[0]; if (!row(k) || (k === 'kw' && inp('kw').disabled)) continue;
