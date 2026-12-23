@@ -288,8 +288,10 @@ class Finder:
             return None
 
     def alone(self, frame):
-        """In a picture this finder saw nobody in: whoever YOLOv8s is sure of."""
-        return [tuple(b[:4]) + (COUNTED,)
+        """In a picture this finder saw nobody in: whoever YOLOv8s is sure of.
+        In whole pixels, as every other box is (23 Dec: a drawing with one of
+        these stopped verify_live)."""
+        return [tuple(int(round(float(v))) for v in b[:4]) + (COUNTED,)
                 for b in self.things(frame, [PERSON], ALONE) or []]
 
     def night_bar(self, bar):

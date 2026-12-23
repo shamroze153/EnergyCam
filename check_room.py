@@ -69,7 +69,8 @@ def draw(frame, boxes, zones):
         cv2.putText(canvas, "ignored", (x1, max(12, y1 - 6)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.45, GREY, 1)
     for n, box in enumerate(boxes, 1):
-        x1, y1, x2, y2, score = box
+        x1, y1, x2, y2 = (int(round(float(v))) for v in box[:4])
+        score = box[4]
         if ignored(box, zones):
             colour = GREY
         elif score < FAINT:

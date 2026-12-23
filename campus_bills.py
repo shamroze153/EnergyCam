@@ -307,7 +307,7 @@ def before_after_html(ba, camera=None, mode="dark"):
         "border-bottom:1px solid %s;text-align:left;font-size:.95rem}"
         ".ba th{color:%s;font-weight:600;font-size:.8rem}.ba span{color:%s;"
         "font-size:.8rem}</style>"
-        '<div class="ba"><div class="t">EnergyCam: before and after</div>'
+        '<div class="ba"><div class="t">Before and after the camera alerts</div>'
         '<div class="m">The camera alerts to switch off ACs in empty rooms '
         "began on %d %s %s. KE's first bill wholly after that is the %s bill "
         "(meters read about the 7th).</div>"
@@ -320,7 +320,7 @@ def before_after_html(ba, camera=None, mode="dark"):
 
 
 def before_after_chat(ba, camera=None):
-    out = ["**EnergyCam: before vs after**",
+    out = ["**Before vs after the camera alerts**",
            "Alerts since %s. First whole bill after: **%s**." % (
                "3 Dec 2026" if ba["since"] == SINCE else ba["since"],
                label(ba["first"]))]

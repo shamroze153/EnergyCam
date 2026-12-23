@@ -279,6 +279,21 @@ out = pb.anonymize(noise, f)
 check("  its network failing: YOLOv8 on the processor blurs",
       (bool((out[2:40, 1:30] != noise[2:40, 1:30]).mean() > .9), Yolo.made,
        f.no_things), (True, 1, True))
+
+
+# 23 Dec: YOLOv8's boxes are in parts of a pixel, and drawing one of an
+# empty office's (Finder.alone) stopped the live check
+class Lone(pf.Finder):
+    def __init__(self):
+        pass
+
+    def things(self, frame, classes, conf):
+        return [(10.4, 20.6, 50.5, 90.2, 0.71, 0)]
+
+got = Lone().alone(None)
+check("somebody alone in an office comes in whole pixels",
+      (got, [type(v) for v in got[0][:4]]),
+      ([(10, 21, 50, 90, pf.COUNTED)], [int] * 4))
 pf.ready = ready_
 
 print()

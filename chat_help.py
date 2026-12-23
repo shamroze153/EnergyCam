@@ -36,10 +36,10 @@ def link(info, view, text=None):
 def answer(key, info=None):
     info = info or {}
     if key == "about":
-        return ["**EnergyCam** — the offices' own CCTV, used to catch ACs "
+        return ["**Disrupt Workplace** — the offices' own CCTV, used to catch ACs "
                 "running in empty rooms.",
                 "Two campuses: **140-H** and **141-C/D**.",
-                "It mails an alert, counts the waste in rupees, and keeps "
+                "It sends an alert, counts the waste in rupees, and keeps "
                 "every KE bill and meter reading.",
                 "Since the alerts (3 Dec), see “Before vs after”."]
     if key == "how":
@@ -88,7 +88,7 @@ def answer(key, info=None):
                 "first.",
                 "The 141 gym's camera is never opened 15:00–20:00.",
                 "Bills and meters: no account or meter numbers on the page."]
-    return ["Anything about EnergyCam, A to Z. Pick a topic 👇"]
+    return ["Anything about this page, A to Z. Pick a topic 👇"]
 
 
 def buttons(key=None):

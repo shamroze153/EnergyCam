@@ -1652,7 +1652,7 @@ def render(make_ctx, hours_ok=True, nudge=None, snap=None):
                           on_click=say, args=(value, label))
         st.chat_input("Type your message here…", key="chat_text",
                       on_submit=typed)
-        st.markdown('<div class="chat-foot">Powered by EnergyCam · answers '
+        st.markdown('<div class="chat-foot">Disrupt Workplace · answers '
                     'from this app’s own figures</div>',
                     unsafe_allow_html=True)
 
