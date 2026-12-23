@@ -42,6 +42,17 @@
   said: >-
     A unit's rating, half the time running, at K-Electric's rate. No single AC
     has a meter of its own. The bills and the meters are as they were read.
+- short: Sums
+  what: The pages' figures, added up again
+  by: by a second sum
+  right: 87
+  of: 87
+  day: 2026-12-23
+  said: >-
+    People, rooms, rupees, bills, meters and the gate, as the pages of both
+    campuses say them, beside a sum made again from the raw rows by other code.
+    It says the adding is right, not that the cameras saw right or that an AC
+    draws half its rating. Done again every night.
 - short: Desks
   what: At the desk or not
   presence: true

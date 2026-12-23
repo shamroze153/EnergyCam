@@ -31,7 +31,7 @@ check("truth.yaml: every row is read, each with a day not to come",
 check("each campus has its own gate, and the rest are both's",
       [[r["short"] for r in tv.for_campus(rows, c)]
        for c in ("140-H", "141-C/D")],
-      [["People", "AC", "Gate", "Rupees"]] * 2)
+      [["People", "AC", "Gate", "Rupees", "Sums"]] * 2)
 check("who is at a desk is said on the Presence page only", (
     [r["short"] for r in every if r not in rows],
     any("desk" in (r["what"] + r["said"]).lower() for r in rows)),

@@ -963,13 +963,14 @@ def page(mode, f, campus, clean=None, stack=None, night=None, pop=None,
     if f.get("use") is not None:
         ratio = f["desks"] / f["top"] if f["top"] else 0
         left = (
-            '<div class="box"><div class="lab">Desks in use, beside the world'
+            '<div class="box"><div class="lab">How full, beside the world'
             '</div>%s%s<p class="say" style="margin-top:14px">The fullest '
             'half hour was <b>%d people</b> (%s) for <b>%d desks</b>: %.1f desks '
             'for each person. Even then, with a tenth kept in hand, about <b>%d '
             'desks</b> stood spare.</p><small style="color:var(--t3);font-size:.76rem">'
-            'The line is the world&rsquo;s average (%s). Desks in rooms a camera '
-            'sees; people anywhere indoors.</small></div>' % (
+            'People anywhere indoors for every 100 desks in rooms a camera sees; '
+            'who is at a desk is on the Desks tab. The line is the world&rsquo;s '
+            'average (%s).</small></div>' % (
                 _meter("average, 10:00 to 20:00", f["use"], f["average"],
                        WORLD["average"], WORLD["source"]),
                 _meter("at the day's peak", f["use_peak"], f["peak"],

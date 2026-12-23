@@ -955,13 +955,17 @@ def power_html(mode, p, campus):
     body = ""
     for i, what in enumerate(p["cols"]):
         vals = [r[1][i] for r in p["rows"]] + [p["total"][i]]
+        # a row of single units with its tenth: 1.4 and 2.2 are 3.6, where
+        # "1 | 2 | 4" did not add up (23 Dec)
+        small = all(v is None or v != v or abs(v) < 10 for v in vals)
         body += ('<tr style="border-top:1px solid %s"><td style="padding:7px '
                  '8px 7px 0;white-space:normal">%s</td>%s</tr>' % (
                      line, esc(what), "".join(
                          '<td style="padding:7px 8px;text-align:right;font-'
                          'variant-numeric:tabular-nums;%s">%s</td>'
                          % ("font-weight:700" if j == len(vals) - 1 else "",
-                            _n(v)) for j, v in enumerate(vals))))
+                            "%.1f" % v if small and v is not None and v == v
+                            else _n(v)) for j, v in enumerate(vals))))
     pace = p.get("pace")
     block = ""
     if pace:

@@ -1159,7 +1159,7 @@ def io_block(p, most=6):
         '%s"></span><span style="width:%.1f%%;background:%s"></span></div>'
         '<div style="display:flex;justify-content:space-between;gap:8px;'
         'font-size:11px;color:var(--t3);margin-bottom:6px;flex-wrap:wrap">'
-        '<span>%d known by face today, of %d</span><span>employees %d '
+        '<span>%d known by face today</span><span>employees %d '
         '&middot; support staff %d</span></div>%s%s'
         '<div style="font-size:10.5px;color:var(--t3);margin-top:5px;'
         'line-height:1.35">%sIn: a camera named them inside in the last %s. '
@@ -1173,7 +1173,7 @@ def io_block(p, most=6):
                IO_QUIET),
            100.0 * inside / came, IO_IN, 100.0 * left / came, IO_OUT,
            100.0 * quiet / came, IO_QUIET,
-           inside + left + quiet, int(p.get("of") or 0),
+           inside + left + quiet,
            int(p.get("office") or 0), int(p.get("workforce") or 0), head,
            "".join(trs), counted_note(p.get("counted"), inside + left + quiet),
            hours, hours))

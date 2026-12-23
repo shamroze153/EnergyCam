@@ -82,8 +82,9 @@ def lines(rows):
     return ["**%s:** %s" % (r["what"] + (" (%s)" % r["campus"]
                                          if r.get("campus") else ""),
                             "an estimate" if r.get("estimate") else
-                            "%d%% right (%d of %d, by eye)" % (
-                                percent(r), r["right"], r["of"]))
+                            "%d%% right (%d of %d, %s)" % (
+                                percent(r), r["right"], r["of"],
+                                r.get("by") or "by eye"))
             for r in rows]
 
 

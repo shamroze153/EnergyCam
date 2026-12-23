@@ -59,6 +59,12 @@ def steps(day):
         ("AC cameras still reading", [py, "ac_trust.py", day], 10 * 60),
         # 22 Dec: which rooms are done for the day when they empty (a minute)
         ("who comes back", [py, "come_back_learn.py"], 10 * 60),
+        # 23 Dec: every main figure of the pages added up a second time from
+        # the raw rows by other code; one that differs fails this step, and a
+        # failed step is an issue of the AI Facility Manager (2 minutes)
+        ("the pages' figures added up again",
+         [py, os.path.join("checks", "tally.py"),
+          os.path.join("progress", "tally")], 10 * 60),
         # 22 Dec: what the cameras took for people and never moved (seconds)
         ("things taken for people", [py, "fixed_things.py"], 10 * 60),
         ("faces to numbers", [py, "desk_ada.py", "embed"], 2 * 3600),

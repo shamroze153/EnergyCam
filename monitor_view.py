@@ -256,7 +256,7 @@ def page(theme, m, series):
     tint = "color-mix(in srgb, %s 14%%, transparent)"
     kpis = [
         kpi("bolt", tint % acc, "AC drawing now",
-            "%.1f" % (m.get("ac_kw") or 0), "kW",
+            ("%.2f" % (m.get("ac_kw") or 0)).rstrip("0").rstrip("."), "kW",
             "%d of %d readable units running &middot; about <b>%s</b> an hour"
             % (m.get("units_on") or 0, m.get("units_readable") or 0,
                _rs((m.get("ac_kw") or 0) * (m.get("rate") or 67))),
@@ -320,7 +320,7 @@ def page(theme, m, series):
         '</div><div class="v">%s</div></div></div></div>'
         % (acc, _rs(today), crit if waste >= 1 else "inherit", _rs(waste),
            _rs(yday),
-           _rs(today / max(nh + 1, 1)),
+           _rs(today / max(m.get("hours") or (nh + 1), 0.25)),
            ("%s kWh" % _n(last[2])) if last and last[2] else "&ndash;"),
         '<div class="card chart"><h4>AC by the hour, last 24 hours'
         '<span class="lg"><span>'

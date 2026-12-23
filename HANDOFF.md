@@ -57,6 +57,11 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       .env and a loop restart turn it on, only on his yes.
    c. FOR SHAMROZE: the water tank's board has not answered once since 10 December. TANK_URL is 192.168.222.10, a
       network this laptop is not on (WiFi 10.17.x): the board must be on the laptop's WiFi, and its new address in .env.
+   k. [x] 23 Dec 11:45, his "mjhe bharosa nahi hai ab ... sab number tally karo": every page of both campuses read, and 87
+      figures added up again by other code (`checks/tally.py`, every night too): 87 agree now, 7 did not in the morning.
+      Put right: two sums of "could save" (2,244 / 2,200), three kinds of "7 days", an AC's hour at full power on two pages,
+      140-H's January bill (Rs 5.4 -> 4.7 lakh: the days to come were priced at four weeks' level, use has fallen since),
+      a room's evening told two ways. CLAUDE.md, "One thing, one figure".
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'

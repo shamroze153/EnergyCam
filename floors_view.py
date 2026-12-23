@@ -264,8 +264,7 @@ text-overflow:ellipsis;min-height:14px}
 .fv-room .st.crit{color:var(--crit)}
 .fv-room .st .sn{font-size:10.5px;font-weight:500;color:var(--t3)}
 .fv-room.old{opacity:.55}.fv-room.old .st .sn{color:var(--crit);font-weight:650}
-.fv-room .us{font-size:11px;color:var(--t3);margin-top:1px;white-space:nowrap;
-overflow:hidden;text-overflow:ellipsis}
+.fv-room .us{font-size:11px;line-height:1.35;color:var(--t3);margin-top:1px}
 .fv-spaces{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 .fv-spaces a{font-size:11.5px;color:var(--t2);border:1px solid var(--line);
 border-radius:99px;padding:3px 10px;white-space:nowrap}
@@ -334,11 +333,26 @@ def clock(minutes):
     return ds.clock_minutes(minutes) if minutes is not None else None
 
 
-def usual_text(usual):
-    """'usually 9:40 morning - 7:15 evening', or what can be said instead."""
+def usual_text(usual, closes=None):
+    """'usually 9:40 morning - 7:15 evening', or what can be said instead.
+
+    closes: when the room empties for the day as the Today tab says it
+    (closing_time.usual): then that is the evening here too. Until 23 Dec it
+    was the last person seen, the cleaner of 23:00 too: "HR Room, till 9:43"
+    on one page and "empty about 18:40" on the other."""
+    starts, leaves, nights, counted = usual or (None, None, 0, 0)
+    if closes:
+        import closing_time
+        first = ("usually from %s, " % clock(starts)) if starts is not None \
+            else "usually "
+        if not closing_time.steady(closes):
+            return first + "empties at no usual time"
+        if closes["mid"] <= closing_time.FROM:
+            return first + "empty before 4:00 afternoon"
+        end = 5 * int(round(closes["mid"] / 5.0)) % 1440
+        return "%sempties about %s" % (first, clock(end))
     if not usual:
         return ""
-    starts, leaves, nights, counted = usual
     if nights >= MIN_DAYS and nights * 2 > counted:
         first = ("from %s, " % clock(starts)) if starts is not None else ""
         return "usually %sin through the night (%d of %d nights)" % (
@@ -391,7 +405,7 @@ def ac_line(item):
     return units
 
 
-def page(theme, floors, base, days_used, seen=None):
+def page(theme, floors, base, days_used, seen=None, closes=None):
     c = colours(theme)
     h = [ev.css(theme), CSS % {}, '<div class="ec">',
          '<div class="ec-h" style="margin-top:22px"><span class="t">The '
@@ -413,7 +427,7 @@ def page(theme, floors, base, days_used, seen=None):
         if f["rooms"]:
             h.append('<div class="fv-grid">')
             for item in f["rooms"]:
-                us = usual_text(item["usual"])
+                us = usual_text(item["usual"], (closes or {}).get(item["room"]))
                 h.append(
                     '<a class="fv-room%s" target="_self" href="%s#roomdetail">'
                     '<div class="nm">%s</div><div class="dp">%s</div>%s%s'
@@ -443,8 +457,9 @@ def page(theme, floors, base, days_used, seen=None):
              'in about 6-10 minutes; a room is called empty after two passes '
              'see nobody). "Usually" is the last %d working days: when somebody '
              'first stayed after 5am (early rounds by the office boys and '
-             'cleaners do not count) and when the last person left, each from '
-             'the days the cameras watched that part of; it appears once two '
-             'days agree to say so.</span></div></div>'
+             'cleaners do not count), from the days the cameras watched that '
+             'part of; it empties when nobody works there for the next two '
+             'hours, the middle evening of four weeks, as on the Today tab.'
+             '</span></div></div>'
              % (c["on"], c["off"], c["unseen"], days_used))
     return "".join(h)

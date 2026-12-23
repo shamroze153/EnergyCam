@@ -314,6 +314,12 @@ def span(m):
     return ov.ago(int(round(m))) if m >= 1 else "0m"
 
 
+def summed(m):
+    """The same for a sum of many rooms: whole hours, to the nearest (ago()
+    drops the minutes: 12 h 53 min was "12h", 23 Dec)."""
+    return "%d h" % round(m / 60.0) if m >= 600 else span(m)
+
+
 EXTRA = """<style>
 .ev-row{display:grid;grid-template-columns:minmax(160px,220px) 1fr 168px;gap:16px;
 align-items:center;padding:9px 0;border-top:1px solid var(--line)}
@@ -527,7 +533,7 @@ def week_page(theme, rows, days, now_rows, window_text, base, waste=None):
                    for i in range(n)]
         busiest = max(range(n), key=lambda i: per_day[i])
         h.append('<div class="en-tiles">')
-        h.append(ev.tile("Empty, all these rooms", span(total),
+        h.append(ev.tile("Empty, all these rooms", summed(total),
                          "over %d days; two rooms for an hour is two hours"
                          % n))
         h.append(ev.tile("Emptiest over the week",
@@ -649,7 +655,7 @@ def page(theme, rows, now_rows, start, end, day_text, window_text, base,
         return "".join(h)
 
     h.append('<div class="en-tiles">')
-    h.append(ev.tile("Empty, all these rooms", span(total_empty),
+    h.append(ev.tile("Empty, all these rooms", summed(total_empty),
                      "room-time empty while watched; two rooms for an hour "
                      "is two hours"))
     if counted:

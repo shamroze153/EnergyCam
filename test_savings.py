@@ -161,9 +161,11 @@ def main():
     sb = savings.scoreboard(before + this + today)
     check("this week is the last seven finished days, not today",
           [d[0].day for d in sb["this"]], list(range(8, 15)))
-    check("could save a day: waste plus too many units",
-          (sb["save"]["now"], sb["save"]["before"]), (200.0, 300.0))
-    check("a third better", round(sb["save"]["change"], 1), -33.3)
+    # 23 Dec: units beyond what the people needed are no part of it, so that
+    # this page, the front door and the CEO view say one figure
+    check("could save a day: what was cooled with nobody in, only",
+          (sb["save"]["now"], sb["save"]["before"]), (150.0, 300.0))
+    check("half of it", round(sb["save"]["change"], 1), -50.0)
     part = [day(8, [row("A", waste=5000, watched=6)])] + this[1:]
     check("a day the cameras saw six hours of is not a usual day",
           savings.scoreboard(before + part)["save"]["days"], 6)
@@ -249,7 +251,7 @@ def main():
     page = savings.scoreboard_page("light", savings.scoreboard(
         before + this, est, bills))
     check("scoreboard page: the week's total in red, the change in green",
-          ("Rs 1,400" in page, "sv-chip good" in page,
+          ("Rs 1,050" in page, "sv-chip good" in page,
            "Units a day, 140-H meters" in page), (True, True, True))
     check("and it says the meters fall with the weather too",
           "weather" in page, True)
@@ -305,7 +307,7 @@ def main():
             "rates": RATES, "window": WINDOW, "est": est, "meters": meters}
     subject, html, text = wr.compose(data)
     check("subject: the week and what could have been saved",
-          subject, "Disrupt Workplace weekly report, Sun 8 - Sat 14 Nov: Rs 1,400 "
+          subject, "Disrupt Workplace weekly report, Sun 8 - Sat 14 Nov: Rs 1,050 "
           "could have been saved")
     check("mail: no SVG, no style sheet, no script -- mail-safe",
           ("<svg" in html, "<style" in html, "<script" in html),
@@ -315,7 +317,7 @@ def main():
                                   "Peak hours, every room", "Day by day",
                                   "The 140-H meters", "Worth doing")), True)
     check("mail: nobody's address in it", "@" in html, False)
-    check("text copy carries the figures", "Rs 1,400" in text and
+    check("text copy carries the figures", "Rs 1,050" in text and
           "Peak hours a day" in text, True)
     check("text copy has no markup left", "<" in text or "&nbsp;" in text,
           False)

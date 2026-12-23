@@ -207,9 +207,13 @@ def picture(theme, room, views):
 
 
 def page(theme, items, rate, peak, total_units, base, typical_kw=1.2,
-         views=None):
+         views=None, duty=1.0):
     """The panel. rate: Rs a unit now; peak: whether that is the peak rate;
-    views: the empty rooms' blurred pictures (picture)."""
+    views: the empty rooms' blurred pictures (picture). duty: the share of
+    its size a running unit draws on average (rooms.yaml's ac_duty), as the
+    ledger, Slack and the mails reckon it: until 23 Dec this panel alone
+    took full power, and an hour of a 1 ton AC was Rs 67 here and 34 there."""
+    items = [dict(r, kw=r["kw"] * float(duty)) for r in items]
     c = colours(theme)
     h = [ev.css(theme), CSS % c, '<div class="ec">',
          '<div class="ec-h" style="margin-top:22px"><span class="t">Air '
@@ -234,7 +238,7 @@ def page(theme, items, rate, peak, total_units, base, typical_kw=1.2,
              '<small>an hour%s</small></div></div></div>'
              % ("&ge;" if floor else "", units_on,
                 sum(r["seen"] for r in items),
-                "&ge;" if floor else "", ("%.1f" % kw).rstrip("0").rstrip("."),
+                "&ge;" if floor else "", ("%.2f" % kw).rstrip("0").rstrip("."),
                 format(int(round(kw * rate)), ","),
                 ", peak rate" if peak else ""))
     if waste:
@@ -263,7 +267,8 @@ def page(theme, items, rate, peak, total_units, base, typical_kw=1.2,
                '<span class="la-tag">SWITCH OFF</span>' if r["waste"] else "",
                size, dots(r),
                what, (" &middot; " + who) if who else "",
-               ("%s%.1f kW" % ("&ge;" if not r["exact"] else "", r["kw"]))
+               ("%s%s kW" % ("&ge;" if not r["exact"] else "",
+                              ("%.2f" % r["kw"]).rstrip("0").rstrip(".")))
                if r["state"] == "on" else "&mdash;",
                ("Rs %s/h" % format(int(round(r["kw"] * rate)), ","))
                if r["state"] == "on" else "",
@@ -276,9 +281,12 @@ def page(theme, items, rate, peak, total_units, base, typical_kw=1.2,
              'this campus; the rest are out of every camera\'s view, or show it '
              'only a side where on and off look the same, so they are left '
              'out here rather than guessed. kW is each running unit\'s '
-             'size (its tons where known, else a typical %.1f kW split); the '
-             'rupees are that at Rs %.0f a unit.%s</div></div></div>'
-             % (sum(r["seen"] for r in items), total_units, typical_kw, rate,
+             'size (its tons where known, else a typical %.1f kW split)%s; '
+             'the rupees are that at Rs %.0f a unit.%s</div></div></div>'
+             % (sum(r["seen"] for r in items), total_units, typical_kw,
+                "" if float(duty) >= 1 else ", %.0f%% of it: the compressor "
+                "rests the other part of the time" % (100 * float(duty)),
+                rate,
                 " &ge; marks a room read as running whose count is not"
                 " recorded yet; it is counted as one unit." if floor else ""))
     return "".join(h)

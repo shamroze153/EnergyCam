@@ -128,7 +128,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`,
 `test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
 `test_closing_time.py`, `test_let_pass.py`, `test_settle.py`, `test_db_line.py`,
-`test_kept_rows.py`.
+`test_kept_rows.py`, `test_tally.py`.
 
 The pages, 23 Dec, night (every tab looked at on a phone's width, 390 px):
 * Rupees are only what a camera saw run, now on the last three places that priced every empty minute at full power too:
@@ -143,6 +143,18 @@ The pages, 23 Dec, night (every tab looked at on a phone's width, 390 px):
   left, for an hour and a half; with who was still in at midnight). "Busiest today" counts from 05:00 on.
 * One type family: page_look.py sets it on stMarkdownContainer and stCaptionContainer (Streamlit gives them its own).
   Three tiles on a phone: the third takes the row (`.en-tiles`). The 3D's chip says the street's people apart (`out`).
+
+One thing, one figure (23 Dec, noon; Shamroze: "mjhe bharosa nahi hai ab ... sab number aik bar visit karo, tally
+karo"): `python checks/tally.py <folder>` draws the pages of both campuses and adds up 87 of their figures a second time
+from the raw rows, by other code (~3 min; `--keep`: the pages as last drawn, 15 s). A night job runs it (progress/tally):
+a "NO" is a failed night job. It caught 7 on that morning's pages. Run it after any change to a figure. The rules it holds:
+* Waste = a unit seen on with nobody in (`waste_rs`), everywhere. "More units than the people needed" (`over_rs`) is a
+  rule of thumb and stands by itself (`energy_rooms.too_many`), never in "could have been saved".
+* "The last 7 days" = seven finished days: `week_ledgers(days=8)` is those and today. Never six and today.
+* A running AC's hour is half its rating wherever it is said (`live_ac.page(duty=)`, the Monitor), as the ledger has it.
+* 140-H's bill: the days to come at the level of the last seven days (`energy_view.now_means`), not of four weeks: on the
+  days already read that was out by 10-15%, the four weeks' by 27% too high (use falls with the cold).
+* A room's evening on the Overview's cards is `closing_time`'s, as on the Today tab.
 
 The report card (23 Dec, night): one person, one way of measuring (`productivity_view.one_way`, e["by"]).
 * The turnstile's days (to 2 Dec) and the desk camera's after them were one row of days. A camera's first sight of a desk

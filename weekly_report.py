@@ -341,8 +341,7 @@ def compose(data):
     save_week = sum(savings.save_rs(er.totals(d[1])) for d in this)
     # 3 Dec: the same kWh as carbon (carbon.py: the IFI grid factor)
     import carbon
-    save_kwh = sum(er.totals(d[1]).get("seen_waste_kwh", 0.0)
-                   + er.totals(d[1]).get("over_kwh", 0.0) for d in this)
+    save_kwh = sum(er.totals(d[1]).get("seen_waste_kwh", 0.0) for d in this)
     co2 = carbon.label(save_kwh)
     s, p = sb["save"], sb["peak"]
     subject = "Disrupt Workplace weekly report, %s: %s could have been saved" % (
@@ -355,7 +354,7 @@ def compose(data):
         'font-weight:700">Could have been saved this week</div><div style="'
         'font-size:40px;font-weight:800;margin-top:4px">%s</div><div style="'
         'font-size:13.5px;margin-top:6px;line-height:1.5;opacity:.95">Cooling '
-        "rooms nobody was in, and more units than the people in needed%s. %s"
+        "rooms nobody was in%s. %s"
         "</div></div></td></tr>"
         % (RED, rs(save_week),
            (" &mdash; %s, %s kWh" % (co2, n(save_kwh))) if co2 else "",
@@ -536,8 +535,8 @@ def compose(data):
         section("Peak hours, every room", "%s to %s, %s a unit instead of %s"
                 % (savings.clock(window[0]), savings.clock(window[1]),
                    rs(rates[1]), rs(rates[0])), peak_html),
-        section("Where it could have been saved", "cooling nobody, and more "
-                "units than the people needed", waste_html),
+        section("Where it could have been saved", "cooling nobody",
+                waste_html),
         section("Meeting rooms", "how much of the office day each was really"
                 " in use, from the cameras -- not from bookings",
                 meeting_html) if meeting_html else "",
@@ -545,8 +544,7 @@ def compose(data):
         '<tr><td style="padding:20px 6px 6px;font-size:11.5px;color:%s;'
         'line-height:1.6">Rooms: counted by the cameras already on the '
         'buildings. What could have been saved counts only the ACs a camera '
-        'reads -- seen running with nobody in, or more units than the people '
-        'needed; a room whose AC no camera reads is in the spend (taken to '
+        'reads -- seen running with nobody in; a room whose AC no camera reads is in the spend (taken to '
         'run while people are in, "assumed") but never in the savings. '
         'A usual day is the average of the days '
         'the cameras watched nearly whole: %d this week, %d the week before. '

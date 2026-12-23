@@ -2341,3 +2341,12 @@ days ago: 0.9 s.
   AI Facility Manager, the 3D's problems), and Room 20's one run of 27 h told of as "again, 2 days". All three say what was
   spent, and in how many hours, now. How right each figure is had been checked; whether two figures on one screen are of
   the same days had not.
+* 11:45, "mujhe bharosa nahi hai ab ... sab number aik bar visit karo": all 38 pages of both campuses drawn as text and
+  read, then 87 figures added up a second time from the raw rows by other code (`checks/tally.py`). People, rooms, the gate,
+  hours of people, the week's rupees by room, meters and bills agreed. Seven did not, and all are put right: "could save" had
+  a second meaning on the front door (2,244 against 2,200); "7 days" was six and today on three pages (1,011 / 914 / 1,032);
+  "of 46 units" left out the rooms with no camera (58); 140-H's bill to come was priced at the level of four weeks when use
+  had fallen: Rs 4.74 lakh, not 5.42 (tried on the days already read: 10-15% out against 27%). Also one thing told two ways:
+  an AC's hour (Rs 67 / 34), a room's evening (HR Room 9:43 at night / 6:40), "47 in, the busiest so far 45", the panels'
+  "not bought from the grid" beside half of it. My own sum was wrong five times too, each time in what I took a word to mean.
+  The rupees stay an estimate: the adding is right, whether a unit draws half its rating no meter has said.

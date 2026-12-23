@@ -331,6 +331,24 @@ def dow_means(ds, code, weeks=4):
     return out
 
 
+def now_means(ds, code, days=7):
+    """dow_means() at the level of the last seven days read: the bill's days
+    to come. 23 Dec: at the four weeks' own level the page said "a usual day
+    now, 284 units" when the week had been 160 -- use falls with the cold.
+    Tried on the days already read (13 Nov to 21 Dec, 12-19 starts, a week to
+    two ahead): out by 27% with the four weeks' level, 10-15% with this."""
+    usual = dow_means(ds, code)
+    if not usual:
+        return usual
+    d = ds[ds[code].notna()]
+    d = d[d["day"] > d["day"].max() - pd.Timedelta(days=days)]
+    due = sum(usual[x.dayofweek] for x in d["day"])
+    if len(d) < 5 or due <= 0:
+        return usual
+    level = float(d[code].sum()) / due
+    return {k: v * level for k, v in usual.items()}
+
+
 def cycle_estimate(ds, meters, bills, today, bill_day=BILL_DAY):
     """The bill under way, the 7th to the 7th (Shamroze, 24 Nov: "K-Electric
     7 se 7 tak ka bill deta hai ... ab tak ka average ye, bill ye
@@ -357,7 +375,7 @@ def cycle_estimate(ds, meters, bills, today, bill_day=BILL_DAY):
         mine = have[have[code].notna()]
         if not len(mine):
             continue
-        usual = dow_means(ds, code)
+        usual = now_means(ds, code)
         if not usual:
             continue
         first_read, last_read = mine["day"].min(), mine["day"].max()
@@ -447,7 +465,7 @@ def cycle_page(theme, cyc, meters, bills=None):
                            else code),
                        _n(m["so_far"] + m["before"]), _n(m["to_come"]),
                        _n(m["units"]),
-                       ("Rs %.0f" % m["rate"]) if m["rate"] else "—",
+                       ("Rs %.1f" % m["rate"]) if m["rate"] else "—",
                        ("Rs %s" % _n(m["rs"])) if m["rs"] else "—"))
     last_bill = ""
     if bills is not None and len(bills):
@@ -467,8 +485,10 @@ def cycle_page(theme, cyc, meters, bills=None):
         'far</th><th>To come</th><th>The bill</th><th>A unit</th><th>Rs'
         '</th></tr>%s</table>' % "".join(rows),
         '<div class="en-note" style="margin-top:6px">The days to come are '
-        'each meter&rsquo;s usual Monday, Tuesday ... Sunday over the last '
-        'four weeks, counted the way the readings are: Friday evening to '
+        'each meter&rsquo;s usual Monday, Tuesday ... Sunday, at the level '
+        'of the last seven days (on the days already read, one to two weeks '
+        'ahead, that was out by 10 to 15%%), counted the way the readings '
+        'are: Friday evening to '
         'Monday morning is the weekend, Monday morning to evening is Monday. '
         'The ground floor meter is after the solar panels, so this is what '
         'the grid will bill.%s</div>' % last_bill])
@@ -1202,7 +1222,8 @@ def solar_months_block(months, rate, sun_colour, test_until=None):
            '<div class="lbl">%s</div>'
            '<div class="big" style="color:%s">%.2f<small>MWh</small></div>'
            '<div class="sub">%s units, about <b>%s a day</b> · about '
-           '<b>Rs %s</b> not bought from the grid, at Rs %.0f a unit</div>'
+           '<b>Rs %s</b> at Rs %.0f a unit, were all of it used in the '
+           'building</div>'
            % (esc(name), sun_colour, kwh / 1000.0, _n(kwh),
               _n(kwh / month_days(last)), _n(kwh * rate), rate)]
     if len(keys) >= 2 and float(months[keys[-2]]) > 0:
@@ -1226,7 +1247,7 @@ def solar_months_block(months, rate, sun_colour, test_until=None):
                " · the panels on test" if full and k < full else "")
             for k, v in zip(keys, values)]
     out.append('</div><div>%s<div class="en-note">%d month%s typed in; %s '
-               'units since the panels worked in full, worth about Rs %s. '
+               'units since the panels worked in full, worth up to Rs %s. '
                'Type a month under "Solar: type a whole month\'s total" '
                'above. Hover a column for the month.</div></div></div></div>'
                % (columns([pd.Timestamp(k + "-01").strftime("%b %y")
@@ -1259,8 +1280,8 @@ def solar_block(table, gf, rate, sun_colour, grid_colour):
            '<div class="en-sun"><div>'
            '<div class="lbl">%s</div>'
            '<div class="big" style="color:%s">%s<small>kWh</small></div>'
-           '<div class="sub">about <b>Rs %s</b> not bought from the grid, '
-           'at Rs %.0f a unit</div>'
+           '<div class="sub">about <b>Rs %s</b> at Rs %.0f a unit, were all '
+           'of it used in the building</div>'
            % (esc(pd.Timestamp(last["day"]).strftime("%A %d %B")), sun_colour,
               _n(kwh), _n(kwh * rate), rate)]
     if len(sun) >= 2 and float(sun.iloc[-2]["solar"]) > 0:
@@ -1422,8 +1443,10 @@ def solar_before_after(theme, eff, bills, meters, rate):
     if eff["saved"] is not None and eff["saved"] > 0:
         h.append(tile("Off the grid, thanks to the panels",
                       "~%s units a day" % _n(eff["saved"]),
-                      "about Rs %s a day, Rs %s a month at Rs %.0f"
-                      % (_n(eff["saved"] * rate), _n(eff["saved"] * rate * 30),
+                      "%sabout Rs %s a day, Rs %s a month at Rs %.0f"
+                      % ("of the %s a day they made: " % _n(eff["solar"])
+                         if eff.get("solar") else "",
+                         _n(eff["saved"] * rate), _n(eff["saved"] * rate * 30),
                          rate)))
     if eff["yield"]:
         # What each kW of panels made: the one figure that says whether the
@@ -1504,10 +1527,10 @@ def solar_before_after(theme, eff, bills, meters, rate):
              'beyond it is the panels. The estimate takes %s as the month '
              'before them.%s</div>'
              % (since, "" if eff["assumed"] else
-                "The panels went up on %s%s. " % (
-                    went, " and were on test until %s (marked \"test\")"
-                    % (end - pd.Timedelta(days=1)).strftime("%d %B")
-                    .lstrip("0") if tested else ""), esc(month),
+                ("The panels were on test until %s (marked \"test\"). "
+                 % (end - pd.Timedelta(days=1)).strftime("%d %B").lstrip("0")
+                 if tested else "The panels went up on %s. " % went),
+                esc(month),
                 " The day the panels went up is not written down yet, so "
                 "\"after\" starts at the first solar figure typed in; the "
                 "date goes in rooms.yaml as solar_since."
@@ -2255,11 +2278,18 @@ def bills_section(theme, bills, meters, view=None, expected=None,
                 palette[:len(order)], [tip(d, r) for d, r in rows.iterrows()],
                 height=230, cap=cap, top=cap / 1.15 if cap else None)
 
-        def total(dates):
+        def total(dates, like=False):
             """Units and rupees in these months, and the queried bills'
-            share of each, so two years compare without them."""
+            share of each. like: with them, that meter's bill of the same
+            month in the other year, so that two years compare month for
+            month (23 Dec: July 2025's first floor stood against nothing)."""
             these = months[months["billed"].isin(dates)]
             odd = these[these["impossible"]]
+            if like:
+                out_of = {(m, pd.Timestamp(d).month) for m, d in months.loc[
+                    months["impossible"], ["meter", "billed"]].values}
+                odd = these[[(m, pd.Timestamp(d).month) in out_of for m, d in
+                             these[["meter", "billed"]].values]]
             return (float(these["units"].astype(float).sum()),
                     float(these["amount_rs"].astype(float).sum()),
                     float(odd["units"].astype(float).sum()),
@@ -2304,7 +2334,7 @@ def bills_section(theme, bills, meters, view=None, expected=None,
         if len(dates) > 12:
             panels.append(("b", dates[-24:-12]))
             panels.append(("c", dates))
-        before = total(panels[1][1]) if len(panels) > 1 else None
+        before = total(panels[1][1], True) if len(panels) > 1 else None
         compare = panels[1][1] if len(panels) > 1 else None
         if view:
             panels = [p for p in panels if p[0] == view] or panels[:1]
@@ -2328,10 +2358,11 @@ def bills_section(theme, bills, meters, view=None, expected=None,
                     _n(odd), money_text(odd_rs))
             if key == "a" and before and before[0] - before[2]:
                 # Like for like: the queried bill out of both years.
+                u, rs, odd, odd_rs = total(ds, True)
                 line += ("<br>Against %s%s: units <b>%s</b>, rupees <b>%s</b>"
                          % (span(compare),
-                            ", the queried bill left out" if odd or before[2]
-                            else "",
+                            ", that month of that meter left out of both"
+                            if odd or before[2] else "",
                             _pct(before[0] - before[2], u - odd),
                             _pct(before[1] - before[3], rs - odd_rs)))
             h.append('<div class="%s"><div class="en-yr-sum">%s</div>%s'

@@ -10,8 +10,7 @@ Two honest halves, and the page keeps them apart:
                 and the same month a year before (the same weather). They
                 fall with the weather and the solar panels as well as with
                 anything EnergyCam does, and the page says so.
-  The cameras   what was spent cooling rooms nobody was in, and running more
-                units than the people in needed -- this week against the
+  The cameras   what was spent cooling rooms nobody was in -- this week against the
                 week before, a usual day of each. That part is EnergyCam's.
 
 Only days the cameras watched nearly whole count towards "a usual day"
@@ -30,9 +29,12 @@ LOCAL = "Asia/Karachi"
 
 
 def save_rs(t):
-    """Rupees that could have been saved: cooling with nobody in, and more
-    units than the people in needed."""
-    return t.get("waste_rs", 0.0) + t.get("over_rs", 0.0)
+    """Rupees that could have been saved: cooling with nobody in, the one
+    figure of every page. (Until 23 Dec with the units beyond what the people
+    in needed, a rule of thumb: the front door said Rs 2,244 of the week the
+    CEO view called 2,200. Those stand by themselves, energy_rooms.too_many.)
+    """
+    return t.get("waste_rs", 0.0)
 
 
 def whole(day):
@@ -308,8 +310,8 @@ def scoreboard_page(theme, sb):
     hero = (
         '<div class="ec-card sv-hero"><div><div class="lbl">Could have been '
         'saved · %s</div><div class="big" style="color:var(--crit)">%s</div>'
-        '<div class="sub">Cooling rooms nobody was in, and more units than '
-        'the people in needed, all seven days.%s</div></div>'
+        '<div class="sub">Cooling rooms nobody was in, all seven days.%s'
+        '</div></div>'
         '<div><div class="lbl">A usual day</div><div class="big">%s</div>'
         '<div class="sub">%s%s</div></div></div>'
         % (esc(week_text(this)), _rs(week_total),

@@ -949,8 +949,7 @@ def room_usual(week, name, skip=None):
     n = float(len(got))
     out = {f: sum(r.get(f, 0.0) for r in got) / n
            for f in ("on_h", "empty_on_h", "kwh", "rs")}
-    out["save_rs"] = sum(r.get("waste_rs", 0.0) + r.get("over_rs", 0.0)
-                         for r in got) / n
+    out["save_rs"] = sum(r.get("waste_rs", 0.0) for r in got) / n
     hours = [[0.0, 0.0] for _ in range(24)]
     for r in got:
         for h, (a, w) in enumerate(r.get("hourly") or []):
@@ -982,7 +981,7 @@ def ac_card(theme, r, week=None, so_far=True, upto_h=None, day=None):
     if not r:
         return ""
     u = room_usual(week, r["room"], skip=day)
-    save = r.get("waste_rs", 0.0) + r.get("over_rs", 0.0)
+    save = r.get("waste_rs", 0.0)
     on_h, empty_h = r.get("on_h", 0.0), r.get("empty_on_h", 0.0)
     # Against a usual day: by this hour today (the usual day's own hours up
     # to now), the whole day for a day that is over.
@@ -1026,7 +1025,7 @@ def ac_card(theme, r, week=None, so_far=True, upto_h=None, day=None):
         ("Electricity", "%s kWh" % format(int(round(r.get("kwh", 0.0))), ","),
          usual("kwh", lambda v: "%s kWh" % format(int(round(v)), ",")), ""),
         ("Could have saved", _rs(save),
-         usual("save_rs", _rs) if u else "nobody in, or too many units",
+         usual("save_rs", _rs) if u else "with nobody in",
          "crit" if save >= 1 else ""),
     ]
     fig_html = "".join(
@@ -1140,7 +1139,10 @@ def seen_week(days, split):
     """What the cameras saw run in empty rooms over `days` [(date, ledger,
     so_far)]: rupees, kWh and hours, the rupees by the kind of hour
     (split(from, to) -> {kind: minutes}) and by room, and how many of the
-    units a camera reads."""
+    units a camera reads. Whole days only, today left out: the same seven as
+    the CEO view, Savings and the reports (23 Dec: with today in for the
+    first of them, this page said Rs 1,011 and those 1,032)."""
+    days = [d for d in days if not d[2]]
     out = {"days": len(days), "rs": 0.0, "kwh": 0.0, "h": 0.0, "by": {},
            "rooms": {}, "read": 0, "units": 0}
     for date, rows, _ in days:
@@ -1169,9 +1171,10 @@ def seen_week(days, split):
     return out
 
 
-def seen_week_page(theme, got, kinds, base=None):
+def seen_week_page(theme, got, kinds, base=None, units=None):
     """The Numbers tab's first part: seen_week() as four figures and the
-    rooms it went in."""
+    rooms it went in. units: every AC of the campus, those of rooms with no
+    camera too, as the other pages count them."""
     import carbon
     top = max(got["by"].values()) if got["by"] else 0.0
     tiles = [ev.tile("All of it", _rs(got["rs"]), "%s in empty rooms · %.0f "
@@ -1201,15 +1204,16 @@ def seen_week_page(theme, got, kinds, base=None):
         for n, (rs, h) in rooms)
     return "".join([
         ev.css(theme), '<div class="ec"><div class="ec-h"><span class="t">AC '
-        'on with nobody in</span><span class="c">the last %d days, as the '
-        'cameras saw it</span></div><div class="en-tiles">' % got["days"],
+        'on with nobody in</span><span class="c">the last %d whole days, as '
+        'the cameras saw it</span></div><div class="en-tiles">' % got["days"],
         "".join(tiles), '</div><div class="ec-card" style="padding:14px 18px;'
         'margin-top:14px"><b style="font-size:15px;color:var(--t1)">Where it '
         'went</b>', rows or '<div style="font-size:13.5px;color:var(--t2);'
         'margin-top:6px">No AC was seen running in an empty room.</div>',
         '</div><div class="en-note">Only ACs a camera reads, %d of %d units '
         'here. What the others did in an empty room nobody knows, so no '
-        'rupees are put on it.</div></div>' % (got["read"], got["units"])])
+        'rupees are put on it.</div></div>' % (got["read"],
+                                                units or got["units"])])
 
 
 def rooms_week(theme, week, base=None, shown=12):
@@ -1228,7 +1232,7 @@ def rooms_week(theme, week, base=None, shown=12):
     for i, (_, ledger, _) in enumerate(week):
         for r in ledger:
             cell = names.setdefault(r["room"], [None] * len(week))
-            cell[i] = (r["rs"], r["waste_rs"] + r.get("over_rs", 0.0))
+            cell[i] = (r["rs"], r["waste_rs"])
     whole = [i for i, w in enumerate(week) if not w[2]]
 
     def total(cells, k):
@@ -1286,7 +1290,7 @@ def rooms_week(theme, week, base=None, shown=12):
 
     # The summary line: yesterday, the day before, a usual day.
     sums = [(sum(r["rs"] for r in w[1]),
-             sum(r["waste_rs"] + r.get("over_rs", 0.0) for r in w[1]))
+             sum(r["waste_rs"] for r in w[1]))
             for w in week]
     said = []
     for back, word in ((1, "Yesterday"), (2, "The day before")):
@@ -1308,8 +1312,8 @@ def rooms_week(theme, week, base=None, shown=12):
         ev.css(theme), '<div class="ec">',
         '<div class="ec-h" style="margin-top:22px"><span class="t">Every room,'
         ' every day</span><span class="c">the ACs\' rupees each day; in red, '
-        "what could have been saved: units running with nobody in, or more "
-        "units than the people in needed</span></div>",
+        "what could have been saved: units running with nobody in</span>"
+        "</div>",
         '<div class="ec-card" style="padding:14px 16px">',
         '<div class="en-note" style="margin:0 0 10px 0;line-height:1.6">%s.'
         "</div>" % ".<br>".join(s[0].upper() + s[1:] for s in said),

@@ -2889,8 +2889,10 @@ def cached_past_days(first_iso, n, campus, version):
 SETTLED = pd.Timedelta(minutes=20)
 
 
-def week_ledgers(local, campus, days=7):
-    """[(date, ledger, so_far)] for the last `days` days, today last."""
+def week_ledgers(local, campus, days=8):
+    """[(date, ledger, so_far)] for the last `days` days, today last: seven
+    whole days and today, so that "the last 7 days" are the same seven on
+    every page (23 Dec: six here, seven on the CEO view and Savings)."""
     midnight = local.normalize()
     first = midnight - pd.Timedelta(days=days - 1)
     settled = local >= midnight + SETTLED
@@ -3210,7 +3212,8 @@ def show_ac_now(mode):
         st.markdown(live_ac.page(mode, items, rate, at_peak, total,
                                  dict(LINK_BASE, campus=c),
                                  float(a.get("unit_kw", 1.2) or 1.2),
-                                 views=ac_views()),
+                                 views=ac_views(),
+                                 duty=float(a.get("ac_duty", 1) or 1)),
                     unsafe_allow_html=True)
     if st.button("Refresh", type="primary"):
         load_state.clear()
@@ -5350,8 +5353,12 @@ def show_numbers(df, cooled, recent, now):
         got = er_n.seen_week(
             week_ledgers(now.tz_convert(PKT), LINK_BASE.get("campus")),
             lambda a, b: split_by_period(a, b, hours))
-        st.markdown(er_n.seen_week_page(mode, got, (WORKING, AFTER_HOURS,
-                                                    WEEKEND), LINK_BASE),
+        here = [c for c in campuses if LINK_BASE.get("campus") in (None, c)]
+        st.markdown(er_n.seen_week_page(
+            mode, got, (WORKING, AFTER_HOURS, WEEKEND), LINK_BASE,
+            int(everything.loc[everything["campus"].isin(here)
+                               & everything["has_unit"], "ac_count"].sum())
+            + sum(load_unwatched().get(c, (0, 0.0))[0] for c in here)),
                     unsafe_allow_html=True)
     except psycopg2.Error as e:
         st.error("Could not load the week (%s)." % type(e).__name__)
@@ -8020,12 +8027,17 @@ def show_monitor(df, now):
     m = {
         "campus": campus, "when": when, "live": healthy,
         "live_text": live_text,
-        "ac_kw": sum(r["kw"] for r in running),
+        # as the ledger reckons a running unit (23 Dec: here it was at full
+        # power, an hour of it twice what the same page's rupees count)
+        "ac_kw": sum(r["kw"] for r in running)
+        * float(assumptions.get("ac_duty", 1) or 1),
         "units_on": sum(r["counted"] for r in running),
         "units_readable": sum(r["seen"] for r in items), "rate": rate,
         "people_now": figures.get("inside_now"),
         "people_curve": figures.get("curve_in"),
-        "peak": figures.get("peak"),
+        # the curve is by the quarter hour: this very minute may top it
+        "peak": max(figures.get("peak") or 0, figures.get("inside_now") or 0),
+        "hours": hour,
         "rooms_busy": figures.get("rooms_busy"),
         "rooms_total": figures.get("rooms_total"),
         "ac_today_rs": t["rs"], "ac_today_waste": t["waste_rs"],
@@ -9775,7 +9787,7 @@ if view == "Overview":
         mode, live_items, rate_now,
         at_peak, int(df.loc[df["has_unit"], "ac_count"].sum()) + unseen_units,
         LINK_BASE, float(assumptions.get("unit_kw", 1.2) or 1.2),
-        views=ac_views()),
+        views=ac_views(), duty=float(assumptions.get("ac_duty", 1) or 1)),
         unsafe_allow_html=True)
     # Every room, every day: yesterday, the day before, a usual day, and
     # what could have been saved (Shamroze, 17 Nov).
@@ -9802,7 +9814,9 @@ if view == "Overview":
         seen = {"at": last_beat.tz_convert(PKT).strftime("%H:%M"),
                 "old": not healthy}
     st.markdown(floors_view.page(mode, floors_view.tiles(df, usual, now),
-                                 LINK_BASE, days_used, seen=seen),
+                                 LINK_BASE, days_used, seen=seen,
+                                 closes=(emptying(df, now, campus)[0] or {})
+                                 .get("rooms")),
                 unsafe_allow_html=True)
     st.markdown(anchor("ov-people"), unsafe_allow_html=True)
     st.markdown(overview.campus_body(figures, mode, LINK_BASE, tariff=win),
