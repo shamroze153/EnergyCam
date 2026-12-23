@@ -319,6 +319,18 @@ def main():
     html = dt.render([("Marketing", day, st_, True)], DAY, at(21, 30),
                      (18.5, 22.5), "light")
     check("the room is on the timeline", "Marketing" in html)
+    late = {"first_in": at(9), "starts": at(9), "carried": False,
+            "last_out": END, "peak": 0}
+    check("somebody in at a day's end: still in today, past midnight after",
+          (dt.summary(late, False).endswith("still in"),
+           dt.summary(late, False, True).endswith("past midnight")),
+          (True, True))
+    # a room in use past midnight: its fullest is the day's, not the night's
+    owl = ds.story([("occupied", 9, DAY, at(1)), ("empty", 0, at(1), at(9)),
+                    ("occupied", 4, at(9), at(18)),
+                    ("empty", 0, at(18), END)], DAY)
+    check("nine at midnight are last night's; the day's most is four",
+          (owl["peak"], owl["peak_at"]), (4, at(9)))
     check("the early visit is hatched, not solid", "(early visit)" in html
           and "repeating-linear-gradient(45deg" in html)
     check("the peak tariff is shaded", "peak tariff" in html)

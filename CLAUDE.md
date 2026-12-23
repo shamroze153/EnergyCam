@@ -138,6 +138,9 @@ The pages, 23 Dec, night (every tab looked at on a phone's width, 390 px):
   is the night). Until then "first in" and "half the rooms by" were last night's people: "the day started 3:00 afternoon".
 * Red on the front page and the walk button only where an AC is SEEN on in an empty room; Rs 0 is never red; a change
   within 15% or Rs 20 a day is "about the same" (`savings.told`, the CEO view's rule), in the Monday mail too.
+* Neither campus is ever empty (3-8 people all night), so "first in" and "last out" said nothing true: the front door and
+  the Overview say "First 10 in" (`overview.ten_in`) and "Most gone yesterday" (`most_gone`: a quarter of the day's most
+  left, for an hour and a half; with who was still in at midnight). "Busiest today" counts from 05:00 on.
 * One type family: page_look.py sets it on stMarkdownContainer and stCaptionContainer (Streamlit gives them its own).
   Three tiles on a phone: the third takes the row (`.en-tiles`). The 3D's chip says the street's people apart (`out`).
 

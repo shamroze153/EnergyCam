@@ -34,7 +34,14 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
    LOOKED AT 08:50 on their recordings: 140-H Board Room and Old Finance Room really were all but empty on 22 Dec, the
    finder missed nobody there. But people in the garden, seen through the Board Room's glass, were counted as in it: a
    zone in rooms.yaml, live from the loop's NEXT start (small: 11 looks in two weeks, no restart for it alone).
-6. [ ] Then the open items of "22 DEC STRATEGY" below.
+6. [~] 23 Dec, from 09:15, his "is ke ilawa jo kaam karne hain ... 10/10 banao": the pages read by day as a stranger would.
+   a. [x] 10:00 front door and Overview: "First in 5:00" and "last out 11:37 night" were not true on any of 13 days
+      (people are in all night); now "First 10 in" and "Most gone yesterday". A finished day's rooms say "past midnight",
+      not "still in"; "no AC wasted" only where a camera reads the AC; 61 rooms, not 62.
+   b. SEEN: 141 Room 20's split ran 28 hours, Mon 21 Dec 13:31 to Tue 17:30, with nobody in (true by its pictures).
+   c. FOR SHAMROZE: the water tank's board has not answered once since 10 December. TANK_URL is 192.168.222.10, a
+      network this laptop is not on (WiFi 10.17.x): the board must be on the laptop's WiFi, and its new address in .env.
+7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
 Only on this laptop (never in git): `people/session_handoff/tools_23_Dec/` (1,266 small scripts of these days'
 looks and measurements; what is of lasting use is in `checks/`), the PDFs in `people/session_handoff/`,

@@ -2295,3 +2295,12 @@ days ago: 0.9 s.
 * 140-H Board Room and Old Finance Room, said to be far emptier than ever on 22 December, on their recordings: they
   really were. People in the garden were counted as in the Board Room through its glass: zoned (from the next start).
 * One person alone in a room: right for 97 looks of 100 (docs/truth.md).
+
+## 23 December 2026, 09:15 to 10:00
+
+* The front door by day: "First in 5:00 morning, Wellows" was the night's own people changing rooms, and "last out yesterday
+  11:37 night" left out the 8 still in at midnight. Tried on 13 days of both campuses: never once right. Now "First 10 in"
+  (07:06-08:40 on working days at 140-H, 06:53-07:49 at 141-C/D) and "Most gone yesterday" (21:35 and 22:08 on Tuesday, 8
+  and 19 still in at midnight).
+* 141 Room 20: its AC on for 28 hours in an empty room, 21-22 December. True: display lit and louvre open in every picture.
+* The water tank's board: not one answer since 10 December; its address is on a network the laptop is not on.

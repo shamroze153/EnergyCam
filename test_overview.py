@@ -121,9 +121,7 @@ def main():
     # 13:00-14:00: Room 0 (2) + Room 1 (3) + Marketing (1) + Lobby (4).
     check("the busiest moment adds every room inside, not the gate",
           s["peak"] == 10 and s["peak_at"] == at(13), (s["peak"], s["peak_at"]))
-    check("yesterday ended when the last working room emptied",
-          s["last_out_yday"] == at(21, 40, -1), s["last_out_yday"])
-    check("and nobody stayed the night", not s["overnight"])
+    check("no line of the old last-out is left", "last_out_yday" not in s)
     check("the day is drawn in quarter hours", len(s["curve_in"]) == 96)
     now_slot = (15 * 60) // 15
     check("nothing is drawn after now",
@@ -212,18 +210,78 @@ def main():
         return out
     whole = every5(at(0, 0, -1), NOW)
     w = ov.campus_summary("Test", rooms(), events(), whole, NOW)
-    check("watched all evening: the last-out stands",
-          (w["last_out_yday"], w["watch_ended"]), (at(21, 40, -1), None))
-    dark = every5(at(0, 0, -1), at(21, 35, -1)) + every5(at(9), NOW)
+    dark = every5(at(0, 0, -1), at(20, 5, -1)) + every5(at(9), NOW)
     d = ov.campus_summary("Test", rooms(), events(), dark, NOW)
-    check("the laptop slept at 21:35: last out is not known",
-          (d["last_out_yday"], d["watch_ended"] is not None), (None, True))
+    check("watched all evening: when most had gone is a time",
+          w["gone_yday"] is not None and w["watch_ended"] is None,
+          (w["gone_yday"], w["watch_ended"]))
+    check("the laptop slept at 20:05: when they left is not known",
+          d["gone_yday"] is None and d["watch_ended"] is not None,
+          (d["gone_yday"], d["watch_ended"]))
     check("and the page says when the cameras went off",
-          ov.last_out_text(d)[0] == "not known"
-          and ov.last_out_text(d)[1].startswith("cameras off from"),
-          ov.last_out_text(d))
-    check("an ordinary evening still reads as a time",
-          ov.last_out_text(w)[1], "last room emptied")
+          ov.gone_text(d)[0] == "not known"
+          and ov.gone_text(d)[1].startswith("cameras off from"),
+          ov.gone_text(d))
+
+    # ---- a building that never empties (23 Dec) -----------------------------
+    # "First in 5:00 morning" was the night's own people changing rooms, and
+    # "last out yesterday 11:37 night" left out everybody in at midnight.
+    def line(*steps, n=1740):
+        out = [None] * n
+        for frm, to, people in steps:
+            for i in range(int(frm * 60), min(n, int(to * 60))):
+                out[i] = people
+        return out
+    day = line((0, 8, 5), (8, 11, 12), (11, 20, 100), (20, 21.5, 40),
+               (21.5, 24, 20), (24, 29, 6))
+    check("the day begins with the tenth person, not with the night's five",
+          ov.ten_in(day) == (8 * 60, True), ov.ten_in(day))
+    g = ov.most_gone(day)
+    check("most have gone when a quarter are left, whoever stays the night",
+          (g["at"], g["midnight"], g["dark"]) == (21.5 * 60, 6, None), g)
+    passing = line((0, 8, 5), (8, 8.1, 11), (8.1, 9.5, 5), (9.5, 12, 14))
+    check("ten for five minutes is a round, not the day",
+          ov.ten_in(passing) == (9.5 * 60, True), ov.ten_in(passing))
+    check("ten in at once before anybody watched is not an arrival",
+          ov.ten_in(line((10, 14, 40))) == (600, False),
+          ov.ten_in(line((10, 14, 40))))
+    check("nobody yet", ov.ten_in(line((0, 9, 5))) == (None, True))
+    now10 = line((0, 9, 5), (9, 9.1, 12))
+    check("twelve in this minute: they are in, half an hour or not",
+          ov.ten_in(now10) == (540, True), ov.ten_in(now10))
+    late = line((0, 8, 5), (8, 20, 100), (20, 20.5, 10), (20.5, 23, 60),
+                (23, 29, 9))
+    check("a half hour's dip at dinner is not the evening's end",
+          ov.most_gone(late)["at"] == 23 * 60, ov.most_gone(late))
+    off = line((0, 8, 5), (8, 20, 100), (32, 33, 0))
+    check("cameras off at eight: not known, and from when",
+          (ov.most_gone(off)["at"], ov.most_gone(off)["dark"])
+          == (None, 20 * 60), ov.most_gone(off))
+    few = line((0, 29, 6))
+    check("a Sunday of six people has no such time",
+          ov.most_gone(few)["at"] is None and ov.gone_text(
+              {"gone_yday": None, "watch_ended": None,
+               "at_midnight": 6}) == ("few all day and night",
+                                      "6 still in at midnight"))
+    check("the words of an ordinary evening", ov.gone_text(
+        {"gone_yday": at(21, 35, -1), "at_midnight": 8})
+        == (ov.clock(at(21, 35, -1)), "8 still in at midnight"))
+    check("the words of a morning not begun", ov.ten_text(
+        {"ten_in": None, "ten_yday": at(8, 11, -1)})
+        == ("not yet", "yesterday %s" % ov.clock(at(8, 11, -1))))
+
+    # The busiest of a day is not last night's people at five past midnight.
+    crowd = events()
+    crowd = pd.concat([crowd, pd.DataFrame([
+        (at(0, 1), "Lobby", "occupied", 30), (at(0, 40), "Lobby", "empty", 0)],
+        columns=crowd.columns)]).sort_values("timestamp")
+    c = ov.campus_summary("Test", rooms(), crowd, None, NOW)
+    check("thirty at one minute past midnight are last night's",
+          c["peak"] == 10 and c["peak_at"] == at(13),
+          (c["peak"], c["peak_at"]))
+    c = ov.campus_summary("Test", rooms(), crowd, None, at(2))
+    check("  until the day opens they are what there is",
+          c["peak"] >= 30, (c["peak"], c["peak_at"]))
 
     # ---- the night that did not end ----------------------------------------
     late = events()
@@ -233,8 +291,9 @@ def main():
     late = late[~((late["room"] == "Marketing") & (late["timestamp"] < at(9))
                   & (late["timestamp"] >= at(0)))]
     n = ov.campus_summary("Test", rooms(), late, None, NOW)
-    check("somebody in at midnight means yesterday never ended",
-          n["overnight"])
+    check("somebody in at midnight is said, never left out",
+          n["at_midnight"] and "still in at midnight" in ov.gone_text(n)[1],
+          (n["at_midnight"], ov.gone_text(n)))
     md = {d["name"]: d for d in n["depts"]}["Marketing"]
     check("and that department is in since last night, not an arrival",
           md["carried"] and n["first_who"] != "Marketing",

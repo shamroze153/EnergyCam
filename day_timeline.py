@@ -76,8 +76,14 @@ def track(day, story, start, mode):
     return html
 
 
-def summary(story, left):
-    """The few words to the right of a track."""
+def stayed(over):
+    """Somebody in at the end of what is drawn: now, or -- on a day that is
+    over -- as it ended (23 Dec: yesterday's rooms said "still in")."""
+    return "past midnight" if over else "still in"
+
+
+def summary(story, left, over=False):
+    """The few words to the right of a track; `over`: that day is finished."""
     if story["first_in"] is None:
         return "nobody"
     bits = []
@@ -93,7 +99,7 @@ def summary(story, left):
     if story["last_out"] is not None and left:
         bits[-1] += " → " + ds.clock(story["last_out"])
     elif story["first_in"] is not None:
-        bits[-1] += " → still in"
+        bits[-1] += " → " + stayed(over)
     if story["peak"]:
         bits.append("peak %d" % story["peak"])
     return " · ".join(bits)
@@ -253,7 +259,7 @@ def render(rows, start, now, peak, mode="light", extra=None,
             'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">%s%s'
             '</div></div>' % (ink["text"], name, ink["track"], band, grid,
                               track(day, story, start, mode), now_line,
-                              ink["muted"], summary(story, left), second))
+                              ink["muted"], summary(story, left, end <= now), second))
     swatch = lambda style: ('<span style="display:inline-block;width:14px;'
                             'height:10px;border-radius:2px;vertical-align:-1px;'
                             'margin-right:5px;%s"></span>' % style)

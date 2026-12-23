@@ -1448,10 +1448,8 @@ def empty_page(theme, rows, base, span_text, links=True, rates=(67, 81),
                  % (len(rest), _h(sum(r["empty_on_h"] for r in rest)),
                     _rs(sum(r["waste_rs"] for r in rest))))
     h.append('</div><div class="en-note">%s in all: %s of AC time with nobody '
-             'in. <b>read</b> rooms are measured by the camera; <b>assumed</b> '
-             'rooms count the empty minutes between people settling in and '
-             'the last leaving, as if the AC had stayed on (a gap of two hours '
-             'or more counts as switched off). A unit that is on draws %.0f%% '
+             'in. Only an AC a camera saw running is counted, never one no '
+             'camera reads. A unit that is on draws %.0f%% '
              'of its rated kW on average (the compressor cycles). Prices by '
              'the clock: Rs %g a unit in the peak, Rs %g outside it.</div>'
              '</div>'

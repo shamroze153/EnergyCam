@@ -257,9 +257,6 @@ def story(day, start):
         return result
 
     result["last_out"] = found[-1][1]
-    most = max(found, key=lambda v: (v[2], -v[3].timestamp()))
-    result["peak"], result["peak_at"] = most[2], most[3]
-
     # The night set apart from the day, where a day came after it. "night" is
     # when its first visit began, if that was not last evening still going.
     opens = start + timedelta(hours=DAY_OPENS_AT)
@@ -273,6 +270,9 @@ def story(day, start):
         came = [v for v in late if v[0] > start + CARRY_GRACE]
         result["night"] = came[0][0] if came else None
         found = today
+    # its fullest, by the same day: not last night's people at five past twelve
+    most = max(found, key=lambda v: (v[2], -v[3].timestamp()))
+    result["peak"], result["peak_at"] = most[2], most[3]
     result["first_in"] = found[0][0]
     result["carried"] = found[0][0] <= start + CARRY_GRACE
     # Already in when the cameras came on: the arrival was not seen. 18 Nov:

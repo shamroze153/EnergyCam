@@ -4937,7 +4937,8 @@ def show_arrivals(df, now):
             else "never empty"
         if waste >= 1:
             text += " · Rs %s wasted" % format(int(round(waste)), ",")
-        elif mine:
+        elif mine and not any(m in unread for m in r[0]["members"]):
+            # an AC no camera reads is "not read", as the table below says
             text += " · no AC wasted"
         extra[r[0]["room"]] = (text, waste >= 1)
     st.markdown(dt.render(
@@ -5009,7 +5010,8 @@ def show_arrivals(df, now):
             str(s["brief"]) if s["brief"] else muted("0"),
             "%d%%" % round(s["busy_pct"]) if s["busy_pct"] is not None
             else dash,
-            muted("still in") if not s["left"] else
+            muted(dt.stayed(start + pd.Timedelta(days=1) <= now))
+            if not s["left"] else
             ds.clock(s["last_out"]) if s["last_out"] else dash,
             strip]))
         strips.append((room["room"], s, ds.parts(day, start)))
@@ -8035,8 +8037,10 @@ def show_today(df, now):
             night = _json.load(fh)
     except (OSError, ValueError):
         pass
+    # 23 Dec: "62 of 62 rooms answering" under a front door of 61: a recorder's
+    # three dead channels ("Unused") are kept as a row and are no room
     s = today_view.summary(
-        df.to_dict("records"), rate, kw_on=kw_on,
+        df[df["zone"] != "Unused"].to_dict("records"), rate, kw_on=kw_on,
         people_now=figures.get("inside_now"), last_pass_min=beat_age,
         meters_today=meters_today, attendance_h=attendance_h, night=night,
         changed=changed, by_face=(got or {}).get("how") == "faces")

@@ -157,6 +157,65 @@ def _minutes_since(when, now):
     return max(0, int((now - pd.Timestamp(when)).total_seconds() // 60))
 
 
+# 23 Dec: "First in 5:00 morning" and "last out yesterday 11:37 night, last
+# room emptied" stood on the front door, and neither was so. Both campuses hold
+# three to eight people all night (guards, cleaners, the night's staff), so the
+# first one in was only somebody changing rooms after five; and the last room
+# to empty was looked for among those already empty at midnight, so on thirteen
+# nights of thirteen it said 23:25 to 23:58, whoever was still in. What can be
+# said of a building that never empties is when it fills and when it thins out.
+TEN = 10                    # people in at once: the day has begun
+GONE_SHARE = .25            # of the day's most still in: most have gone
+GONE_FROM = 16 * 60         # minutes: looked for from 16:00 on
+GONE_FOR = 90               # and it stays so for this long
+DARK = 20                   # minutes nobody watched: the cameras were off
+
+
+def ten_in(mins):
+    """(minute, seen): when the tenth person was in, from DAY_OPENS_AT on, and
+    whether that was seen (False: they were in when the watching began).
+    `mins`: everybody inside, a minute at a time; (None, True) = not yet. A
+    guard's round is ten for five minutes: half an hour of it is asked for, or
+    as much of one as there has been -- with twelve in now, "not yet" beside
+    them read wrong."""
+    for i in range(DAY_OPENS_AT * 60, min(len(mins), 1440)):
+        if mins[i] is None or mins[i] < TEN:
+            continue
+        near = [v for v in mins[i:i + 30] if v is not None]
+        if min(near) < TEN - 3 or sorted(near)[len(near) // 2] < TEN:
+            continue
+        return i, mins[i - 1] is not None
+    return None, True
+
+
+def most_gone(mins):
+    """{"at", "midnight", "dark"} of an evening, `mins` running on to 05:00:
+    from when no more than a quarter of the day's most were in for an hour and
+    a half; how many were in at midnight; and, where that is not known because
+    nobody watched, the minute the watching stopped."""
+    day = [v for v in mins[DAY_OPENS_AT * 60:1440] if v is not None]
+    out = {"at": None, "dark": None, "most": max(day) if day else 0,
+           "midnight": next((v for v in mins[1440:1440 + DARK]
+                             if v is not None), None)}
+    if not out["most"]:
+        return out
+    few = GONE_SHARE * out["most"]
+    for i in range(GONE_FROM, len(mins) - GONE_FOR + 1):
+        if mins[i] is None or mins[i] > few:
+            continue
+        seen = [v for v in mins[i:i + GONE_FOR] if v is not None]
+        if len(seen) >= GONE_FOR - DARK and max(seen) <= few:
+            out["at"] = i
+            return out
+    run = 0
+    for i in range(GONE_FROM, len(mins)):
+        run = run + 1 if mins[i] is None else 0
+        if run == DARK:
+            out["dark"] = i - DARK + 1
+            break
+    return out
+
+
 def campus_summary(name, rooms, history, beats, now, stake=0.0,
                    stake_note="", live=True):
     """Everything the two front pages say about one campus.
@@ -215,9 +274,13 @@ def campus_summary(name, rooms, history, beats, now, stake=0.0,
     inside = [e for e in entries if not e["outside"]]
     outside = [e for e in entries if e["outside"]]
     total = add_up(e["minutes"] for e in inside)
+    # The day's busiest from DAY_OPENS_AT on: at half past nine "busiest today"
+    # was 14 people at 12:04 in the night, who were still there from yesterday.
+    opens = DAY_OPENS_AT * 60
+    opens = opens if local.hour >= DAY_OPENS_AT else 0
     peak, peak_at = 0, None
     for i, v in enumerate(total):
-        if v is not None and v > peak:
+        if i >= opens and v is not None and v > peak:
             peak, peak_at = v, today + pd.Timedelta(minutes=i)
 
     groups = {}
@@ -280,33 +343,20 @@ def campus_summary(name, rooms, history, beats, now, stake=0.0,
               >= DAY_OPENS_AT]
     first = min(opened, key=lambda d: d["starts"]) if opened else None
 
-    # When yesterday ended: the last working room to empty. Somebody still
-    # in at midnight means it did not end, and the page says that instead.
-    lefts, overnight = [], False
+    # How yesterday ended, on to 05:00 today, and when each day got going.
+    until = min(now, today + pd.Timedelta(hours=DAY_OPENS_AT))
+    span = 1440 + max(0, int((until - today).total_seconds() // 60))
+    before = [None] * span
     for e in inside:
-        if not e["work"]:
-            continue
-        day = ds.spells(by_room.get(e["name"], none), yday, today, beats)
-        story = ds.story(day, yday)
-        if story["last_out"] is None:
-            continue
-        if story["last_out"] >= today - pd.Timedelta(minutes=1):
-            overnight = True
-        else:
-            lefts.append(story["last_out"])
+        day = ds.spells(by_room.get(e["name"], none), yday, until, beats)
+        for i, v in enumerate(ds.by_minute(day, yday, span)):
+            if v is not None:
+                before[i] = (before[i] or 0) + v
+    gone = most_gone(before)
+    begun, begun_seen = ten_in(total)
 
-    # A last-out that is only where the watching stopped is not a last-out.
-    # 17 Nov: the laptop slept at 19:56 with rooms still in use, and both
-    # campuses said "last out yesterday 8:00 evening" -- the cameras going
-    # dark, not the building emptying. If the loop's beats stop before the
-    # day's end and the last room "left" within a pass of that, nobody knows
-    # when the day ended; the page says when the watching stopped instead.
-    watch_ended = None
-    if beats is not None:
-        seen = [b for b in beats if yday <= b < today]
-        if seen and max(seen) < today - pd.Timedelta(minutes=20) and lefts \
-                and max(lefts) >= max(seen) - pd.Timedelta(minutes=10):
-            watch_ended, lefts = max(seen), []
+    def moment(day, minute):
+        return None if minute is None else day + pd.Timedelta(minutes=minute)
 
     rank = {"Red": 0, "Amber": 1}
     walk = sorted((e for e in inside if e["level"] in rank),
@@ -324,9 +374,11 @@ def campus_summary(name, rooms, history, beats, now, stake=0.0,
         "peak": int(round(peak)), "peak_at": peak_at,
         "first_in": first["starts"] if first else None,
         "first_who": first["name"] if first else None,
-        "last_out_yday": max(lefts) if lefts else None,
-        "overnight": overnight,
-        "watch_ended": watch_ended,
+        "ten_in": moment(today, begun), "ten_seen": begun_seen,
+        "ten_yday": moment(yday, ten_in(before)[0]),
+        "gone_yday": moment(yday, gone["at"]),
+        "at_midnight": gone["midnight"],
+        "watch_ended": moment(yday, gone["dark"]),
         "stake": stake, "stake_note": stake_note,
         "walk": walk, "silent": silent,
         "depts": depts,
@@ -346,14 +398,32 @@ def clock(ts):
     return "—" if ts is None or pd.isna(ts) else ds.clock(ts)
 
 
-def last_out_text(s, note="last room emptied"):
-    """(value, note) for "Last out yesterday": a time, "stayed overnight",
-    or -- when the cameras went dark before the rooms did -- not known."""
+def ten_text(s):
+    """(value, note) for "First 10 in"."""
+    note = ("yesterday %s" % clock(s["ten_yday"])
+            if s.get("ten_yday") is not None else "ten people in at once")
+    if s.get("ten_in") is None:
+        return "not yet", note
+    if not s.get("ten_seen", True):
+        return "not known", "in already at %s, when the cameras came on" \
+            % clock(s["ten_in"])
+    return clock(s["ten_in"]), note
+
+
+def gone_text(s):
+    """(value, note) for "Most gone yesterday": when three quarters of the
+    day's people had left, and who was still in at midnight; or -- where the
+    cameras went dark before that -- not known."""
+    left = s.get("at_midnight")
+    note = ("nobody in at midnight" if left == 0 else
+            "%d still in at midnight" % left if left else
+            "three in four had left")
+    if s.get("gone_yday") is not None:
+        return clock(s["gone_yday"]), note
     if s.get("watch_ended") is not None:
         return "not known", "cameras off from %s" % clock(s["watch_ended"])
-    if s["last_out_yday"] is not None:
-        return clock(s["last_out_yday"]), note
-    return ("stayed overnight" if s["overnight"] else "—"), note
+    # a weekend's few, or the night not over yet
+    return ("—" if left is None else "few all day and night"), note
 
 
 def ago(minutes):
@@ -520,7 +590,8 @@ def area_chart(summary, t, height=240, compact=False, tariff=(74, 90),
              % (100 * (now + .5) / 96, y(last))]
     if not compact:
         if seen:
-            pi = max(range(now + 1),
+            opens = DAY_OPENS_AT * 60 // SLOT       # as summary["peak"]
+            pi = max(range(opens if now >= opens else 0, now + 1),
                      key=lambda i: -1 if inside[i] is None else inside[i])
             if inside[pi]:
                 marks.append('<span class="dot" style="left:%.3f%%;'
@@ -1421,7 +1492,8 @@ def welcome(summaries, theme, mark, live_text, healthy, when, base,
              % (" · ".join(bits),
                 ('<div class="ec-tag">%s</div>' % tagline) if tagline else ""))
     for s in summaries:
-        last, last_note = last_out_text(s)
+        last, last_note = gone_text(s)
+        ten, ten_note = ten_text(s)
         h.append('<div class="ec-campwrap">')
         h.append(
             '<a target="_self" class="ec-card ec-camp" href="%s"><div class="head"><span '
@@ -1431,11 +1503,11 @@ def welcome(summaries, theme, mark, live_text, healthy, when, base,
             'the office</span><span class="o">%d outside · not counted'
             '</span></div>%s%s'
             '<div class="ec-stats">'
-            '<div class="ec-stat"><div class="k">First in</div><div class="v">'
+            '<div class="ec-stat"><div class="k">First 10 in</div><div class="v">'
             '%s</div><div class="s">%s</div></div>'
             '<div class="ec-stat"><div class="k">Busiest today</div><div '
             'class="v">%s</div><div class="s">%s</div></div>'
-            '<div class="ec-stat"><div class="k">Last out yesterday</div><div '
+            '<div class="ec-stat"><div class="k">Most gone yesterday</div><div '
             'class="v">%s</div><div class="s">%s</div></div>'
             '<div class="ec-stat"><div class="k">Rooms in use</div><div '
             'class="v">%d<small> / %d</small></div>%s</div></div>'
@@ -1448,11 +1520,7 @@ def welcome(summaries, theme, mark, live_text, healthy, when, base,
                              if presence.get(s["name"]) else None),
                area_chart(s, t, height=74, compact=True, outside=False,
                           tariff=None),
-               clock(s["first_in"]),
-               # 20 Dec: at 3 am with people in, "nobody yet" read wrong
-               esc(s["first_who"] or ("still in from last night"
-                                      if s["first_in"] is None
-                                      and s["inside_now"] else "nobody yet")),
+               ten, esc(ten_note),
                s["peak"] or "—",
                ("at " + clock(s["peak_at"])) if s["peak_at"] is not None
                else "nobody yet", last, esc(last_note),
@@ -1714,7 +1782,8 @@ def campus_body(summary, theme, base, tariff=(18.5, 22.5)):
     s = summary
     now = now_slot(s)
     band = (int(round(tariff[0] * 4)), int(round(tariff[1] * 4)))
-    last, last_note = last_out_text(s, "when the last working room emptied")
+    last, last_note = gone_text(s)
+    ten, ten_note = ten_text(s)
     quiet = len(s["silent"])
     h = [css(theme), '<div class="ec">']
     h.append(
@@ -1722,11 +1791,11 @@ def campus_body(summary, theme, base, tariff=(18.5, 22.5)):
         'In the office %s</div><div class="n">%s%d</div><div class="s">%d of %d'
         ' rooms in use · %d outside, not counted%s</div>%s</div>'
         '<div class="ec-kpis">'
-        '<div class="ec-card ec-kpi"><div class="k">First in today</div>'
+        '<div class="ec-card ec-kpi"><div class="k">First 10 in</div>'
         '<div class="v">%s</div><div class="s">%s</div></div>'
         '<div class="ec-card ec-kpi"><div class="k">Busiest so far</div>'
         '<div class="v">%s</div><div class="s">%s</div></div>'
-        '<div class="ec-card ec-kpi"><div class="k">Last out yesterday</div>'
+        '<div class="ec-card ec-kpi"><div class="k">Most gone yesterday</div>'
         '<div class="v">%s</div><div class="s">%s</div></div>'
         '<div class="ec-card ec-kpi"><div class="k">At stake today</div>'
         '<div class="v">%s</div><div class="s">%s</div></div></div></div>'
@@ -1737,9 +1806,7 @@ def campus_body(summary, theme, base, tariff=(18.5, 22.5)):
            (" · %d camera%s not answering" % (quiet, "" if quiet == 1
                                                    else "s")) if quiet else "",
            meter(s["rooms_busy"], s["rooms_total"]),
-           clock(s["first_in"]),
-           ("%s opened the campus" % esc(short(s["first_who"])))
-           if s["first_who"] else "nobody has started a day yet",
+           ten, esc(ten_note),
            ("%d people" % s["peak"]) if s["peak"] else "—",
            ("at " + clock(s["peak_at"])) if s["peak_at"] is not None else "",
            last, esc(last_note), rupees(s["stake"]),
