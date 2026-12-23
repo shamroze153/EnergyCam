@@ -64,6 +64,13 @@ COUNTED = 0.30               # what a faint one is written down as: at a desk
 # nothing at 0.25 or more that was not a person; a bar of 0.55 would only
 # hide whoever works late behind a chair.
 NIGHT_BAR = 0.30
+# A room about to be read empty (23 Dec). Of 336 day pictures of the AC rooms in
+# which this finder drew nobody at all, YOLOv8s was sure (ALONE) of somebody in 8:
+# six were people (from behind, in the dark, cut by the picture's edge), the other
+# two one bag, the same both times. A bar lower it is chairs and glass. So by day
+# it is asked too, there and nowhere else: a room called empty with somebody in it
+# is an AC switched off over their head.
+ALONE = 0.55
 
 _nets = {}
 _lock = threading.Lock()
@@ -279,6 +286,11 @@ class Finder:
             print(">> the blur's network failed on the graphics (%s): on the "
                   "processor from here on" % type(e).__name__, flush=True)
             return None
+
+    def alone(self, frame):
+        """In a picture this finder saw nobody in: whoever YOLOv8s is sure of."""
+        return [tuple(b[:4]) + (COUNTED,)
+                for b in self.things(frame, [PERSON], ALONE) or []]
 
     def night_bar(self, bar):
         """A room's stricter bar at night, as this finder needs it."""

@@ -78,7 +78,8 @@ fire-exit plan photos in `twin_scans/` (git-ignored).
   faint ones beside somebody sure count too (`people_finder.faint`,
   `room_loop.with_faint`: 0.18, or sure in the mirrored picture, or 0.10
   where somebody sure was within 12 min; written down as 0.30); alone in a
-  room a faint one never does. A room's `conf_after_hours` is read as 0.30
+  room a faint one never does. 23 Dec: an office about to be read empty by day is put to YOLOv8s too
+  (`Finder.alone`, 0.55; 6 of its 8 were people). A room's `conf_after_hours` is read as 0.30
   at most (`night_bar`): those bars were for YOLOv8's chairs. Networks in
   `models/people/` (local; a new laptop: put yolo26m.pt there, `python
   people_finder.py --export`).

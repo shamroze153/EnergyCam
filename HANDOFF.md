@@ -13,7 +13,8 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
    `people/night_jobs.log` ends with "night of 2026-12-22 done". Do not restart the loop before that.
 2. [ ] Then restart the loop ONCE (`checks/restart_once.py` says how; never WMI, never a second loop). Only then are
    live: the new zones in rooms.yaml, one box one person, the hours at a desk, the pass without batches, the blur of
-   every screen, no chairs counted at night (`drop_alone`), a loop without PyTorch, let_pass.csv.
+   every screen, no chairs counted at night (`drop_alone`), a loop without PyTorch, let_pass.csv, and the old finder asked
+   before an office is read empty by day (`Finder.alone`; look at a few such rooms by eye in the afternoon).
    Look after it: one loop; cycles.csv's waiting_s well under 160 by day; its memory (was 2.8 GB); the gate counter
    back; the act-now picture blurred; `python checks/behind_the_door.py "140-H" Progress people=3`; `python let_pass.py`.
    The first board after it takes minutes: every finished day is worked out afresh once.

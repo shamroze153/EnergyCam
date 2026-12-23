@@ -161,6 +161,37 @@ check("  at night a bar set for the old finder is no more than 0.30", (
     len(rl.detect(mark.copy(), f, office, ("n", 5), conf=.55, after_hours=True)),
     f.night_bar(None), f.night_bar(.28)), (1, None, .28))
 
+office.alerts, office.ignore = True, {}
+ready_, pf.ready = pf.ready, lambda *a, **k: True
+
+
+def second(*old):
+    """The finder sees nobody (or `new`), YOLOv8s these people."""
+    raw_ = np.zeros((84, len(old)), np.float32)
+    for i, (a, b, c, d, s) in enumerate(old):       # 1920x1080 in 1280x1280
+        k = 1280 / 1920.
+        raw_[:4, i] = ((a + c) / 2 * k, (b + d) / 2 * k + 280, (c - a) * k,
+                       (d - b) * k)
+        raw_[4, i] = s
+    return lambda shape, name="yolo26m": (
+        (lambda img: raw_) if name == pf.BLUR else picture_of()(shape))
+
+
+f = pf.Finder(Yolo, get=second((300, 200, 500, 700, .62)))
+check("an office read empty by day: the old finder is asked, and is believed "
+      "where it is sure", [b[4] for b in rl.detect(
+          mark.copy(), f, office, ("n", 6), when=0)], [.30])
+check("  after hours it is not asked", len(rl.detect(
+    mark.copy(), f, office, ("n", 6), after_hours=True)), 0)
+f._get = second((300, 200, 500, 700, .50))
+check("  nor believed where it is not sure (chairs, glass)", len(rl.detect(
+    mark.copy(), f, office, ("n", 6), when=0)), 0)
+office.alerts = False
+f._get = second((300, 200, 500, 700, .62))
+check("  nor asked of a street or a corridor", len(rl.detect(
+    mark.copy(), f, office, ("n", 6), when=0)), 0)
+pf.ready = ready_
+
 seen = []
 
 

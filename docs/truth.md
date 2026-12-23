@@ -66,6 +66,27 @@ At night, 00:00 to 05:30 on 20-22 Dec, 320 pictures of the AC cameras: 14 boxes 
 where YOLOv8s had counted somebody past the rooms' stricter bars, 17 were empty and
 the new finder says so. So the bars set for it are read as 0.30 at most.
 
+### A room about to be read empty (23 Dec)
+
+Four rooms had far fewer people on 22 Dec than on any day of the four weeks before.
+One was the finder's fault: at 141 Room 21's right-hand desk somebody sat from 10:16
+to at least 15:34, from behind and dark on dark, and the room was read empty most of
+the day (known since the 22nd; no way of reading tried sees them, and YOLOv8s, read
+larger, calls the empty chair there a person too: the camera needs another angle).
+141 MR 01 was empty in every one of 24 pictures. The other two keep no pictures.
+
+So the AC rooms' kept day pictures of 21-22 Dec in which the finder saw nobody at all
+were given to YOLOv8s as well, and every box looked at: 216 to choose the bar, then
+120 others.
+
+| YOLOv8s's own certainty | boxes | people | nobody |
+|---|---|---|---|
+| 0.55 and over: what runs, by day, in a room read empty | 8 | 6 | 2 (one bag, twice) |
+| 0.30 to 0.55 | 9 | 2, perhaps 4 | chairs, a chair behind glass, balloons |
+
+One reading in fifty of "nobody here" was wrong, and is put right now
+(`people_finder.ALONE`). At night it is not asked: there it takes chairs for people.
+
 ## ACs on or off -- 22 Dec 2026
 
 35 readings of 21 Dec 09:00 to 22 Dec 10:45, over the 49 units a camera read in

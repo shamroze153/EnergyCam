@@ -1465,8 +1465,11 @@ def with_faint(frame, model, room, key, boxes, conf, when=None):
                         here)
     # every one counted is written down as at least COUNTED: this finder's
     # 0.25 is a person nearly always, and a desk's notes count from 0.30
-    return [tuple(b[:4]) + (max(float(b[4]), people_finder.COUNTED),)
-            for b in boxes] + model.more(frame, here, before)
+    out = [tuple(b[:4]) + (max(float(b[4]), people_finder.COUNTED),)
+           for b in boxes] + model.more(frame, here, before)
+    if not here and len(out) == len(boxes) and getattr(room, "alerts", False):
+        out += model.alone(frame)       # an empty office: the other one looks too
+    return out
 
 
 def detect(frame, model, room, key, conf=None, imgsz=None, iou=None,
