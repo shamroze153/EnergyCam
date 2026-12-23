@@ -141,9 +141,9 @@ To check anything: `python checks/run_tests.py <a folder> 6` (every test, a minu
    YOLO26m by OpenVINO on the graphics (models/try/yolo26m_openvino_model): 193 ms a picture against the
    loop's 800 on the processor. DONE 22 Dec 10:30: people_finder.py, in the loop (docs/truth.md). NEXT:
    Noon: the second look (faint ones, the mirror, 12 minutes' memory) in room_loop.with_faint, 67 of 71.
-   a. gate_count shares the graphics: its looks a second (people/gate/looks.json, 5 before) must stay over
-   2 through a working day; tonight `python check_room.py --all` once: the cameras with no AC have not been
-   seen at night with the new finder; b. DONE 23 Dec 09:00: the 48 places
+   a. DONE 23 Dec 19:15: gate_count shares the graphics and still looks 5.0 and 5.1 times a second through a whole
+   working day (people/gate/looks.json; under 2 is too few). STILL: after midnight `python check_room.py --all` once:
+   the cameras with no AC have not been seen at night with the new finder; b. DONE 23 Dec 09:00: the 48 places
    where the new finder kept seeing one faint box, looked at on the empty rooms' cameras: 43 are bare now (they were
    people), the pool table's leg is zoned since the night, a red fire extinguisher at 141-D Genset is zoned (from the
    loop's next start); things.json has 51, a motorbike in H Basement Parking (three of the 48) may join it; c. DONE: ACs by eye, 35 readings, none wrong (141 Room 20
