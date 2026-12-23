@@ -15,9 +15,9 @@ in, last out, time in the building, the times out in between.
         -> {"first_in", "last_out", "inside_min", "outings": [(out, back)],
             "punches"} or None
 """
-import copy
 import glob
 import os
+import pickle
 
 import pandas as pd
 
@@ -196,8 +196,11 @@ def summary(campus=CAMPUS, data=None, start=10.0, grace=60, workdays=None,
     if key not in _summaries:
         if len(_summaries) > 16:
             _summaries.clear()
-        _summaries[key] = _summary(campus, data, start, grace, workdays, home)
-    return copy.deepcopy(_summaries[key])
+        # kept as bytes: a copy out of them is five times quicker (23 Dec)
+        _summaries[key] = pickle.dumps(
+            _summary(campus, data, start, grace, workdays, home),
+            protocol=pickle.HIGHEST_PROTOCOL)
+    return pickle.loads(_summaries[key])
 
 
 def _summary(campus=CAMPUS, data=None, start=10.0, grace=60, workdays=None,
@@ -227,13 +230,20 @@ def _summary(campus=CAMPUS, data=None, start=10.0, grace=60, workdays=None,
     # 10 Dec: grouped once -- day() filtered the whole export again for
     # every employee and every day (4250 calls, 80 s of a cold Today); the
     # same rows in the same order go to the same arithmetic (_day_of)
-    d = d.assign(_day=d["at"].dt.strftime("%Y-%m-%d"))
-    for eid, mine in d.groupby("eid", sort=True):
+    # 23 Dec: as lists, not a frame for each of the 4,250 days
+    punches = {}
+    for eid, day_, kind, at in zip(
+            d["eid"].tolist(), d["at"].dt.strftime("%Y-%m-%d").tolist(),
+            d["kind"].tolist(), d["at"].tolist()):
+        kinds, ats = punches.setdefault(eid, {}).setdefault(day_, ([], []))
+        kinds.append(kind)
+        ats.append(at)
+    for eid in sorted(punches):
         if shares.get(eid, 1.0) < home:
             continue                    # mostly another campus's: a visitor
         per = {}
-        for day_, rows in mine.groupby("_day", sort=True):
-            s = _day_of(rows)
+        for day_ in sorted(punches[eid]):
+            s = _day_from(*punches[eid][day_])
             if s and s["first_in"] is not None:
                 per[day_] = s
         work = [per[x] for x in workdays if x in per]
@@ -283,9 +293,13 @@ def day(employee_id, day_, campus=CAMPUS, data=None):
 
 def _day_of(mine):
     """day()'s arithmetic over one employee's one day's rows (in order)."""
-    if not len(mine):
+    return _day_from(mine["kind"].tolist(), mine["at"].tolist())
+
+
+def _day_from(kinds, ats):
+    """The same from its punches: "in" / "out", and when, in order."""
+    if not kinds:
         return None
-    kinds, ats = mine["kind"].tolist(), mine["at"].tolist()
     ins = [t for k, t in zip(kinds, ats) if k == "in"]
     outs = [t for k, t in zip(kinds, ats) if k == "out"]
     first_in = ins[0] if ins else None
@@ -312,4 +326,4 @@ def _day_of(mine):
     return {"first_in": first_in, "last_out": last_out,
             "inside_min": inside, "outings": outings,
             "closed": t_in is None and last_out is not None,
-            "punches": int(len(mine))}
+            "punches": len(kinds)}

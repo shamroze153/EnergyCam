@@ -25,6 +25,7 @@ work here by design: it is granted the timestamp column and nothing more.
 import hmac
 import html
 import os
+import pickle
 import sys
 import time
 import warnings
@@ -290,9 +291,19 @@ from streamlit_autorefresh import st_autorefresh  # noqa: E402
 # 3 Dec: rooms.yaml (111 KB) is read by a dozen helpers on every page, each
 # with yaml.safe_load. PyYAML's wheels carry the C parser (libyaml): 0.02 s
 # a read against 0.16 s, the same SafeLoader rules and so the same data.
+# 23 Dec: and the same words are parsed once, then handed out as a copy: a cold
+# front door read rooms.yaml and ac_units.yaml nineteen times, 0.08 s each.
 if getattr(yaml, "__with_libyaml__", False):
     def _fast_safe_load(stream):
-        return yaml.load(stream, Loader=yaml.CSafeLoader)  # noqa: S506
+        text = stream.read() if hasattr(stream, "read") else stream
+        kept = vars(yaml).setdefault("_energycam_read", {})
+        if text not in kept:
+            if len(kept) > 24:
+                kept.clear()
+            kept[text] = pickle.dumps(
+                yaml.load(text, Loader=yaml.CSafeLoader),  # noqa: S506
+                protocol=pickle.HIGHEST_PROTOCOL)
+        return pickle.loads(kept[text])         # its own copy, as before
     yaml.safe_load = _fast_safe_load
 
 
@@ -627,6 +638,7 @@ guard()
 
 # The rooms and their money, shared with the weekly mail (18 Nov): what a
 # room's units draw, how many it has, and the rest of rooms.yaml's reading.
+import db_line  # noqa: E402  (23 Dec: a warm line to the database)
 import ledger_data  # noqa: E402
 from ledger_data import (floor_level, sizes_text, tons_of,  # noqa: E402,F401
                          unit_count, unit_rating, units_column)
@@ -715,7 +727,7 @@ def load_hours(path="rooms.yaml"):
 
 @st.cache_data(ttl=20, show_spinner=False)
 def load_state():
-    conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE, connect_timeout=10)
+    conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     try:
         latest = pd.read_sql_query(
             "SELECT DISTINCT ON (room) room, status, people, empty_since,"
@@ -777,7 +789,7 @@ def load_coverage(days=7):
     the only thing that says "something was awake", and is shown next to the
     patterns so nobody reads a gap as a finding.
     """
-    conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE, connect_timeout=10)
+    conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     try:
         beats = pd.read_sql_query(
             "SELECT timestamp FROM heartbeat"
@@ -813,7 +825,7 @@ def load_daily_coverage(days=28):
     in elapsed seconds rather than epoch integers -- pandas 3 hands back
     microseconds where this file has twice assumed nanoseconds.
     """
-    conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE, connect_timeout=10)
+    conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     try:
         beats = pd.read_sql_query(
             "SELECT timestamp FROM heartbeat"
@@ -831,7 +843,7 @@ def load_daily_coverage(days=28):
 
 def _history_between(start, end):
     """Every row in [start, end), as load_history gives them."""
-    conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE, connect_timeout=10)
+    conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     try:
         df = pd.read_sql_query(
             "SELECT timestamp, room, status, people, ac_state, %s"
@@ -1614,8 +1626,7 @@ def wordmark(mode):
 
 @st.cache_data(ttl=120, show_spinner=False)
 def load_meters(days=120):
-    conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
-                            connect_timeout=10)
+    conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     try:
         import meters_view
         return meters_view.load(conn, days)
@@ -2529,8 +2540,7 @@ def show_meters(df, recent, now):
 def load_solar(days=120):
     """What the panels made, as typed into the form; empty if no table."""
     try:
-        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
-                                connect_timeout=10)
+        conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     except psycopg2.Error:
         return pd.DataFrame(columns=["taken", "kwh", "note"])
     try:
@@ -2553,7 +2563,7 @@ def load_beats_since(hours):
     person left -- and the beats load_state brings cover twenty-five hours,
     which at eleven at night no longer reaches back to yesterday's ten.
     """
-    conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE, connect_timeout=10)
+    conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     try:
         beats = pd.read_sql_query(
             "SELECT timestamp FROM heartbeat"
@@ -2565,7 +2575,7 @@ def load_beats_since(hours):
 
 
 def _beats_query(start, end):
-    conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE, connect_timeout=10)
+    conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     try:
         return ledger_data.beats_between(conn, start, end)
     finally:
@@ -2615,8 +2625,7 @@ def load_events_between(start, end):
     in today at all; the one row before the window says what it was doing
     when the window opened, and the morning reads empty rather than blank.
     """
-    conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
-                            connect_timeout=10)
+    conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     try:
         return ledger_data.events_between(conn, start, end)
     finally:
@@ -3027,8 +3036,7 @@ def cached_ac_view(minute):
     except (OSError, ValueError):
         pass
     try:
-        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
-                                connect_timeout=10)
+        conn = db_line.read(DATABASE_URL, DB_SSLMODE)
         try:
             cur = conn.cursor()
             cur.execute("SELECT payload FROM progress_days WHERE code = %s"
@@ -3069,8 +3077,7 @@ def _night_row(path, code):
     except (OSError, ValueError):
         pass
     try:
-        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
-                                connect_timeout=10)
+        conn = db_line.read(DATABASE_URL, DB_SSLMODE)
         try:
             cur = conn.cursor()
             cur.execute("SELECT payload FROM progress_days WHERE code = %s"
@@ -5693,8 +5700,7 @@ def cached_presence(bucket, day):
                              or prv.seen_today(rows, marks, day, roster,
                                                gate, now_min))
             return out
-        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
-                                connect_timeout=10)
+        conn = db_line.read(DATABASE_URL, DB_SSLMODE)
         try:
             cur = conn.cursor()
             cur.execute("SELECT code, payload FROM progress_days WHERE day ="
@@ -5728,8 +5734,7 @@ def cached_gate(minute, day):
     (21 Dec: everybody over each turnstile's line, no names). {} without."""
     import json as _json
     try:
-        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
-                                connect_timeout=10)
+        conn = db_line.read(DATABASE_URL, DB_SSLMODE)
         try:
             cur = conn.cursor()
             cur.execute("SELECT payload FROM progress_days WHERE code ="
@@ -5797,8 +5802,7 @@ def cached_dept_hours(bucket, what="hours"):
                              prv.crew_group)
                     for name, prefix in (("140-H", "140-H"),
                                          ("141-C/D", "141"))}
-        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
-                                connect_timeout=10)
+        conn = db_line.read(DATABASE_URL, DB_SSLMODE)
         try:
             cur = conn.cursor()
             cur.execute("SELECT code, payload FROM progress_days WHERE day ="
@@ -6433,8 +6437,7 @@ st.markdown(overview.campus_head({"name": campus}, campuses, mode,
 def cached_progress_cloud_days(bucket):
     """The days the office laptop has sent, newest first (at most 30)."""
     try:
-        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
-                                connect_timeout=10)
+        conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     except psycopg2.Error:
         return []
     try:
@@ -6459,8 +6462,7 @@ def cached_progress_cloud(bucket, day=None):
     day. None when there are none yet (or the table is not there)."""
     import progress_data
     try:
-        conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
-                                connect_timeout=10)
+        conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     except psycopg2.Error:
         return None
     try:
@@ -6939,8 +6941,7 @@ def twin_live_rows(hosted):
     age on the database's clock -- (payload, seconds) or None). Kept 15 s,
     shared by every open 3D."""
     import json as _json
-    conn = psycopg2.connect(DATABASE_URL, sslmode=DB_SSLMODE,
-                            connect_timeout=10)
+    conn = db_line.read(DATABASE_URL, DB_SSLMODE)
     try:
         cur = conn.cursor()
         cur.execute("SELECT DISTINCT ON (room) room, status, people, ac_state,"

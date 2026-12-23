@@ -2267,3 +2267,7 @@ looks that it stays off. Each room's two days are cut out of the table once, not
 room_rows`), and "Who comes when" works a room's day out once for the table, the window and its department
 (`day_story._rows_of`, `kept_days`). On this laptop, opened again: most tabs 2.4-3.5 s before, 1.1-1.5 now; "Who comes
 when" 6 s before, 2.5 now. The same answers: 1,270 room-days and 127 rooms, none different.
+
+23 Dec, 06:25 -- a cold front door, on this laptop, 22 s before and 11 now: one line to the database instead of nine
+(`db_line.py`; on the hosted page, an ocean away from it, that is most of the wait), the AC ledger's and the machines'
+sums over plain lists (513 room-days and 435 people, none different), rooms.yaml parsed once.

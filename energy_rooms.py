@@ -52,17 +52,23 @@ OVER_JOIN = pd.Timedelta(minutes=15)
 def _intervals(events, room, start, end):
     """The room's rows as (from, to, status, people, ac_state, units_on)."""
     rows = events[events["room"] == room].sort_values("timestamp")
-    stamps = list(rows["timestamp"])
+    stamps = rows["timestamp"].tolist()
+
+    def column(name):
+        return (rows[name].tolist() if name in rows.columns
+                else [None] * len(stamps))
+
+    status, people = column("status"), column("people")
+    states, running = column("ac_state"), column("ac_units_on")
     out = []
-    for i, (_, r) in enumerate(rows.iterrows()):
-        a = max(stamps[i], start)
+    for i, at in enumerate(stamps):
+        a = max(at, start)
         b = min(stamps[i + 1] if i + 1 < len(stamps) else end, end)
         if b <= a:
             continue
-        units = r.get("ac_units_on")
+        units = running[i]
         units = (None if units is None or pd.isna(units) else int(units))
-        out.append((a, b, r.get("status"), r.get("people"),
-                    r.get("ac_state"), units))
+        out.append((a, b, status[i], people[i], states[i], units))
     return out
 
 
@@ -485,10 +491,14 @@ def building(row):
 
 
 def _window_rows(rows, start, end):
-    """A room's rows inside [start, end), and the one before that opens it."""
-    before = rows[rows["timestamp"] < start].tail(1)
-    inside = rows[(rows["timestamp"] >= start) & (rows["timestamp"] < end)]
-    return pd.concat([before, inside])
+    """A room's rows inside [start, end), and the one before that opens it.
+    `rows` in time order, as ledger() has them."""
+    stamps = rows["timestamp"]
+    if not len(rows):
+        return rows
+    lo = int(stamps.searchsorted(pd.Timestamp(start)))
+    hi = int(stamps.searchsorted(pd.Timestamp(end)))
+    return rows.iloc[max(0, lo - 1):hi]
 
 
 def ledger(events, rooms, start, end, beats, read_rooms, rates, window,

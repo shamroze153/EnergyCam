@@ -121,7 +121,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_disk_guard.py`, `test_gate_count.py`, `test_presence_page.py`,
 `test_office_use.py`, `test_fixed_things.py`, `test_name_check.py`, `test_people_finder.py`, `test_lights.py`, `test_trust_view.py`,
 `test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
-`test_closing_time.py`, `test_let_pass.py`, `test_settle.py`.
+`test_closing_time.py`, `test_let_pass.py`, `test_settle.py`, `test_db_line.py`.
 
 The pages, 23 Dec, night (every tab looked at on a phone's width, 390 px):
 * Rupees are only what a camera saw run, now on the last three places that priced every empty minute at full power too:
@@ -984,6 +984,10 @@ Roadmap: `docs/roadmap_2026-12.md`.
 3D Floor Intelligence (3 Dec, `floor_intel.py` + the 3D side panel's nine
 views: floor, room, seating, space, what-if, replay, energy, health,
 briefing): `docs/floor_intelligence.md`.
+The database's line (23 Dec, `db_line.py`): what the page only reads asks through `db_line.read(DATABASE_URL,
+DB_SSLMODE)`, a connection kept warm for 90 s and used again (a cold front door opened nine, each seven journeys to
+Mumbai); what writes keeps `psycopg2.connect` and its commit (test_db_line.py looks). `yaml.safe_load` on the page parses
+the same words once. Streamlit's "magic" is off in .streamlit/config.toml: nothing is shown by a bare expression.
 Speed (3 Dec): a slow tab is found with `python profile_view.py ["<tab>"
 [campus]]` (headless, cold and warm). Finished days are cached six hours
 keyed by the day (history, beats, ledgers, AC timings, the 3D's history),

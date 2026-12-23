@@ -294,8 +294,11 @@ def units_column(conn):
 
     sql/09_ac_units.sql adds room_events.ac_units_on; until an administrator
     runs it the page asks for a NULL in its place, and reads exactly as it
-    did before.
+    did before. Asked once of a database that has it (db_line's `facts`).
     """
+    facts = getattr(conn, "facts", None)
+    if isinstance(facts, dict) and facts.get("units"):
+        return "ac_units_on"
     cur = conn.cursor()
     try:
         cur.execute("SELECT 1 FROM information_schema.columns"
@@ -304,6 +307,8 @@ def units_column(conn):
         found = cur.fetchone() is not None
     finally:
         cur.close()
+    if isinstance(facts, dict):
+        facts["units"] = found
     return "ac_units_on" if found else "NULL::smallint AS ac_units_on"
 
 
