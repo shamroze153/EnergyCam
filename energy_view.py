@@ -396,6 +396,17 @@ def cycle_estimate(ds, meters, bills, today, bill_day=BILL_DAY):
     return out
 
 
+def next_bill(cyc):
+    """cycle_estimate's bill as campus_bills.forecast takes it: {"month"
+    (K-Electric's name for it), "units", "rs"}; None where a meter has no
+    rate yet."""
+    if not cyc or not cyc["rated"]:
+        return None
+    last = cyc["end"] - pd.Timedelta(days=1)
+    return {"month": last.strftime("%Y-%m"), "units": cyc["units"],
+            "rs": cyc["rs"]}
+
+
 def cycle_page(theme, cyc, meters, bills=None):
     """The card for cycle_estimate: so far, a usual day, the bill to expect,
     and each meter's part."""
@@ -440,15 +451,10 @@ def cycle_page(theme, cyc, meters, bills=None):
                        ("Rs %s" % _n(m["rs"])) if m["rs"] else "—"))
     last_bill = ""
     if bills is not None and len(bills):
-        bl = bills.copy()
-        bl["end_"] = pd.to_datetime(bl["period_end"])
-        lastb = bl[bl["end_"].dt.to_period("M")
-                   == bl["end_"].max().to_period("M")]
-        mid = (pd.to_datetime(lastb["period_start"]).min()
-               + (lastb["end_"].max()
-                  - pd.to_datetime(lastb["period_start"]).min()) / 2)
+        bl = av.enrich_bills(bills)
+        lastb = bl[bl["billed"] == bl["billed"].max()]
         last_bill = (" The last bill (%s): %s units, Rs %s."
-                     % (mid.strftime("%b %Y"),
+                     % (lastb["billed"].iloc[0].strftime("%b %Y"),
                         _n(lastb["units"].astype(float).sum()),
                         _n(lastb["amount_rs"].astype(float).sum())))
     return "".join([
@@ -468,9 +474,9 @@ def cycle_page(theme, cyc, meters, bills=None):
         'the grid will bill.%s</div>' % last_bill])
 
 
-def bill_per_day(bills, meters):
+def bill_per_day(bills, meters, today=None):
     """[(label, units a day)] from the bills, both meters together: the
-    last bill, the one before the panels, and this month a year ago."""
+    last bill, and the one under way as it was a year ago."""
     if bills is None or bills.empty:
         return []
     b = bills.copy()
@@ -479,12 +485,8 @@ def bill_per_day(bills, meters):
         b = b[b["meter"].isin(codes)]
     if b.empty:
         return []
-    b["period_start"] = pd.to_datetime(b["period_start"])
-    b["period_end"] = pd.to_datetime(b["period_end"])
-    # a bill's month is its middle (CLAUDE.md, 14 Dec): 07 Nov - 06 Dec is
-    # November's, as the Today card says, not December's (20 Dec)
-    b["key"] = (b["period_start"]
-                + (b["period_end"] - b["period_start"]) / 2).dt.to_period("M")
+    b = av.enrich_bills(b)
+    b["key"] = b["billed"].dt.to_period("M")       # K-Electric's name for it
     g = b.groupby("key").agg(units=("units", "sum"),
                              start=("period_start", "min"),
                              end=("period_end", "max"),
@@ -497,9 +499,10 @@ def bill_per_day(bills, meters):
     last = g.index[-1]
     out.append(("Last bill, %s" % last.strftime("%b %Y"),
                 float(g.loc[last, "a_day"])))
-    year_ago = (pd.Timestamp.now().to_period("M") - 12)
+    year_ago = under_way(today) - 12
     if year_ago in g.index and year_ago != last:
-        out.append(("%s, a year ago" % year_ago.strftime("%b %Y"),
+        out.append(("The same bill a year ago, %s"
+                    % year_ago.strftime("%b %Y"),
                     float(g.loc[year_ago, "a_day"])))
     return out
 
@@ -741,8 +744,18 @@ def top_rooms(history, df, since, until, peak, assumptions, hours=None):
     return rows
 
 
+def under_way(day=None):
+    """The month K-Electric will call the bill that `day`'s units (today's)
+    go on, as a Period."""
+    day = pd.Timestamp.now(tz=LOCAL) if day is None else pd.Timestamp(day)
+    if day.tzinfo:
+        day = day.tz_convert(LOCAL)
+    return pd.Period("%04d-%02d" % av.bill_entry.bill_of(day), "M")
+
+
 def month_bills(bills, meters):
-    """The bills by month, in date order, with the impossible ones marked."""
+    """The bills by month, in date order, with the impossible ones marked.
+    `billed` is the month K-Electric calls each by (bill_entry.ke_month)."""
     if bills.empty:
         return bills
     b = av.enrich_bills(bills)
@@ -940,8 +953,8 @@ def year_on_year(months, colour, expected=None):
         return ""
     tot = months.assign(u=months["units"].astype(float),
                         rs=months["amount_rs"].astype(float)) \
-        .groupby("period_start").agg(u=("u", "sum"), rs=("rs", "sum"),
-                                      odd=("impossible", "any"))
+        .groupby("billed").agg(u=("u", "sum"), rs=("rs", "sum"),
+                               odd=("impossible", "any"))
     cells = {(pd.Timestamp(d).year, pd.Timestamp(d).month):
              (float(r["u"]), float(r["rs"]), bool(r["odd"]), False)
              for d, r in tot.iterrows()}
@@ -1006,9 +1019,11 @@ def year_on_year(months, colour, expected=None):
             '</span>%s</div><div class="ec-card" style="padding:16px 18px 22px">'
             '%s<details class="en-more" open><summary>In figures</summary>%s'
             '</details><div class="en-note">One column a year, older years '
-            'paler. The panels went up in October 2026; the months before '
-            'compare the building with itself. * this month so far, at the '
-            'pace of the readings. Red: a month with a queried bill in it.'
+            'paler. Months as K-Electric names its bills: January is what '
+            'was used from 7 December to 6 January. The panels went up in '
+            'October 2026; the months before compare the building with '
+            'itself. * the bill under way, at the pace of the readings. Red: '
+            'a month with a queried bill in it.'
             '</div></div>'
             % (legend([(c_, str(y)) for c_, y in zip(colours, years)]),
                groups(labels, series, colours, tips, height=240, cap=cap,
@@ -1339,7 +1354,7 @@ def solar_effect(bills, table, meters, since=None, full_from=None, kw=None,
 
     out = {"gf": gf, "ff": ff, "since": since, "assumed": assumed,
            "first": pd.Timestamp(after["day"].iloc[0]), "test_until": full,
-           "month": pd.Timestamp(last["period_start"]),
+           "month": pd.Timestamp(last["billed"]),
            "gf_bill": float(last["units"]), "gf_before": per_day(last),
            "gf_after": float(after[gf].mean()), "days": len(after),
            "ff_before": None, "ff_after": None, "expected": None,
@@ -1435,10 +1450,11 @@ def solar_before_after(theme, eff, bills, meters, rate):
             a = pd.Timestamp(r["period_start"])
             n = (pd.Timestamp(r["period_end"]) - a).days + 1
             test = start <= a < end
-            bars.append((a.strftime("%b %y"),
+            name = pd.Timestamp(r["billed"])
+            bars.append((name.strftime("%b %y"),
                          float(r["units"]) / max(1, n), bool(r["impossible"]),
                          "%s · %s units a day (%s on the bill)%s"
-                         % (a.strftime("%B %Y"),
+                         % (name.strftime("%B %Y"),
                             _n(float(r["units"]) / max(1, n)),
                             _n(r["units"]),
                             " · the panels on test" if test else ""), test))
@@ -1680,17 +1696,22 @@ def bill_rates(bills, meters, n=3):
     return out
 
 
-def month_expected(est, meters, bills):
-    """(the month's first day, units, Rs) for the month under way, at the
-    readings' pace and each meter's own bill rate; None without both."""
+def month_expected(est, meters, bills, cyc=None):
+    """(the first of the month K-Electric will call it by, units, Rs) for the
+    bill under way: the card's own figure (cycle_estimate) where there is
+    one -- 23 Dec: the card said 6,811 units and this table 5,431 -- else at
+    the readings' pace and each meter's own bill rate; None without both."""
+    got = next_bill(cyc)
+    if got:
+        return pd.Timestamp(got["month"] + "-01"), got["units"], got["rs"]
     rates = bill_rates(bills, meters)
     if not est or not rates or not all(k in rates for k in est["meters"]):
         return None
-    end = pd.Timestamp(est["to"]).tz_convert(LOCAL)
-    days = end.days_in_month
+    month = under_way(est["to"])
+    days = (month - 1).days_in_month               # the 7th to the 6th
     units = sum(v * days for v in est["meters"].values())
     rs = sum(v * days * rates[k][0] for k, v in est["meters"].items())
-    return (pd.Timestamp(end.year, end.month, 1), units, rs)
+    return (month.to_timestamp(), units, rs)
 
 
 def month_bill_page(est, meters, bills):
@@ -1718,7 +1739,7 @@ def month_bill_page(est, meters, bills):
             "about %s units (%s a day × %d) at Rs %.0f a unit, its last %d "
             "bills<br>%s: %s units, Rs %s · <b>%s</b>"
             % (_n(units), _n(per_day), days, rate, used,
-               esc(pd.Timestamp(last["period_start"]).strftime("%B")),
+               esc(pd.Timestamp(last["billed"]).strftime("%B")),
                _n(was), _n(last["amount_rs"]), _pct(was, units))))
     if not tiles:
         return ""
@@ -1746,9 +1767,9 @@ def month_page(theme, est, meters, rates, bills=None):
     if bills is not None and len(bills):
         bl = bills[bills["meter"].isin(list(est["meters"]))].copy()
         if len(bl):
-            bl["end"] = pd.to_datetime(bl["period_end"])
-            end = bl["end"].max()
-            m = bl[bl["end"].dt.to_period("M") == end.to_period("M")]
+            bl = av.enrich_bills(bl)
+            end = bl["billed"].max()
+            m = bl[bl["billed"] == end]
             last_bill = ("<br>Last bill (%s, %d meter%s): %s units, Rs %s."
                          % (end.strftime("%b %Y"), len(m),
                             "" if len(m) == 1 else "s",
@@ -2156,7 +2177,7 @@ def bill_years(bills, meters):
     months = month_bills(bills, meters) if bills is not None else None
     if months is None or not len(months):
         return []
-    dates = sorted(pd.Timestamp(d) for d in months["period_start"].unique())
+    dates = sorted(pd.Timestamp(d) for d in months["billed"].unique())
 
     def span(ds):
         return "%s – %s" % (ds[0].strftime("%b %y"), ds[-1].strftime("%b %y"))
@@ -2198,11 +2219,11 @@ def bills_section(theme, bills, meters, view=None, expected=None,
     h = []
     months = month_bills(bills, meters) if bills is not None else []
     if len(months):
-        wide = months.pivot_table(index="period_start", columns="meter",
+        wide = months.pivot_table(index="billed", columns="meter",
                                   values="units", aggfunc="sum").sort_index()
-        money = months.pivot_table(index="period_start", columns="meter",
+        money = months.pivot_table(index="billed", columns="meter",
                                    values="amount_rs", aggfunc="sum")
-        flags = months.groupby("period_start")["impossible"].any()
+        flags = months.groupby("billed")["impossible"].any()
         normal = [v for d, row in wide.iterrows() if not flags.get(d)
                   for v in [row.sum()]]
         cap = max(normal) * 1.15 if normal else None
@@ -2237,7 +2258,7 @@ def bills_section(theme, bills, meters, view=None, expected=None,
         def total(dates):
             """Units and rupees in these months, and the queried bills'
             share of each, so two years compare without them."""
-            these = months[months["period_start"].isin(dates)]
+            these = months[months["billed"].isin(dates)]
             odd = these[these["impossible"]]
             return (float(these["units"].astype(float).sum()),
                     float(these["amount_rs"].astype(float).sum()),

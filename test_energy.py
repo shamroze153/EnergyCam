@@ -169,8 +169,31 @@ def check_bill_entry():
     check("bill: an old free note stays a note",
           old["tariff"] is None and old["note"].startswith("Above"), old)
     check("bill: nothing typed, no note", be.compose_note() == "")
-    check("bill: last month", be.last_month(date(2026, 1, 9))
-          == (date(2025, 12, 1), date(2025, 12, 31)))
+    # 23 Dec: K-Electric's month is read on its 7th
+    check("bill: the last one's days", (
+        be.last_bill(date(2026, 1, 9)), be.last_bill(date(2026, 1, 6)))
+        == ((date(2025, 12, 7), date(2026, 1, 6)),
+            (date(2025, 11, 7), date(2025, 12, 6))))
+    check("bill: a month's name is its days, dates of its own stand",
+          (be.real_period(date(2026, 1, 1), date(2026, 1, 31)),
+           be.real_period(date(2026, 11, 14), date(2026, 12, 13)))
+          == ((date(2025, 12, 7), date(2026, 1, 6)),
+              (date(2026, 11, 14), date(2026, 12, 13))))
+    check("bill: what K-Electric calls it", (
+        be.ke_month(date(2026, 1, 1), date(2026, 1, 31)),
+        be.ke_month(date(2026, 11, 7), date(2026, 12, 6)))
+        == ((2026, 1), (2026, 12)))
+    check("bill: a day's units go on the bill read next", [
+        be.bill_of(d) for d in (date(2026, 12, 6), date(2026, 12, 7),
+                                date(2026, 11, 30))]
+        == [(2026, 12), (2027, 1), (2026, 12)])
+    check("bill: typed again it takes the place of the row that is there",
+          (be.stored(date(2026, 10, 7), date(2026, 11, 6),
+                     [(date(2026, 11, 1), date(2026, 11, 30))]),
+           be.stored(date(2026, 11, 7), date(2026, 12, 6),
+                     [(date(2026, 11, 1), date(2026, 11, 30))]))
+          == ((date(2026, 11, 1), date(2026, 11, 30)),
+              (date(2026, 11, 7), date(2026, 12, 6))))
     nov = (date(2026, 11, 1), date(2026, 11, 30))
     e, w = be.check_bill(*nov, 11000, 820000)
     check("bill: a usual bill passes quietly", (e, w) == ([], []), (e, w))
@@ -196,7 +219,7 @@ def check_bill_entry():
              (500.0 if date(2026, 10, 1) + timedelta(days=i) >= date(2026, 11, 14)
               else 300.0) for i in range(80)}
     daily[date(2026, 11, 20)] = None
-    g = be.guess_period(daily, 15000, 2026, 11)
+    g = be.guess_period(daily, 15000, 2026, 12)      # the month on the bill
     check("bill: its dates from the readings",
           g and (g["start"], g["end"]) == (date(2026, 11, 14), date(2026, 12, 13))
           and g["off"] < 0.01, g)
@@ -206,7 +229,7 @@ def check_bill_entry():
           be.guess_period(daily, 15000, 2027, 3) is None)
     check("bill: Timestamps as days too",
           be.guess_period({pd.Timestamp(d): v for d, v in daily.items()},
-                          15000, 2026, 11) == g)
+                          15000, 2026, 12) == g)
     check("bill: the cycle's day from a bill typed with its own dates",
           be.bill_day_from([{"period_start": date(2026, 10, 1), "period_end": date(2026, 10, 31)},
                             {"period_start": pd.Timestamp("2026-11-14"),
@@ -401,6 +424,10 @@ def main():
            round(cyc["so_far"]), round(cyc["before"]),
            round(cyc["to_come"]), round(cyc["rs"]))
           == ("07 Nov", "07 Dec", 1260, 180, 960, 192000), cyc)
+    check("  and the months' table takes the same bill, by its name",
+          ev.month_expected(None, METERS, rate_bills, cyc)
+          == (pd.Timestamp("2026-12-01"), 2400.0, 192000.0),
+          ev.month_expected(None, METERS, rate_bills, cyc))
     tiles_html = ev.daily_history("light", ds, {}, "gf_basement", None)
     shape = (tiles_html.count('<div class="d'),
              tiles_html.count('<div class="d we'),
@@ -416,7 +443,16 @@ def main():
                            ("gf_basement", "2026-09-01", "2026-09-30", 9000))])
     per_day = [(lab, round(v)) for lab, v in ev.bill_per_day(two, METERS)]
     check("a bill as units a day, both meters together",
-          per_day == [("Last bill, Oct 2026", 500)], per_day)
+          per_day == [("Last bill, Oct 2026", 517)], per_day)
+    year = two.assign(period_start=two["period_start"].str.replace(
+        "2026-10", "2026-01"), period_end=two["period_end"].str.replace(
+        "2026-10", "2026-01"))
+    per_day = [lab for lab, _ in ev.bill_per_day(
+        pd.concat([two, year]), METERS, "2026-12-23")]
+    check("the bill under way on 23 December is January's: beside it, last "
+          "January's", per_day == ["Last bill, Oct 2026",
+                                   "The same bill a year ago, Jan 2026"],
+          per_day)
 
     wrong = pd.concat([readings, pd.DataFrame([
         {"meter": "gf_basement", "taken": at(0, 15), "reading": 1700.0,
@@ -475,12 +511,13 @@ def main():
                        "first_cafe": [210.0] * 9,
                        "solar": [240.0] * 9})
     eff = ev.solar_effect(sb, st, METERS)
+    # K-Electric's October: 7 September to 6 October, 30 days
     check("before is the last bill before the panels, a day at a time",
-          eff and round(eff["gf_before"]) == 375, eff)
+          eff and round(eff["gf_before"]) == 387, eff)
     check("after is the readings since",
           eff and eff["gf_after"] == 170.0 and eff["days"] == 9, eff)
     check("the first floor, with no panels, says what the weather did",
-          eff and round(eff["expected"]) == round(11623 / 31 * 210 / 240.0),
+          eff and round(eff["expected"]) == round(11623 / 30 * 210 / 248.0),
           eff)
     card = ev.solar_before_after("dark", eff, sb, METERS, 67.0)
     check("the card says the date is assumed until it is written down",
@@ -513,9 +550,12 @@ def main():
           ev.month_solar_a_day(months, "2026-11-15")[1] == "2026-11"
           and ev.month_solar_a_day(months, "2026-12-15") is None)
     check("no months, no card", ev.solar_months_block({}, 67.0, "#f") == "")
-    page = ev.solar_before_after("dark", real, sep, METERS, 67.0)
-    check("October is drawn, marked as the test",
-          ">test<" in page and "on test until 31 October" in page)
+    nov = sb.assign(period_start="2026-11-01", period_end="2026-11-30")
+    page = ev.solar_before_after("dark", real, pd.concat([sep, nov]), METERS,
+                                 67.0)
+    check("the bill of 7 October to 6 November is drawn, marked as the test",
+          page.count(">test<") == 1 and "on test until 31 October" in page
+          and "November 2026 · 375 units a day" in page, page.count(">test<"))
     est = {"meters": {"gf_basement": 170.0, "first_cafe": 210.0},
            "to": pd.Timestamp("2026-11-18 11:00", tz="UTC")}
     bill = ev.month_bill_page(est, METERS, sep)

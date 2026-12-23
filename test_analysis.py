@@ -88,7 +88,27 @@ def check_bill_columns():
     # the page is back where it started.
     loader = open("meters_view.py", encoding="utf-8").read()
     check("meters_view hands its bills over enriched",
-          "enrich_bills(bills)" in loader, True)
+          "analysis_view.enrich_bills(" in loader, True)
+
+    # 23 Dec: a row that is a calendar month is K-Electric's name for a bill
+    named = av.enrich_bills(pd.DataFrame([
+        {"meter": "a", "period_start": "2026-11-01", "period_end":
+         "2026-11-30", "units": 100, "amount_rs": 7000},
+        {"meter": "a", "period_start": "2026-12-01", "period_end":
+         "2026-12-31", "units": 1, "amount_rs": 1},
+        {"meter": "a", "period_start": "2026-11-07", "period_end":
+         "2026-12-06", "units": 90, "amount_rs": 6300}]))
+    check("a month's name stands for the 7th before to its 6th, and one bill "
+          "typed by name and by dates is there once, by its dates",
+          [(str(a.date()), str(b.date()), m, u) for a, b, m, u in zip(
+              named["period_start"], named["period_end"], named["month"],
+              named["units"])],
+          [("2026-10-07", "2026-11-06", "Nov 26", 100),
+           ("2026-11-07", "2026-12-06", "Dec 26", 90)])
+    again = av.enrich_bills(named)
+    check("  the same again when asked twice, the typed dates kept",
+          (list(again["period_start"]) == list(named["period_start"]),
+           str(again["typed_end"].iloc[0].date())), (True, "2026-11-30"))
 
 
 def main():

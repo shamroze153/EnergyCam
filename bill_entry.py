@@ -12,8 +12,15 @@ head of the row's `note` in one fixed shape, which `parse_note` reads back:
     tariff A-2(c) | peak 1200 units | off-peak 5400 units | MDI 45 kW | ...
 
 The back of a KE bill lists the last twelve months' units and rupees: those
-go in as one calendar-month row each (the table's months are calendar
-months already, 1st to the last day).
+go in as one calendar-month row each. 23 Dec: such a row is a NAME, not
+dates. K-Electric's "November" is read on 7 November and is the use of
+7 October to 6 November (its own bill says so, and the units follow the heat
+of those days: R2 .66 / .81 / .88 at the three campuses, .45 / .49 / .52 by
+the calendar). `real_period` turns the row into those days wherever bills are
+read (analysis_view.enrich_bills); a bill is called what K-Electric calls it
+(`ke_month`). Before, the bill under way was set beside the wrong month of
+other years: "57% less than Dec 2024", where against the same days two years
+before it was 8% less.
 """
 import calendar
 import re
@@ -25,6 +32,7 @@ KEYS = (("tariff", "tariff %s", r"tariff ([^|]+?)"),
         ("mdi", "MDI %s kW", r"MDI ([\d.,]+) kW"))
 SEP = " | "
 RATE_LOW, RATE_HIGH = 20.0, 150.0      # Rs a unit: outside this, a typo?
+READ_DAY = 7                           # K-Electric reads these meters then
 
 
 def _num(x):
@@ -88,16 +96,60 @@ def month_period(year, month):
             date(year, month, calendar.monthrange(year, month)[1]))
 
 
-def last_month(today):
-    """The calendar month before `today`'s: the bill that usually comes."""
-    y, m = (today.year, today.month - 1) if today.month > 1 \
-        else (today.year - 1, 12)
-    return month_period(y, m)
-
-
 def _day(d):
     """A plain date from a date, a datetime or a pandas Timestamp."""
     return d.date() if hasattr(d, "hour") else d
+
+
+def by_name(start, end):
+    """Is this row a month's name (the 1st to its last day), not dates?"""
+    a, b = _day(start), _day(end)
+    return a.day == 1 and b.day >= 28 and (a.year, a.month) == (b.year,
+                                                                b.month)
+
+
+def real_period(start, end):
+    """The days a bill covers: a row that only names K-Electric's month is
+    the 7th of the month before to the 6th of it; dates of its own stand."""
+    a, b = _day(start), _day(end)
+    if not by_name(a, b):
+        return a, b
+    return ((a - timedelta(days=1)).replace(day=READ_DAY),
+            b.replace(day=READ_DAY - 1))
+
+
+def ke_month(start, end):
+    """(year, month) K-Electric calls this bill by: the one it is read in."""
+    b = real_period(start, end)[1]
+    return b.year, b.month
+
+
+def bill_of(day, read_day=READ_DAY):
+    """(year, month) of the bill that `day`'s units go on."""
+    d = _day(day)
+    if d.day < read_day:
+        return d.year, d.month
+    return (d.year, d.month + 1) if d.month < 12 else (d.year + 1, 1)
+
+
+def last_bill(today):
+    """(start, end) of the latest bill whose days are over."""
+    y, m = bill_of(today)
+    end = date(y, m, READ_DAY)
+    start = (end.replace(day=1) - timedelta(days=1)).replace(day=READ_DAY)
+    return ((start.replace(day=1) - timedelta(days=1)).replace(day=READ_DAY),
+            start - timedelta(days=1))
+
+
+def stored(start, end, have):
+    """The dates to save a bill under: those of the row that already is this
+    bill, so that a correction replaces it. have: [(typed start, typed end)]
+    of the meter's rows."""
+    real = real_period(start, end)
+    for a, b in have or ():
+        if real_period(a, b) == real:
+            return _day(a), _day(b)
+    return _day(start), _day(end)
 
 
 def guess_period(daily, units, year, month, lengths=range(28, 34),
@@ -108,7 +160,7 @@ def guess_period(daily, units, year, month, lengths=range(28, 34),
     bill of `units` most likely covers, from the meter's own daily units.
 
     daily: {date: units that day} for one meter (None / NaN where not read).
-    The bill is for `month`: the window's middle falls in that month. Every
+    The bill is K-Electric's `month`: the window ends in that month. Every
     window of 28-33 days with 80%+ of its days read is summed (an unread day
     at the window's own mean) and the closest to `units` wins, if within 8%.
     Returns {"start", "end", "units" (the readings' sum), "off" (fraction),
@@ -129,9 +181,9 @@ def guess_period(daily, units, year, month, lengths=range(28, 34),
     m0, m1 = month_period(year, month)
     best = None
     for n in lengths:
-        # every start whose window's middle lies in the month
-        s = m0 - timedelta(days=n // 2)
-        while s + timedelta(days=n // 2) <= m1:
+        # every start whose window ends in the month
+        s = m0 - timedelta(days=n - 1)
+        while s + timedelta(days=n - 1) <= m1:
             days = [s + timedelta(days=i) for i in range(n)]
             got = [vals[d] for d in days if d in vals]
             if len(got) >= cover * n:
@@ -157,7 +209,7 @@ def bill_day_from(bills):
         if not s or not e:
             continue
         s, e = _day(s), _day(e)
-        if (s.day, e) == (1, month_period(e.year, e.month)[1]):
+        if by_name(s, e):
             continue
         if best is None or e > best:
             best = e
@@ -195,7 +247,8 @@ def check_bill(start, end, units, amount, peak=None, offpeak=None,
             warns.append("Peak + off-peak = %s units, the bill says %s."
                          % (format(int(round(p + o)), ","),
                             format(int(round(units)), ",")))
-        if start and end and (start, end) in set(existing or ()):
+        if start and end and real_period(start, end) in {
+                real_period(*x) for x in existing or ()}:
             warns.append("This meter already has a bill for these dates: "
                          "saving replaces it.")
     return errors, warns

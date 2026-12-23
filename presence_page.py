@@ -311,11 +311,21 @@ def top_html(mode, emps, st, days, today, campus, made="", crew=0,
             100.0 * k / hi, _wk(d).strftime("%a")[:2 if len(per) > 7 else 3],
             _wk(d).day) for d, k in per)
     lv = levels(emps, st)
+    # 23 Dec: "Not seen lately: on leave, at the other campus" stood over 141's
+    # 70, and read as 70 people away: most of them came every day the machines
+    # can tell of, and no camera there sees a face.
+    unseen, last = came_unseen(emps, st)
+    said = {}
+    if unseen:
+        said["none"] = (
+            "%d of these came to work on most days while the attendance "
+            "machines still told (to %s): not away, but no camera catches "
+            "their face" % (len(unseen), _wk(last).strftime("%d %b")))
     rows = "".join(
         '<i style="background:var(--p-%s);align-self:center"></i><div><b>%s'
         '</b>%s<em>%s</em></div><u>%d</u>' % (
             k, w, ' <span style="color:var(--p-star)">%s</span>' % prv.STAR
-            if k == "full" else "", why, lv[k])
+            if k == "full" else "", said.get(k, why), lv[k])
         for k, w, why in LEVELS if lv[k])
     known = lv["full"] + lv["hours"]
     allst = [st[e["eid"]] for e in emps]
@@ -550,6 +560,17 @@ def _machine_days(e):
             if (s or {}).get("source") != "camera"}
 
 
+def came_unseen(emps, st):
+    """(ids, last day): those no camera named who came to the machines on most
+    of their last ten working days: at work, their face not caught."""
+    ends = sorted({d for e in emps for d in _machine_days(e)
+                   if _wk(d).weekday() < 5})[-10:]
+    return ({e["eid"] for e in emps if ends
+             and st[e["eid"]]["level"] == "none"
+             and len(_machine_days(e) & set(ends)) >= CAME_LEAST},
+            ends[-1] if ends else None)
+
+
 def waiting(emps, st):
     """[(why, [names])]: everybody whose hours are not known yet, by what it
     would take -- the list that brings the page to 100%.
@@ -558,17 +579,15 @@ def waiting(emps, st):
     (141's turnstile kept ~140 faces a day for ~230 people, and these were
     hardly ever even the nearest match). They are told apart from those the
     machines had stopped seeing too, whom HR can account for."""
-    ends = sorted({d for e in emps for d in _machine_days(e)
-                   if _wk(d).weekday() < 5})[-10:]
+    unseen, last = came_unseen(emps, st)
     out = {}
     for e in order(emps, st):
         s = st[e["eid"]]
         if s["level"] in ("full", "hours"):
             continue
-        if s["level"] == "none" and ends and \
-                len(_machine_days(e) & set(ends)) >= CAME_LEAST:
+        if e["eid"] in unseen:
             why = ("Came daily to the machines' last day (%s), no face "
-                   "caught since" % _wk(ends[-1]).strftime("%d %b"),
+                   "caught since" % _wk(last).strftime("%d %b"),
                    "they still come, most likely: the gate's camera does not "
                    "catch their faces. A camera at face height at the "
                    "turnstile would name them")

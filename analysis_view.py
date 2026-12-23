@@ -13,6 +13,7 @@ from datetime import time
 
 import pandas as pd
 
+import bill_entry
 from schedule import PKT, in_operations
 
 # A reading is only ever as good as the hours a loop was running, so every
@@ -208,8 +209,25 @@ def enrich_bills(bills):
     if bills.empty:
         return bills
     bills = bills.copy()
-    bills["period_start"] = pd.to_datetime(bills["period_start"])
-    bills["month"] = bills["period_start"].dt.strftime("%b %y")
+    s, e = (pd.to_datetime(bills[k]) for k in ("period_start", "period_end"))
+    # 23 Dec: a row that is a whole calendar month is K-Electric's name for a
+    # bill, not its days (bill_entry.real_period). `billed`: the first of the
+    # month K-Electric calls it by -- what a bill is named and matched by.
+    if "typed_start" not in bills.columns:
+        bills["typed_start"], bills["typed_end"] = s, e
+    real = [bill_entry.real_period(a, b) for a, b in zip(s, e)]
+    bills["period_start"] = pd.to_datetime([r[0] for r in real])
+    bills["period_end"] = pd.to_datetime([r[1] for r in real])
+    bills["billed"] = pd.to_datetime([r[1].replace(day=1) for r in real])
+    # the same bill once by its name and once with its dates: the dates
+    named = pd.Series([bill_entry.by_name(a, b) for a, b in zip(
+        bills["typed_start"], bills["typed_end"])], index=bills.index)
+    if "meter" in bills.columns and named.any() and not named.all():
+        dated = set(zip(bills["meter"][~named], bills["billed"][~named]))
+        twice = [n and (m, b) in dated for n, m, b in zip(
+            named, bills["meter"], bills["billed"])]
+        bills = bills[[not t for t in twice]].copy()
+    bills["month"] = bills["billed"].dt.strftime("%b %y")
     bills["rs_per_unit"] = (bills["amount_rs"].astype(float)
                             / bills["units"].astype(float))
     return bills

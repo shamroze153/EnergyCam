@@ -45,6 +45,62 @@ def load(path=CSV):
     return out
 
 
+# 140-H's two meters stand in the database too, typed on the Energy tab from
+# the paper bill. 23 Dec: the two had drifted apart -- the November bill was
+# only here, December's only there -- so the Energy tab drew no November and
+# the CEO view foretold a December bill (Rs 11 lakh) that had come (Rs 7.4).
+TYPED = {"gf_basement": "140-H no. 1", "first_cafe": "140-H no. 2"}
+
+
+def filled(bills, rows=None):
+    """The typed bills (a DataFrame) with the months only this file has:
+    named by the month, as the back of the bill's rows are."""
+    import pandas as pd
+    import bill_entry as be
+    if bills is None or not len(bills):
+        return bills
+    have = {(m, "%04d-%02d" % be.ke_month(pd.Timestamp(a), pd.Timestamp(b)))
+            for m, a, b in zip(bills["meter"], bills["period_start"],
+                               bills["period_end"])}
+    codes = {v: k for k, v in TYPED.items() if k in set(bills["meter"])}
+    new = []
+    for r in load() if rows is None else rows:
+        code = codes.get(r["meter"])
+        if code and (code, r["month"]) not in have and r["units"] > 0:
+            a, b = be.month_period(*map(int, r["month"].split("-")))
+            new.append({"meter": code, "period_start": a, "period_end": b,
+                        "units": r["units"], "amount_rs": r["rs"],
+                        "note": "from K-Electric's list of bills"})
+    if not new:
+        return bills
+    return pd.concat([bills, pd.DataFrame(new)], ignore_index=True)
+
+
+def with_typed(rows, bills):
+    """These rows with the typed bills newer than them, where every one of
+    the campus's meters has one: `bills` as analysis_view.enrich_bills gives
+    them."""
+    rows = [dict(r) for r in rows]
+    if bills is None or not len(bills) or not rows:
+        return rows
+    last = {}
+    for r in rows:
+        if r["meter"] not in last or r["month"] > last[r["meter"]]["month"]:
+            last[r["meter"]] = r
+    got = {}
+    for m, billed, units, rs in zip(bills["meter"], bills["billed"],
+                                    bills["units"], bills["amount_rs"]):
+        old = last.get(TYPED.get(m))
+        k = billed.strftime("%Y-%m")
+        if old and k > old["month"]:
+            got.setdefault((old["campus"], k), {})[old["meter"]] = dict(
+                old, month=k, units=float(units), rs=float(rs), mdi_kw=None)
+    for (campus, k), new in sorted(got.items()):
+        if set(new) >= {m for m, r in last.items() if r["campus"] == campus}:
+            rows += new.values()
+    return rows
+
+
 def mark_catch_ups(rows):
     """r["catch_up"] = True where a bill is over three times its meter's
     usual month (median of its non-zero months) and over 1,000 units."""
@@ -73,10 +129,12 @@ def _shift(month, k):
     return "%04d-%02d" % (y, m)
 
 
-def summary(rows):
+def summary(rows, bills=None, pace=None):
     """Per campus (and 141-C/D together): the last 12 bills' units and
     rupees, the 12 before, the average month, winter and summer months,
-    rupees a unit; the meters' table; the months for a chart."""
+    rupees a unit; the meters' table; the months for a chart. bills, pace:
+    for the next bill alone (with_typed, forecast)."""
+    typed = with_typed(rows, bills)
     rows = mark_catch_ups([dict(r) for r in rows])
     if not rows:
         return None
@@ -156,7 +214,7 @@ def summary(rows):
         chart += [(k, c, v) for k, v in sorted(mon.items())]
     return {"last": last, "first": min(r["month"] for r in rows),
             "campus": camp, "meters": meters, "chart": chart,
-            "next": forecast(rows), "jumps": jumps(rows)}
+            "next": forecast(typed, pace), "jumps": jumps(rows)}
 
 
 # ------------------------------------------------- before and after (17 Dec)
@@ -326,16 +384,26 @@ def _guess(mon, target, k=3):
     return mon[ago][0] * ratio, rate
 
 
-def forecast(rows):
+def forecast(rows, pace=None):
     """{campus: {"month", "units", "rs", "miss" (typical %, back-tested),
-    "tested"}} for the bill after the latest one."""
+    "tested"}} for the bill after each campus's latest one. pace: {campus:
+    {"month", "units", "rs"}} where the meters are read daily: that bill is
+    what they say (`by` "meters"), not what other years do."""
     rows = mark_catch_ups([dict(r) for r in rows])
     if not rows:
         return {}
-    nxt = _shift(max(r["month"] for r in rows), 1)
     out = {}
     for c in CAMPUSES + ["141-C/D"]:
         mon = _months(rows, c)
+        if not mon:
+            continue
+        nxt = _shift(max(mon), 1)
+        p = (pace or {}).get(c)
+        if p and p.get("rs") and p["month"] >= nxt:
+            out[c] = {"month": p["month"], "units": p["units"],
+                      "rs": p["rs"], "miss": None, "tested": 0,
+                      "by": "meters"}
+            continue
         g = _guess(mon, nxt)
         if not g or g[1] is None:
             continue
@@ -380,22 +448,29 @@ def jump_text(j):
         else "+%.0f%% on %s" % (j["pct"], n(j["base"])))
 
 
-def mail_lines(rows):
+def mail_lines(rows, bills=None, pace=None):
     """The Monday mail's KE lines: each campus's next bill and the latest
-    bill's jumps (weekly_report)."""
-    fc, js = forecast(rows), jumps(rows)
+    bill's jumps (weekly_report). bills, pace: with_typed, forecast."""
+    fc, js = forecast(with_typed(rows, bills), pace), jumps(rows)
     out = []
     for c in CAMPUSES:
         f = fc.get(c)
         if f:
-            out.append("%s, %s bill: about %s units, Rs %s lakh (estimate%s)"
+            out.append("%s, %s bill: about %s units, Rs %s lakh (%s)"
                        % (c, label(f["month"]), n(f["units"]), lakh(f["rs"]),
-                          ", usually within %.0f%%" % f["miss"]
-                          if f["miss"] is not None else ""))
+                          basis(f)))
     for j in js:
         out.append("Jumped in the %s bill: %s" % (label(j["month"]),
                                                   jump_text(j)))
     return out
+
+
+def basis(f):
+    """What a next bill rests on, in three or four words."""
+    if f.get("by") == "meters":
+        return "its meters' pace so far"
+    return "estimate" + (", usually within %.0f%%" % f["miss"]
+                         if f.get("miss") is not None else "")
 
 
 def lakh(v):
@@ -423,11 +498,10 @@ def chat_lines(s):
                        % (c, lakh(d["winter"]["rs"]), lakh(d["summer"]["rs"])))
     fc = s.get("next") or {}
     if fc:
-        f0 = next(iter(fc.values()))
-        out.append("**Next bill (%s), estimate:** %s" % (
-            label(f0["month"]), " · ".join(
-                "%s Rs %s lakh" % (c, lakh(fc[c]["rs"]))
-                for c in CAMPUSES if c in fc)))
+        out.append("**Next bills, estimates:** %s" % " · ".join(
+            "%s (%s) Rs %s lakh" % (c, label(fc[c]["month"]),
+                                    lakh(fc[c]["rs"]))
+            for c in CAMPUSES if c in fc))
     for j in (s.get("jumps") or [])[:3]:
         out.append("⚠️ Jumped: %s" % jump_text(j))
     out.append({"chart": [(c, round(s["campus"][c]["month"]["rs"]))
@@ -473,12 +547,17 @@ def page_html(s, mode="dark", part="all"):
         if not d:
             continue
         f = fc.get(c)
-        nxt = ('<div class="m" title="an estimate from the bills: the same '
-               'month a year before, as the last three months ran%s">Next '
-               '(%s) ≈ <b>Rs %s lakh</b>%s</div>'
-               % (", back-tested on %d months" % f["tested"]
-                  if f["tested"] else "", label(f["month"]), lakh(f["rs"]),
-                  " ±%.0f%%" % f["miss"] if f["miss"] is not None else "")
+        nxt = ('<div class="m" title="%s">Next (%s) ≈ <b>Rs %s lakh</b>%s'
+               '</div>' % (
+                   "the bill under way, at the pace its meters are read at"
+                   if f.get("by") == "meters" else
+                   "an estimate from the bills: the same month a year "
+                   "before, as the last three months ran%s" % (
+                       ", back-tested on %d months" % f["tested"]
+                       if f["tested"] else ""),
+                   label(f["month"]), lakh(f["rs"]),
+                   ", by its meters" if f.get("by") == "meters" else
+                   " ±%.0f%%" % f["miss"] if f["miss"] is not None else "")
                if f else "")
         out.append(
             '<div class="k"><h4>%s</h4><div class="big">Rs %s lakh</div>'

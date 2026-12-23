@@ -39,6 +39,13 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       (people are in all night); now "First 10 in" and "Most gone yesterday". A finished day's rooms say "past midnight",
       not "still in"; "no AC wasted" only where a camera reads the AC; 61 rooms, not 62.
    b. SEEN: 141 Room 20's split ran 28 hours, Mon 21 Dec 13:31 to Tue 17:30, with nobody in (true by its pictures).
+   d. [x] 23 Dec 10:05 A bill's month is K-Electric's (CLAUDE.md, "Whose month is a bill"): the Today card's "57% less
+      than Dec 2024" was 8%; 140-H's December bill (Rs 7.4 lakh) had come while the CEO view foretold it at 11.
+   e. [x] `verify_live` by day, 09:48: 105 of 126 agree, nobody missed; the two "ghosts" a corridor and the street.
+      141's Presence no longer calls people "away" whom no camera catches (56 came daily to the machines' last day).
+   f. ASK HIM: one more word on Slack at 18:30 about an AC told of by day and still running in its empty room (one
+      message in two weeks; Room 20 ran 28 hours after its only one). Written and tested, OFF: `PEAK_REMINDER=1` in
+      .env and a loop restart turn it on, only on his yes.
    c. FOR SHAMROZE: the water tank's board has not answered once since 10 December. TANK_URL is 192.168.222.10, a
       network this laptop is not on (WiFi 10.17.x): the board must be on the laptop's WiFi, and its new address in .env.
 7. [ ] Then the open items of "22 DEC STRATEGY" below.

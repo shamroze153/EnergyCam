@@ -145,11 +145,57 @@ sj = cb.summary(jr)
 ok("card: next bill and the jump line",
    "Next (Dec 26)" in cb.page_html(sj, part="cards")
    and "Jumped in the Nov 26 bill" in cb.page_html(sj, part="cards"))
-ok("chat: next bill and the jumps", any("Next bill (Dec 26)" in str(x)
+ok("chat: next bill and the jumps", any("141-D (Dec 26) Rs" in str(x)
                                         for x in cb.chat_lines(sj))
    and any("Jumped" in str(x) for x in cb.chat_lines(sj)))
 ok("no bills: no forecast, no jumps", cb.forecast([]) == {}
    and cb.jumps([]) == [])
+
+# 23 Dec: 140-H's two meters stand in the database too, and neither list had
+# every bill
+import pandas as pd
+import analysis_view as av
+db = pd.DataFrame([
+    {"meter": k, "period_start": a, "period_end": b, "units": u,
+     "amount_rs": u * 80.0, "note": None}
+    for k, a, b, u in (("gf_basement", "2026-10-01", "2026-10-31", 500),
+                       ("first_cafe", "2026-10-01", "2026-10-31", 400),
+                       ("gf_basement", "2026-11-07", "2026-12-06", 300),
+                       ("first_cafe", "2026-11-07", "2026-12-06", 200))])
+hs = [row("140-H", i, "%d-%02d" % (y, m), u, 80 * u)
+      for i, u in ((1, 520), (2, 410)) for y in (2025, 2026)
+      for m in range(1, 13) if (y, m) <= (2026, 11)]
+got = av.enrich_bills(cb.filled(db[db.period_start != "2026-10-01"], [
+    r for r in hs if r["month"] in ("2026-10", "2026-11")]))
+ok("a month only K-Electric's list has is filled in, with its days",
+   sorted((m, str(a.date()), u) for m, a, u in zip(
+       got["meter"], got["period_start"], got["units"]))[:3]
+   == [("first_cafe", "2026-09-07", 410), ("first_cafe", "2026-10-07", 410),
+       ("first_cafe", "2026-11-07", 200)])
+ok("  and one typed in is left as typed", len(cb.filled(db, [
+    r for r in hs if r["month"] == "2026-10"])) == len(db))
+typed = av.enrich_bills(db)
+both = cb.with_typed(hs, typed)
+ok("a bill that came and was typed is a bill", max(
+    r["month"] for r in both) == "2026-12" and len(both) == len(hs) + 2)
+ok("  not while one meter's is missing", len(cb.with_typed(
+    hs, typed[typed["meter"] == "gf_basement"])) == len(hs))
+nx = cb.forecast(both + fr)
+ok("next bill: each campus's own, after its own last",
+   (nx["140-H"]["month"], nx["141-D"]["month"]) == ("2027-01", "2026-12"))
+pc = {"140-H": {"month": "2027-01", "units": 610.0, "rs": 48800.0}}
+nx = cb.forecast(both + fr, pc)
+ok("next bill: the meters' own pace where they are read",
+   (nx["140-H"]["units"], nx["140-H"]["by"]) == (610.0, "meters")
+   and "by" not in nx["141-D"])
+ok("  and it says so in the mail and on the card",
+   "its meters' pace" in cb.mail_lines(hs + fr, typed, pc)[0]
+   and "by its meters" in cb.page_html(cb.summary(hs + fr, typed, pc),
+                                       part="cards"))
+ok("  an old pace is not a next bill", cb.forecast(both, {"140-H": dict(
+    pc["140-H"], month="2026-12")})["140-H"]["month"] == "2027-01"
+   and "by" not in cb.forecast(both, {"140-H": dict(
+       pc["140-H"], month="2026-12")})["140-H"])
 
 if FAILURES:
     print("FAILED:\n  " + "\n  ".join(FAILURES))

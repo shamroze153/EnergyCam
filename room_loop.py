@@ -2950,6 +2950,12 @@ def main():
     # plain mail goes as before
     try:
         night_setup = night_mail.load(args.config)
+        # 23 Dec: one more word as the peak begins about a room told of by day
+        # and still running. Off until Shamroze says yes (PEAK_REMINDER=1 in
+        # .env): it is a message he has not asked for
+        if os.getenv("PEAK_REMINDER") == "1":
+            alerter.evening = night_mail.window_start(
+                night_setup["assumptions"])
         if args.alerts:
             print(">> night alerts (%s-10:00) with pictures to %s" % (
                 night_setup["assumptions"].get("peak_start", "18:30"),

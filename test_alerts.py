@@ -95,6 +95,45 @@ def main():
     f.observe(0, 1, day(14), ac_state="on")
     check("  switched off, and on again hours later, is said again",
           names(a2.consider([f], day(15))), ["Finance"])
+    # 23 Dec: told of by day and still running when the peak begins: once more
+    peak = datetime.time(18, 30)
+    e = Alerter(gather_seconds=0, min_gap_seconds=0, seen_only=True,
+                evening=peak)
+    r20 = room(name="Room 20")
+    r20.observe(0, 1, day(13, 0), ac_state="on")
+    r20.observe(0, 1, day(14, 10), ac_state="on")
+    check("an AC left on is told of by day",
+          names(e.consider([r20], day(14, 10))), ["Room 20"])
+    for h, m in ((15, 0), (17, 0), (18, 29)):
+        r20.observe(0, 1, day(h, m), ac_state="on")
+        check("  not again at %d:%02d" % (h, m),
+              names(e.consider([r20], day(h, m))), [])
+    r20.observe(0, 1, day(18, 31), ac_state="on")
+    check("  and once more when the peak begins and it still runs",
+          names(e.consider([r20], day(18, 31))), ["Room 20"])
+    r20.observe(0, 1, day(21, 30), ac_state="on")
+    check("  once an evening, not every hour of it",
+          names(e.consider([r20], day(21, 30))), [])
+    check("  the time to act counts from the first word",
+          e.open["Room 20"], day(14, 10))
+    r20.observe(0, 1, day(22), ac_state="off")
+    check("  and its end is told as before",
+          [(n, round(m), how) for n, m, how in e.closed([r20], day(22))],
+          [("Room 20", 470, "switched off")])
+    late = Alerter(gather_seconds=0, min_gap_seconds=0, seen_only=True,
+                   evening=peak)
+    r21 = room(name="Room 21")
+    r21.observe(0, 1, day(17), ac_state="on")
+    r21.observe(0, 1, day(18, 10), ac_state="on")
+    check("one told of twenty minutes before the peak",
+          names(late.consider([r21], day(18, 10))), ["Room 21"])
+    r21.observe(0, 1, day(18, 40), ac_state="on")
+    check("  is not told of twice in half an hour",
+          names(late.consider([r21], day(18, 40))), [])
+    r21.observe(0, 1, day(20, 15), ac_state="on")
+    check("  but two hours on, still in the peak, it is",
+          names(late.consider([r21], day(20, 15))), ["Room 21"])
+
     dot = alerts.DOT
     check("Slack: one line -- the room, what, how long, since when",
           alerts.brief([f], day(15)), ":red_circle: *Finance*%sAC ON, nobody "

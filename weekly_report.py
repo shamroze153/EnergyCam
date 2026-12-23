@@ -161,7 +161,13 @@ def collect(now, url=None):
     # (campus_bills.mail_lines, from campus_bills.csv)
     try:
         import campus_bills
-        ke = campus_bills.mail_lines(campus_bills.load())
+        # 140-H's bill under way by its own meters (23 Dec)
+        cyc = ev.cycle_estimate(ev.day_series(readings, meters, None), meters,
+                                bills, local, int(a.get("bill_day") or
+                                                  ev.BILL_DAY))
+        got = ev.next_bill(cyc)
+        ke = campus_bills.mail_lines(campus_bills.load(), bills,
+                                     {"140-H": got} if got else None)
     except Exception:                                       # noqa: BLE001
         let_pass.note()
         ke = []

@@ -58,7 +58,8 @@ def load(conn, days=120):
     # shows a bill wants them. Adding them here rather than at each caller
     # is what stops one path holding a frame the next one cannot read.
     import analysis_view
-    bills = analysis_view.enrich_bills(bills)
+    import campus_bills
+    bills = analysis_view.enrich_bills(campus_bills.filled(bills))
     return meters, readings, bills
 
 

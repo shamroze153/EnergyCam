@@ -158,8 +158,11 @@ class Alerter:
 
     def __init__(self, send=True, gather_seconds=GATHER_SECONDS,
                  min_gap_seconds=MIN_GAP_SECONDS, cooldown=ROOM_COOLDOWN,
-                 seen_only=False):
+                 seen_only=False, evening=None):
         self.send = send
+        # a time of day (the peak tariff's start): a room told of before it
+        # and still running in its empty room then is told of once more
+        self.evening = evening
         self.gather_seconds = gather_seconds
         self.min_gap_seconds = min_gap_seconds
         self.cooldown = cooldown
@@ -230,12 +233,27 @@ class Alerter:
             return False
         if not room.due_for_check(now, hours):
             return False
-        if self.episode.get(room.name) == episode_of(room):
+        if self.episode.get(room.name) == episode_of(room) and \
+                not self.evening_again(room, now):
             return False                      # already said, same episode
         last = self.last_said.get(room.name)
         if last is not None and now - last < self.cooldown:
             return False                      # said recently, whatever the episode
         return True
+
+    def evening_again(self, room, now):
+        """Told of by day, and still seen running as the peak begins. 23 Dec:
+        141 Room 20 was told of at two in the afternoon of 21 December, and
+        its unit ran on for a night and a day with not a word more -- through
+        the dearest hours, the ones Shamroze had asked for by name ("peak time
+        to must", 17 Dec). Once an evening; it would have been one message in
+        those two weeks."""
+        last = self.last_said.get(room.name)
+        if self.evening is None or last is None or room.ac_state != "on":
+            return False
+        begins = now.replace(hour=self.evening.hour, second=0, microsecond=0,
+                             minute=self.evening.minute)
+        return last < begins <= now
 
     def consider(self, rooms, now, hours=None):
         """Gather what is due. Returns the rooms to write about, or []."""
@@ -271,7 +289,8 @@ class Alerter:
             self.episode[room.name] = episode_of(room)
             self.last_said[room.name] = now
             if room.ac_state == "on":
-                self.open[room.name] = now
+                # from the first word on: how long until somebody acted
+                self.open.setdefault(room.name, now)
         self.last_sent = now
         return ready
 

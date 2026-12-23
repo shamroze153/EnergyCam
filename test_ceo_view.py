@@ -206,7 +206,8 @@ for mode in ("light", "dark"):
     check("  better or not, next bills in lakh, how right", all(
         p in x for p in ("About the same", "Rs 630", "Rs 700", "Estimates, for "
                          "the room cameras read in both weeks", "foreseen",
-                         "lakh", "Usually right within", "People ", "Rupees "
+                         "lakh", "from past bills, usually within",
+                         "People ", "Rupees "
                          "estimated", "Counts the 52 of 143 ACs")))
     check("  the estimate of the units nobody reads is nowhere",
           "7,777" in x or "54,439" in x, False)
@@ -242,8 +243,16 @@ check("a campus not read, a week half watched: said, not filled in", all(
         "140-H not read", "Rs 2,000", "last 7 days, 5 of them watched whole")))
 bill = {"month": "2026-12", "rs": 1146850.0, "miss": None}
 check("a bill never tried on past months says only that it is an estimate",
-      ("Rs 11.5 lakh An estimate from past bills" in words(cv.page(
+      ("Rs 11.5 lakh Estimates: 140-H from past bills." in words(cv.page(
           "light", dict(f, bills=[(H, bill)])))))
+two = words(cv.page("light", dict(f, bills=[
+    (H, {"month": "2027-01", "rs": 541600.0, "miss": None, "by": "meters"}),
+    ("141-C/D", {"month": "2026-12", "rs": 1818392.0, "miss": 3.5})])))
+check("  two campuses waiting for different months say which, and how each "
+      "is known", [p in two for p in (
+          "The next bills", "140-H, Jan Rs 5.4 lakh", "141-C/D, Dec Rs 18.2 "
+          "lakh", "140-H by its meters; 141-C/D from past bills, usually "
+          "within 4%")], [True] * 4)
 
 odd = [dict(both[0], name="<i>H</i>", issues=[dict(
     both[1]["issues"][0], owner="<b>Us", where={"room": "141 <script>x"})])]

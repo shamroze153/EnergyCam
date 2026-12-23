@@ -232,17 +232,19 @@ def main():
         {"meter": "a", "period_start": "2026-09-01", "period_end":
          "2026-09-30", "units": 1.0, "amount_rs": 1.0}])
     base = savings.bill_baselines(bills, ["a", "b"], pd.Period("2026-11", "M"))
+    # K-Electric's October is 7 September to 6 October: 30 days (23 Dec)
     check("the last bill and the same month a year ago, units a day",
           [(b["label"], round(b["per_day"], 1)) for b in base],
-          [("Oct 2026", 20.0), ("Nov 2025", 20.0)])
+          [("Oct 2026", 20.7), ("Nov 2025", 19.4)])
     check("a month billed on only one meter is not a baseline",
           savings.bill_baselines(bills[bills["meter"] == "a"], ["a", "b"],
                                  pd.Period("2026-11", "M")), [])
     est = {"meters": {"a": 8.0, "b": 7.0}, "per_day": 15.0,
            "to": pd.Timestamp("2026-11-17 12:00", tz="UTC")}
     m = savings.scoreboard(this, est, bills)["meters"]
-    check("meters: 15 a day against 20 is a quarter less",
-          [round(b["change"]) for b in m["bills"]], [-25, -25])
+    # 17 November's units go on the December bill, which has no year before
+    check("meters: 15 a day against 20.7 is a quarter less",
+          [round(b["change"]) for b in m["bills"]], [-27])
 
     page = savings.scoreboard_page("light", savings.scoreboard(
         before + this, est, bills))

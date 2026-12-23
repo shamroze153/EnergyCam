@@ -2304,3 +2304,13 @@ days ago: 0.9 s.
   and 19 still in at midnight).
 * 141 Room 20: its AC on for 28 hours in an empty room, 21-22 December. True: display lit and louvre open in every picture.
 * The water tank's board: not one answer since 10 December; its address is on a network the laptop is not on.
+
+## 23 December 2026, 09:50 to 10:05
+
+* K-Electric's "November" bill is 7 October to 6 November; the page read it as 1 to 30 November, so the bill under way stood
+  beside the wrong month of 2025 and 2024: 47% and 57% less, where it is 41% and 8%. Every page, the chat and the Monday
+  mail now go by the days a bill really covers.
+* The November bill was only in campus_bills.csv, December's only in the database: each now fills the other. The CEO view
+  foretold Rs 11 lakh for 140-H's December bill, which had come at 7.4; it now gives January's by the meters, 5.4.
+* `verify_live`, every room, two rounds: 105 agree, nobody missed, two passers-by.
+* A second word on Slack at the peak about an AC still running: written, off, waiting for Shamroze's yes.

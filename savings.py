@@ -20,6 +20,7 @@ No Streamlit and no database: ledgers in, figures and HTML out.
 """
 import pandas as pd
 
+import analysis_view as av
 import energy_rooms as er
 import energy_view as ev
 import overview as ov
@@ -146,18 +147,18 @@ def against(c, rs):
 
 
 def bill_baselines(bills, codes, month):
-    """The latest month billed on every meter in `codes`, and `month` a year
-    earlier, each as units a day: [{label, kind, per_day, units, rs}]."""
+    """The latest bill of every meter in `codes`, and the one K-Electric calls
+    `month` a year earlier, each as units a day:
+    [{label, kind, per_day, units, rs}]."""
     if bills is None or not len(bills) or not codes:
         return []
     b = bills[bills["meter"].isin(list(codes))].copy()
     if b.empty:
         return []
-    b["end"] = pd.to_datetime(b["period_end"])
-    b["start"] = pd.to_datetime(b["period_start"])
-    # a bill's month is its middle, as everywhere else: 7 Nov to 7 Dec is
-    # November's (22 Dec: here it was called December's)
-    b["month"] = (b["start"] + (b["end"] - b["start"]) / 2).dt.to_period("M")
+    # named as K-Electric names it, by the month it is read in (23 Dec)
+    b = av.enrich_bills(b)
+    b["end"], b["start"] = b["period_end"], b["period_start"]
+    b["month"] = b["billed"].dt.to_period("M")
 
     def one(period, kind):
         m = b[b["month"] == period]
@@ -203,8 +204,7 @@ def scoreboard(days, est=None, bills=None, window=(18.5, 22.5)):
            "kwh": compare(this, before, "kwh"),
            "meters": None}
     if est:
-        month = pd.Timestamp(est["to"]).tz_convert(LOCAL).tz_localize(None) \
-            .to_period("M")
+        month = ev.under_way(est["to"])
         base = bill_baselines(bills, list(est["meters"]), month)
         for item in base:
             item["change"] = 100.0 * (est["per_day"] / item["per_day"] - 1)

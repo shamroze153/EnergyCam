@@ -23,6 +23,8 @@ card's "are we on track this bill?". The Overview's surfaces with Today's
 own status colours, every text colour 4.5:1 or better (WCAG AA) on the
 card, the page and its own wash -- test_overview measures them.
 """
+from datetime import timedelta
+
 import brand
 import come_back
 from overview import esc, OUTSIDE_ZONES as OUTSIDE, TOKENS as HOUSE
@@ -868,8 +870,11 @@ def power(meters, day=None, cycle=None, months=None, ac=None, solar=None):
         vals = [r[1][i] for r in rows]
         total.append(sum(vals) if all(v is not None for v in vals) else None)
     rs = cycle.get("rs") if cycle and cycle.get("rated") else None
-    span = ("%s to %s" % (cycle["start"].strftime("%d %b"),
-                          cycle["end"].strftime("%d %b"))) if cycle else ""
+    # K-Electric's own name for it (23 Dec): the past bills beside it are
+    # called by the month they were read in
+    span = ("%s to %s, the %s bill" % (
+        cycle["start"].strftime("%d %b"), cycle["end"].strftime("%d %b"),
+        (cycle["end"] - timedelta(days=1)).strftime("%b %Y"))) if cycle else ""
     # bars and the pace only from whole totals: a month with a meter's bill
     # missing is named, never drawn short
     bars, left_out = [], []

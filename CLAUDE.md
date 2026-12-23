@@ -493,6 +493,15 @@ over 22 C per bill period, units = base + k x CDD per campus (R2 0.69 /
 (Campus bills, chat "Bill vs weather" under Before vs after, or "mausam").
 `python campus_bills.py import` refreshes the heat too.
 
+Whose month is a bill (23 Dec): K-Electric's "November" is read on 7 November and is the use of 7 October to
+6 November (its own bill's reading date; the units follow the heat of those days, R2 .66/.81/.88, not the calendar
+month's, .45/.49/.52). The table's rows from the back of a bill are calendar months: a NAME, never dates.
+* `bill_entry.real_period` / `ke_month`, put on every bill by `analysis_view.enrich_bills` (`billed`): name and match
+  bills by `billed`, never by period_start or a bill's middle. The rows themselves are as they were typed.
+* Before, the bill under way stood beside the wrong month of other years: "57% less than Dec 2024" was 8%.
+* `campus_bills.csv` and the table fill each other (`filled`, `with_typed`), and 140-H's next bill is what its meters'
+  pace says (`energy_view.next_bill`): the CEO view had foretold Rs 11 lakh for a bill that had come at 7.4.
+
 MDI watch (17 Dec, a chat answer only -- "Peak (MDI)" under "Before vs
 after", or typed "mdi" / "peak"): `mdi_watch.py` over the ten working days
 (`rooms_dashboard.cached_mdi`): per meter (rooms.yaml `meter:`, else 140-H
@@ -662,7 +671,7 @@ service_plan.yaml under its asset ID.
 Bills on the page (9 Dec, Shamroze: "Claude na ho to bhi bill daal
 sakun"): the Energy tab's "Add a bill (from the paper bill)" --
 `rooms_dashboard.bill_form` / `write_bill`, rules in `bill_entry.py`
-(pure): meter, from / to (calendar months, as the table's bills are),
+(pure): meter, from / to (K-Electric reads on the 7th),
 units, rupees; the tariff, peak / off-peak units and MDI kW go at the head
 of `meter_bills.note` in one fixed shape (`compose_note` / `parse_note`);
 the back of the bill's past months as a row each. A rate outside Rs
@@ -674,7 +683,7 @@ bill's dates" + the month -> `bill_entry.guess_period` finds the 28-33 day
 stretch of the meter's daily units within 8% of the bill's units (else it
 asks for the dates); the latest bill with its own dates sets the bill under
 way's start day (`rooms_dashboard.bill_day`, else rooms.yaml `bill_day`, 7);
-a bill's month is its middle; the Today card says the last bill beside our
+a bill's month is K-Electric's own (23 Dec, below); the Today card says the last bill beside our
 readings over its dates (`bill_check`).
 
 Presence audit (9 Dec): the machines' export ends 2 Dec (Odoo since), so
@@ -1228,7 +1237,7 @@ it and says so once; restart the loop after the SQL is run.
   `power_html` + `rooms_dashboard.today_power`: units of the last whole day
   per meter, the AC a camera measured over the same two readings, this bill
   so far / expected, the last bill and the same month 1 and 2 years before
-  (bills are calendar months; the bill under way is the month it starts
+  (not so since 23 Dec, "Whose month is a bill"; it said: the month it starts
   in). The rated-kW guess for unread units came out above the first floor
   meter -- never put beside a meter. App audit: docs/app_audit_2026-12-01.md
   (`cached_summary`: the attendance summary once per export, not per 5 min).

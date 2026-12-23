@@ -399,17 +399,25 @@ def _bills_html(bills):
     if not bills:
         return ""
     import campus_bills as cb
-    month = datetime.strptime(bills[0][1]["month"], "%Y-%m").strftime("%B")
-    miss = ["%.0f%%" % b["miss"] for _, b in bills if b["miss"] is not None]
+    names = [datetime.strptime(b["month"], "%Y-%m").strftime("%B")
+             for _, b in bills]
+    # 23 Dec: 140-H's December bill had come while this foretold it, so the
+    # campuses may wait for bills of different months
+    month = names[0] if len(set(names)) == 1 else "The next"
+    how = [n + (" by its meters" if b.get("by") == "meters" else
+                " from past bills" + (
+                    ", usually within %.0f%%" % b["miss"]
+                    if b["miss"] is not None else "")) for n, b in bills]
     return (
         '<div class="cv-card"><div class="k">K-Electric, foreseen</div><div '
         'class="g">%s bills</div><div class="cv-ms">%s</div><small>%s</small>'
         '</div>' % (
             month, "".join(
                 '<div class="cv-m"><span>%s</span><b>Rs&nbsp;%s&nbsp;lakh</b>'
-                '</div>' % (esc(n), cb.lakh(b["rs"])) for n, b in bills),
-            "Usually right within %s." % " and ".join(miss)
-            if len(miss) == len(bills) else "An estimate from past bills."))
+                '</div>' % (esc(n) + ("" if month in names else ", " + m[:3]),
+                            cb.lakh(b["rs"]))
+                for (n, b), m in zip(bills, names)),
+            esc("Estimates: %s." % "; ".join(how))))
 
 
 def _quiet(f):

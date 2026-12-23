@@ -157,6 +157,14 @@ check("one who came daily to the machines' end is not sent to HR",
       (ws.get("Came daily"), ws.get("Not seen b")),
       (["Name 5"], ["Name 6"]))
 
+tops = [pp.top_html("light", es_, pp.stats(es_, TODAY)[0], DAYS, TODAY, "X")
+        for es_ in ([a, came, gone], [a, gone])]
+check("the top does not call them away either",
+      ("1 of these came to work on most days" in tops[0],
+       "on leave, at the other campus" in tops[0]), (True, False))
+check("  and says what it said where nobody is known to have come",
+      "on leave, at the other campus" in tops[1], True)
+
 print("-- when each team is in")
 wk = [d for d in DAYS]                      # Mon 7 .. Fri 18 Dec, 10 days
 tg = pp.together([person(str(i), dept="Tech", seen=[d for d in wk if
