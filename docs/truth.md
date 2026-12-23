@@ -196,6 +196,7 @@ places where they differ by more than the second it is written down, looked at b
 | right, and only the new one had them | 5 (two running through, one at the wall, two who came in by the turnstile) |
 | right, and only the old one had them | 4 (two in by the turnstile, two out of it) |
 | said by the new one, and nobody went | 3 OUT |
+| said by the new one, not settled by the pictures | 1 IN, 1 OUT |
 
 No nearer, and 60 to 85 ms a look for 57. The old finder at a softer bar (0.30, 0.35) finds none of the runners and loses
 one at the turnstile: `gate_count.CONF` stays 0.40. What is still missed is people hidden behind another at the turnstile:
