@@ -31,7 +31,7 @@ with sync_playwright() as p:
         viewport={"width": 390, "height": 800}, device_scale_factor=2, is_mobile=True, has_touch=True, user_agent=UA)
     pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
-    pg.goto("http://127.0.0.1:8652/", wait_until="load")
+    pg.goto("http://127.0.0.1:%s/" % (os.environ.get("TWIN_PORT") or 8652), wait_until="load")
     pg.wait_for_function("window.__rooms && window.twinWalk", timeout=300000); time.sleep(6)
     cdp = ctx.new_cdp_session(pg)
     if not DESK: cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})

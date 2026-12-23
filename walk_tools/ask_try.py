@@ -2,7 +2,7 @@
 place, an AC that goes off while its card is open, the night round, the way walked.
 Needs a fresh walk_tools/preview.py running.  usage: python walk_tools/ask_try.py [folder for pictures] [390] [ask] [way] [night] [walk]
 23 Dec 2026."""
-import json, sys, time
+import json, os, sys, time
 from playwright.sync_api import sync_playwright
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else None
@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errs.append(str(e)[:300]))
     pg.on("console", lambda m: errs.append(m.text[:300]) if m.type in ("error",) or m.text.startswith("ask") else None)
     pg.on("response", lambda r: r.status >= 400 and errs.append("%d %s" % (r.status, r.url)))
-    pg.goto("http://127.0.0.1:8652/frame", wait_until="load"); fr = pg.frames[1]
+    pg.goto("http://127.0.0.1:%s/frame" % (os.environ.get("TWIN_PORT") or 8652), wait_until="load"); fr = pg.frames[1]
     fr.wait_for_function("window.__rooms && window.twinWalk && window.askBuilding", timeout=300000); time.sleep(4)
     fr.evaluate("a => { const D = window.twinScene.D; D.ask = Object.assign(D.ask || {}, a); }", ASK)
     pg.evaluate(LIVE, [ON, OVER]); time.sleep(3)

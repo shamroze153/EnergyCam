@@ -3,7 +3,7 @@ and ends on the next floor; then the genset yard walked into and the fire drill'
 Needs walk_tools/preview.py running.  usage: python walk_tools/stairs_try.py
 13 Dec 2026: all nine approaches reached the next floor (H 8.5 s, Commons 6 s, Cafe 7 s).
 14 Dec: W is held all the way up (a stair is walked by the player now, not played)."""
-import time, json
+import os, time, json
 from playwright.sync_api import sync_playwright
 
 TRIES = [("H west side", 0, [27.4, 17.5], 1.5708), ("H front", 0, [29.6, 14.9], 3.1416), ("H back", 0, [29.6, 21.0], 0.0),
@@ -14,7 +14,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(channel="msedge", args=["--use-angle=d3d11", "--enable-gpu"])
     pg = b.new_page(viewport={"width": 1000, "height": 700}); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
-    pg.goto("http://127.0.0.1:8652/", wait_until="load")
+    pg.goto("http://127.0.0.1:%s/" % (os.environ.get("TWIN_PORT") or 8652), wait_until="load")
     pg.wait_for_function("window.__rooms && window.twinWalk", timeout=300000); time.sleep(5)
     pg.evaluate("window.twinWalk.st.toggle()"); time.sleep(5); pg.locator("canvas").first.focus()
     pg.evaluate("window.__ft = []; (function f(t) { window.__ft.push(t); requestAnimationFrame(f); })(performance.now());")

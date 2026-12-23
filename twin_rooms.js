@@ -27,6 +27,9 @@ catch (e) { document.getElementById('err').style.display = 'flex'; throw e; }
 R.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 1.75));
 R.setSize(wrap.clientWidth, wrap.clientHeight);
 R.outputColorSpace = THREE.SRGBColorSpace;
+// 23 Dec: a program's messages are not asked for: asking waits until it is made, a second or two in all
+// on a first visit (walk_tools/twin_prof.py; put `true` back to see a shader's error)
+R.debug.checkShaderErrors = false;
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
 // 3 Dec: phones get the sun's shadows too (a smaller map). They are drawn
 // only when a place is built or shown (autoUpdate off), not every frame, so
@@ -360,6 +363,7 @@ async function loadHumans() {
       // (11 Dec night) the walker in one piece: MakeHuman's own skeleton, four bones a vertex
       if (it.skin) { ge.setAttribute('skinIndex', new THREE.BufferAttribute(take(Uint8Array, it.v * 4, 1), 4));
         ge.setAttribute('skinWeight', new THREE.BufferAttribute(take(Uint8Array, it.v * 4, 1), 4, true)); }
+      if (it.pose === 's' || it.pose === 'u') farOf.set(ge, it.pose + ':' + it.name);
       const one = {g: ge, m: mats[it.atlas] || figMat, pivot: it.pivot, skin: it.skin};
       if (it.pose === 's' || it.pose === 'u') got[it.pose].push(one); else got.w[it.name] = one;
     }
@@ -367,7 +371,7 @@ async function loadHumans() {
     HUM.s = got.s; HUM.u = got.u; HUM.w = got.w;
     root.traverse(o => { if (o.userData.fig) { o.geometry = figure(...o.userData.fig); o.material = figMatOf(...o.userData.fig); } });
     if (HUM.onWalker) HUM.onWalker();
-    R.shadowMap.needsUpdate = true; invalidate(600);
+    herdDirty = true; R.shadowMap.needsUpdate = true; invalidate(600);
   } catch (e) {}
 }
 function figMatOf(sitting, k) { const H_ = HUM[sitting ? 's' : 'u']; return H_.length ? H_[k % H_.length].m : figMat; }
@@ -431,13 +435,26 @@ function person(x, z, sitting, parent, ry, k) {
 // as many as the people the cameras count there. (Defined before the rooms
 // are built: a const used by a builder must exist when the builder runs.)
 const workMat = new THREE.MeshBasicMaterial({map: T.work});
-function screenOn(m, ax, sg) {
-  const p = new THREE.Mesh(new THREE.PlaneGeometry(0.29, 0.26), workMat);
-  if (ax === 'x') { p.rotation.y = sg > 0 ? Math.PI / 2 : -Math.PI / 2; p.position.x = sg * 0.017; }
-  else { p.rotation.y = sg > 0 ? 0 : Math.PI; p.position.z = sg * 0.017; }
-  if (m.userData.wide) p.scale.set(1.8, 1.2, 1);       // a single 24-inch screen, not one of a pair
-  m.add(p);
+// 23 Dec: a room's lit screens are one mesh and follow the live count (they were made once, with the
+// people known as the room was built, and stayed so)
+const workGeo = new THREE.PlaneGeometry(0.29, 0.26), litOf = {};
+function seatScreens(r, g, seatMons, most, lit) {
+  delete litOf[r.name]; g.updateMatrixWorld(true);
+  const inv = g.matrixWorld.clone().invert(), at = [], upto = [0], p = new THREE.Object3D();
+  for (const ms of seatMons.slice(0, most)) {
+    for (const [m, ax, sg] of ms || []) {
+      if (ax === 'x') { p.rotation.set(0, sg > 0 ? Math.PI / 2 : -Math.PI / 2, 0); p.position.set(sg * 0.017, 0, 0); }
+      else { p.rotation.set(0, sg > 0 ? 0 : Math.PI, 0); p.position.set(0, 0, sg * 0.017); }
+      if (m.userData.wide) p.scale.set(1.8, 1.2, 1); else p.scale.set(1, 1, 1);       // a single 24-inch screen, not one of a pair
+      p.updateMatrix(); at.push(inv.clone().multiply(m.matrixWorld).multiply(p.matrix));
+    }
+    upto.push(at.length);
+  }
+  if (!at.length) return;
+  const im = new THREE.InstancedMesh(workGeo, workMat, at.length); at.forEach((m, i) => im.setMatrixAt(i, m)); im.computeBoundingSphere();
+  im.userData.noAO = true; g.add(im); litOf[r.name] = {im, upto}; lightUp(r.name, lit);
 }
+function lightUp(name, n) { const s = litOf[name]; if (s) { s.im.count = s.upto[Math.min(s.upto.length - 1, n || 0)]; s.im.visible = s.im.count > 0; } }
 
 // ------------------------------------------------------------ the rooms
 const cx = 13.4, cz = 5.3;     // the two rooms' middle on the plan
@@ -508,7 +525,7 @@ function roomGroup(r) {
   else if (r.opens === '+x') { g.position.set(r.x + r.w - cx, y, r.z - cz); g.rotation.y = -Math.PI / 2; }
   else if (r.opens === '+z') { g.position.set(r.x + r.w - cx, y, r.z + r.d - cz); g.rotation.y = Math.PI; }
   else g.position.set(r.x - cx, y, r.z - cz);
-  root.add(g); groups[r.name] = g; rooms[r.name] = r; return g;
+  g.userData.place = r.name; root.add(g); groups[r.name] = g; rooms[r.name] = r; return g;
 }
 function downlights(r, g, n, cols, key) {
   const rows = Math.ceil(n / cols), grp = new THREE.Group(); g.add(grp);
@@ -526,6 +543,9 @@ const built = {};
 function buildRoom(r) {
   if (built[r.name]) return;
   built[r.name] = 1;
+  try { buildPlace(r); } finally { try { dressPlace(groups[r.name]); } catch (e) {} tagStill(groups[r.name]); }      // (23 Dec: its pieces may be drawn joined)
+}
+function buildPlace(r) {
   const g = groups[r.name];
   r = local(r);                     // a room turned to the side is built in its own frame
   if (r.kind === 'entrance') { buildEntrance(r, g); return; }
@@ -618,7 +638,7 @@ function roomSign(r, g) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(h * asp, h), new THREE.MeshBasicMaterial({map: t, transparent: true, toneMapped: false}));
   const [px, pz] = w.door.p, [nx, nz] = w.door.n;
   m.position.set(px + nx * 0.09, H - 0.33, pz + nz * 0.09); m.rotation.y = Math.atan2(nx, nz);
-  m.userData.noAO = true; g.add(m);
+  m.userData.noAO = true; m.userData.sign = true; g.add(m);
 }
 function buildVisible() {
   D.rooms.forEach(r => { if (inView(r) && !hidden(r)) { try { buildRoom(r); } catch (e) {} } });
@@ -696,7 +716,7 @@ function bakeAO(r, g) {
   const W = Math.min(1024, Math.max(16, Math.round(r.w * PX))), Hh = Math.min(1024, Math.max(16, Math.round(r.d * PX)));
   const sx = W / r.w, sz = Hh / r.d;
   const c = document.createElement('canvas'); c.width = W; c.height = Hh;
-  const q = c.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, W, Hh);
+  const q = c.getContext('2d', {willReadFrequently: true}); q.fillStyle = '#000'; q.fillRect(0, 0, W, Hh);
   q.globalCompositeOperation = 'lighten';
   const inv = g.matrixWorld.clone().invert(), bb = new THREE.Box3();
   const soft = (x0, z0, x1, z1, s, a) => {
@@ -727,7 +747,7 @@ function bakeAO(r, g) {
   const p = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), new THREE.MeshBasicMaterial({color: 0x000000, alphaMap: t,
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2}));
   p.rotation.x = -Math.PI / 2; p.position.set(r.w / 2, 0.006, r.d / 2);
-  p.userData.noAO = true; p.renderOrder = -1;       // under the glass and the glows
+  p.userData.noAO = true; p.userData.ao = p.userData.still = 1; p.renderOrder = -1;       // under the glass and the glows
   g.add(p);
 }
 // baked the first time a room is shown: a phone opening on the entrance pays
@@ -763,7 +783,7 @@ function compactRoom(name) {
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.children.length || pick.has(o)) return;
     const m = o.material, ge = o.geometry, u = o.userData;
     if (!m || Array.isArray(m) || m.transparent || !ge || !ge.attributes.position || Object.keys(ge.morphAttributes).length) return;
-    if (u.room || u.sign || u.scan || u.acGlow || u.rad || !still(o)) return;   // (15 Dec: a leaf clump stays its own, for realPlant)
+    if (u.room || u.sign || u.scan || u.acGlow || u.rad || INST.has(ge) || !still(o)) return;   // (15 Dec: a leaf clump stays its own, for realPlant)
     rel.multiplyMatrices(inv, o.matrixWorld); if (rel.determinant() <= 0) return;
     bx.setFromObject(o); if (bx.min.y > y0 + 1.0 && bx.max.y > y0 + 3.0) return;
     const sig = m.uuid + '|' + (+o.castShadow) + (+o.receiveShadow) + '|' + o.renderOrder + '|' + (ge.index ? 'i' : 'n') + '|' +
@@ -779,7 +799,7 @@ function compactRoom(name) {
     b.list.forEach(x => x.dispose());
     if (!geo) continue;
     const mesh = new THREE.Mesh(geo, b.o.material);
-    mesh.castShadow = b.o.castShadow; mesh.receiveShadow = b.o.receiveShadow; mesh.renderOrder = b.o.renderOrder; mesh.userData.noAO = true;
+    mesh.castShadow = b.o.castShadow; mesh.receiveShadow = b.o.receiveShadow; mesh.renderOrder = b.o.renderOrder; mesh.userData.noAO = true; mesh.userData.still = 1;
     mesh.matrixAutoUpdate = false;           // (13 Dec: never moves -- not recomposed every frame)
     g.add(mesh); for (const o of b.objs) o.parent.remove(o);
   }
@@ -916,7 +936,13 @@ function buildReception(r, g) {
 const leafMat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.5});
 const LEAF_TONES = [[0.20, 0.34, 0.16], [0.27, 0.42, 0.19], [0.33, 0.47, 0.22], [0.24, 0.36, 0.14], [0.38, 0.46, 0.24]];
 const LEAF_M = LEAF_TONES.map(([lr, lg, lb]) => new THREE.MeshStandardMaterial({color: new THREE.Color(lr * 1.1, lg * 1.15, lb), roughness: 0.8}));
+const PLAIN_CLUMP = new Map();
 function clump(rad, seed) {
+  if (anth && (!phone || FAR.size)) {      // (23 Dec: the scanned plant is here already: the drawn one is only its size)
+    const k = rad.toFixed(2); let g = PLAIN_CLUMP.get(k);
+    if (!g) { g = new THREE.OctahedronGeometry(rad); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(0.25), 3)); PLAIN_CLUMP.set(k, g); }
+    const m = new THREE.Mesh(g, leafMat); m.castShadow = true; m.userData.rad = rad; m.userData.seed = seed; realPlant(m); return m;
+  }
   const geo = new THREE.IcosahedronGeometry(rad, phone ? 1 : 2), p = geo.attributes.position, q = rnd(seed);
   const tone = LEAF_TONES[Math.floor(q() * LEAF_TONES.length)], col = new Float32Array(p.count * 3), v = new THREE.Vector3(), seen = {};
   for (let i = 0; i < p.count; i++) {
@@ -939,7 +965,11 @@ function clump(rad, seed) {
 const PLANTS = []; let anth = null, anthAsked = false;
 function realPlant(m) {
   PLANTS.push(m);
-  if (anth) { setTimeout(() => dressPlant(m), 0); return; }
+  if (anth) setTimeout(() => dressPlant(m), 0); else askAnth();
+}
+const placeOf = o => { while (o && !(o.userData && o.userData.place)) o = o.parent; return o && o.userData.place; };
+function dressPlace(g) { if (anth) g.traverse(o => { if (o.userData.rad) dressPlant(o); }); }      // (a place just built: before it is shaded and joined)
+function askAnth() {
   if (anthAsked) return; anthAsked = true;
   let url; try { url = new URL('app/static/plants/anthurium/anthurium.gltf', document.baseURI).href; } catch (e) { return; }
   new GLTFLoader().load(url, gl => {
@@ -949,17 +979,20 @@ function realPlant(m) {
       const bb = new THREE.Box3().setFromObject(v), ctr = bb.getCenter(new THREE.Vector3()); c.position.sub(new THREE.Vector3(ctr.x, bb.min.y, ctr.z));
       v.userData.w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z); return v; }).filter(v => v.userData.w > 0.05);
     if (!parts.length) return;
+    parts.forEach(v => { const o = v.children[0]; INST.set(o.geometry, 'p:' + o.name); });
     anth = parts; PLANTS.forEach(dressPlant);
     try { R.shadowMap.needsUpdate = true; invalidate(600); } catch (e) {}
   }, undefined, () => {});
 }
 let plantsDressed = 0;
 function dressPlant(m) {
-  if (!anth || m.userData.real || m.userData.noReal || !m.parent || (phone && plantsDressed >= 60)) return;
+  if (!anth || m.userData.real || m.userData.noReal || !m.parent) return;
   let p = m.parent; while (p) { if (p.userData && p.userData.real) return; p = p.parent; }   // (a tree's canopy: the tree is dressed)
   const r = m.userData.rad, v = anth[(m.userData.seed || 0) % anth.length].clone(), s = r * 2.3 / v.userData.w;
+  // (23 Dec: past its sixtieth a phone takes the light copy, not the drawn clump)
+  if (phone && plantsDressed >= 60) { const f = FAR.get(INST.get(v.children[0].geometry)); if (!f) return; v.children[0].geometry = f; }
   v.scale.setScalar(s); v.position.copy(m.position); v.position.y -= r * 0.75; v.rotation.y = (m.userData.seed || 0) % 6;
-  m.parent.add(v); m.visible = false; m.userData.real = true; plantsDressed++;
+  m.parent.add(v); m.visible = false; m.userData.real = true; plantsDressed++; tagStill(v); joinAgain(placeOf(m));
 }
 function frond(len, droop) {
   // a palm frond: a long strip that narrows to its tip and bends down
@@ -998,6 +1031,9 @@ const REAL_TREES = []; let pachira = null, pachiraAsked = false;
 function realTree(t, h, seed) {
   REAL_TREES.push({t, h, seed});
   if (pachira) return dressTree(REAL_TREES[REAL_TREES.length - 1]);
+  askPachira();
+}
+function askPachira() {
   if (pachiraAsked) return; pachiraAsked = true;
   let url; try { url = new URL('app/static/plants/pachira/pachira.gltf', document.baseURI).href; } catch (e) { return; }
   new GLTFLoader().load(url, gl => {
@@ -1008,6 +1044,7 @@ function realTree(t, h, seed) {
       v.children.forEach(o => o.position.sub(new THREE.Vector3(c.x, bb.min.y, c.z)));
       v.userData.h = bb.max.y - bb.min.y; return v; }).filter(v => v.children.length && v.userData.h > 0.1);
     if (!parts.length) return;
+    parts.forEach(v => v.children.forEach(o => INST.set(o.geometry, 'p:' + o.name)));
     pachira = parts; REAL_TREES.forEach(dressTree);
     try { R.shadowMap.needsUpdate = true; invalidate(600); } catch (e) {}
   }, undefined, () => {});
@@ -1016,7 +1053,7 @@ function dressTree(e) {
   if (!pachira || e.t.userData.real) return;
   const v = pachira[e.seed % pachira.length].clone(), s = (e.h + 1.1) / v.userData.h;
   v.scale.setScalar(s); v.rotation.y = e.seed % 7;
-  e.t.children.forEach(c => { c.visible = false; }); e.t.add(v); e.t.userData.real = true;
+  e.t.children.forEach(c => { c.visible = false; }); e.t.add(v); e.t.userData.real = true; tagStill(v); joinAgain(placeOf(e.t));
 }
 function bushes(x0, z0, w, d, g, n) {
   const bed = box(w, 0.3, d, M.white, x0 + w / 2, 0.15, z0 + d / 2, g); box(w - 0.1, 0.02, d - 0.1, M.soil, x0 + w / 2, 0.31, z0 + d / 2, g);
@@ -1435,7 +1472,7 @@ function buildOpenOffice(r, g) {
   downlights(r, g, 12, 4, 'LT-01');
   people(r, g, seats);
   const lit = Math.min(seatMons.length, seats.length, r.people || 0);   // the counted people's screens are on
-  for (let i = 0; i < lit; i++) (seatMons[i] || []).forEach(([m, ax, sg]) => screenOn(m, ax, sg));
+  seatScreens(r, g, seatMons, seats.length, lit);
 }
 
 // 5 Dec, the realism pass (Shamroze: "real 3d h ab"), from dvr2 ch10 (13:46)
@@ -2812,18 +2849,20 @@ function people(r, g, spots) {
 function placePeople(name) {
   const c = crowd[name]; if (!c) return;
   const {r, g, spots} = c, src = rooms[name] || r;     // the live numbers are on the plan's own copy
+  lightUp(name, src.people);
   const old = []; g.traverse(o => { if (o.userData.person) old.push(o); });
   // 15 Dec (Shamroze's single-camera twin video: "motion filtering"): where each person was, so the
   // new figures walk there from the old places instead of jumping (glide, below)
   const was = old.filter(o => o.visible !== false).map(o => ({x: o.position.x, z: o.position.z, ry: o.rotation.y, s: !!(o.userData.fig || [])[0]}));
   old.forEach(o => o.parent && o.parent.remove(o));    // (shared geometry and material: nothing to free)
+  c.figs = []; herdDirty = true;
   const settle = () => glide(g, was);
   const n = Math.max(0, Math.min(60, src.people || 0));
   if (!n) return;
   // every seat in the room in the room's own frame: a sitter faces the way
   // their seat does (the nearest chair, sofa or armchair); somebody standing
   // faces into the room, a little turned
-  root.updateMatrixWorld(true);
+  root.updateMatrixWorld(); g.updateMatrixWorld(true);          // (23 Dec: not the whole building's, for every place that changed)
   const inv = g.matrixWorld.clone().invert(), v = new THREE.Vector3();
   const seatsHere = [];
   g.traverse(o => { if (o.userData.seatRy == null) return;
@@ -2844,7 +2883,7 @@ function placePeople(name) {
     if (ry == null) ry = Math.atan2(-(r.w / 2 - x), -(r.d / 2 - z)) + (((h >>> (i % 16)) % 7) - 3) * 0.15;
     const m = person(x, z, sitting, g, ry, (h + i * 7) % 10);
     try { m.visible = mode !== 'replay'; } catch (e) {}   // (`mode` is declared further down)
-    placed.push([x, z]);
+    placed.push([x, z]); c.figs.push(m);
   };
   // 1. where a camera joined to the plan sees their feet. Somebody counted
   // at a desk is nearly always in its chair, and the box's foot under a
@@ -2913,7 +2952,7 @@ function glideStep(now) {
     q.o.position.x = q.x0 + (q.x1 - q.x0) * e; q.o.position.z = q.z0 + (q.z1 - q.z0) * e;
     if (u >= 1) { q.o.rotation.y = q.ry1; GLIDE.splice(k, 1); }
   }
-  invalidate(150);
+  herdDirty = true; invalidate(150);
   if (GLIDE.length) requestAnimationFrame(glideStep); else { glideOn = false; R.shadowMap.needsUpdate = true; }
 }
 function acHalo(r, key, x, y, z, g) {
@@ -3028,7 +3067,7 @@ function select(id, from3d) {
   picks.forEach(o => { const a = o.userData.asset, m = o.material;
     if (!a || (a !== prev && a !== selected) || !m || !m.emissive) return;
     if (!o.userData.own) { o.userData.base = m.emissive.getHex(); o.material = m.clone(); o.userData.own = true; }
-    o.material.emissive.setHex(a === selected ? 0x3b82f6 : o.userData.base); });
+    o.material.emissive.setHex(a === selected ? 0x3b82f6 : o.userData.base); if (o.userData.pal != null) palPut(o.userData.pal, o.material); });
   panel(); popAsset(from3d); invalidate(600);
   // the selected row in view (a floor's list is long; a phone's panel short)
   const row = selected && side.querySelector('.a.sel');
@@ -3712,6 +3751,7 @@ function piece(key) {
     else if (k === 'ground') buildGround(g); else if (k === 'roofs') buildRoofs(g); else if (k === 'stilts') buildStilts(l, g);
     else if (k === 'cstair') stair(g); else if (k === 'cafeU') buildCafeU(g);
   } catch (e) { console.warn('structure', key, e); }
+  tagStill(g); lotPart(key);
   return g;
 }
 // the walls between the camera and the inside are hidden (not in "Outside")
@@ -3729,7 +3769,7 @@ function cutaway() {
     if (w.g.visible !== keep) { w.g.visible = keep; changed = true; }
   }
   // (mid-stride the sun's shadows wait until the figure stands: never a hitch while walking)
-  if (changed) { if (walkSt && walkSt.on && walkSt.moving) walkSt.shadowLater = true; else R.shadowMap.needsUpdate = true; invalidate(300); }
+  if (changed) { if (walkSt && walkSt.on && walkSt.moving) walkSt.shadowLater = true; else if (J.drawn) J.shade = performance.now(); else R.shadowMap.needsUpdate = true; invalidate(300); }     // (23 Dec: nor while the building is turned)
 }
 function showShells() {
   if (is141) return;
@@ -3750,6 +3790,7 @@ const THROUGH = {1: ['Courtyard'], 2: ['Courtyard']};
 function through() {
   const l = view.startsWith('floor:') ? +view.slice(6) : null;
   for (const n of THROUGH[l] || []) { const r = rooms[n]; if (!r) continue;
+    if (joined()) { groups[n].visible = true; continue; }          // (the worker builds it)
     try { buildRoom(r); } catch (e) {}
     if (!baked[n]) { root.updateMatrixWorld(true); baked[n] = 1; try { bakeAO(local(r), groups[n]); } catch (e) {} try { compactRoom(n); } catch (e) {} }
     groups[n].visible = true; }
@@ -3758,7 +3799,9 @@ const backdropList = [];
 function backdrops() { backdropList.forEach(m => { m.visible = view === m.userData.backdrop; }); }
 function show(v) { if (phOn) leaveCameraView(true);
   if (walkSt && walkSt.on && v !== 'floor:' + walkSt.l) walkSt.exit(true);
-  view = v; buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r) && !hidden(r); }); through(); backdrops(); showShells(); bakeVisible(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; }
+  // 23 Dec: a floor or the whole building answers at once and fills in (work); a place alone is built here
+  view = v; const jn = joined(); if (!jn) buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r) && !hidden(r); }); through(); backdrops(); showShells(); if (!jn) bakeVisible();
+  drawSet(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; poke(30); }
 function frame() {
   // from the front, through the glass (as his FM-Twin looks in)
   // 5 Dec night: "Outside" -- the annex, the garden and the building from the
@@ -3898,6 +3941,349 @@ cv.addEventListener('pointerup', e => {
   if (o && o.userData.asset) select(o.userData.asset, true);
   else if (o && o.userData.room && (wide(view) || view.startsWith('floor:'))) show(o.userData.room);
 });
+
+// ================================================= 23 Dec: one drawing
+// Shamroze: "3d behtar karo ... chez hang na ho, smooth chale". From outside, a floor or the whole
+// building was drawn piece by piece: 1,650 draws a frame on the ground floor, 2,800 for the whole
+// building (450 ms a frame on a slow phone), and each place was built in one go when its floor was
+// chosen (2.2 s without an answer). In those views the still pieces are now drawn as joined copies:
+//  - the places of a floor in lots of a few (`J.list`), and each part of the building's shell; a lot's
+//    pieces are joined by what their surface is made of. A piece's colour, gloss, glow and texture
+//    size come from a small table (PAL, a row a material), so a hundred materials are one draw;
+//  - plants and people are drawn as many of one shape at once (herdSync), a light copy of the shape
+//    (static/far, walk_tools/far_shapes.py) where they are far from the eye;
+//  - the glows of a lot are one draw, its contact shadows and its name signs one picture each.
+// The pieces themselves stay where they were, on the layer the camera does not draw but the finger
+// still finds (JL): clicks, seats, live figures and colours work on them as before. One place alone,
+// the walk and the camera view draw the pieces themselves, as before. Nothing is built in one go: the
+// worker (`work`) builds, shades and joins in steps of ~12 ms, what is on screen first, then, while
+// nobody turns it, the other floors. Any builder's pieces are joined: nothing here knows a room.
+const JL = 1, J = {on: !!R.capabilities.isWebGL2, list: [], of: {}, drawn: false, walk: false, shade: false, touch: 0, slow: [], uber: new Map()};
+ray.layers.enable(JL);
+const PAL = (() => { const rows = phone ? 32 : 64, a = new Float32Array(1024 * rows * 4), t = new THREE.DataTexture(a, 1024, rows, THREE.RGBAFormat, THREE.FloatType);
+  t.needsUpdate = true; return {a, t, max: rows * 256, n: 0, of: new Map(), pic: new Set()}; })();
+// a texture's size and place on its piece: [repeat x, y, offset x, y]; null where it is turned
+function uvOf(t) { if (!t) return [1, 1, 0, 0]; if (t.channel) return null; if (t.matrixAutoUpdate) t.updateMatrix();
+  const e = t.matrix.elements; return Math.abs(e[1]) + Math.abs(e[3]) > 1e-6 ? null : [e[0], e[4], e[6], e[7]]; }
+function palPut(k, m) {
+  const a = PAL.a, o = k * 16, c = m.color, e = m.emissive, g = m.emissiveIntensity == null ? 1 : m.emissiveIntensity, u = PAL.pic.has(k) ? null : uvOf(m.map || m.roughnessMap), n = uvOf(m.normalMap);
+  a[o] = c.r; a[o + 1] = c.g; a[o + 2] = c.b; a[o + 3] = m.roughness == null ? 1 : m.roughness;
+  a[o + 4] = e ? e.r * g : 0; a[o + 5] = e ? e.g * g : 0; a[o + 6] = e ? e.b * g : 0; a[o + 7] = m.metalness || 0;
+  a.set(u || [1, 1, 0, 0], o + 8); a[o + 12] = n ? n[0] : 1; a[o + 13] = n ? n[1] : 1; a[o + 14] = m.normalScale ? m.normalScale.x : 1; a[o + 15] = m.transparent ? m.opacity : 1;
+  PAL.t.needsUpdate = true;
+}
+function palRow(m, asset, pic) {        // (an asset's pieces have rows of their own: a tapped one turns blue)
+  const k = m.uuid + '|' + (asset || '') + (pic ? '|p' : ''); let r = PAL.of.get(k);
+  if (r == null) { if (PAL.n >= PAL.max) return -1; r = PAL.n++; PAL.of.set(k, r); if (pic) PAL.pic.add(r); }
+  palPut(r, m); return r;
+}
+function palShader(s) {
+  s.uniforms.tPal = {value: PAL.t};
+  s.vertexShader = 'attribute float aM;\nuniform highp sampler2D tPal;\nvarying vec4 vPC;\nvarying vec4 vPE;\nvarying vec2 vPN;\n' +
+    'vec4 palAt(int k) { int i = int(aM + 0.5) * 4 + k; return texelFetch(tPal, ivec2(i % 1024, i / 1024), 0); }\n' +
+    s.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvPC = palAt(0); vPE = palAt(1); { vec4 pa = palAt(2), pb = palAt(3); vPN = pb.zw;\n' +
+      '#ifdef USE_MAP\nvMapUv = uv * pa.xy + pa.zw;\n#endif\n#ifdef USE_ROUGHNESSMAP\nvRoughnessMapUv = uv * pa.xy + pa.zw;\n#endif\n#ifdef USE_NORMALMAP\nvNormalMapUv = uv * pb.xy;\n#endif\n}');
+  const ch = THREE.ShaderChunk;
+  s.fragmentShader = 'varying vec4 vPC;\nvarying vec4 vPE;\nvarying vec2 vPN;\n' + s.fragmentShader
+    .replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( vPC.rgb, vPN.y );')
+    .replace('vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = vPE.rgb;')
+    .replace('#include <roughnessmap_fragment>', ch.roughnessmap_fragment.replace('= roughness;', '= vPC.a;'))
+    .replace('#include <metalnessmap_fragment>', ch.metalnessmap_fragment.replace('= metalness;', '= vPE.a;'))
+    .replace('#include <normal_fragment_maps>', ch.normal_fragment_maps.replace(/normalScale/g, 'vec2(vPN.x)'));
+}
+const texSig = t => t ? [t.source.uuid, t.wrapS, t.wrapT, t.colorSpace, t.anisotropy, t.minFilter, t.magFilter].join() : '-';
+const ODD_MAPS = ['aoMap', 'lightMap', 'bumpMap', 'displacementMap', 'emissiveMap', 'metalnessMap', 'alphaMap', 'envMap'];
+const INST = new Map();            // a scanned plant's shape -> its name among the light copies
+const FAR = new Map(), farOf = new Map();          // the light copies by name; a person's full shape -> its name
+const plainHook = THREE.Material.prototype.onBeforeCompile;
+// what a piece can be joined with: the same key, the same draw; null = it is drawn by itself
+function classOf(o) {
+  const m = o.material, ge = o.geometry, u = o.userData;
+  if (!m || Array.isArray(m) || !ge || !ge.attributes.position || !ge.attributes.normal || Object.keys(ge.morphAttributes).length || m.wireframe || !m.color || m.onBeforeCompile !== plainHook) return null;
+  const std = m.type === 'MeshStandardMaterial', base = m.type === 'MeshBasicMaterial', cast = +o.castShadow, sh = cast + '|' + o.renderOrder + '|' + m.side + '|' + (m.polygonOffset ? m.polygonOffsetFactor + ',' + m.polygonOffsetUnits : ''),
+    bare = !ODD_MAPS.some(k => m[k]) && !m.flatShading && m.depthTest && m.blending === THREE.NormalBlending, plain = bare && !m.transparent && m.depthWrite;
+  if (u.ao && m.alphaMap && m.alphaMap.image) return {kind: 'ao', key: 'ao'};
+  if (u.sign && m.map && m.map.image && uvOf(m.map)) return {kind: 'sign', key: 'sign'};
+  if (plain && (std || base) && uvOf(m.map) && uvOf(m.normalMap)) {
+    // a small picture used once on a piece (a poster, a screen, a panel): on one sheet with the lot's others
+    if (m.map && !m.normalMap && !m.roughnessMap && small(m.map) && once(ge, uvOf(m.map))) return {kind: 'pic', key: ['p', base ? 'b' : 's', sh, m.vertexColors, m.toneMapped, m.envMapIntensity, m.alphaTest].join('|')};
+    if (base) return {kind: 'pal', key: ['b', sh, texSig(m.map), m.vertexColors, m.toneMapped, m.alphaTest].join('|')};
+    const nu = uvOf(m.normalMap), ru = uvOf(m.roughnessMap), mu = uvOf(m.map || m.roughnessMap);
+    if ((!m.normalMap || (m.normalScale.x === m.normalScale.y && !nu[2] && !nu[3])) && (!m.roughnessMap || (ru && ru.every((v, i) => v === mu[i]))))
+      return {kind: 'pal', key: ['s', sh, texSig(m.map), texSig(m.normalMap), texSig(m.roughnessMap), m.vertexColors, m.envMapIntensity, m.alphaTest].join('|')};
+  }
+  // glass and other tinted sheets with no picture on them: their tint and how clear they are, from the table
+  if (bare && m.transparent && !m.map && !m.normalMap && !m.roughnessMap && !m.vertexColors && !m.alphaTest && (std || base || (m.type === 'MeshPhysicalMaterial' && !m.transmission && !m.clearcoat && !m.sheen)))
+    return {kind: 'tint', key: ['t', base ? 'b' : 's', sh, m.toneMapped, m.envMapIntensity].join('|')};
+  if (u.asset) return null;        // (its own material may change: it stays itself)
+  const maps = m.map || ODD_MAPS.some(k => m[k]) || m.normalMap || m.roughnessMap;
+  return {kind: 'own', key: ['o', sh, o.receiveShadow, m.vertexColors, !!ge.attributes.color, maps ? m.uuid : [m.type, m.color.getHex(), m.opacity, m.roughness, m.metalness, m.emissive ? m.emissive.getHex() : 0, m.emissiveIntensity,
+    m.transparent, m.depthWrite, m.blending, m.transmission, m.clearcoat, m.ior, m.envMapIntensity, m.alphaTest, m.toneMapped, m.polygonOffset, m.flatShading].join()].join('|')};
+}
+// (a picture with no relief gets a level one: one program on the graphics card less to wait for)
+const FLATN = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); FLATN.needsUpdate = true;
+const small = x => { const im = x.image; return !!im && im.width <= 512 && im.height <= 512 && im.width * im.height > 4 && x.colorSpace === THREE.SRGBColorSpace; };
+function once(ge, w) {        // is the picture laid on it once, not repeated? (mirrored, it may run -1..0)
+  const U = ge.attributes.uv; if (!U || U.count > 4000) return false; let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+  for (let i = 0; i < U.count; i++) { const x = U.getX(i), y = U.getY(i); if (x < a) a = x; if (x > b) b = x; if (y < c) c = y; if (y > d) d = y; }
+  const s = w[0] < 0 ? 1 : 0, x0 = Math.min(a * w[0], b * w[0]) + w[2] + s, x1 = Math.max(a * w[0], b * w[0]) + w[2] + s, y0 = Math.min(c * w[1], d * w[1]) + w[3], y1 = Math.max(c * w[1], d * w[1]) + w[3];
+  return x0 > -0.002 && x1 < 1.002 && y0 > -0.002 && y1 < 1.002;
+}
+function uberOf(key, m, pic) {
+  let u = pic ? null : J.uber.get(key); if (u) return u; const k0 = key[0];
+  const common = {side: m.side, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, vertexColors: m.vertexColors, alphaTest: m.alphaTest};
+  if (k0 === 'p') u = key[2] === 'b' ? new THREE.MeshBasicMaterial(Object.assign({map: pic, toneMapped: m.toneMapped}, common)) : new THREE.MeshStandardMaterial(Object.assign({map: pic, normalMap: FLATN, envMapIntensity: m.envMapIntensity}, common));
+  else if (k0 === 't') { u = key[2] === 'b' ? new THREE.MeshBasicMaterial(Object.assign({toneMapped: m.toneMapped}, common)) : new THREE.MeshStandardMaterial(Object.assign({envMapIntensity: m.envMapIntensity}, common));
+    u.transparent = true; u.depthWrite = false; u.forceSinglePass = true; }        // (panes behind panes, in any order)
+  else if (k0 === 'b') u = new THREE.MeshBasicMaterial(Object.assign({map: m.map, toneMapped: m.toneMapped}, common));
+  else u = new THREE.MeshStandardMaterial(Object.assign({map: m.map, normalMap: m.normalMap || (m.map ? FLATN : null), roughnessMap: m.roughnessMap, envMapIntensity: m.envMapIntensity}, common));
+  u.onBeforeCompile = palShader; if (!pic) J.uber.set(key, u); return u;
+}
+// one piece written into its lot's arrays, in the building's own frame
+function fillPiece(A, it, vo, io) {
+  const ge = it.o.geometry, at = ge.attributes, P = at.position, N = at.normal, U = at.uv, C = at.color, I = ge.index, n = P.count, e = it.e;
+  const a = e[0], b = e[1], c = e[2], d = e[4], f = e[5], g = e[6], h = e[8], i = e[9], j = e[10], tx = e[12], ty = e[13], tz = e[14];
+  const k0 = f * j - g * i, k1 = g * h - d * j, k2 = d * i - f * h, k3 = i * c - j * b, k4 = j * a - h * c, k5 = h * b - i * a, k6 = b * g - c * f, k7 = c * d - a * g, k8 = a * f - b * d;
+  const flip = a * k0 + b * k1 + c * k2 < 0, s = flip ? -127 : 127, raw = P.array instanceof Float32Array && !P.isInterleavedBufferAttribute ? P.array : null;
+  const pos = A.pos, nor = A.nor, bb = A.bb;
+  for (let v = 0, q = vo * 3, r = vo * 4; v < n; v++, q += 3, r += 4) {
+    let x, y, z; if (raw) { x = raw[v * 3]; y = raw[v * 3 + 1]; z = raw[v * 3 + 2]; } else { x = P.getX(v); y = P.getY(v); z = P.getZ(v); }
+    const X = a * x + d * y + h * z + tx, Y = b * x + f * y + i * z + ty, Z = c * x + g * y + j * z + tz;
+    pos[q] = X; pos[q + 1] = Y; pos[q + 2] = Z;
+    if (X < bb[0]) bb[0] = X; if (X > bb[3]) bb[3] = X; if (Y < bb[1]) bb[1] = Y; if (Y > bb[4]) bb[4] = Y; if (Z < bb[2]) bb[2] = Z; if (Z > bb[5]) bb[5] = Z;
+    x = N.getX(v); y = N.getY(v); z = N.getZ(v);
+    const nx = k0 * x + k3 * y + k6 * z, ny = k1 * x + k4 * y + k7 * z, nz = k2 * x + k5 * y + k8 * z, l = s / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+    nor[r] = nx * l; nor[r + 1] = ny * l; nor[r + 2] = nz * l;
+  }
+  if (U) { const w = it.uv; for (let v = 0, q = vo * 2; v < n; v++, q += 2) { const x = U.getX(v), y = U.getY(v); A.uv[q] = w ? x * w[0] + w[2] : x; A.uv[q + 1] = w ? y * w[1] + w[3] : y; } }
+  if (A.row) A.row.fill(it.row, vo, vo + n);
+  if (A.col) for (let v = 0, q = vo * 4; v < n; v++, q += 4) { A.col[q] = C ? C.getX(v) * 65535 : 65535; A.col[q + 1] = C ? C.getY(v) * 65535 : 65535; A.col[q + 2] = C ? C.getZ(v) * 65535 : 65535; A.col[q + 3] = 65535; }
+  const m = I ? I.count : n, x1 = flip ? 2 : 1, x2 = flip ? 1 : 2, ia = I && I.array;
+  for (let t = 0; t + 2 < m; t += 3) { A.idx[io + t] = vo + (ia ? ia[t] : t); A.idx[io + t + 1] = vo + (ia ? ia[t + x1] : t + x1); A.idx[io + t + 2] = vo + (ia ? ia[t + x2] : t + x2); }
+}
+const freeUp = at => { at.onUpload(function () { this.array = null; }); return at; };        // (on the graphics card: not kept twice)
+// several small pictures laid on one sheet: each piece's texture place on it
+function sheet(list, texOf) {
+  const W = phone ? 1024 : 2048, pad = 4, by = list.slice().sort((p, q) => texOf(q.o).image.height - texOf(p.o).image.height); let x = 0, y = 0, row = 0;
+  const on = new Map();
+  for (const it of by) { const im = texOf(it.o).image, had = on.get(im); if (had) { it.at = had; it.dup = true; continue; } if (im.width + 2 * pad > W) return null; if (x + im.width + 2 * pad > W) { x = 0; y += row; row = 0; } it.at = [x + pad, y + pad, im.width, im.height]; on.set(im, it.at); x += im.width + 2 * pad; row = Math.max(row, im.height + 2 * pad); }
+  const Hh = y + row, w = y ? W : x; if (Hh > 4096) return null;
+  const c = document.createElement('canvas'); c.width = w; c.height = Hh; const g = c.getContext('2d', {willReadFrequently: true});      // (kept in memory: read back from the graphics card it took 0.35 s)
+  for (const it of by) { const [ax, ay, aw, ah] = it.at, im = texOf(it.o).image, t = uvOf(texOf(it.o));
+    if (!it.dup) { g.drawImage(im, 0, 0, aw, 1, ax, ay - pad, aw, pad); g.drawImage(im, 0, ah - 1, aw, 1, ax, ay + ah, aw, pad);       // (the edge goes on a little, so the small mips do not bleed)
+    g.drawImage(im, 0, 0, 1, ah, ax - pad, ay, pad, ah); g.drawImage(im, aw - 1, 0, 1, ah, ax + aw, ay, pad, ah); g.drawImage(im, ax, ay); }
+    const sx = t[0] < 0 ? 1 : 0;   // a mirrored sign: -u is 1 - u
+    it.uv = [t[0] * aw / w, t[1] * ah / Hh, (ax + (t[2] + sx) * aw) / w, 1 - (ay + ah) / Hh + t[3] * ah / Hh]; }
+  const t = new THREE.CanvasTexture(c); t.anisotropy = phone ? 2 : 4; t.onUpdate = () => { c.width = c.height = 1; t.onUpdate = null; }; return t;
+}
+const haloU = {uK: {value: 0.9}, map: {value: haloTex}};
+const haloMat = new THREE.ShaderMaterial({uniforms: haloU, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  vertexShader: 'attribute vec4 aP;\nattribute vec3 aC;\nvarying vec2 vU;\nvarying vec3 vC;\nvoid main() { vU = uv; vC = aC; vec4 mv = modelViewMatrix * vec4(aP.xyz, 1.0); mv.xy += position.xy * aP.w; gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform float uK;\nuniform sampler2D map;\nvarying vec2 vU;\nvarying vec3 vC;\nvoid main() { vec4 t = texture2D(map, vU); gl_FragColor = vec4(vC * t.rgb, uK * t.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+function haloMesh(list) {
+  const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1), P = new Float32Array(list.length * 4), C = new Float32Array(list.length * 3);
+  g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
+  list.forEach((it, i) => { const e = it.e, c = it.o.material.color; P.set([e[12], e[13], e[14], Math.hypot(e[0], e[1], e[2])], i * 4); C.set([c.r, c.g, c.b], i * 3); });
+  g.setAttribute('aP', new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute('aC', new THREE.InstancedBufferAttribute(C, 3)); g.instanceCount = list.length;
+  const m = new THREE.Mesh(g, haloMat); m.frustumCulled = false; m.renderOrder = 0.3;
+  list.forEach((it, i) => { it.o.userData.glowAt = [g.attributes.aC, i]; }); return m;
+}
+// a changed colour (an AC's glow, a tapped asset) on the joined copies too
+function reGlow(o) { const w = o.userData.glowAt; if (w) { const c = o.material.color; w[0].setXYZ(w[1], c.r, c.g, c.b); w[0].needsUpdate = true; } }
+function tagStill(g) { g.traverse(o => { if (!o.userData.person && !(o.parent && o.parent.userData.person)) o.userData.still = 1; }); }
+
+// ---- the lots: a floor's places (inside the building and round it apart), and the parts of the shell
+function lotKey(r) {
+  for (const l of Object.keys(THROUGH)) if (THROUGH[l].includes(r.name)) return r.name;         // (seen from other floors too)
+  const x = r.x + r.w / 2, z = r.z + r.d / 2, inn = is141 || (x > BUILDING[0] && x < BUILDING[0] + BUILDING[2] && z > BUILDING[1] && z < BUILDING[1] + BUILDING[3]);
+  return (r.level || 0) + (inn ? ' in' : ' out');
+}
+function makeLots() {
+  const by = {}; for (const r of D.rooms) (by[lotKey(r)] || (by[lotKey(r)] = [])).push(r);
+  const most = phone ? 7 : 12;
+  for (const k of Object.keys(by).sort((p, q) => Math.abs(parseInt(p) || 0) - Math.abs(parseInt(q) || 0))) {
+    const rs = by[k].sort((p, q) => p.z - q.z), n = Math.ceil(rs.length / most), each = Math.ceil(rs.length / n);
+    for (let i = 0; i < rs.length; i += each) { const lot = {key: k + ':' + i, rooms: rs.slice(i, i + each).map(r => r.name), todo: true, L: 0}; J.list.push(lot); lot.rooms.forEach(n2 => { J.of[n2] = lot; }); }
+  }
+}
+if (J.on) makeLots();
+function lotPart(key) { if (!J.on || J.of['#' + key]) return; const lot = {key: '#' + key, part: key, todo: true, L: 0}; J.of['#' + key] = lot; J.list.push(lot); }
+const topsOf = lot => lot.part ? [parts[lot.part]] : lot.rooms.map(n => groups[n]);
+const lotShown = lot => topsOf(lot).some(g => g.visible);
+const joined = () => J.on && !phOn && !(walkSt && walkSt.on) && (wide(view) || view.startsWith('floor:'));
+function* makeLot(lot) {
+  for (const n of lot.rooms || []) {
+    if (!built[n]) { try { buildRoom(rooms[n]); } catch (e) {} if (J.drawn) layLot(lot, true); yield 'build ' + n; }
+    if (!baked[n]) { baked[n] = 1; groups[n].updateMatrixWorld(true); try { bakeAO(local(rooms[n]), groups[n]); } catch (e) {} if (J.drawn) layLot(lot, true); yield 'shade ' + n; }
+    if (!compacted[n]) { try { compactRoom(n); } catch (e) {} if (J.drawn) layLot(lot, true); yield 'compact ' + n; }
+  }
+  if (!J.shadowKit) { J.shadowKit = []; yield* warmShadows(); }
+  lot.joining = true; yield* joinLot(lot); lot.joining = false;
+}
+function* joinLot(lot) {
+  const RI = root.matrixWorld.clone().invert(), rel = new THREE.Matrix4(), bins = new Map(), glow = [], herd = [], hid = [], cut = new Set(cutWalls.map(w => w.g));
+  for (const L of [...GATE_LEAVES, ...PE_LEAVES]) L.p.userData.moves = 1;
+  const at = o => rel.multiplyMatrices(RI, o.matrixWorld).elements.slice();
+  const take = o => {
+    const u = o.userData;
+    if (!u.still || u.person || u.cut || u.backdrop || u.moves || (o.visible === false && !cut.has(o))) return;
+    if (o.isSprite) glow.push({o, e: at(o)});
+    else if (o.isMesh && INST.has(o.geometry)) { herd.push({g: o.geometry, m: o.material, e: at(o), cast: o.castShadow}); hid.push(o); }
+    else if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh) {
+      const c = classOf(o);
+      if (c) { let b = bins.get(c.key); if (!b) bins.set(c.key, b = {key: c.key, kind: c.kind, list: [], nv: 0, ni: 0}); u.pal = null;
+        b.list.push({o, e: at(o), row: 0}); b.nv += o.geometry.attributes.position.count; b.ni += o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count; }
+    }
+    for (const k of o.children) take(k);
+  };
+  for (const g of topsOf(lot)) { g.updateMatrixWorld(true); for (const o of g.children) take(o); yield 'gather ' + lot.key; }
+  const out = new THREE.Group(); out.matrixAutoUpdate = false; out.visible = false;
+  for (const b of bins.values()) {
+    if (b.list.length < 2 && b.kind !== 'pal' && b.kind !== 'pic') continue;
+    const o0 = b.list[0].o, tab = b.kind === 'pal' || b.kind === 'pic' || b.kind === 'tint'; let mat;
+    if (b.kind === 'pic') { const t = sheet(b.list, o => o.material.map); if (!t) continue; t.colorSpace = THREE.SRGBColorSpace; b.sheet = t; mat = uberOf(b.key, o0.material, t); yield 'sheet ' + lot.key; }
+    else if (b.kind === 'ao' || b.kind === 'sign') {
+      const t = sheet(b.list, o => b.kind === 'ao' ? o.material.alphaMap : o.material.map); if (!t) continue;
+      if (b.kind === 'ao') mat = new THREE.MeshBasicMaterial({color: 0x000000, alphaMap: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2});
+      else { t.colorSpace = THREE.SRGBColorSpace; mat = new THREE.MeshBasicMaterial({map: t, transparent: true, toneMapped: false}); }
+      b.sheet = t; yield 'sheet ' + lot.key;
+    } else if (tab) mat = uberOf(b.key, o0.material);
+    else { mat = o0.material; if (mat.transparent && mat.depthWrite) { mat = mat.clone(); mat.depthWrite = false; b.mine = mat; } }       // (panes behind panes, in any order)
+    const A = {pos: new Float32Array(b.nv * 3), nor: new Int8Array(b.nv * 4), uv: new Float32Array(b.nv * 2), idx: new (b.nv > 65535 ? Uint32Array : Uint16Array)(b.ni), row: tab ? new Float32Array(b.nv) : null,
+      col: mat.vertexColors ? new Uint16Array(b.nv * 4) : null, bb: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]};
+    let vo = 0, io = 0, k = 0;
+    if (tab) { for (const it of b.list) it.row = palRow(it.o.material, it.o.userData.asset, b.kind === 'pic'); if (b.list.some(it => it.row < 0)) continue; }
+    for (const it of b.list) { it.o.userData.pal = tab ? it.row : null; fillPiece(A, it, vo, io); vo += it.o.geometry.attributes.position.count; io += it.o.geometry.index ? it.o.geometry.index.count : it.o.geometry.attributes.position.count; hid.push(it.o); if (++k % 8 === 0) yield 'join ' + lot.key; }
+    const ge = new THREE.BufferGeometry();
+    ge.setAttribute('position', freeUp(new THREE.BufferAttribute(A.pos, 3))); ge.setAttribute('normal', freeUp(new THREE.BufferAttribute(A.nor, 4, true))); ge.setAttribute('uv', freeUp(new THREE.BufferAttribute(A.uv, 2)));
+    if (A.row) ge.setAttribute('aM', freeUp(new THREE.BufferAttribute(A.row, 1))); if (A.col) ge.setAttribute('color', freeUp(new THREE.BufferAttribute(A.col, 4, true)));
+    ge.setIndex(freeUp(new THREE.BufferAttribute(A.idx, 1)));
+    ge.boundingBox = new THREE.Box3(new THREE.Vector3(A.bb[0], A.bb[1], A.bb[2]), new THREE.Vector3(A.bb[3], A.bb[4], A.bb[5])); ge.boundingSphere = ge.boundingBox.getBoundingSphere(new THREE.Sphere());
+    const m = new THREE.Mesh(ge, mat); m.castShadow = b.kind !== 'ao' && b.kind !== 'sign' && o0.castShadow; m.receiveShadow = tab ? !!mat.isMeshStandardMaterial : o0.receiveShadow; m.matrixAutoUpdate = false; m.userData.noAO = true;
+    m.userData.free = b.sheet || b.mine ? [b.sheet, b.mine || mat] : null;
+    m.renderOrder = b.kind === 'ao' ? -1 : b.kind === 'sign' ? 0.2 : mat.transparent && !o0.renderOrder ? 0.5 : o0.renderOrder; out.add(m);
+    yield 'joined ' + lot.key;
+  }
+  if (glow.length) { const m = haloMesh(glow); out.add(m); glow.forEach(it => hid.push(it.o)); }
+  // its programs are made ready beside the page (a link waited for in a frame stopped everything for a
+  // second or two on a first visit), and its pictures sent one by one
+  const put = new Set(hid), left = [];
+  for (const g of topsOf(lot)) g.traverse(o => { if ((o.isMesh || o.isSprite) && o.userData.still && o.visible !== false && !put.has(o)) left.push(o); });
+  yield* warm([...out.children, ...left], lot.key);
+  // the new copy takes the old one's place in one frame
+  const old = lot.g2; lot.g2 = out; lot.herd = herd; lot.hid = hid; root.add(out); out.updateMatrixWorld(true); if (old) dropG2(old);
+  const H_ = new Set(hid); for (const o of hid) o.matrixAutoUpdate = false;                 // (still: not worked out again every frame)
+  for (const g of topsOf(lot)) g.traverse(o => { if (o.userData.still) o.layers.set(J.drawn && H_.has(o) ? JL : 0); });
+  lot.ready = true; lot.L = J.drawn ? JL : 0; out.visible = J.drawn && lotShown(lot); herdDirty = true;
+}
+const sent = new Set(), warmed = new Set();
+// the lights alone stand for the scene (compile looks through all of it for them)
+const lit = {isScene: true, traverseVisible: f => { f(hemi); f(key); }, get environment() { return scene.environment; }, get fog() { return scene.fog; }, get background() { return null; }};
+const compile = list => R.compileAsync({traverse: f => list.forEach(f), traverseVisible: () => {}}, cam, lit);
+function* warm(list, name) {
+  let left = 0; const by = new Map();
+  for (const o of list) { const m = o.material; if (!m || Array.isArray(m)) continue; const k = m.uuid + (o.isInstancedMesh ? 'i' : '') + (o.receiveShadow ? 's' : ''); if (!warmed.has(k)) { warmed.add(k); by.set(k, o); } }
+  const all = [...by.values()];
+  for (let i = 0; i < all.length; i += 3) { left++; const done = () => { left--; }; compile(all.slice(i, i + 3)).then(done, done); yield 'programs ' + name; }
+  for (const o of all) for (const k of ['map', 'normalMap', 'roughnessMap', 'alphaMap']) { const x = o.material[k];
+    if (x && x.image && !sent.has(x.source)) { sent.add(x.source); R.initTexture(x); yield 'picture ' + name; } }
+  for (let i = 0; left && i < 400; i++) yield 'wait';
+}
+// the shadows' own programs (three.js makes these in the frame that first needs them): a shut piece, an
+// open one, one with holes in its picture -- each alone and as many at once
+function* warmShadows() {
+  const g = new THREE.BufferGeometry(), rt = new THREE.WebGLRenderTarget(4, 4), list = [];
+  for (const o of [{side: THREE.BackSide}, {side: THREE.DoubleSide}, {side: THREE.DoubleSide, map: FLATN, alphaTest: 0.5}]) for (const many of [false, true]) {
+    const m = new THREE.MeshDepthMaterial(Object.assign({depthPacking: THREE.RGBADepthPacking}, o)); list.push(many ? new THREE.InstancedMesh(g, m, 1) : new THREE.Mesh(g, m)); }
+  let left = 0; const done = () => { left--; };
+  for (const o of list) { left++; R.setRenderTarget(rt); const p = compile([o]); R.setRenderTarget(null); p.then(done, done); yield 'programs shadows'; }
+  for (let i = 0; left && i < 400; i++) yield 'wait';
+  J.shadowKit = list; rt.dispose();       // (kept: a program is thrown away with its last material)
+}
+function dropG2(g) { root.remove(g); g.traverse(m => { if (m.geometry) m.geometry.dispose(); for (const x of (m.userData.free || [])) if (x) x.dispose(); }); }
+function layLot(lot, fresh) {
+  // drawn joined: the pieces go to the finger's layer (what is still being built shows once it is joined)
+  const L = J.drawn ? JL : 0; if (lot.L === L && !fresh) return; lot.L = L;
+  if (lot.ready && !fresh) { for (const o of lot.hid) o.layers.set(L); return; }
+  const h = lot.ready ? new Set(lot.hid) : null;
+  for (const g of topsOf(lot)) g.traverse(o => { if (o.userData.still) o.layers.set(h && !h.has(o) ? 0 : L); });
+}
+function drawSet() {
+  if (!J.on) return;
+  const b = joined(); J.drawn = b; herdG.visible = b; herdDirty = true;
+  for (const lot of J.list) { if (lot.g2) lot.g2.visible = b && lotShown(lot); layLot(lot); }
+  if (!b) for (const n of Object.keys(crowd)) for (const o of crowd[n].figs || []) { o.layers.set(0); o.children.forEach(c => c.layers.set(0)); }
+}
+function joinAgain(name) { const lot = J.of[name]; if (!lot || !(lot.ready || lot.joining)) return; lot.gen = null; lot.joining = false; lot.todo = true; poke(200); }
+// ---- the worker: a step at a time, what is on screen first
+// last of all, the programs one place alone and the walk will draw with
+let later2 = {key: 'alone', gen: (function* () { for (const r of D.rooms) { const list = []; groups[r.name].traverse(o => { if ((o.isMesh || o.isSprite) && o.material) list.push(o); }); yield* warm(list, r.name); } later2 = null; })()};
+let jT = 0;
+function poke(ms) { if (J.on && !jT) jT = setTimeout(work, ms || 0); }
+function work() {
+  jT = 0; const t0 = performance.now();
+  if ((walkSt && walkSt.on) || phOn || document.hidden) { poke(1500); return; }        // (the walk builds its own floors)
+  let lot = J.drawn ? J.list.find(c => c.todo && c.part && lotShown(c)) || J.list.find(c => c.todo && lotShown(c)) : null; const need = !!lot;
+  if (!lot) { lot = J.list.find(c => c.todo) || later2; if (!lot) return; if (t0 - J.touch < 1200) { poke(700); return; } }
+  if (!lot.gen) lot.gen = makeLot(lot);
+  const most = need ? 11 : 5; let wait = 0;
+  do {
+    const a = performance.now(), g = lot.gen; let s; try { s = g.next(); } catch (e) { console.warn('join', lot.key, e); lot.todo = false; lot.gen = null; break; }
+    const d = performance.now() - a; if (d > 25) { J.slow.push([Math.round(d), s.value || 'end ' + lot.key]); if (J.slow.length > 80) J.slow.shift(); }
+    if (s.value === 'wait') { wait = 12; break; }
+    if (lot.gen !== g) break;          // (a plant came in meanwhile: joined again)
+    if (s.done) { lot.todo = false; lot.gen = null; if (need) { cutaway(); if (mode !== 'live') paint(); R.shadowMap.needsUpdate = true; invalidate(400); } break; }
+  } while (performance.now() - t0 < most);
+  poke(wait || (need ? 0 : phone ? 60 : 30));
+}
+// ---- plants and people: many of a shape in one draw, a light copy of it beyond NEAR metres
+const herdG = new THREE.Group(), HERD = new Map(), NEAR = phone ? 9 : 14; let herdDirty = true; const herdAt = new THREE.Vector3(1e9, 0, 0), _hm = new THREE.Matrix4(), _hf = new THREE.Matrix4();
+herdG.visible = false; herdG.matrixAutoUpdate = false; root.add(herdG);
+function herdSync() {
+  if (!herdDirty && cam.position.distanceToSquared(herdAt) < 1) return;
+  herdDirty = false; herdAt.copy(cam.position);
+  for (const p of HERD.values()) p.n = p.f = 0;
+  const X = MX * cam.position.x, Y = cam.position.y, Z = cam.position.z, near = NEAR * NEAR;
+  const put = (geo, mat, far, e, cast, ro) => {
+    let p = HERD.get(geo); if (!p) HERD.set(geo, p = {geo, mat, a: [], b: [], n: 0, f: 0, cast, ro}); p.mat = mat; p.far = far;
+    const dx = e[12] - X, dy = e[13] - Y, dz = e[14] - Z; if (far && dx * dx + dy * dy + dz * dz > near) p.b[p.f++] = e; else p.a[p.n++] = e;
+  };
+  for (const lot of J.list) if (lot.herd && lot.herd.length && lotShown(lot)) for (const h of lot.herd) put(h.g, h.m, FAR.get(INST.get(h.g)), h.e, h.cast, 0);
+  for (const n of Object.keys(crowd)) {
+    const g = groups[n], c = crowd[n]; if (!g || !g.visible || !built[n]) continue; const lot = J.of[n], wait = lot && !lot.ready;
+    g.updateMatrix();
+    for (const o of c.figs || []) {
+      o.layers.set(JL); const foot = o.children[0]; if (foot) foot.layers.set(JL);
+      if (wait || o.visible === false) continue;            // (a place still being built: its people come with it)
+      o.updateMatrix(); _hm.multiplyMatrices(g.matrix, o.matrix); put(o.geometry, o.material, FAR.get(farOf.get(o.geometry)), _hm.elements.slice(), true, 0);
+      if (foot) { foot.updateMatrix(); put(foot.geometry, foot.material, null, _hf.multiplyMatrices(_hm, foot.matrix).elements.slice(), false, -1); }
+    }
+  }
+  const draw = (p, k, geo, list, n) => {
+    let m = p[k];
+    if (n && (!m || m.instanceMatrix.count < n)) { if (m) { herdG.remove(m); m.dispose(); } m = p[k] = new THREE.InstancedMesh(geo, p.mat, Math.ceil(n * 1.4 / 8) * 8); m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = p.cast; m.receiveShadow = p.cast; m.renderOrder = p.ro; m.userData.noAO = true; herdG.add(m); m.updateMatrixWorld(true);
+      const w = m; w.userData.wait = true; compile([w]).then(() => { w.userData.wait = false; w.visible = w.count > 0; R.shadowMap.needsUpdate = true; invalidate(300); }, () => {}); }
+    if (!m) return; m.count = n; m.visible = n > 0 && !m.userData.wait; if (!n) return; m.geometry = geo; m.material = p.mat;
+    for (let i = 0; i < n; i++) m.instanceMatrix.array.set(list[i], i * 16); m.instanceMatrix.needsUpdate = true;
+  };
+  for (const p of HERD.values()) { draw(p, 'mn', p.geo, p.a, p.n); draw(p, 'mf', p.far || p.geo, p.b, p.f); }
+}
+async function loadFar() {
+  try {
+    const res = await fetch(new URL('app/static/far/' + (phone ? 'far.bin' : 'far_hd.bin'), document.baseURI).href); if (!res.ok) return;
+    const buf = await res.arrayBuffer(), n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let off = 4 + n;
+    const take = (T_, len, size) => { const a = new T_(buf, off, len); off += (len * size + 3) & ~3; return a; };
+    for (const it of head) {
+      const P = take(Int16Array, it.v * 3, 2), N = take(Int8Array, it.v * 3, 1), U = it.uv === 'u2' ? take(Uint16Array, it.v * 2, 2) : take(Float32Array, it.v * 2, 4), C = it.col ? take(Uint8Array, it.v * 3, 1) : null, I_ = take(Uint16Array, it.i, 2);
+      const pos = new Float32Array(it.v * 3); for (let j = 0; j < pos.length; j++) { const a = j % 3; pos[j] = it.min[a] + (P[j] + 32768) / 65535 * (it.max[a] - it.min[a]); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2, it.uv === 'u2'));
+      if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setIndex(new THREE.BufferAttribute(I_, 1)); FAR.set(it.name, g);
+    }
+    herdDirty = true; invalidate(300);
+  } catch (e) {}
+}
+// the graphics card forgot everything (a phone's page long in the background): the copies are made again
+cv.addEventListener('webglcontextrestored', () => { PAL.t.needsUpdate = true; for (const lot of J.list) { if (lot.g2) { dropG2(lot.g2); lot.g2 = null; } lot.ready = false; lot.gen = null; lot.todo = true; } drawSet(); poke(50); });
 
 // =================================================== 3 Dec: intelligence
 // Shamroze's brief: a manager enters the building, picks a floor and at once
@@ -4300,13 +4686,14 @@ function paint() {
     deskDiscs(r.name);
     groups[r.name].traverse(p => { if (p.userData.person) p.visible = mode !== 'replay'; });
   });
+  herdDirty = true;
   invalidate(700);
 }
 
 // --------------------------------------------- drawing only when needed
 let dirty = 0;
 function invalidate(ms) { dirty = Math.max(dirty, performance.now() + (ms || 500)); }
-ctl.addEventListener('change', () => { depthFit(); cutaway(); invalidate(300); });
+ctl.addEventListener('change', () => { J.touch = performance.now(); depthFit(); cutaway(); invalidate(300); });
 ['pointerdown', 'wheel', 'touchstart'].forEach(e => cv.addEventListener(e, () => invalidate(1200), {passive: true}));
 function resize() { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
   R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); invalidate(800); }
@@ -5444,7 +5831,11 @@ async function useRealMaterials() {
   let base;
   try { base = new URL('app/static/tex/', document.baseURI).href; } catch (e) { return; }
   const L = new THREE.TextureLoader();
-  const one = (name, srgb) => new Promise(res => L.load(base + name + '.webp', t => {
+  // 23 Dec: unpacked beside the page where the browser can (as an <img> a picture is unpacked in the
+  // frame that first draws it: up to 0.2 s each on a busy laptop)
+  const bm = /Chrome\//.test(navigator.userAgent) && typeof createImageBitmap === 'function' ? new THREE.ImageBitmapLoader().setOptions({imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'}) : null;
+  const one = (name, srgb) => new Promise(res => (bm || L).load(base + name + '.webp', x => {
+    const t = bm ? new THREE.Texture(x) : x; if (bm) { t.flipY = false; t.needsUpdate = true; }
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 6; res(t);
   }, undefined, () => res(null)));
@@ -5505,18 +5896,24 @@ function rebuildBuilt() {
   }
   for (const arr of [picks, glows]) { const keep = arr.filter(o => !gone.has(o)); arr.length = 0; arr.push(...keep); }
   { const keep = cutWalls.filter(w => !gone.has(w.g)); cutWalls.length = 0; cutWalls.push(...keep); }
-  buildVisible(); bakeVisible(); R.shadowMap.needsUpdate = true;
+  for (const lot of J.list) { lot.ready = false; lot.gen = null; lot.todo = true; }      // (the old copies stay on screen until the new are joined)
+  if (joined()) poke(0); else { buildVisible(); bakeVisible(); }
+  drawSet(); R.shadowMap.needsUpdate = true;
   if (selected) { const s = selected; selected = null; select(s); }
   paint();
   invalidate(900);
 }
+loadFar().then(() => { if (phone) PLANTS.forEach(dressPlant); }); if (wide(view)) { askAnth(); askPachira(); }        // (with the textures, not after them)
 await useRealMaterials();
 // 13 Dec: a phone gets the same studio light, from a 256-px copy (~0.1 MB)
 {
   try {
     new RGBELoader().load(new URL('app/static/tex/' + (phone ? 'art_studio_256.hdr' : 'art_studio_1k.hdr'), document.baseURI).href, t => {
       const pm = new THREE.PMREMGenerator(R);
-      scene.environment = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose();
+      if (t.image.width === 1024) scene.environment = pm.fromEquirectangular(t).texture;
+      else { const s = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), new THREE.MeshBasicMaterial({map: t, side: THREE.BackSide, toneMapped: false}));
+        t.mapping = THREE.UVMapping; ball.scale.x = -1; ball.rotation.y = Math.PI / 2; s.add(ball); scene.environment = pm.fromScene(s, 0, 0.1, 100).texture; ball.geometry.dispose(); ball.material.dispose(); }
+      t.dispose(); pm.dispose();
       invalidate(800);
     });
   } catch (e) {}
@@ -5524,12 +5921,13 @@ await useRealMaterials();
 
 // opening on the whole campus: its shell first, then (lazyBuild) the places
 // seen from outside
-let lazyQ = wide(view) ? D.rooms.filter(r => !hidden(r)) : null;
-if (!lazyQ) buildVisible();
+// (23 Dec: by the worker, in steps; lazyBuild is for a browser that cannot draw joined copies)
+let lazyQ = !J.on && wide(view) ? D.rooms.filter(r => !hidden(r)) : null;
+if (!lazyQ && !joined()) buildVisible();
 D.rooms.forEach(r => { groups[r.name].visible = inView(r) && !hidden(r); });
 through(); backdrops(); showShells();
-bakeVisible();
-drawBar(); panel(); frame();
+if (!joined()) bakeVisible();
+drawSet(); drawBar(); panel(); frame(); poke(60);
 R.shadowMap.needsUpdate = true;
 document.getElementById('load').style.display = 'none';
 // ~12 ms of building at a time, so a phone keeps drawing and can be turned
@@ -5557,16 +5955,18 @@ let t0 = performance.now();
 (function loop(now) {
   requestAnimationFrame(loop);
   if (document.hidden) return;
-  const walking = walkSt && walkSt.on;
+  const walking = !!(walkSt && walkSt.on);
+  if (walking !== J.walk) { J.walk = walking; drawSet(); }
   if (walking) walkSt.step(now);
+  if (J.shade && now - J.shade > 350) { J.shade = 0; R.shadowMap.needsUpdate = true; invalidate(60); }      // (the picture stands: the sun's shadows with it)
   if (now > dirty) return;
   const k = 0.75 + 0.25 * Math.sin((now - t0) / 380);
-  glows.forEach(s => { s.material.opacity = k; });
+  if (J.drawn) { haloU.uK.value = k; herdSync(); } else glows.forEach(s => { s.material.opacity = k; });
   if (!walking) ctl.update();
   R.render(scene, cam); if (walking) walkSt.frames++;
 })(performance.now());
-// the halos breathe slowly even when nothing moves, so they read as "glowing"
-if (!phone) setInterval(() => invalidate(400), 1600);
+// (23 Dec: the halos breathe while the picture moves. They had been drawn again every 1.6 s with nothing
+// moving, on a computer: its fan ran for a tab nobody touched)
 
 // ------------------------------------------- 7 Dec: live, not a pass behind
 // Shamroze: "3d shayad live nai h ... jese x room e 2 banday dekhara 3d me
@@ -5588,7 +5988,7 @@ function liveChip() {
 }
 function acGlow(name) {
   const g = groups[name], r = rooms[name]; if (!g || !r) return;
-  g.traverse(o => { if (o.userData.acGlow) o.material.color.setHex(acColour(r.ac)); });
+  g.traverse(o => { if (o.userData.acGlow) { o.material.color.setHex(acColour(r.ac)); reGlow(o); } });
 }
 function liveIntel(r) {
   // the intelligence views' "People now": the room's, its floor's
@@ -5711,6 +6111,7 @@ window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, draws: () =>
             floorRecv: (() => { let n = 0, t = 0; root.traverse(o => { if (o.isMesh && o.visible && o.userData.room) { t++; if (o.receiveShadow) n++; } }); return n + '/' + t; })()}; },
   walk: () => walkSt && Object.assign({on: walkSt.on, l: walkSt.l, p: walkSt.p.map(v => +v.toFixed(2)), segs: walkSt.segs.length, frames: walkSt.frames, near: walkSt.near,
     calls: R.info.render.calls, tris: R.info.render.triangles, pr: R.getPixelRatio()}, walkSt.info ? walkSt.info() : {}),
+  join: () => ({lots: J.list.map(l => [l.key, !!l.ready, l.g2 ? l.g2.children.length : 0]), rows: PAL.n, slow: J.slow, todo: J.list.filter(l => l.todo && lotShown(l)).length}),
   walkCam: m => walkSt && walkSt.camMode && walkSt.camMode(m), walkAdapt: on => { if (walkSt) walkSt.adapt = !!on; },
   walkMove: (x, z, dx, dz, n) => walkSt && walkSt.on ? walkSt.tryMove(x, z, dx, dz, n) : null,
   // a built place's door on the plan: its middle and the way out (checks)
