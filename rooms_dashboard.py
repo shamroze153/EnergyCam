@@ -6713,7 +6713,13 @@ def cached_progress_cloud(bucket, day=None):
         return None
     finally:
         conn.close()
-    return progress_data.from_payloads(rows) if rows else None
+    if not rows:
+        return None
+    # 23 Dec: a finished day hardly anybody was at their desk is not theirs
+    import productivity_view
+    cfg, people, made, hours = progress_data.from_payloads(rows)
+    return cfg, productivity_view.own_days(
+        people, pd.Timestamp.now(tz=PKT).strftime("%Y-%m-%d")), made, hours
 
 
 def twin(mode, employees=None, height=640):

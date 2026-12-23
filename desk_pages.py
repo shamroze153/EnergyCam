@@ -27,7 +27,10 @@ def cached_progress(today, stamp, bucket, hours):
                                                   "desk_names.csv")])
     if people is None:
         people = progress_data.build(cfg, today, hours)
-    return cfg, people
+    # 23 Dec: a finished day hardly anybody was at their desk is not theirs
+    import productivity_view
+    return cfg, productivity_view.own_days(
+        people, pd.Timestamp.now(tz=PKT).strftime("%Y-%m-%d"))
 
 
 SIGHT_GUESS = "guess"                # the picker's "yes, it is them"

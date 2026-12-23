@@ -143,6 +143,55 @@ check("  under their own department", got["7"]["dept"], "Design")
 check("  and the hours are known", pp.stats([got["7"]], TODAY)[0]["7"][
     "level"] in ("hours", "full"))
 
+print("-- a desk hardly anybody was at (23 Dec)")
+
+
+def desk_day(d, a, b, mins, watched=700.0):
+    return {"day": d, "first": pd.Timestamp("%s %s" % (d, a)),
+            "last": pd.Timestamp("%s %s" % (d, b)), "watched_min": watched,
+            "span_min": 60.0 * (int(b[:2]) - int(a[:2])), "desk_min": mins,
+            "in_min": 200.0, "desk_pct": .5, "breaks": 2, "long_min": 40.0,
+            "share": .3}
+
+
+six = [desk_day(d, "10:30", "19:30", 300.0) for d in DAYS[:6]]
+by = desk_day(DAYS[6], "18:36", "18:50", 14.0)
+one_ = pv.own_days([{"code": "x.1-1", "days": [by], "history": six + [by]}],
+                   TODAY)[0]
+check("under half an hour: a desk seen empty, the minutes kept",
+      [(h["first"], h["last"], h["desk_min"], h["passing"], h["desk_pct"])
+       for h in one_["history"][-1:]], [(None, None, 0.0, 14.0, None)])
+check("  the same in the board's days", one_["days"][0]["first"], None)
+check("  a day at the desk is as it was", one_["history"][:6] == six)
+check("  what came in is not touched", by["desk_min"], 14.0)
+check("  twice is once", pv.own_days([one_], TODAY)[0] == one_)
+check("today is left until it is over", pv.own_days(
+    [{"history": [by]}], DAYS[6])[0]["history"], [by])
+check("a camera hardly watched says nothing either way", pv.own_days(
+    [{"history": [dict(by, watched_min=60.0)]}], TODAY)[0]["history"][0][
+    "desk_min"], 14.0)
+check("half an hour is a day of theirs", pv.own_days(
+    [{"history": [dict(by, desk_min=30.0)]}], TODAY)[0]["history"][0][
+    "first"] is not None)
+check("nobody, nothing", pv.own_days(None), [])
+
+
+def card(hist_, days_, eid="7"):
+    return {e["eid"]: e for e in pv.employees(
+        rows, {"7": {"name": "B"}, "9": {"name": "N"}},
+        [{"employee_id": eid, "name": "B", "recorder": "dvr2",
+          "code": "dvr2.1-1", "history": hist_, "days": days_}],
+        now=pd.Timestamp(TODAY + " 20:00"))}[eid]
+
+
+one_b, two_b = card(six, six[-4:]), card(six + [by], six[-4:] + [by])
+check("whoever stood at their desk for 14 minutes changes nothing on a card",
+      [(two_b[k] == one_b[k]) for k in ("usual_in", "hours", "attendance",
+                                        "desk", "productivity")],
+      [True] * 5)
+check("a name on a desk nobody uses: no desk score, not a score of 2",
+      card([by], [by], "9")["desk"], None)
+
 print("-- who waits for what")
 nov = [d.strftime("%Y-%m-%d") for d in pd.date_range("2026-11-19",
                                                      "2026-12-02")

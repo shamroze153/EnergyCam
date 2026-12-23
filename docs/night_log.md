@@ -2369,3 +2369,8 @@ days ago: 0.9 s.
   19 December, no other; rooms.yaml put right, their one zone with them; two desk names on the old view let go (nobody had
   sat there since 9 December; people/desk_moves.csv has them); H Smoking Area's zone lay on the garden path, now on the
   tree trunk alone; cd_nvr3's eight channels with no camera are no longer asked for; (3) `view_check.py`, a night job.
+* 23 Dec 17:30. Loop restarted 17:07 with the kept days worked out beforehand: passes 345 and 384 s, Squat Wolf Room 2
+  "unknown", Room 24 empty by eye and on the page, 190 small views kept. Then the presence cards: a named desk's finished
+  day under 30 minutes no longer counts as its owner's (188 such days since 3 December; their first sight was 3-7 h off
+  the person's usual). 90 of 378 cards changed; against the machines' own times (to 2 December) the usual time in went
+  from 1.11 h off to 0.73 (41 people nearer, 8 farther). Bars of 15 to 120 minutes tried: at 30 the hours are the machines'.

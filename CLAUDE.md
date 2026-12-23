@@ -189,6 +189,10 @@ The report card (23 Dec, night): one person, one way of measuring (`productivity
   Any new sign about a person: shuffle their days first, and see how often luck says it.
 * A desk seen empty is no day away: days present and time out of the building are the machines' alone, "to 02 Dec".
 * The card's top says what the list says (`usual_tiles`, presence_page.stat): first seen, last seen, days seen.
+* A finished day with under 30 minutes at the named desk is not its owner's day (`productivity_view.own_days`, put on
+  the board's people where the page loads them and in `employees`): somebody stood there, or it is their old desk. On
+  such days the "first seen" was 3 to 7 hours off that person's usual; 90 of 378 cards leaned on one. Without them the
+  cameras' usual time in is 0.73 h from the machines' own (1.11), and the hours a day are the machines'.
 * What anybody does at the desk (computer / phone / talking) is not read, shown or scored any more
   (`progress_data.AT_DESK_READ` False; docs/truth.md): by eye "on the phone" was right 8-11 times of 32, "talking" 9-15 of
   24, and "computer" only said whether the camera sees the screen. The score is attendance and desk, half each. The

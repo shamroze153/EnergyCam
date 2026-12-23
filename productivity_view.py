@@ -68,6 +68,48 @@ def productivity(att, desk):
     return int(round(sum(v * w for v, w in got) / sum(w for _, w in got)))
 
 
+# 23 Dec: minutes at a named desk under which a finished day is not its
+# owner's day. Measured on 2,129 desk-days since 3 December: where the desk was
+# used 30 minutes or more, it was first used within about an hour of that
+# person's usual time (20 minutes on the long days); under 30, three to seven
+# hours away from it. Somebody stood there, or it is their old desk. Such a
+# day had made an arrival at 18:36, a day of 0.2 h and a desk score of 2 of
+# 100, which halved the card of whoever's name the desk bore. Without them the
+# cameras' usual time in is 0.73 h from the machines' own, not 1.11 (75 people),
+# and the hours a day are the machines' to a minute or two (105); at 60 or 120
+# minutes the hours come out too long.
+OWN_DAY_MIN = 30.0
+
+
+def own_days(people, today=None):
+    """The board's people with every finished day their desk hardly saw
+    anybody (under OWN_DAY_MIN, of two watched hours or more) as what it is:
+    a desk seen empty, nothing said of the person. Today is left as it is
+    until it is over. The minutes are kept as "passing". New dicts; the same
+    again when put through twice."""
+    today = today or datetime.now().strftime("%Y-%m-%d")
+
+    def day(d):
+        m, w = d.get("desk_min"), d.get("watched_min")
+        if d.get("first") is None or d.get("day") == today or m is None \
+                or not 0 <= float(m) < OWN_DAY_MIN \
+                or w is None or not float(w) >= MIN_WATCHED_DAY:
+            return d
+        out = dict(d, first=None, last=None, desk_min=0.0, passing=float(m))
+        for k in ("in_min", "span_min", "away_min", "long_min", "total_min",
+                  "late_min", "longest_break"):
+            if out.get(k) is not None:
+                out[k] = 0.0
+        for k in ("share", "desk_pct"):
+            if k in out:
+                out[k] = 0.0 if k == "share" else None
+        if "breaks" in out:
+            out["breaks"] = [] if isinstance(out["breaks"], list) else 0
+        return out
+    return [dict(p, **{k: [day(d) for d in p[k]] for k in ("days", "history")
+                       if isinstance(p.get(k), list)}) for p in people or []]
+
+
 def camera_attendance(rows, people, now=None, gaps=(), faces=None):
     """The machines' rows carried on by the cameras (27 Nov, Shamroze:
     "attendance to face se khud pehchane na -- ye to bas data train karne
@@ -361,6 +403,8 @@ def employees(rows, roster, people=None, hours=(10.0, 20.0), now=None,
     After HR's export ends, a named desk's camera carries their days on
     (camera_attendance). `nodesk`: progress_data.nodesk_places -- the camera
     day of those with no desk on the board (1 Dec), as e["nodesk"]."""
+    people = own_days(people, now.strftime("%Y-%m-%d") if now is not None
+                      else None)
     nodesk = {_key(k): v for k, v in (nodesk or {}).items()}
     faces = {_key(k): v for k, v in (faces or {}).items()}
     # 1 Dec: days HR's export covers only in part (25 Nov ends at 12:17, 26
