@@ -17,7 +17,7 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
    people who had walked through minutes before, the one "missed" a cleaner who came in between two passes.
    140-H's Presence: 35 report cards opened, none with a part missing.
    The 3D's quick look runs from 10:00 (21 places, seen 10:09). STILL TO LOOK AT today: the act-now picture blurred the
-   new way (no AC ran in an empty room this morning); the rooms the old finder was asked about, in the afternoon.
+   new way (no AC ran in an empty room this morning). DONE 10:50: rooms in use by faint boxes alone, 5 of 5 were people.
 3. [~] SENT to Shamroze 23 Dec 09:00, waiting for his reply: the 13 doubtful names, people/session_handoff/Shak_23_Dec.pdf
    (local, to him only). His reply is
    the WRONG numbers -> `python desk_face_name.py --answer 3,5`, which names every row he does not call wrong: only

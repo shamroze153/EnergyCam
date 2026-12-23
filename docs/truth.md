@@ -86,6 +86,8 @@ were given to YOLOv8s as well, and every box looked at: 216 to choose the bar, t
 
 One reading in fifty of "nobody here" was wrong, and is put right now
 (`people_finder.ALONE`). At night it is not asked: there it takes chairs for people.
+In use, 23 Dec, 10:00 to 10:35: five looks at 141's offices that rest on boxes written as 0.30 alone (this one's, or the
+finder's own faintest: the notes do not say which) were looked up in the recordings, and all five were somebody sitting.
 
 ### One person alone in a room (20-22 Dec, judged on 23 Dec)
 
