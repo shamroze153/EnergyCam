@@ -339,10 +339,14 @@ def check_dead_recorder(check, room):
     # every pass. The first that will not open asks the port once; a port
     # that does not answer sets the recorder aside, asked again after 1, 2,
     # then 5 minutes. No network here: grab and the port check are stubs.
+    import os as _os
     import socket as _socket
+    import tempfile as _tf
     import time
     import types as _types
     rl = room_loop
+    told, real_note = [], rl.note_ask           # never the laptop's own file
+    rl.note_ask = lambda *a, **k: told.append(a)
     real_grab, real_port, real_private = rl.grab, rl.port_open, rl.is_private
     real_url = rl.build_url
     rl.is_private = lambda w, now=None: False
@@ -424,13 +428,25 @@ def check_dead_recorder(check, room):
         check("a camera never seen yet is not asked twice",
               (look(), len(asked)), (False, 1))
         check("the next pass reads it", look(), True)
-        del asked[:]
+        del asked[:], told[:]
         busy["left"] = 1
         check("a well camera refused once is asked again, and read",
               (look(), len(asked)), (True, 2))
+        check("both asks are written down, with what was said",
+              [(a[1], a[3], a[4]) for a in told],
+              [(1, "no stream", True), (2, "picture", False)])
+        del asked[:], told[:]
+        check("a camera that is read at once leaves no line",
+              (look(), told), (True, []))
         del asked[:]
         busy["left"] = 9
         check("and never a third time", (look(), len(asked)), (False, 2))
+        with _tf.TemporaryDirectory() as tmp:
+            real_note(("moody", 1), 2, 0.24, "no, stream", False, folder=tmp)
+            name = _os.listdir(tmp)[0]
+            row = open(_os.path.join(tmp, name)).read().splitlines()[1]
+        check("a line of it: numbers and the recorder's own name",
+              row.split(",")[1:], ["moody", "1", "2", "0.2", "no  stream", "0"])
         del asked[:]
         busy["left"] = 1
         rl._pictured["moody"] = time.time() - 700
@@ -471,6 +487,7 @@ def check_dead_recorder(check, room):
         check("and says so within the probe's second",
               time.time() - began < 1.5, True)
     finally:
+        rl.note_ask = real_note
         rl.grab, rl.port_open, rl.is_private = real_grab, real_port, real_private
         rl.build_url = real_url
         rl._health.clear()

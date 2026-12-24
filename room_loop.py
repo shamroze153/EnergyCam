@@ -1941,11 +1941,16 @@ def fetch(room, recorders, timeout):
             finally:
                 if gate is not None:
                     gate.release()
+            took = time.time() - began
+            again = (frame is None and why == "no stream" and not last
+                     and may_ask_again(key, took))
+            if frame is None or last:
+                note_ask(key, 2 if last else 1, took,
+                         "picture" if frame is not None else why, again)
             if frame is not None or why != "no stream":
                 break
-            took = time.time() - began
             note_open_failed(name, rec)
-            if last or not may_ask_again(key, took):
+            if not again:
                 break
             time.sleep(ASK_AGAIN_AFTER)
         note_camera(name, frame is not None)
@@ -2097,6 +2102,33 @@ def note_unread(key, folder=None, now=None):
                     os.remove(p)
     except (OSError, ValueError, IndexError):
         pass
+
+
+def note_ask(key, ask, took, said, again, folder=None, now=None):
+    """What a camera that gave no picture said, and how the second ask of it
+    went: seats/asks/<date>.csv, no address in it, kept SEATS_DAYS. 24 Dec:
+    cd_nvr3's cameras went unread as often with a second ask as without one,
+    and nothing said whether it was made at all."""
+    folder = folder or os.path.join(SEATS_DIR, "asks")
+    now = now or datetime.now(PKT)
+    try:
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, now.strftime("%Y-%m-%d") + ".csv")
+        new = not os.path.exists(path)
+        with open(path, "a", encoding="utf-8") as fh:
+            if new:
+                fh.write("time,recorder,channel,ask,seconds,said,again\n")
+            fh.write("%s,%s,%d,%d,%.1f,%s,%d\n" % (
+                now.strftime("%H:%M:%S"), key[0], int(key[1]), ask, took,
+                str(said).replace(",", " ")[:40], bool(again)))
+        if new:
+            cutoff = time.time() - SEATS_DAYS * 86400
+            for name in os.listdir(folder):
+                p = os.path.join(folder, name)
+                if name.endswith(".csv") and os.path.getmtime(p) < cutoff:
+                    os.remove(p)
+    except (OSError, ValueError, IndexError):
+        let_pass.note()
 
 
 # Frames of every camera that can see an air conditioner, every ten minutes,
