@@ -1074,6 +1074,14 @@ color:#fff;font-size:20px;cursor:pointer;touch-action:manipulation;box-shadow:0 
 @media (max-width:760px){.wk-tip{display:none!important}.wk-zone{bottom:210px}.wk-zone b{font-size:24px}
 .wk-hud b{font-size:19px}.wk-hud span{font-size:11.5px}.wk-load b{font-size:28px}}
 </style>
+<script>
+// 24 Dec: the office's network drops a connection now and then, and every file on it with it: each of the page's own files is
+// asked for up to four times, and is handed on only once it is here whole
+(() => { const F = window.fetch.bind(window), wait = n => new Promise(r => setTimeout(r, n));
+  window.fetch = (u, o) => { const s = String(u && u.url || u); if (!s.includes('app/static/') || o && o.method && o.method !== 'GET') return F(u, o);
+    const go = async n => { try { const r = await F(u, o); if (r.status !== 200) return r; return new Response(await r.blob(), {status: 200, headers: r.headers}); }
+      catch (e) { if (n < 1 || o && o.signal && o.signal.aborted) throw e; await wait((4 - n) * 700); return go(n - 1); } }; return go(3); }; })();
+</script>
 <script type="importmap">__IMPORTS__</script>
 </head><body>
 <div id="shell">

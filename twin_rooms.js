@@ -6792,12 +6792,12 @@ function picture(name, srgb) {
   const most = !phone ? 0 : srgb ? 512 : 256, fit = most && !/_512$|_(coral|wood)_/.test(name) ? {resizeWidth: most, resizeQuality: 'medium'} : {};
   const bm = /Chrome\//.test(navigator.userAgent) && typeof createImageBitmap === 'function' ? new THREE.ImageBitmapLoader().setOptions(Object.assign({imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'}, fit)) : null;
   return new Promise(res => { let at; try { at = new URL('app/static/tex/' + name + '.webp', document.baseURI).href; } catch (e) { res(null); return; }
-    (bm || new THREE.TextureLoader()).load(at, x => {
+    const go = n => (bm || new THREE.TextureLoader()).load(at, x => {
       const t = bm ? new THREE.Texture(x) : x; if (bm) { t.flipY = false; t.needsUpdate = true; }
       else if (fit.resizeWidth && x.image.width > most) { const c = document.createElement('canvas'); c.width = most; c.height = Math.round(x.image.height * most / x.image.width); c.getContext('2d').drawImage(x.image, 0, 0, c.width, c.height); x.image = c; }
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 6; res(t);
-    }, undefined, () => res(null)); });
+    }, undefined, () => n ? setTimeout(go, 900, n - 1) : res(null)); go(bm ? 0 : 2); });          // (where the browser fetches by itself: twice more)
 }
 async function useRealMaterials() {
   const one = picture;
