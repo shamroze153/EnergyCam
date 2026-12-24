@@ -543,6 +543,13 @@ def check_light_and_flap(ok):
     try:
         ok("flap open, no light box: unknown, never on",
            ac_detect.read_units(lit, "R", room)[0] is None)
+        sure = {"R": {"frame_size": [300, 200],
+                      "units": [dict(flap, flap_runs=True)]}}
+        ok("  but on where the unit was seen to shut its flap when switched"
+           " off (`flap_runs`: Prompt Cafe, the night of 23 Dec)",
+           ac_detect.read_units(lit, "R", sure)[0] == "on")
+        ok("  and off with that flap shut",
+           ac_detect.read_units(frame * 0 + 60, "R", sure)[0] == "off")
         withl = {"R": {"frame_size": [300, 200],
                        "units": [dict(flap, light=light)]}}
         ok("flap open and its light lit: on",

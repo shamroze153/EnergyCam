@@ -412,7 +412,15 @@ def with_light(frame, unit, got, width, height):
       * flap open, the light unread or no `light:` box: unread (None).
     `light:` is a box like the unit's own (led_roi, led_std_threshold,
     anchor...), measured on the unit's display or its indicator light in
-    the same camera. A display-read unit is its light already."""
+    the same camera. A display-read unit is its light already.
+
+    `flap_runs: true` (24 Dec): this unit's open flap IS the unit running.
+    Only for one seen switched off by somebody with its flap shutting, whose
+    light no camera shows. Prompt Cafe's General beside the big screen ran
+    from 22:45 to 07:25 in an empty cafe, its flap plainly open; it read
+    "unread" all night, nobody was told, and the technician found it."""
+    if got == ("lit", True) and unit.get("flap_runs"):
+        return got
     if got != ("lit", True) or (read_by(unit) != "flap"
                                 and not unit.get("needs_light")):
         return got

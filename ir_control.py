@@ -310,15 +310,17 @@ def _yaml(path):
 def read_eyes(path=None):
     """{room: {"units": ACs its cameras can see RUNNING, "hidden": whether it
     has others}}, from ac_units.yaml. A flap with no light of its own is
-    never read as running (ac_detect.with_light), so it is not counted."""
+    never read as running (ac_detect.with_light), so it is not counted,
+    unless the unit was seen to shut it when switched off (`flap_runs`)."""
     import ac_detect as ad
     out = {}
     for room, cfg in ad.load_units(path or os.path.join(
             HERE, ad.CONFIG)).items():
         every = ad.all_units(cfg)
         can = [u for u in every if not u.get("unread") and (
-            u.get("light") or (not u.get("needs_light") and (
-                ad.read_by(u) == "display" or ad.FLAP_ALONE_RUNS)))]
+            u.get("light") or u.get("flap_runs") or (
+                not u.get("needs_light") and (
+                    ad.read_by(u) == "display" or ad.FLAP_ALONE_RUNS)))]
         out[room] = {"units": len(can),
                      "hidden": bool(cfg.get("unseen_units"))
                      or len(can) < len(every)}

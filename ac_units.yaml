@@ -1225,6 +1225,13 @@ rooms:
     frame_size: [1920, 1080]
     units:
       - label: General 2.5 ton 1, on the beam, its louvre
+        # 24 Dec: its open louvre is the unit running, though its light is in
+        # no camera. Both Generals were switched on and off on site on 14 Nov
+        # and shut their louvres each time; every verdict of 15-17 Dec was
+        # right beside the recordings; and on the night of 23 Dec it was open
+        # from 17:25 to 07:25 while the technician says it ran, in a cafe
+        # empty from 22:45. Under the rule of 21 Dec that was "unread".
+        flap_runs: true
         led_roi: [1205, 150, 1290, 172]
         # 15 Nov, from frames/ac_keep: measured at midday with the spotlight
         # beside it on, this louvre read 52-67 running; through the evening
@@ -1268,6 +1275,7 @@ rooms:
           # direction is read back off these two numbers, not stored
           # separately, so they cannot disagree with each other.
       - label: General 2.5 ton 2, behind the light, its louvre (in the gap of the date)
+        flap_runs: true         # as the first General (14 Nov, on site)
         led_roi: [238, 62, 262, 75]
         led_std_threshold: 63.7
         # 19 Nov, darkness: open 0.01-0.09, shut 0.32+ (17-19 Nov); agrees
@@ -1290,6 +1298,27 @@ rooms:
           off_peak: 250
           taken: 2026-11-14T11:20+0500
           # A gap of 65.9 between the two states.
+    # 24 Dec: with the cafe's lamps off the camera turns to infrared (00:15 to
+    # 07:00 that night) and the cafe went unread till morning. The beam unit's
+    # louvre there: open 25.0-33.2 and 0.31-0.51 dark (24 Dec, 33 frames),
+    # shut 12.2-17.4 and 0.77-0.84 (22 and 23 Dec, 48). The other General was
+    # not seen running in infrared yet.
+    infrared:
+      units:
+        - label: General 2.5 ton 1, on the beam, its louvre
+          flap_runs: true
+          led_roi: [1205, 150, 1290, 172]
+          led_std_threshold: 21.0
+          dark_max: 0.64
+          anchor_roi: [1060, 90, 1200, 170]   # 0.98+; 22 px aside 0.55 at most
+          anchor: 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iYmKiYmRn4N9hqOUhIWGhoWFg3x+fX19LBuIjoqMi4uLjI2Mi4uKi4qJiYmJiYmJiYmJiYiJkJ+mm5CHhoWGhYSEg4CAfXt6KxyWjouMjIuLjI2Mi4uKi4qJiYmJiYmJiYmJiYmJiYeFiYeGhIaFhYSEhIODgoB9KhqejYuNjIyMjI2Mi4uKi4qJioqJiYmJiYmJiYmJiYyGhoaDhoaEhISDg4OEhYWCKh6hjIyNjYyMjI2Mi4uKi4qJioqKiYmJiYmJiYmHiImFhoaDhoaDhISDgoODhIaFKTCjjI2NjI2NjYyMjIyLi4uKioqKioqJiYmJiYmJiYiHhoeGhIWDhISDg4ODg4ODJT2ejI2NjI2NjYyMjIyLi4uKioqKioqJiYmJiYmJiYiHhoaGhYWDhISDg4ODg4ODJE2djY2NjY2NjYyMjIyLi4uKioqKioqJiYmJiYmJiYiHhoaGhoWDhISDg4ODg4KCIWeajYyNjY2NjYyMjIyLi4uKioqKioqJiYmJiYmJiYiHhoaGhoWDhISDg4ODgoKCHnCWjYuNjY2NjYyMjIyLi4uKioqKioqJiYmJiYmJiYiHhoaGhoWDhISDg4ODgoKCHnuTjY2NjY2NjYyMjIyMjIyMioqKioqKiYmJiYmJiYmHh4aGhYWDhIODg4ODg4OD
+          anchor_also: ["lJKRkY+PjY+Ojo6NjIqKi4yLi4qKiomJiIiHh4aHh4mIhoWFhIKEiIaEgHZubm1vq5qSkY+Pj4+Pj46NjIuLi4yLjIuKiomJiYmIiIeHiIiGhoaHhoaGgoGFhIJ+e3NsvLqvpJqUkZCPj46NjIuLi4yLjIuLioqKiYmJiYiIiImJhoaGhoaHhoWEg4GAgX55PmuMq7uuopqUko+NjIyMjoyMi4yLi4uKiomJiYmJiYmJiomGhoWEhISCgoSEgYGAHyQrNmeKpbazopiUkIyLjIyKi4yMjIyMjIqJiouKiYmJiYmHhoeGhYSDgoODgoGBMCgkHyE5b2qDqbGwoZeQjY+Pi4qJiouMjIyMjI2LiomJiYmIiImHhoaEhIODgoGBNjUzLyZOcC0iKUxvjqewq5mUkIyJjI6NjY6OjIyLiomJiYmIiIiHh4aFhISDgoKBMTMwMCldbS4wJCElM1BwjKygnpWKiYmMjI2OjYyMjYyJiYiHiIeIiIaFhYSDg4KBMDAxMipfYzgyMDIxLCMfLUlrlJ6Pi4aFhomJjY+PkI+MiYmHiImHiIaFhISDg4KBLzAxMi1mVDsvMTQxLSsoJSFRU1+bsKKVjIaIi4+Rl6CZko6PiYmJh4aFhISDg4KBMTExMi1lQTguMjMzMjMxLS1pYFKs08/Myrqsjo+RqL2lkoyOiImJh4aFhISEg4KBMzMyMS1lOjYtMzIzNTQyLTloYlS41dfV19TPxb69ydSylI+MjYmGhoaGhYSEg4KBMjMyMTFUPjIxMzMyMC8wKkZkX1rH1NXV1dXW1dbW1dTSspWCiYWGhoSGhoSEg4KBMTIyMDZFPi00NDYyMC0oKFdiYGjN1dfW1tbW1tbW1tXVy6CPhoaGh4aGhYSDg4GBMTIyMDU+Ni80MzYuK0Q3MmNkWnjS1dfW1tbW1tbW1tbV1c/HpZSIfoiGhoGBgYKBMjMxLzNCMjMzMTMqQJGEeGtmV4HV1dfW1tbW1tbW1tXW1dXV0s/Bm4N9e4aGhoWEMzMxLjZBMTMzMjEpVoB+e2pfVJfU1dfW1tbW1tbW1tbW1tbV1dTUy8Owj4GLj42FMzMxLUE7LTI1MzAraH14eXlrVK3T1dfW1tbW1tbW1tXV1tXV1tbV1dXWu2NwfZakMjIxL0I3MjQ0My04eXp4eXl5Z77U1dbW1tbW1tbW1tbW1tbW1tbX1dPVvlVeTDpbMjIwMkEzMzM1MitQhHl6eXl4eM/V1tXV1tbW1tbW1tbW1tbW1tbX1dTUrlRgTCIgMjMvOT0xMzM1MCdog3l7eXl4c8rV1dbW1tbW1tbW1tbW1tbW1tbX1dXUpFdfUCssMjIxQTUsMzUyLzB/e3p6eXl5bIK21NXW1tbW1tbW1tbW1tbW1tbX1dXVklheYzYwMjIzQzAwNDUwLEqJdnp5eXl4dmJfq9PV1tbW1tbW1tbW1tbW1tbX1dTUh1xedVIkMi44QTEyNDExJGKBenl5eHh4eHNZWKjP1dXV19bW1tbW1tbW1tbW1tPSfGVlcHs7MS4+ODEzNjItLYN7eXl5eHh4d3lxUkms1dXV1tbX19fW1tbW1tbW1tPPdHBtcHqDMDJENTU2NjIsQYh5eXl5eXl5eHh5b1Gr1tbV1tbX19bW1tbW1tbW1tLLdHlzcm53MDJBMTA2NjInW4R5eXl5eXl5eXl5eWul1dbV1dXV1dbW1tbW1tbW1tPEcHdzdHBwMDM8KzA3My4rfYF4eXl5eXl5eXh4fGyS1tXV1dXV1dXW1tbW1dXW1tO5a3Z0c3ZzMjEzOy02Ly07j3l3eXl5eXl5eHh5eXB/1NXV1NXV1NXX19fU0tHMys6lcXV0c3NxMzQpfkolJSBahnh4eXl5enp5eHl5d3ZpxtPV1tPV1dXX19XVvpKMfIBxdnRzc3JwMzAoj5NsPUWCend5eXl5enp5eXl6eHplXqHP0tXV1dXX19fVhFJXXWFyd3Nzc3JwMTAzjIWPiYuCe3l5eXl5eXl5eXl6enl4YVxxncfS1dTX19bOWmhwcnN1d3Nzc3NzMC04jH5+hIB5enl5eXl5eXl5eXl5enl6dm1cWnKGudPV1tWzSXV1dnd2d3N0cnJzMi5EjXt7fHt5enl5eXl5eXl5eXl5eXl5eXl6b14vMHiyqqpXRnh2dXh2dnJ0c3JzMitRh3x7e3t6enp6enp6eXl5eXl5eXl5eXp5eXlBHyc7NS8lXHl2dnd2dnF0dHN0MSlZhnx7e3t7enp6enp6enp5eXl5eXl5eHh2eYFkJSwrKCJDgHl3dnZ2dnJzdHNzMihohnt7fHt6ent7e3t7enp6eXl5eXl5eXl4eXeCRCUoJkF/e3Z2dnV2dnN1dXNzMSh2gXx8fHt6enp6enp6e3t7enl5eXl5eXl4eXiBg2hcaX99dnV2dnV0c3N2c3NzMSd6gXt7e3t6ent7e3t7e3t7enp5eXl5eXl5eXd7gomSiYJydnV2dXV0c3JxcXFxMSuAfnt7e3t7e3t7e3t7e3t7enp5eXl5eXl5eXh6eHl1cHVzc3V1dXZzc3NzcnJyMC+Ofnt7e3t7e3t7e3t7e3t7enp5eXl5eXl5eXh3eXl2dXR0dHZzdXZzcnJzc3NzLTqUfnx8fHx7e3t7e3t7e3t7enp5eXl5eXl5eXh3eHh2dXR2dHZzdXZzcnNzcnFxKz6Qfnx9fXt7e3t7e3t7e3p6eXl5eXl5eXl5eXl5eXl3dHV1dXVzdHRzc3Nzc3NzLUCSfnx9fXx7e3x7e3t7e3p6eXl5eXl5eXl5eXl5eXl2dXV1dXVzdHRzc3Nzc3NzLEuRfHx9fXx8fHx7fHt7e3p6enp6eXl5eXl5eXl5eXh2dnV1dXVzdHRzc3Nzc3NzK12IfXx9fX18fH18fHx7e3p6enp6eXl5eXl5eXl5eXh2dnV1dXVzdHRzc3Nzc3NzK2yGfXx9fX18fH18fHx7e3p6e3t6eXl5eXl5eXl5eXh2dXV1dXVzdHRzc3Nzc3NzK3KBfn1+fX19fXx7fHt7e3p6enp6eXl5eXl5eXl5eHh2dnZ1dHRzc3Rzc3Nzc3Nz"]
+          measured:
+            on_std: 29.0
+            off_std: 13.5
+            taken: 2026-12-24T03:00+0500
+        - label: General 2.5 ton 2, behind the light, its louvre (in the gap of the date)
+          unread: true
 
     also:
       - recorder: nvr4
