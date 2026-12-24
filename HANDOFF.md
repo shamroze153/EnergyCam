@@ -125,13 +125,12 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       https://campus140h.vercel.app (`/?play` opens the games; `walk_tools/export_3d.py` makes it, the repo Campus140H, then push).
       New since noon by his words: Signal ya Shor? is slow now, with 29 real companies and what each teaches; Seed Round in the pool
       garden; Unresolved (things break, mend, close, "Here we go again"); a true line under every end card: anybody can build one.
-      The film: `walk_tools/games_film.py` + `film_scene.js`, 51 s, for the office only; made and sent to him 24 Dec 14:15, it lies in
-      frames/for_shamroze/games (Recharge_Hour.mp4, and a small one for WhatsApp). HE REFUSED IT, 14:20: the fire at the start looks
-      fake, no voice, the venture side lost among the side games. The new one: a VOICE leads it, the pitch game is the story (three
-      real founders and one empty hype, the viewer says yes or no), cricket / chai / jinn four seconds at the end; the story first,
-      his yes, then the pictures. No staged scenes with people. 14:40: the Urdu voice sounded odd to him, and not dating first: now
-      English, opening on the man who swept a shop's floor, 89 s with soft music, SENT, his word awaited (or 60 s). All of it in
-      people/session_handoff/film_voice (story.py the lines, speak.py, bed.py the music, story.json each line's second).
+      The first film (`walk_tools/games_film.py`, 51 s) HE REFUSED, 14:20: a fire that looked fake, no voice, the venture side lost.
+      The SECOND: an English voice tells it (89 s), HE SAID YES to story and voice, 14:43 ("behtareen"), and asked for pictures that do
+      not look fake, a hook, quickly, then to finish it together. `walk_tools/film_two.py shoot | words | make | join` + `film_stage.js`:
+      people only as shapes against a light, a wet floor, no faces; the games' own clips are games_film.py's. Voice, music and each
+      line's second: people/session_handoff/film_voice (local; story.wav is the film's sound as it is). The film goes to
+      frames/for_shamroze/games/Recharge_Hour_story.mp4 and a small one (.._WhatsApp.mp4, 15 MB): MADE AND SENT, 15:27. HIS WORD on it is awaited; then finish it with him.
    v. IDEA, only on his yes: a printed box for the IR blaster (Claude's 3D Builds makes the STL).
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 

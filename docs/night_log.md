@@ -2401,3 +2401,6 @@ days ago: 0.9 s.
   basement read as behind walls, a way map of the wrong floor, a garden outside the measured box) and can now.
 * 24 Dec 14:00. Two more games (Seed Round, Unresolved), the pitch game slower and with real companies, the name Recharge Hour, all on the
   small site too. Found on the way: whatever a person held in a game hung beside the other hand (the 3D is mirrored, the hand was not).
+* 24 Dec 15:10. The games' film a second time: he refused the first (a fire that looked fake, no voice). Story and an English voice first,
+  his yes, then pictures: a stage of our own with people as shapes against the light. One's own colours at 2-5%, their shine at a fifth,
+  the round shade under the feet off, and nobody looks like a doll any more.

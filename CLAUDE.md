@@ -192,6 +192,8 @@ the 3D by its own guarded line in `twin_rooms.page()`; "Play a game" in the ask 
   mirrored to the group a game moves (the whole 3D is): `S.figure` turns it back, so R is at -x of the group; eyes() says where a hat sits.
 * The film (`walk_tools/games_film.py shoot | make`): 30 pictures a second, each four of the game's own steps over one another, cut on the beat
   of music made there; its two own scenes are `walk_tools/film_scene.js`, never on the page. EVERY=15 / LOOK=15: small sheets to choose by.
+  The second film, told by a voice (`walk_tools/film_two.py`, `film_stage.js`): story and voice first, his yes, then pictures. People in
+  it are shapes against a light, never lit from the front: that is what stopped them looking fake. PART=a:b makes a piece by itself.
 * `walk_tools/export_3d.py <folder>` makes the small site of the 3D and its games alone (campus140h.vercel.app, the repo Campus140H): no
   company's name, no live figure, no ask box.
 
