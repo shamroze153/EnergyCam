@@ -318,6 +318,7 @@ surf('stone', 0xa89a8a, [1.02, 1, 0.97], 0.72, cutOf('basement_stone'), [2.4, 1.
 surf('stoneD', 0x7d736a, [0.72, 0.68, 0.63], 0.72, cutOf('basement_stone'), [2.4, 1.2], 1);
 surf('slat', 0xc49d78, [1.12, 1.1, 1.0], 0.6, cutOf('ways_oak'), [0.6, 1.04], 1);
 surf('turf', 0x3f8a33, [1.25, 1.35, 1.3], 1, ['photo_courtyard_turf_diff'], [0.62, 0.76]);
+surf('turfD', 0x2f6a28, [0.72, 0.86, 0.72], 1, ['photo_courtyard_turf_diff'], [0.62, 0.76]);      // (24 Dec: Cyber Security's carpet of it, darker by its camera)
 surf('felt', 0x1f4a26, [0.55, 0.62, 0.8], 1, ['photo_courtyard_turf_diff'], [0.62, 0.76]);                  // the dark green strips by the doors
 surf('ash', 0xe9e4d8, [0.9, 0.87, 0.82], 0.5, cutOf('reception_ash'), [0.576, 0.7], 1);
 surf('oakT', 0xc9a77c, [0.8, 0.62, 0.42], 0.5, cutOf('reception_ash'), [0.576, 0.7], 1);                 // the cafe's and the shelves' light oak
@@ -373,12 +374,12 @@ function tallBox(w, h, d) {
 let roomNow = null;
 const FLOORS_OF = {'140-H Reception': 'porcelain', '140-H Board Room': 'carpet', 'Main Lobby': 'porcelain', 'Marketing': 'greytile', 'Admin Room': 'greytile', 'AutoOS': 'greytile', 'Creative Room': 'greytile', 'Wellows': 'greytile',
   'HR Room': 'greytile', 'IT Head Room': 'greytile', 'Small Meeting Room': 'lightplank', 'Left Lane': 'darktile', 'Back Passage': 'darktile', 'UPS Room': 'greytile', 'H Stairs': 'darktile',
-  'Meeting Pod': 'lightplank', 'Old Finance Room': 'greytile', 'Cyber Security Room': 'turf', 'Courtyard': 'darktile', 'Room 17': 'greytile', 'Room 18': 'greytile', 'Data Centre Operations': 'greytile',
+  'Meeting Pod': 'lightplank', 'Old Finance Room': 'greytile', 'Cyber Security Room': 'turfD', 'Courtyard': 'darktile', 'Room 17': 'greytile', 'Room 18': 'greytile', 'Data Centre Operations': 'greytile',
   'DR Rooms Lobby': 'darktile', 'First Floor Corridor': 'darktile', 'First Floor Lobby': 'darktile', 'H First Floor Lobby': 'lightplank', 'H First Floor Sitting Area': 'turf',
   'Basement': 'stone', 'DL Department': 'stone', 'Basement Meeting Room': 'stoneD', 'Prompt Cafe': 'cafetile', 'Pantry': 'cafetile', 'Mosque': 'porcelain', 'Ablution Area': 'porcelain',
   'Cafe Shoe Rack': 'porcelain', 'Prompt Cafe Gate': 'porcelain', 'Cafe Hand Washing': 'porcelain'};
 const floorOfRoom = r => is141 ? null : RS[FLOORS_OF[r.name]] || null;
-const SKIRT = {porcelain: 'skW', cafetile: 'skW', darktile: 'skD', greytile: 'skG', lightplank: 'skD', turf: 'skD', carpet: 'skD', stone: null, stoneD: null};
+const SKIRT = {porcelain: 'skW', cafetile: 'skW', darktile: 'skD', greytile: 'skG', lightplank: 'skD', turf: 'skD', turfD: 'skD', carpet: 'skD', stone: null, stoneD: null};
 function skirt(a, b, g) { if (!roomNow || b - a < 0.05) return; const k = SKIRT[FLOORS_OF[roomNow.name]]; if (!k || is141) return;
   box(b - a, 0.1, 0.146, RS[k], (a + b) / 2, 0.05, 0, g).castShadow = false; }
 const CEIL_KIND = new Set(['reception', 'boardroom', 'lobby', 'openoffice', 'admin', 'mosque', 'pantry', 'datacentre', 'lounge', 'corridor', 'ups', 'coffee', 'inverter', 'shoerack', 'ablution', 'advisor', 'gcr', 'washroom', 'hall', 'cafe']);
@@ -582,6 +583,11 @@ function green(kind, x, y, z, s, seed, g) { const m = new THREE.Mesh(plantGeo(ki
 // ---- the offices' own things: a glass board on its steel studs, a glass side with the frosted film to 1.95 m, a
 // white bench's black steel legs, a bean bag, a cast-iron park bench, a plank on two log ends
 RS.gboard = plainS(0xdce6e2, 0.05, {metalness: 0.1});
+// a white roller blind down over a bright window, as the first floor's cameras have it: it glows (24 Dec)
+const litBlind = c => RS['blind' + (c || '')] || (RS['blind' + (c || '')] = new THREE.MeshStandardMaterial({color: c || 0xf3f2ec, emissive: c ? 0x7d7462 : 0xc4c3bb, roughness: 0.95}));
+function blindWindow(w, y0, y1, x, z, ry, g) { const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = ry || 0; g.add(t);
+  for (const s of [-1, 1]) box(0.05, y1 - y0 + 0.05, 0.07, M.white, s * (w / 2 + 0.025), (y0 + y1) / 2, 0.02, t); box(w + 0.1, 0.09, 0.1, M.white, 0, y1 + 0.045, 0.035, t);
+  box(w, y1 - y0 - 0.05, 0.012, litBlind(), 0, (y0 + y1) / 2 + 0.025, 0.035, t).castShadow = false; box(w + 0.02, 0.028, 0.03, M.white, 0, y0 + 0.014, 0.04, t); box(w + 0.1, 0.03, 0.1, M.white, 0, y0 - 0.05, 0.03, t); }
 function glassBoardAt(w, h, x, y, z, ry, g) { const t = new THREE.Group(); t.position.set(x, y, z); t.rotation.y = ry || 0; g.add(t); box(w, h, 0.01, RS.gboard, 0, 0, 0.035, t);
   for (const a of [-1, 1]) for (const b of [-1, 1]) cyl(0.013, 0.013, 0.045, RS.steel, a * (w / 2 - 0.05), b * (h / 2 - 0.05), 0.024, t, 8).rotation.x = Math.PI / 2; return t; }
 function filmGlass(len, x, z, ry, g) { const t = new THREE.Group(); t.position.set(x, 0, z); t.rotation.y = ry || 0; g.add(t); const n = Math.max(1, Math.round(len / 1.25));
@@ -1641,7 +1647,7 @@ function buildOpenOffice(r, g) {
   // cream roller blind two-thirds down; at the near end (x = 0) the glass door
   // to the outside, the glass board and the WINNERS poster; the ACs high on
   // the back wall between the windows
-  const blind = new THREE.MeshStandardMaterial({color: 0xd8cdb0, roughness: 0.95});
+  const blind = is141 ? new THREE.MeshStandardMaterial({color: 0xd8cdb0, roughness: 0.95}) : litBlind(0xe2dac4);
   const day = own ? new THREE.MeshBasicMaterial({map: daylightTex(239)}) : null;
   const winX = [2.3, r.w / 2 + 0.2, r.w - 1.9];
   if (own) {
@@ -1785,7 +1791,10 @@ function buildOpenOffice(r, g) {
     box(0.5, 0.7, 0.6, M.white, r.w - 1.2, 0.35, r.d - 0.5, g);   // the pedestals
   } else if (st.layout === 'perimeter') {       // Wellows: bench desks along the back and left walls
     run(1.2, r.d - 0.45, r.w - 2.0, 'x', -1); run(0.45, 0.9, r.d - 2.2, 'z', 1);
-    box(0.02, 0.35, r.d, new THREE.MeshStandardMaterial({color: new THREE.Color((st.accent || ['#3c9a52'])[0])}), 0.07, 1.2, r.d / 2, g);
+    if (is141) box(0.02, 0.35, r.d, new THREE.MeshStandardMaterial({color: new THREE.Color((st.accent || ['#3c9a52'])[0])}), 0.07, 1.2, r.d / 2, g);
+    else { glassBoardAt(1.7, 1.15, 0.06, 1.68, r.d * 0.45, Math.PI / 2, g);            // (24 Dec, xvr3 ch2: no band round the wall; the big glass board, a white cabinet with things on it)
+      box(0.55, 0.72, 0.5, M.white, r.w - 0.62, 0.36, r.d - 0.4, g, 0.01); box(0.006, 0.66, 0.004, M.dark, r.w - 0.62, 0.36, r.d - 0.652, g); box(0.12, 0.012, 0.015, M.chrome, r.w - 0.72, 0.6, r.d - 0.66, g);
+      box(0.26, 0.09, 0.2, RS.oak || M.oak, r.w - 0.7, 0.765, r.d - 0.42, g, 0.01); cyl(0.045, 0.04, 0.13, M.white, r.w - 0.48, 0.785, r.d - 0.36, g, 12); }
   } else if (st.layout === 'window') {          // Creative: desks under the long window, an island in the middle
     if (is141) plane(r.w - 2.0, 1.5, new THREE.MeshPhysicalMaterial({color: 0xf2f6f8, roughness: 0.5, transparent: true, opacity: 0.8, emissive: 0xffffff, emissiveIntensity: 0.25}), r.w / 2, 1.75, r.d - 0.075, Math.PI, g);
     run(1.0, r.d - 0.45, r.w - 2.0, 'x', -1);
@@ -1822,10 +1831,14 @@ function buildOpenOffice(r, g) {
       for (const dx of [-0.37, 0.37]) box(0.006, 0.7, 0.504, M.dark, dx, 0.41, 0, pl).castShadow = false;
       if (!is141) { box(1.42, 0.01, 0.42, M.soil, 0, 0.822, 0, pl); for (let i = 0; i < 5; i++) green('fern', -0.58 + i * 0.29, 0.82, (i % 2 - 0.5) * 0.12, 0.95 + (i * 3 % 4) * 0.08, i + k, pl); }
       else for (const [dx, rr] of [[-0.46, 0.26], [0, 0.31], [0.46, 0.26]]) { const b = clump(rr, 1700 + k * 7 + Math.round(dx * 10)); b.position.set(dx, 0.84 + rr * 0.7, 0); b.scale.set(1.15, 0.85, 1.1); pl.add(b); } }
-    box(0.04, st0.plants ? 0.42 : 0.35, L, st0.plants ? M.felt : M.white, x, st0.plants ? 0.98 : 0.95, 1.1 + L / 2, g);   // the screen between the two sides
+    if (is141 || own || st0.plants) box(0.04, st0.plants ? 0.42 : 0.35, L, st0.plants ? M.felt : M.white, x, st0.plants ? 0.98 : 0.95, 1.1 + L / 2, g);   // the screen between the two sides
+    else for (let i = 0; i < 3; i++) cyl(0.03, 0.03, 0.005, M.dark, x + (i % 2 ? 0.02 : -0.02), 0.773, 1.1 + L * (i + 0.5) / 3, g, 12).castShadow = false;      // (24 Dec: Room 18 and DL have none, only the cable holes)
     if (own) for (const ze of [1.16, 1.1 + L / 2, 1.04 + L]) benchFrame(g, x, ze, 1.44);   // its black steel frames (ch13)
   }
   }
+  if (r.name === 'Room 18' && !is141) for (const x of [4.75, 7.0, 9.4]) blindWindow(1.55, 0.92, 2.3, x, r.d - 0.07, Math.PI, g);      // (24 Dec, xvr3 ch13: the long wall's windows, their blinds down)
+  if (r.name === 'DL Department' && !is141) { const d = st0.door || [7.4, 8.4];             // (dvr2 ch1: the glass front's oak planks beside the door, the green strip further on)
+    box(0.8, H, 0.07, RS.slat, d[0] - 0.55, H / 2, r.d - 0.075, g); box(0.6, H, 0.07, RS.felt, d[0] - 2.4, H / 2, r.d - 0.075, g); }
   if (st0.exit) fireExit(st0.exit, g, r);
   asset(screens, r, 'PC-01'); halo(r.w / 2, 1.2, r.d / 2, 0xfff6e0, 0.7, g);
   downlights(r, g, 12, 4, 'LT-01');
@@ -1954,10 +1967,12 @@ function labsRoom(r, g, screens, seats, seatMons) {
     }
   };
   for (const [x, z] of [[2.0, 4.9], [5.6, 5.0], [9.2, 8.9], [12.6, 5.0], [1.6, D - 1.5]]) cyl(0.15, 0.13, 0.36, M.black, x, 0.18, z, g, 14);
-  const dayM = new THREE.MeshBasicMaterial({map: daylightTex(251)});
+  const dayM = is141 && new THREE.MeshBasicMaterial({map: daylightTex(251)});
   const blindW = new THREE.MeshStandardMaterial({color: 0xf1efe8, roughness: 0.9});
   // a window from the desk up, its white blind half down; (cx, cz) just off the wall's inner face, ry turning it to the room
+  // (24 Dec, ch3, ch5: the blinds are down to the desk, bright with the day behind them)
   const win = (cx, cz, ry, ww) => {
+    if (!is141) return blindWindow(ww, 0.92, 2.55, cx, cz, ry, g);
     const wg = new THREE.Group(); wg.position.set(cx, 0, cz); wg.rotation.y = ry; g.add(wg);
     plane(ww, 1.6, dayM, 0, 1.8, 0, 0, wg);
     for (const s of [-1, 1]) box(0.06, 1.66, 0.06, M.white, s * (ww / 2 + 0.03), 1.8, 0.02, wg);
