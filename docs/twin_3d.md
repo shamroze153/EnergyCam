@@ -155,7 +155,26 @@ The block "what the rooms are made of" in `twin_rooms.js` holds them: `surf()` m
 
 `_diff` is the colour, `_nor` a gentle relief worked out from the same picture's fine detail.
 
-**Drawn by `walk_tools/real_tex.py`** (noise and lines, no photograph): `rr_porcelain` (2.4 m of 1.2 x 0.6 tiles), `rr_tile60` and `rr_greytile` (0.6 m tiles), `rr_comb` (combed plaster).
+**Drawn by `walk_tools/real_tex.py`** (noise and lines, no photograph): `rr_porcelain` (2.4 m of 1.2 x 0.6 tiles), `rr_tile60` and `rr_greytile` (0.6 m tiles), `rr_comb` (combed plaster), `rr_carpet` (the Board Room's herringbone planks, 2 m), `rr_stonewall` (the cafe's grey stone blocks, 2.4 m), `rr_brick` (the basement's terracotta wall, 1.6 m).
+
+## The furniture (24 Dec)
+
+Each kind is one mesh with its colours in it (`CHK`, drawn with `RS.chair` or, for cloth, `RS.cloth`), made once and used again, so a room of chairs is one or two draw calls after `compactRoom`. `still3()` turns each a little, the same on every load. Heights are the top of the seat or of the table; the figures' hands and hips are fitted to them.
+
+| Function | What | Height, m |
+|---|---|---|
+| `officeChair` ('work', 'loop') | the black high-back chair; 'loop' has ring arms (basement, Small Meeting Room) | seat 0.51, arms 0.67 |
+| `officeChair` ('board') | the white and orange chair of the Board Room | seat 0.51, arms 0.67 |
+| `officeChair` ('sled', 'sledK') | the visitor's chair on a bent steel tube | seat 0.51 |
+| `shellChair` | the cafe's and Commons' shell on oak legs | seat 0.475 |
+| `armchair` | the lobby's blue armchair | seat 0.44 |
+| `tubChair` | the first floor lounge's brown chair with its olive roll | seat 0.43 |
+| `pouf`, `beanBag` | round poufs, bean bags | 0.42, soft |
+| `parkBench`, `logBench` | the courtyard's benches | 0.45, 0.43 |
+| desks, meeting and cafe tables | white, ash, oak or the red-brown marble | top 0.77 |
+| the lounge's low table | veined stone on a steel cube | top 0.45 |
+
+A seat takes one 24-inch screen, as the cameras show, and `deskThings()` puts a keyboard, a laptop, a bottle, a cup or nothing beside it. `blindWindow()` is the first floor's window with its white blind down, `filmGlass()` the offices' glass with frosted film to 1.95 m, `glassBoardAt()` a glass board on its four studs.
 
 ## Correcting a room after his voice note
 

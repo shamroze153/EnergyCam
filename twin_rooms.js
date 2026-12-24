@@ -317,7 +317,7 @@ surf('lightplank', 0xa98f78, [1.1, 1.08, 1.04], 0.55, cutOf('lounge_plank'), [2.
 surf('stone', 0xa89a8a, [1.02, 1, 0.97], 0.72, cutOf('basement_stone'), [2.4, 1.2], 1);
 surf('stoneD', 0x7d736a, [0.72, 0.68, 0.63], 0.72, cutOf('basement_stone'), [2.4, 1.2], 1);
 surf('slat', 0xc49d78, [1.12, 1.1, 1.0], 0.6, cutOf('ways_oak'), [0.6, 1.04], 1);
-surf('turf', 0x3f8a33, [1.25, 1.35, 1.3], 1, ['photo_courtyard_turf_diff'], [0.62, 0.76]);
+surf('turf', 0x3f8a33, [1.02, 1.2, 1.1], 1, ['photo_courtyard_turf_diff'], [0.62, 0.76]);
 surf('turfD', 0x2f6a28, [0.72, 0.86, 0.72], 1, ['photo_courtyard_turf_diff'], [0.62, 0.76]);      // (24 Dec: Cyber Security's carpet of it, darker by its camera)
 surf('felt', 0x1f4a26, [0.55, 0.62, 0.8], 1, ['photo_courtyard_turf_diff'], [0.62, 0.76]);                  // the dark green strips by the doors
 surf('ash', 0xe9e4d8, [0.9, 0.87, 0.82], 0.5, cutOf('reception_ash'), [0.576, 0.7], 1);
@@ -329,13 +329,13 @@ surf('coral', 0xc2503c, [1.12, 1.1, 1.05], 0.6, cutOf('reception_coral'), [0.75,
 surf('rosette', 0xb9b1a2, [1.4, 1.36, 1.27], 0.9, cutOf('reception_rosette'), [0.66, 0.62], 2.6);
 surf('mosaic', 0x223a66, [1.1, 1.1, 1.12], 0.4, cutOf('reception_mosaic'), 0, 1);
 surf('rug', 0xb8ada0, [0.92, 0.9, 0.88], 1, cutOf('reception_rug'), 0, 1);
-surf('stairwood', 0x9a5a38, [1, 1, 1], 0.5, cutOf('stairs_wood'), 0, 1);
+surf('stairwood', 0x9a5a38, [0.74, 0.67, 0.65], 0.5, cutOf('stairs_wood'), 0, 1);
 // plain ones: skirtings (white, the offices' grey tile, the corridors' dark), the ceilings
 const plainS = (c, r, o) => new THREE.MeshStandardMaterial(Object.assign({color: c, roughness: r}, o || {}));
 RS.skW = plainS(0xe6e3dd, 0.5); RS.skG = plainS(0x7d7a75, 0.7); RS.skD = plainS(0x332d2a, 0.6);
 RS.ceil = plainS(0xf3f2ee, 0.95, {emissive: 0xf3f2ee, emissiveIntensity: 0.42}); RS.ceilD = plainS(0x1b1c1e, 0.95);
 RS.frame = plainS(0xe4e6e5, 0.38, {metalness: 0.25});                              // the glass's white aluminium profiles
-RS.chair = plainS(0xffffff, 0.74, {vertexColors: true, side: THREE.FrontSide}); RS.nylon = plainS(0x202225, 0.55);
+RS.chair = plainS(0xffffff, 0.74, {vertexColors: true, side: THREE.FrontSide}); RS.cloth = plainS(0xffffff, 1, {vertexColors: true, side: THREE.FrontSide}); RS.nylon = plainS(0x202225, 0.55);
 RS.steel = plainS(0xc3c6c9, 0.28, {metalness: 0.85});
 RS.film = plainS(0xc4d2cb, 0.4, {side: THREE.DoubleSide});                     // the frosted film on the meeting rooms' glass
 RS.screen = plainS(0x1a1d24, 0.14); RS.velvet = plainS(0x25506f, 0.95); RS.cream = plainS(0xcac3b5, 0.9); RS.black = plainS(0x17181a, 0.5);
@@ -537,13 +537,13 @@ function pouf(x, z, col, g, d) {
 }
 // the lounge's tub chair: brown cloth, sloping sides, the mustard roll across its back, a steel foot (its back on -z; the seat 0.43)
 function tubChair(x, z, ry, g) {
-  if (!CHK.tub) { const br = 0x52372b, side = new THREE.Shape(); [[-0.38, 0.12], [0.38, 0.12], [0.38, 0.52], [0.33, 0.56], [-0.3, 0.66], [-0.38, 0.64]].forEach(([a, b], i) => i ? side.lineTo(a, b) : side.moveTo(a, b));
+  if (!CHK.tub) { const br = 0x4a3026, side = new THREE.Shape(); [[-0.38, 0.12], [0.38, 0.12], [0.38, 0.52], [0.33, 0.56], [-0.3, 0.66], [-0.38, 0.64]].forEach(([a, b], i) => i ? side.lineTo(a, b) : side.moveTo(a, b));
     const L = []; for (const s of [-1, 1]) L.push(inked(new THREE.ExtrudeGeometry(side, {depth: 0.1, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.018, bevelSegments: 2}).rotateY(-Math.PI / 2).translate(s * 0.36 + 0.05, 0, 0), br));
     L.push(inked(moved(pad(0.6, 0.17, 0.68, 5, 5, 0.12), 0, 0.345, 0.03), br), inked(new THREE.BoxGeometry(0.62, 0.17, 0.72).translate(0, 0.205, 0), br), inked(new THREE.BoxGeometry(0.62, 0.32, 0.09).translate(0, 0.42, -0.33), br));
-    L.push(inked(new THREE.CapsuleGeometry(0.098, 0.72, 4, 14).rotateZ(Math.PI / 2).translate(0, 0.725, -0.3), 0x9c8430));
+    L.push(inked(new THREE.CapsuleGeometry(0.098, 0.72, 4, 14).rotateZ(Math.PI / 2).translate(0, 0.725, -0.3), 0x81761f));
     CHK.tub = mergeGeometries(L, false); CHK.tubS = mergeGeometries([new THREE.CylinderGeometry(0.035, 0.035, 0.11, 12).translate(0, 0.065, 0), new THREE.BoxGeometry(0.46, 0.012, 0.46).translate(0, 0.007, 0)].map(q => q.toNonIndexed()), false); }
   const c = new THREE.Group(); c.position.set(x, 0, z); c.rotation.y = ry; g.add(c); c.userData.seatRy = ry + Math.PI;
-  for (const [geo, mat] of [[CHK.tub, RS.chair], [CHK.tubS, RS.steel]]) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; c.add(m); } return c;
+  for (const [geo, mat] of [[CHK.tub, RS.cloth], [CHK.tubS, RS.steel]]) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; c.add(m); } return c;
 }
 // a sheet of the indigo tiles (0.3 m each, the Reception's), cut from the big wall at (u, v)
 function tileSheet(w, h, x, y, z, ry, g, u, v) { const p = new THREE.PlaneGeometry(w, h), a = p.attributes.uv; for (let i = 0; i < 4; i++) a.setXY(i, (u || 0) + a.getX(i) * w / 2.4, (v || 0) + a.getY(i) * h / 2.4);
@@ -597,7 +597,7 @@ function deskLegs(along, c, len, w, wall0, g) { const n = Math.max(1, Math.round
   for (let i = 0; i <= n; i++) { const p = i / n * (len - 0.1) - (len - 0.1) / 2, at = (W, h, D, a, y, b) => box(along ? W : D, h, along ? D : W, RS.black, along ? c[0] + a : c[0] + b, y, along ? c[1] + b : c[1] + a, g);
     for (const s of [-1, 1]) at(0.045, 0.73, 0.045, p, 0.365, s * (w / 2 - 0.05)); at(0.045, 0.04, w - 0.1, p, 0.71, 0); at(0.045, 0.03, w - 0.1, p, 0.02, 0); } }
 function cushion(w, h, d, col, x, y, z, rx, ry, g) { const id = 'cu' + [w, h, d, col]; if (!CHK[id]) CHK[id] = inked(pad(w, h, d, 6, 6, 0.1, (X, Y, Z, u, v) => [X, Y * (1 - 0.55 * Math.pow(Math.max(Math.abs(u), Math.abs(v)), 3)), Z]), col);
-  const m = new THREE.Mesh(CHK[id], RS.chair); m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, 0); m.castShadow = m.receiveShadow = true; g.add(m); return m; }
+  const m = new THREE.Mesh(CHK[id], RS.cloth); m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, 0); m.castShadow = m.receiveShadow = true; g.add(m); return m; }
 function beanBag(x, z, col, g, s) { const id = 'bag' + col; if (!CHK[id]) { const pr = [[0, 0.6], [0.05, 0.6], [0.11, 0.57], [0.19, 0.5], [0.29, 0.38], [0.37, 0.25], [0.405, 0.15], [0.39, 0.06], [0.33, 0.012], [0.15, 0], [0, 0]].reverse().map(p => new THREE.Vector2(...p)), a = new THREE.LatheGeometry(pr, 22), p = a.attributes.position;
     for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), an = Math.atan2(Z, X), k = 1 + 0.035 * Math.sin(an * 3 + Y * 9) + 0.02 * Math.sin(an * 5 - Y * 14); p.setXYZ(i, X * k + 0.07 * Y * Y, Y * (1 + 0.04 * Math.sin(an * 2)), Z * k); }
     CHK[id] = inked(smoothN(a), col); } const m = new THREE.Mesh(CHK[id], RS.chair); m.position.set(x, 0, z); m.rotation.y = x * 3 + z; m.scale.setScalar(s || 1); m.castShadow = m.receiveShadow = true; g.add(m); return m; }
@@ -2372,7 +2372,14 @@ function buildLounge(r, g) {
   // 14 Dec, his photos 27-30, 66-71: the bolsters are mustard yellow, not lime
   // 1 Dec: each armchair a seat for people() (back on -z), so its sitter faces out of it
   for (const [ax, az, ry] of [[3.2, 1.6, 0.4], [4.2, 1.4, -0.2], [3.4, 3.0, Math.PI - 0.3], [4.8, 2.8, Math.PI + 0.4]]) tubChair(ax, az, ry, g);
-  box(0.92, 0.035, 0.6, RS.lightplank, 3.9, 0.418, 2.2, g); cubeFrame(3.9, 2.2, 0.86, 0.4, 0.54, 0.022, RS.steel, g);
+  // (24 Dec, the same photos: the table's veined brown stone on its steel cube, a tissue box; the platform's oak edge; the raft of dark wood slats over it)
+  if (is141) { box(0.92, 0.035, 0.6, RS.lightplank, 3.9, 0.418, 2.2, g); cubeFrame(3.9, 2.2, 0.86, 0.4, 0.54, 0.022, RS.steel, g); }
+  else { box(0.8, 0.032, 0.62, redMarble(), 3.95, 0.436, 2.2, g); cubeFrame(3.95, 2.2, 0.74, 0.42, 0.56, 0.022, RS.steel, g); tissues(4.0, 0.452, 2.25, 0.4, g);
+    box(r.w, 0.035, 0.035, RS.slat, r.w / 2, 0.0175, -0.018, g).castShadow = false; box(0.035, 0.035, r.d, RS.slat, -0.018, 0.0175, r.d / 2, g).castShadow = false;
+    const sl = RS.raft || (RS.raft = new THREE.MeshStandardMaterial({roughness: 0.8, map: tex(256, 256, (c, w, h) => { const q = rnd(977); c.fillStyle = '#160d09'; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 16; i++) { const v = 0.8 + 0.35 * q(), gr = c.createLinearGradient(0, i * 16, 0, i * 16 + 12); gr.addColorStop(0, 'rgb(' + [48, 24, 17].map(k => Math.round(k * v)) + ')'); gr.addColorStop(0.5, 'rgb(' + [104, 56, 40].map(k => Math.round(k * v)) + ')'); gr.addColorStop(1, 'rgb(' + [50, 26, 18].map(k => Math.round(k * v)) + ')');
+        c.fillStyle = gr; c.fillRect(0, i * 16 + 1, w, 12); for (let k = 0; k < 26; k++) { c.fillStyle = 'rgba(20,8,4,.18)'; c.fillRect(q() * w, i * 16 + 2 + q() * 10, 14 + q() * 40, 1); } } }, [(r.w - 1.2) / 0.9, (r.d - 0.7) / 0.9])}));
+    const rf = plane(r.w - 1.2, r.d - 0.7, sl, r.w / 2 + 0.4, H - 0.05, r.d / 2, 0, g); rf.rotation.x = Math.PI / 2; rf.receiveShadow = false; rf.userData.noAO = true; }
   const u = box(1.0, 0.3, 0.22, M.white, r.w - 2.0, 2.6, r.d - 0.15, g, 0.04); asset(u, r, 'AC-01'); acHalo(r, 'AC-01', r.w - 2.0, 2.6, r.d - 0.45, g);
   downlights(r, g, 6, 3, 'LT-01'); people(r, g, [[3.2, 1.6, true], [4.2, 1.4, true], [1.6, 1.2, false]]);
 }
@@ -2797,9 +2804,12 @@ function buildGCR(r, g) {
   // green band, black and brown bean bags and round leather poufs, the
   // carrom board stood against the frosted glass, a white cube shelf of
   // books under the split AC, the doorway to the stair hall and its curtain
-  const cp = tex(256, 256, (c, w, h) => { c.fillStyle = '#3c3d42'; c.fillRect(0, 0, w, h); const q = rnd(2401);
-    for (let y = 0; y < h; y += 32) for (let x = 0; x < w; x += 64) if (q() < 0.2) { c.fillStyle = '#6d2226'; c.fillRect(x, y, 64, 32); }
-    for (let i = 0; i < 4000; i++) { c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(q() * w, q() * h, 2, 1); } }, [r.w / 2.5, r.d / 2.5]);
+  const cp = tex(512, 512, (c, w, h) => { c.fillStyle = '#343b3e'; c.fillRect(0, 0, w, h); const q = rnd(2401);
+    // (24 Dec, his video at 24 s: long planks of dark grey-green, dark red ones among them, their ends running into the grey in streaks)
+    for (let row = 0; row < 8; row++) for (let k = 0; k < 2; k++) if (row % 4 === 1 && k || row % 4 === 2 && !k || row === 6 && k) { const x0 = k * w / 2 + (row % 2) * 60, L = w * 0.42, y0 = row * h / 8;
+        for (let y = y0; y < y0 + h / 8; y += 2) { const a = 34 * q() * q(), b = 34 * q() * q(); c.fillStyle = q() < 0.5 ? '#74191f' : '#7e1d23'; for (const s of [0, -w]) c.fillRect(x0 + a + s, y, L - a - b, 2); } }
+    for (let i = 0; i < 9000; i++) { c.fillStyle = q() < 0.6 ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.05)'; c.fillRect(q() * w, q() * h, 3 + q() * 9, 1); }
+    c.fillStyle = 'rgba(0,0,0,.22)'; for (let row = 0; row < 8; row++) c.fillRect(0, row * h / 8, w, 1); }, [r.w / 2.6, r.d / 2.6]);
   const fl = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: cp, roughness: 1}), r.w / 2, 0.006, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
   wall(r.d, 0, r.d, Math.PI / 2, M.wall, g); wall(r.d, r.w, 0, -Math.PI / 2, M.wall, g);
   const green = RS.felt, trim = new THREE.MeshStandardMaterial({color: 0xc9b48a, roughness: 0.8});
