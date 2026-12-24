@@ -129,7 +129,9 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       frames/for_shamroze/games (Recharge_Hour.mp4, and a small one for WhatsApp). HE REFUSED IT, 14:20: the fire at the start looks
       fake, no voice, the venture side lost among the side games. The new one: a VOICE leads it, the pitch game is the story (three
       real founders and one empty hype, the viewer says yes or no), cricket / chai / jinn four seconds at the end; the story first,
-      his yes, then the pictures. Script and voice: frames/for_shamroze/games/Nayi_kahani_awaaz.mp3. No staged scenes with people.
+      his yes, then the pictures. No staged scenes with people. 14:40: the Urdu voice sounded odd to him, and not dating first: now
+      English, opening on the man who swept a shop's floor, 89 s with soft music, SENT, his word awaited (or 60 s). All of it in
+      people/session_handoff/film_voice (story.py the lines, speak.py, bed.py the music, story.json each line's second).
    v. IDEA, only on his yes: a printed box for the IR blaster (Claude's 3D Builds makes the STL).
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
