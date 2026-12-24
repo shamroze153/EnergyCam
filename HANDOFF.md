@@ -97,12 +97,19 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       TO ASK HIM: is any way drawn otherwise than people walk it (the plan is a sketch from the cameras).
    r. [x] 23 Dec 22:35 Strategy 1e, YOLO26m at 480 px for the gates, on 14 recordings: tried and left. 5 more right, 4 right ones
       lost, 3 made up, and slower (docs/truth.md, "The rooms' newer finder at the gates"). The live counter is as it was.
-   s. [ ] 23 Dec 22:50, FOUND: cd_nvr3 (141-D's five Squat Wolf rooms) now and then answers "500 Internal Server Error" to a
+   s. [~] 23 Dec 22:50, FOUND: cd_nvr3 (141-D's five Squat Wolf rooms) now and then answers "500 Internal Server Error" to a
       camera, at once: 21 rooms' looks went unread since 15:00, 1-3 in three hours before that. It is the recorder, not
       `view_check`. More since the pass has no batches: its cameras are asked closer together. TO DO: fewer of its streams
       at a time, or one more ask later in the pass (never after a refused login); measure; needs a loop restart.
+      24 Dec 00:50 WRITTEN (`room_loop.may_ask_again`, tested): one more ask 3 s later, only where the recorder gave a picture with
+      that login within 10 min and the camera within the hour. LEFT: restart the loop in the morning (after the night jobs), then count
+      seats/unread (23 Dec: 32 looks of ch 4, 5, 7, 8).
    t. [x] 23 Dec 23:21 "Cut the bill" in the 3D (CLAUDE.md has it): a year's bills as coins, four levers. Page only, no restart.
    u. [~] 23 Dec 23:20, two agents on the 3D, each in a git worktree of its own, nothing pushed by them:
+      24 Dec 00:55, the usage limit came. FOUR branches wait, unmerged, each in its own worktree: `smooth-3d` (C:\hfm_smooth_3d; sky, joined
+      drawing, trees half done), `real-rooms` (C:\hfm_real_rooms; surfaces, chairs), `better-people` (C:\hfm_people), `office-games`
+      (C:\hfm_games; Counter Jinn, cricket, table tennis). Look at `git status` in each first. Merge in that order, each photo patch looked at
+      full size, measure, tests, pictures to Shamroze, push; only then the games' final look and the one clip of all games with the link.
       `smooth-3d` (C:\hfm_smooth_3d: never hangs, better light) and `real-rooms` (C:\hfm_real_rooms: 140-H's rooms after his
       photos, videos and kept CCTV pictures; its sheets in frames/for_shamroze/real_rooms, local). TO DO: look at each branch,
       measure, merge into main (smooth-3d first), tests, pictures to him, push, then `git worktree remove` of both. If the

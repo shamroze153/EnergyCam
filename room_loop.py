@@ -1123,6 +1123,28 @@ def note_camera(name, got, now=None):
         _pictured[name] = now
 
 
+# 24 Dec: cd_nvr3 (141-D's Squat Wolf rooms) now and then answers "500 Internal
+# Server Error" to a camera that is well: 32 looks went unread on 23 Dec, up to
+# six an hour in the evening. The recorder says it at once, and gives the
+# picture a moment later. So such a camera is asked once more, and only when
+# neither rule can be broken: its recorder gave a picture with this very login
+# within ten minutes (so it is no refused login: never asked again, rule 4), and
+# the camera itself within the hour (so it is not one that is unplugged).
+ASK_AGAIN_AFTER = 3.0           # seconds, with the recorder's gate let go
+SAID_AT_ONCE = 4.0              # longer than this is silence, not an answer
+LOGIN_KNOWN, CAMERA_KNOWN = 600, 3600
+_camera_well = {}               # (recorder, channel) -> its last picture
+
+
+def may_ask_again(key, took, now=None):
+    """Whether a camera that would not open is worth one more ask. Pure but
+    for what this run has seen."""
+    now = time.time() if now is None else now
+    return (took < SAID_AT_ONCE and not recorder_is_down(key[0])
+            and now - _pictured.get(key[0], -1e18) < LOGIN_KNOWN
+            and now - _camera_well.get(key, -1e18) < CAMERA_KNOWN)
+
+
 def silent_recorders(names, now=None, minutes=SILENT_MINUTES):
     """{recorder: since} for each recorder asked for and silent this long."""
     now = time.time() if now is None else now
@@ -1905,21 +1927,30 @@ def fetch(room, recorders, timeout):
         gate = rec.get("gate")
         url = build_url(rec["host"], channel, rec["user"], rec["password"],
                         want_main, rec.get("brand", "hikvision"))
-        if gate is not None:
-            gate.acquire()
-        try:
-            # No muffled() here. It swaps file descriptor 2 for the whole
-            # process, and this function runs in eight threads at once: two
-            # threads overlapping would leave stderr pointed at nowhere for
-            # good, or close a descriptor the other still held. The caller
-            # muffles once, around the whole grab, from one thread.
-            frame, why = grab(url, max_seconds=timeout)
-        finally:
+        for last in (False, True):
             if gate is not None:
-                gate.release()
-        if frame is None and why == "no stream":
+                gate.acquire()
+            began = time.time()
+            try:
+                # No muffled() here. It swaps file descriptor 2 for the whole
+                # process, and this function runs in eight threads at once: two
+                # threads overlapping would leave stderr pointed at nowhere for
+                # good, or close a descriptor the other still held. The caller
+                # muffles once, around the whole grab, from one thread.
+                frame, why = grab(url, max_seconds=timeout)
+            finally:
+                if gate is not None:
+                    gate.release()
+            if frame is not None or why != "no stream":
+                break
+            took = time.time() - began
             note_open_failed(name, rec)
+            if last or not may_ask_again(key, took):
+                break
+            time.sleep(ASK_AGAIN_AFTER)
         note_camera(name, frame is not None)
+        if frame is not None:
+            _camera_well[key] = time.time()
         # 23 Dec: a recorder whose camera is unplugged goes on answering, with
         # its maker's name on black, and 141-D Squat Wolf Room 2 read "empty"
         # for days. No picture is not an empty room: it is not read.
