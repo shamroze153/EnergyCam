@@ -446,11 +446,12 @@ RS.moss = plainS(0xa7b13c, 0.95);
 //   loop   the basement's: the same with closed loop arms
 //   board  the Board Room's: white frame, white mesh in front and black behind, orange seat and head rest
 //   sled   the meeting pods': a bent steel tube, white back, black arm pads
+//   mesh   the Small Meeting Room's: a low back of see-through net in a black frame, a ring for the loins, loop arms
 function officeChair(x, z, ry, parent, seat, back, kind) {
   const g = new THREE.Group(), low = roomNow && ((rooms[roomNow.name] || roomNow).level || 0) < 0 && !is141, sled = roomNow && SLED.has(roomNow.name), t = still3(x, z, ry);
   g.position.set(x, 0, z); g.rotation.y = ry || 0; (parent || root).add(g); g.userData.seatRy = ry || 0;      // (the sitter's place and facing: the desk's, whatever the chair's own small turn)
   const k = chairKind(kind || sled ? kind || 'sled' : seat !== back ? 'board' : low ? 'loop' : 'work', (seat === M.black || seat === M.dark) ? 0x292a2e : seat.color ? seat.color.getHex() : 0x292a2e);
-  for (const [geo, mat] of [[k.g, RS.chair], [k.s, RS.steel]]) if (geo) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; m.rotation.y = t[0]; m.position.z = t[1]; g.add(m); }
+  for (const [geo, mat] of [[k.g, RS.chair], [k.s, RS.steel], [k.n, RS.net]]) if (geo) { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; m.rotation.y = t[0]; m.position.z = t[1]; g.add(m); }
   return g;
 }
 const SLED = new Set(['Meeting Pod']);
@@ -475,7 +476,7 @@ function inked(geo, v) { geo = geo.index ? geo.toNonIndexed() : geo; const n = g
   geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); for (const q of Object.keys(geo.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(q)) geo.deleteAttribute(q); return geo; }
 const CHK = {};
 function chairKind(kind, col) {
-  const id = kind + col; if (CHK[id]) return CHK[id];
+  const id = kind + col; if (CHK[id]) return CHK[id]; let N = null;
   const B = (w, h, d, a, b, c) => new THREE.BoxGeometry(w, h, d, a, b, c), C = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n || 8), L = [], S = [], add = (geo, v) => L.push(inked(geo, v)), clip = v => Math.max(0, Math.min(1, v));
   const NY = 0x18191b, white = 0xdcdbd7, orange = 0xe0562a;
   const seatPad = v => add(moved(pad(0.52, 0.095, 0.51, 8, 7, 0.62, (X, Y, Z, u) => [X, Y - (Z < -0.12 ? Math.pow((-Z - 0.12) / 0.125, 2) * 0.034 : 0) + 0.012 * u * u, Z]), 0, 0.463, 0), v);
@@ -494,6 +495,16 @@ function chairKind(kind, col) {
     for (const s of [-1, 1]) if (kind === 'work') { add(moved(B(0.13, 0.018, 0.06), s * 0.225, 0.412, 0.035), NY); add(moved(B(0.028, 0.225, 0.055), s * 0.283, 0.522, 0.035, 0, 0, s * 0.03), NY);
         add(moved(pad(0.082, 0.026, 0.255, 2, 4, 0.55, (X, Y, Z) => [X, Y - 0.5 * Z * Z, Z]), s * 0.283, 0.655, 0.01), 0x222326); }
       else add(tube([[s * 0.235, 0.425, 0.13], [s * 0.285, 0.5, 0.17], [s * 0.292, 0.64, 0.14], [s * 0.292, 0.672, 0.02], [s * 0.292, 0.655, -0.13], [s * 0.285, 0.585, -0.185], [s * 0.275, 0.5, -0.12], [s * 0.235, 0.425, -0.07]], 0.017, 16, 6), 0x202124);
+  } else if (kind === 'mesh') {
+    seatPad(0x1c1d1f); star(false); const zb = (X, y) => 0.262 + 0.16 * (y - 0.6) - 0.045 * Math.sin(Math.PI * clip((y - 0.6) / 0.44)) - 0.5 * X * X, on = pts => pts.map(([X, y]) => [X, y, zb(X, y)]);
+    const rim = [[0, 1.045], [0.13, 1.043], [0.195, 1.028], [0.222, 0.985], [0.212, 0.86], [0.192, 0.72], [0.17, 0.622], [0.13, 0.598], [0, 0.592]];
+    add(tube(on(rim.concat(rim.slice(1, -1).reverse().map(([a, b]) => [-a, b]))), 0.0155, 40, 6, true), 0x1b1c1e);
+    add(tube(on([[0, 0.79], [0.075, 0.782], [0.1, 0.72], [0.075, 0.66], [0, 0.652], [-0.075, 0.66], [-0.1, 0.72], [-0.075, 0.782]]).map(([a, b, c]) => [a, b, c + 0.02]), 0.011, 24, 5, true), 0x1b1c1e);
+    const sh = new THREE.PlaneGeometry(2, 1, 6, 8), p = sh.attributes.position; for (let i = 0; i < p.count; i++) { const y = 0.6 + (p.getY(i) + 0.5) * 0.44, X = p.getX(i) * (0.168 + 0.052 * clip((y - 0.6) / 0.36) - 0.03 * clip((y - 1.0) / 0.045)); p.setXYZ(i, X, y, zb(X, y)); } sh.computeVertexNormals(); N = inked(sh, 0xffffff);
+    if (!RS.net) RS.net = plainS(0x26272a, 0.9, {transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false});
+    add(moved(B(0.075, 0.24, 0.02, 1, 3, 1), 0, 0.5, 0.268, 0.06), NY); add(moved(B(0.075, 0.022, 0.2), 0, 0.398, 0.18), NY);
+    for (const s of [-1, 1]) { add(tube([[s * 0.225, 0.425, 0.1], [s * 0.28, 0.5, 0.165], [s * 0.29, 0.6, 0.16], [s * 0.29, 0.652, 0.08], [s * 0.29, 0.652, -0.1], [s * 0.285, 0.58, -0.17], [s * 0.27, 0.49, -0.11], [s * 0.225, 0.425, -0.05]], 0.016, 18, 6), 0x1b1c1e);
+      add(moved(pad(0.066, 0.024, 0.25, 2, 4, 0.55), s * 0.29, 0.662, -0.01), 0x202124); }
   } else if (kind === 'board') {
     seatPad(orange); star(true);
     const zb = (X, y) => 0.235 + 0.2 * (y - 0.55) - 0.05 * Math.sin(Math.PI * clip((y - 0.55) / 0.42)) - 0.55 * X * X;     // the back's bend
@@ -515,7 +526,7 @@ function chairKind(kind, col) {
     for (const s of [-1, 1]) add(moved(pad(0.05, 0.022, 0.24, 2, 3, 0.5), s * 0.25, 0.672, -0.02), 0x202124);
     S.push(B(0.5, 0.014, 0.014).translate(0, 0.45, -0.18).toNonIndexed(), B(0.5, 0.014, 0.014).translate(0, 0.45, 0.16).toNonIndexed());
   }
-  return (CHK[id] = {g: mergeGeometries(L, false), s: S.length ? mergeGeometries(S, false) : null});
+  return (CHK[id] = {g: mergeGeometries(L, false), s: S.length ? mergeGeometries(S, false) : null, n: N});
 }
 // the cafe's shell on oak legs: one bent sheet with a rim, its seat pad, four tapered legs and their rails (its back on -z)
 function shellParts(col) {
@@ -1748,12 +1759,13 @@ function buildOpenOffice(r, g) {
     box(1.2, small ? 0.055 : 0.04, TL, st.plantwall ? RS.ash : small ? redMarble() : M.white, r.w / 2, small ? 0.7425 : 0.75, z0, g);
     for (const s of [-1, 1]) { for (const q of [-0.45, 0.45]) box(0.06, 0.7, 0.05, RS.black, r.w / 2 + q, 0.37, z0 + s * (TL / 2 - 0.3), g); box(0.96, 0.03, 0.05, RS.black, r.w / 2, 0.02, z0 + s * (TL / 2 - 0.3), g); box(0.96, 0.03, 0.05, RS.black, r.w / 2, 0.715, z0 + s * (TL / 2 - 0.3), g); }
     if (st.plantwall) { box(0.12, 0.006, r.d - 3.4, M.dark, r.w / 2, 0.776, z0, g);
-      for (const s of [-1, 1]) { box(0.04, 0.05, r.d - 3.0, M.black, r.w / 2 + s * 0.45, 2.35, z0, g); box(0.94, 0.05, 0.04, M.black, r.w / 2, 2.35, z0 + s * (r.d - 3.0) / 2, g); }
+      for (const s of [-1, 1]) { box(0.04, 0.05, r.d - 3.0, M.black, r.w / 2 + s * 0.45, 2.35, z0, g); box(0.94, 0.05, 0.04, M.black, r.w / 2, 2.35, z0 + s * (r.d - 3.0) / 2, g);
+        box(0.03, 0.03, r.d - 3.02, RS.glow, r.w / 2 + s * 0.458, 2.335, z0, g).castShadow = false; box(0.93, 0.03, 0.03, RS.glow, r.w / 2, 2.335, z0 + s * ((r.d - 3.0) / 2 + 0.008), g).castShadow = false; }
       for (const s of [-1, 1]) cyl(0.004, 0.004, H - 2.35, M.black, r.w / 2, (H + 2.35) / 2, z0 + s * (r.d - 3.4) / 2, g, 4); }
     // (the basement's, his photos 1-13: four a side, the TV on the end wall)
     const per = Math.max(2, Math.min(st.plantwall ? 4 : 3, Math.floor(TL / 0.66)));
     for (const s of [-1, 1]) for (let i = 0; i < per; i++) { const zz = z0 + (i - (per - 1) / 2) * Math.min(0.95, (TL - 0.1) / per);
-      const ch = officeChair(r.w / 2 + s * 0.95, zz, s > 0 ? Math.PI / 2 : -Math.PI / 2, g, M.black, M.black, small ? 'loop' : undefined); ch.traverse(o => { o.castShadow = false; });
+      const ch = officeChair(r.w / 2 + s * 0.95, zz, s > 0 ? Math.PI / 2 : -Math.PI / 2, g, M.black, M.black, small ? 'mesh' : undefined); ch.traverse(o => { o.castShadow = false; });
       seats.push([r.w / 2 + s * 0.95, zz, true]); seatMons.push([]); }
     const tv = new THREE.Group(); g.add(tv);
     if (st.plantwall) { box(1.45, 0.82, 0.05, M.black, r.w / 2, 1.55, 0.08, tv); plane(1.38, 0.76, M.screen, r.w / 2, 1.55, 0.11, 0, tv); }
@@ -1771,7 +1783,7 @@ function buildOpenOffice(r, g) {
       box(r.w - 1.0, 0.36, 0.42, M.concrete, r.w / 2, 0.18, r.d - 0.32, g);
       const stem = new THREE.MeshStandardMaterial({color: 0x6f8a3a, roughness: 0.8});
       for (let i = 0; i < Math.floor((r.w - 1.2) / 0.38); i++) { const px = 0.75 + i * 0.38, hh = 1.4 + ((i * 37) % 5) * 0.12;
-        if (!is141) { green('bamboo', px, 0.34, r.d - 0.32, hh / 1.6, i, g); continue; }
+        if (!is141) { green('cane', px, 0.34, r.d - 0.36, hh * 0.86, i, g); green(i % 2 ? 'palm' : 'fern', px + 0.17, 0.34, r.d - 0.27, i % 2 ? 1.25 : 1.15, i + 3, g); continue; }
         cyl(0.012, 0.016, hh, stem, px, 0.36 + hh / 2, r.d - 0.32, g, 5);
         // slender bamboo leaves in sprays up the top two-thirds of the stem
         const q = rnd(700 + i);
@@ -2310,7 +2322,7 @@ function buildCommons(r, g) {
   // on a black steel frame, a laser-cut screen along its front edge
   const tz = tex(256, 256, (c, w, h) => { c.fillStyle = '#d9d6cf'; c.fillRect(0, 0, w, h); const q = rnd(992);
     for (let i = 0; i < 2600; i++) { const v = 150 + q() * 90; c.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 10) + ')'; c.fillRect(q() * w, q() * h, 2, 2); } }, [r.w / 2, r.d / 2]);
-  const fl = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: tz, roughness: 0.7}), r.w / 2, 0.006, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
+  const fl = plane(r.w, r.d, new THREE.MeshStandardMaterial({map: tz, roughness: 0.7, color: is141 ? 0xffffff : 0xcfc5b8}), r.w / 2, 0.006, r.d / 2, 0, g); fl.rotation.x = -Math.PI / 2; fl.castShadow = false;
   glassWall(r.w, 0, 0, 0, g); const rail = g.children[g.children.length - 1]; rail.scale.y = 0.38;
   box(r.w, 0.05, 0.06, M.black, r.w / 2, H * 0.38, 0, g);
   wall(r.w, 0, r.d, 0, M.wall, g);
@@ -2557,7 +2569,7 @@ function buildCoffee(r, g) {
   // glass door, a fire extinguisher
 
   wall(r.w, 0, r.d, 0, M.wall, g); wall(r.d, 0, r.d, Math.PI / 2, M.wall, g);
-  const red = RS.coral, ax = r.w * 0.45, az = r.d - 0.3;
+  const red = RS.coralP || surf('coralP', 0xc65340, [0.8, 0.3, 0.215], 0.6, cutOf('stairs_paint'), [0.78, 0.78], 0.3), ax = r.w * 0.45, az = r.d - 0.3;   // (smooth paint here, in his photo: not the Reception's plaster)
   tileSheet(1.8, 0.9, ax, 1.4, r.d - 0.068, Math.PI, g, 0.25, 0.4);
   box(0.2, H, 0.5, red, ax - 1.0, H / 2, az, g); box(0.2, H, 0.5, red, ax + 1.0, H / 2, az, g);
   box(2.2, H - 1.85, 0.5, red, ax, 1.85 + (H - 1.85) / 2, az, g);
@@ -2725,18 +2737,28 @@ function trolleyExt(g, x, z) {
 // the sitter facing +z (the Advisor's room)
 function chesterfield(g, x, z, ry, n) {
   const s = new THREE.Group(); s.position.set(x, 0, z); s.rotation.y = ry; g.add(s); s.userData.seatRy = ry + Math.PI;
-  const W = 0.62 * n + 0.1;
-  const tuft = tex(128, 128, (c, w, h) => { c.fillStyle = '#23252b'; c.fillRect(0, 0, w, h);
-    c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 1;
-    for (let k = -h; k < w; k += 32) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + h, h); c.stroke(); c.beginPath(); c.moveTo(k + h, 0); c.lineTo(k, h); c.stroke(); }
-    c.fillStyle = 'rgba(0,0,0,.7)'; for (let y = 0; y <= h; y += 32) for (let xx = 0; xx <= w; xx += 32) { c.beginPath(); c.arc(xx, y, 3, 0, Math.PI * 2); c.fill(); } }, [n * 1.5, 1]);
-  const lea = new THREE.MeshStandardMaterial({color: 0x2a2c33, roughness: 0.4, map: tuft});
-  box(W, 0.26, 0.8, lea, 0, 0.22, 0, s, 0.05);
-  box(W - 0.06, 0.12, 0.62, lea, 0, 0.41, 0.07, s, 0.05);
-  box(W + 0.3, 0.44, 0.2, lea, 0, 0.57, -0.32, s, 0.06);
-  for (const sx of [-1, 1]) { box(0.2, 0.42, 0.8, lea, sx * (W / 2 + 0.05), 0.47, 0, s, 0.06);
-    const roll = cyl(0.12, 0.12, 0.8, lea, sx * (W / 2 + 0.05), 0.68, 0, s, 16); roll.rotation.x = Math.PI / 2; }
-  for (const [lx, lz] of [[-W / 2, -0.3], [W / 2, -0.3], [-W / 2, 0.3], [W / 2, 0.3]]) cyl(0.025, 0.02, 0.09, M.dark, lx, 0.045, lz, s, 8);
+  const W = 0.62 * n + 0.1, id = 'chester' + n;
+  if (!CHK[id]) {
+    // (24 Dec, his video: the leather itself buttoned in diamonds, the back and the arms rolled over at one height)
+    const L = [], bl = 0x24262b, add = (geo, v) => L.push(inked(geo, v || bl));
+    // a sheet `len` long, bent along the profile [out, up], puffed between the diamonds' creases
+    const roll = (len, prof) => { const cv = curve3(prof.map(([a, b]) => [a, b, 0])), al = cv.getLength(), NX = Math.max(12, Math.round(len / 0.032)), NT = Math.round(al / 0.032), g = new THREE.PlaneGeometry(1, 1, NX, NT), p = g.attributes.position, uv = g.attributes.uv, P = new THREE.Vector3(), T = new THREE.Vector3(), sp = len / Math.round(len / 0.17); let i = 0;
+      for (let j = 0; j <= NT; j++) { cv.getPointAt(j / NT, P); cv.getTangentAt(j / NT, T); for (let k = 0; k <= NX; k++) { const a = k / NX * len / sp, b = j / NT * al / 0.17, f = Math.pow(Math.abs(Math.sin(Math.PI * (a + b)) * Math.sin(Math.PI * (a - b))), 0.45), d = 0.026 * f;
+        p.setXYZ(i, (0.5 - k / NX) * len, P.y - T.x * d, P.x + T.y * d); uv.setXY(i++, f, 0); } }
+      g.computeVertexNormals(); return g; };
+    const shade = geo => { const q = inked(geo, bl), c = q.attributes.color, u = q.attributes.uv; for (let i = 0; i < c.count; i++) { const v = 0.45 + 0.65 * u.getX(i); c.setXYZ(i, c.getX(i) * v, c.getY(i) * v, c.getZ(i) * v); } L.push(q); };
+    // the profile: up from the seat, over the roll, and down behind (out of the sofa = minus)
+    const prof = [[0.02, 0.42], [-0.01, 0.52], [-0.015, 0.6], [0.02, 0.67], [0.01, 0.745], [-0.06, 0.785], [-0.14, 0.765], [-0.175, 0.69], [-0.14, 0.62]];
+    shade(roll(W + 0.1, prof).rotateY(0).translate(0, 0, -0.24));
+    for (const sx of [-1, 1]) { shade(roll(0.76, prof).rotateY(sx * -Math.PI / 2).translate(sx * (W / 2 - 0.02), 0, -0.02));
+      add(moved(new THREE.CylinderGeometry(0.098, 0.098, 0.03, 18), sx * (W / 2 + 0.055), 0.688, 0.352, Math.PI / 2)); add(new THREE.TorusGeometry(0.094, 0.009, 5, 18).translate(sx * (W / 2 + 0.055), 0.688, 0.366), 0x30333a);
+      add(moved(pad(0.15, 0.56, 0.72, 2, 5, 0.05), sx * (W / 2 + 0.05), 0.37, 0)); }
+    add(moved(pad(W + 0.22, 0.6, 0.16, 8, 2, 0.02), 0, 0.38, -0.32)); add(moved(pad(W, 0.22, 0.74, 8, 5, 0.02), 0, 0.2, 0.0));
+    for (let i = 0; i < n; i++) add(moved(pad(0.615, 0.15, 0.62, 7, 7, 0.06), (i - (n - 1) / 2) * 0.62, 0.4, 0.07));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(moved(new THREE.CylinderGeometry(0.036, 0.024, 0.1, 10), sx * (W / 2 - 0.02), 0.05, sz * 0.27), 0x3a2418);
+    add(moved(new THREE.BoxGeometry(W + 0.16, 0.12, 0.64), 0, 0.15, 0));
+    CHK[id] = mergeGeometries(L, false); if (!RS.leather) RS.leather = plainS(0xffffff, 0.46, {vertexColors: true, side: THREE.FrontSide}); }
+  const m = new THREE.Mesh(CHK[id], RS.leather); m.castShadow = m.receiveShadow = true; s.add(m);
   return s;
 }
 function buildAdvisor(r, g) {

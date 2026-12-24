@@ -163,11 +163,13 @@ Each kind is one mesh with its colours in it (`CHK`, drawn with `RS.chair` or, f
 
 | Function | What | Height, m |
 |---|---|---|
-| `officeChair` ('work', 'loop') | the black high-back chair; 'loop' has ring arms (basement, Small Meeting Room) | seat 0.51, arms 0.67 |
+| `officeChair` ('work', 'loop') | the black high-back chair; 'loop' has ring arms (basement) | seat 0.51, arms 0.67 |
+| `officeChair` ('mesh') | the Small Meeting Room's low back of see-through net (`RS.net`), ring arms | seat 0.51, arms 0.67 |
 | `officeChair` ('board') | the white and orange chair of the Board Room | seat 0.51, arms 0.67 |
 | `officeChair` ('sled', 'sledK') | the visitor's chair on a bent steel tube | seat 0.51 |
 | `shellChair` | the cafe's and Commons' shell on oak legs | seat 0.475 |
 | `armchair` | the lobby's blue armchair | seat 0.44 |
+| `chesterfield` | the Advisor's black sofa and two armchairs, buttoned in diamonds (`RS.leather`) | seat 0.47, back and arms 0.79 |
 | `tubChair` | the first floor lounge's brown chair with its olive roll | seat 0.43 |
 | `pouf`, `beanBag` | round poufs, bean bags | 0.42, soft |
 | `parkBench`, `logBench` | the courtyard's benches | 0.45, 0.43 |
