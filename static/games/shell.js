@@ -542,6 +542,7 @@ async function play(id, level, o = {}) {
   S.seed(o.seed || Math.floor(performance.now() * 997) || 1); S.t = S.t0 = 0; S.slow = 1; still = quake = acc = 0; paused = false; ready = false; reel.length = 0; S.robot = o.robot || null;
   S.g = new THREE.Group(); scene.add(S.g); S.fx = makeFx(S.phone ? 340 : 700); S.g.add(S.fx.m); topBar(); topEl.style.display = '';
   cur = {id, level, o, done: false, game: null};
+  if (was) scene.environment = was.env;           // (the last game's own sky went with it)
   try { cur.game = await mod.start(level, o); if (T.pictures) await T.pictures(); if (me !== turn) return false; hideLive(); cur.game.draw(1, 0); follow(); if (S.fx) S.fx.draw();
     if (!S.quick && R.compileAsync) await Promise.race([R.compileAsync(scene, cam).catch(() => {}), new Promise(r => setTimeout(r, 9000))]);
     if (me !== turn) return false; if (!S.quick) { S.fx.m.visible = true; R.render(scene, cam); await paint_(); R.render(scene, cam); } } catch (e) { console.warn('play', id, e); S.broke = String(e && e.stack || e); quit(); waitEl.classList.remove('on'); menu(); return false; }

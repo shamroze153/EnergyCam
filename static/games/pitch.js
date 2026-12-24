@@ -70,6 +70,8 @@ S.sounds({
 });
 S.ui.className = 'pg-ui sg sc'; S.ui.innerHTML = CSS;
 const F = await S.floors([0], OUT, {0: [-1, -4.6, 35.5, 47]}), m = F.m[0]; F.show(0); S.whole(6.3, .1);
+// the room by day, whatever the hour outside and whatever was played before
+S.light({hemi: [0xe6ecff, 0xb7a390, .6], key: [0xffecd6, 2.1], ex: 1.04, bg: new THREE.Color(0xcfdadf), fog: new THREE.Fog(0xd9dcd8, 26, 70)}); S.sun(S.wx(6.3), 0, S.wz(.1), 9, 14, 7, 9);
 
 // ---------------------------------------------------------------- the place: s metres from the table's near end towards the screen, q to the right
 const A = [8.6, .1], Z = [4.1, .1], fx = wx(Z[0]) - wx(A[0]), fz = wz(Z[1]) - wz(A[1]), fl = Math.hypot(fx, fz), ux = fx / fl, uz = fz / fl, at = (s, q, y) => V(wx(A[0]) + ux * s - uz * q, y || 0, wz(A[1]) + uz * s + ux * q), back = Math.atan2(-ux, -uz), RB = S.RoundedBoxGeometry;
