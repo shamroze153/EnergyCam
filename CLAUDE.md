@@ -197,6 +197,7 @@ a "NO" is a failed night job. It caught 7 on that morning's pages. Run it after 
 * Waste = a unit seen on with nobody in (`waste_rs`), everywhere. "More units than the people needed" (`over_rs`) is a
   rule of thumb and stands by itself (`energy_rooms.too_many`), never in "could have been saved".
 * "The last 7 days" = seven finished days: `week_ledgers(days=8)` is those and today. Never six and today.
+  Two weeks side by side are `days=TWO_WEEKS` (15): with 14 the week before had six days (24 Dec, Rs 810 for 925).
 * A running AC's hour is half its rating wherever it is said (`live_ac.page(duty=)`, the Monitor), as the ledger has it.
 * 140-H's bill: the days to come at the level of the last seven days (`energy_view.now_means`), not of four weeks: on the
   days already read that was out by 10-15%, the four weeks' by 27% too high (use falls with the cold).

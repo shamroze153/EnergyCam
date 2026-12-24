@@ -1082,10 +1082,12 @@ def headline(s):
         issues.append("%s not answering" % _pl(
             int(s.get("cams_down") or len(down)), "camera"))
     people = int(s.get("people") or 0)
+    # the same rooms with somebody in and with nobody (24 Dec: "40 rooms" by
+    # day and "61" at night, the walks and the garden among them)
+    inside = _pl(int(s.get("rooms_in") or rooms), "room")
     who = ("%s in %d of %s" % (_pl(people, "person", "people"),
-                               int(s.get("in_use") or 0),
-                               _pl(int(s.get("rooms_in") or rooms), "room"))
-           if people else "nobody in the %s read" % _pl(rooms, "room"))
+                               int(s.get("in_use") or 0), inside)
+           if people else "nobody in any of %s" % inside)
     lead = ("Cameras last read %d min ago: figures may be behind. "
             % round(fresh)) if stale else ""
     if issues:

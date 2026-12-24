@@ -974,6 +974,15 @@ def main():
           (["15:00", "20:00", "06:00", "07:00"], ["15:00", "20:00"], []))
     check("the Rooms search echoes what was typed escaped",
           "html.escape(hunt)" in source, True)
+    # 24 Dec: two weeks side by side were seven days and six (days=14 is
+    # thirteen finished days and today)
+    import re as _re
+    asked = [int(x) for x in _re.findall(r"week_ledgers\([^)]*days=(\d+)\)",
+                                         source)]
+    check("two weeks are seven days, the seven before and today",
+          (int(_re.search(r"^TWO_WEEKS = (\d+)", source, _re.M).group(1)),
+           source.count("days=TWO_WEEKS)"), [d for d in asked if d != 8]),
+          (15, 2, []))
     # 22 Dec: Camera health called the month's 240 silences "this week"
     if "unanswered" in namespace:
         at = pd.Timestamp("2026-12-01", tz="UTC")

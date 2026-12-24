@@ -2890,6 +2890,12 @@ def cached_past_days(first_iso, n, campus, version):
 SETTLED = pd.Timedelta(minutes=20)
 
 
+# Seven finished days, the seven before them, and today. 24 Dec: it was 14,
+# so the week before had six days, and seven times their mean stood on the CEO
+# view: "Last Rs 810" where the seven had cost 925.
+TWO_WEEKS = 15
+
+
 def week_ledgers(local, campus, days=8):
     """[(date, ledger, so_far)] for the last `days` days, today last: seven
     whole days and today, so that "the last 7 days" are the same seven on
@@ -3511,7 +3517,7 @@ def ceo_figures():
                        else "tariff_rs_per_kwh", 67) or 67)
     duty = float(a.get("ac_duty", 1) or 1)
     read = campus_view.calibrated_counts()
-    days = week_ledgers(local, None, days=14)
+    days = week_ledgers(local, None, days=TWO_WEEKS)
     # what management dismissed is kept on the office laptop only
     reg = ir.load() if os.path.exists(progress_data.CONFIG) else None
     camps, units = [], [0, 0]
@@ -3519,7 +3525,7 @@ def ceo_figures():
         df = everything[everything["campus"] == name].copy()
         issues, _, _, fresh = fm_issues(df, now, name, [
             (d, [r for r in led if r.get("campus") == name], so)
-            for d, led, so in days[-7:]], quick=True)
+            for d, led, so in days[-8:]], quick=True)
         for i in issues if reg else ():
             i["state"] = ir.view(reg, i["key"], local.strftime("%Y-%m-%d"))
         for k, n in enumerate(fresh["ac_read"] or (0, 0)):
@@ -4243,7 +4249,7 @@ def show_savings(now):
     rates = ledger_data.rates_of(a)
     with st.spinner("Adding up two weeks of rooms..."):
         try:
-            days = week_ledgers(local, where, days=14)
+            days = week_ledgers(local, where, days=TWO_WEEKS)
         except psycopg2.Error as e:
             st.error("Could not read the rooms (%s)." % type(e).__name__)
             return

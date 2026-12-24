@@ -105,8 +105,13 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       that login within 10 min and the camera within the hour. LEFT: restart the loop in the morning (after the night jobs), then count
       seats/unread (23 Dec: 32 looks of ch 4, 5, 7, 8).
    t. [x] 23 Dec 23:21 "Cut the bill" in the 3D (CLAUDE.md has it): a year's bills as coins, four levers. Page only, no restart.
+   v. [x] 24 Dec 06:00, the night's tally said two NO, both the tally's own (it read the next room's line); looked at again it
+      found a real one: "Against last week" on the CEO view and on Savings set seven days beside SIX (`days=14` is thirteen
+      finished days and today): "Last Rs 810" was 925. `TWO_WEEKS` now, and the tally counts the days of both weeks.
+      The Monday mail always had fourteen. The night of 23 Dec, all else: 20 steps, none failed; one camera blind (Squat
+      Wolf Room 2, unplugged), 191 as they were or too new to say.
    u. [~] 23 Dec 23:20, two agents on the 3D, each in a git worktree of its own, nothing pushed by them:
-      24 Dec 00:55, the usage limit came. FOUR branches wait, unmerged, each in its own worktree: `smooth-3d` (C:\hfm_smooth_3d; sky, joined
+      24 Dec 05:45, going on: the first three agents again at work until 07:15-07:30, the games' after them. FOUR branches wait, unmerged, each in its own worktree: `smooth-3d` (C:\hfm_smooth_3d; sky, joined
       drawing, trees half done), `real-rooms` (C:\hfm_real_rooms; surfaces, chairs), `better-people` (C:\hfm_people), `office-games`
       (C:\hfm_games; Counter Jinn, cricket, table tennis). Look at `git status` in each first. Merge in that order, each photo patch looked at
       full size, measure, tests, pictures to Shamroze, push; only then the games' final look and the one clip of all games with the link.

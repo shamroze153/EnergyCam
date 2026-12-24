@@ -1474,14 +1474,15 @@ def welcome(summaries, theme, mark, live_text, healthy, when, base,
     h = [css(theme), '<div class="ec">',
          topbar(mark, live_text, healthy, when, base, theme)]
     h.append('<div class="ec-greet">%s</div><div class="ec-hero"><span '
-             'class="n">%s%d</span><span class="l">people in the office across'
+             'class="n">%s%d</span><span class="l">%s in the office across'
              ' both campuses%s</span></div>'
              % (greeting(summaries[0]["now"]) if summaries else "",
                 "" if not quiet else '<span style="font-size:.3em;'
                 'font-weight:500;letter-spacing:.01em;margin-right:.3em;'
                 'vertical-align:.9em;color:var(--t3)">at least</span>',
-                everyone, " right now" if healthy else ", when last seen"))
-    bits = ["<b>%d</b> rooms in use" % busy]
+                everyone, "person" if everyone == 1 else "people",
+                " right now" if healthy else ", when last seen"))
+    bits = ["<b>%d</b> room%s in use" % (busy, "" if busy == 1 else "s")]
     bits.append(("<b>%d</b> air-conditioned room%s empty a while" %
                  (walks, "" if walks == 1 else "s")) if walks
                 else "no air-conditioned room has been left empty")

@@ -458,7 +458,7 @@ def tally(folder):
     s, at = t.page("only", "front")
     now = {c: o.people_at(c, at) for c in CAMPUSES}
     t.add("Front door", "people in, both campuses", t.find(
-        s, r"(\d+) people in the office across"),
+        s, r"(\d+) (?:people|person) in the office across"),
         {x[0] + y[0] for x in now[CAMPUSES[0]] for y in now[CAMPUSES[1]]})
     t.add("Front door", "rooms in use, both", t.find(
         s, r"(\d+) rooms in use"),
@@ -502,12 +502,15 @@ def tally(folder):
     for c in CAMPUSES:
         here, _ = o.inside(c)
         s, at = t.page(c, "Today")
-        t.add(c + " Today", "people in", t.find(
-            s, r"(\d+) people in \d+ of"), {x[0] for x in o.people_at(c, at)})
-        t.add(c + " Today", "rooms in use", t.find(
-            s, r"\d+ people in (\d+) of"), {x[1] for x in o.people_at(c, at)})
-        t.add(c + " Today", "rooms", t.find(
-            s, r"\d+ people in \d+ of (\d+)"), {len(here) - sum(
+        none = re.search(r"[Nn]obody in any of (\d+) rooms", s)
+        t.add(c + " Today", "people in", 0 if none else t.find(
+            s, r"(\d+) (?:people|person) in \d+ of"),
+              {x[0] for x in o.people_at(c, at)})
+        t.add(c + " Today", "rooms in use", 0 if none else t.find(
+            s, r"\d+ (?:people|person) in (\d+) of"),
+              {x[1] for x in o.people_at(c, at)})
+        t.add(c + " Today", "rooms", num(none.group(1)) if none else t.find(
+            s, r"\d+ (?:people|person) in \d+ of (\d+)"), {len(here) - sum(
                 a <= w.tz_convert(Z).strftime("%H:%M") < b
                 for r, (a, b) in o.private.items() if r in here)
                 for w in (at, at - o.pd.Timedelta(minutes=LATE))})
@@ -515,6 +518,14 @@ def tally(folder):
         t.add(c + " Monitor", "people in", t.find(
             s, r"People in now\s+(\d+)"), {x[0] for x in o.people_at(c, at)})
         s, _ = t.page(c, "Savings & peak")
+        t.add(c + " Savings", "whole days of this week",
+              t.find(s, r"(\d+) whole days this week") or 0,
+              sum(o.watched[o.day == 28 - k].sum() >= 20 * 60
+                  for k in range(7, 0, -1)))
+        t.add(c + " Savings", "whole days of the week before",
+              t.find(s, r"whole days this week, (\d+) the week before"),
+              sum(o.watched[o.day == 28 - k].sum() >= 20 * 60
+                  for k in range(14, 7, -1)))
         t.add(c + " Savings", "7 days with nobody in, Rs", t.find(
             s, r"Could have been saved.*?Rs ([\d,]+)"), mine[c], .01, 5)
         rs, peak, kwh = o.ac(c, week)
@@ -655,6 +666,8 @@ def main():
                                   "same")] + rows)
 
     def show(v):
+        if isinstance(v, set):          # a figure of now that is not there
+            return "/".join(show(x) for x in sorted(v)) or "-"
         return v if isinstance(v, str) else (
             "%.2f" % v if abs(v) < 20 and v != int(v)
             else format(int(round(v)), ","))
