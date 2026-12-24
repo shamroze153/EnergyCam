@@ -2433,7 +2433,9 @@ connection to that site (ERR_CONNECTION_RESET; curl gets it whole): the office's
 * The technician found it, not we. Prompt Cafe, the General beside the screen: flap open from 23 Dec 17:25 to 24 Dec 07:23, the cafe
   empty for about 10 h 50 of it. Since 21 December an open flap whose light no camera shows was "unread", and unread was silent.
 * Both Generals there are read by the flap again (`flap_runs`): three days of kept frames, on only while they ran, off always shut.
-* For the other flap-only units: `flap_watch.py`, "AC looks ON, please check". On 22-24 Dec it would have spoken of 141-D MR01 (its flap
-  open since 08:31 on the 24th, the room mostly empty: to be checked by hand) and a few times of Reception, Wellows, 141 Rooms 6 and 32.
+* For the other flap-only units: `flap_watch.py`, "AC looks ON, please check". On 22-24 Dec it would have spoken of 141-D MR01 (its
+  flap open without a break since about 14:00 on the 23rd, the room mostly empty: to be checked by hand) and a few times of Reception,
+  Wellows, 141 Rooms 6 and 32. Each unit looked at shut against open: three left out (141-D MR02, 141 Room 29, Room 17 ch 3: light, a
+  curtain, people in the box), MR01 given a doubt between.
 * `empty_hours.py`: Shamroze's weekly report on Slack, Mondays 09:00, first on 28 December. The minutes of 22-24 Dec in it were put in
   by hand from the kept frames.

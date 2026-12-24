@@ -558,6 +558,9 @@ rooms:
     frame_size: [640, 360]
     units:
       - label: The split at the top left, from below, the tip of its flap
+        # 24 Dec: shut is 0.6-3.0 in colour, open 4.7-11.7; between them unread (it
+        # read "shut" at 20:19 and 08:20 with the tip in full view)
+        doubt_std: 3.2
         # 16 Dec, three days of kept frames by eye: ran 14 Dec 14:26-19:32
         # and 15 Dec 17:19-19:56, not on 16 Dec. 35 running and 148 shut
         # frames, all right; the box was widened for a November picture with
@@ -589,6 +592,8 @@ rooms:
     frame_size: [640, 360]
     units:
       - label: The Kenwood, end on at the top right, the tip of its flap
+        # 24 Dec, by eye: its "open" is the light on the wall now and then: no alert
+        no_flap_alert: true
         # 16 Dec, three days of kept frames by eye: ran 14 Dec 11:58, 13:18
         # and 14:39-20:43, 15 Dec 12:35-19:02, 16 Dec 14:17-16:11 and from
         # 19:36; shut the rest. 68 running and 116 shut frames, all right.
@@ -923,6 +928,9 @@ rooms:
     frame_size: [1920, 1080]
     units:
       - label: The split at the left edge, end on, the tip of its flap
+        # 24 Dec, by eye: cables and a curtain stand in its box now, "open" and "shut"
+        # are of them: no alert; to be measured again
+        no_flap_alert: true
         # 16 Dec, three days of kept frames by eye: ran 14 Dec 09:46-22:55,
         # 15 Dec 09:28-13:43, 16 Dec 09:59-14:58. 90 running and 78 shut
         # frames, all right, with chairs and people passing behind it. The
@@ -1378,6 +1386,8 @@ rooms:
     frame_size: [1920, 1080]
     units:
       - label: Split at ch3's right edge, the tip of its flap below the case
+        # 24 Dec, by eye: whoever stands there reads as "open": no alert
+        no_flap_alert: true
         # By eye over three days of kept frames: ran 14 Dec 11:51-18:33 and
         # 16 Dec 12:12-20:17, shut all of 15 Dec.
         led_roi: [1796, 376, 1812, 386]
