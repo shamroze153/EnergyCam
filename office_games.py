@@ -10,9 +10,12 @@ can sit at the desk and enjoy".
 * Zero to Unicorn: a founder's three minutes, from an idea in the cafe through
   hiring, building and pitching to a valuation; a free run, and one of the day
   (the same for everybody on a date, so that results can be compared).
-* Signal ya Shor?: founders pitch in the Board Room, their evidence comes a line at
-  a time; call the real one early and own more of it, then give it the hands it
-  needs (Shamroze, 24 Dec: a pitch game, with a venture builder's eye).
+* Signal ya Shor?: founders pitch in the Board Room, a line at a time. Every pitch is
+  a real company as it stood before anybody knew it, its name kept back until the
+  call; then who it was, what became of it, what it teaches (Shamroze, 24 Dec: slower,
+  so that people learn which products are out there, and that anybody can build one).
+* Seed Round: the garden by the pool. Ideas are seeds, water is short; what grows says
+  why, what only flowers is pulled out, and there is a goat.
 * Chai Express: six cups on one hand, three places, before it goes cold.
 * Chhupan Chhupai: turn into a chair, a plant or a bin while the guard's torch
   goes by; five snacks, then back to the start.
@@ -39,9 +42,10 @@ import let_pass
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    "static", "games")
 # the shell (menu, sound, score, the way in and out), then a file a game
-FILES = ("shell", "jinn", "unicorn", "pitch", "chai", "hide", "cricket", "tennis")
-LEVELS = {"jinn": 3, "unicorn": 2, "pitch": 3, "chai": 3, "hide": 3, "cricket": 3,
-          "tennis": 3}
+FILES = ("shell", "jinn", "unicorn", "pitch", "seeds", "chai", "hide", "cricket",
+         "tennis")
+LEVELS = {"jinn": 3, "unicorn": 2, "pitch": 3, "seeds": 3, "chai": 3, "hide": 3,
+          "cricket": 3, "tennis": 3}
 # never played in, hidden in or run through
 OUT = ("Mosque", "Ablution Area", "Washroom", "Cafe Shoe Rack",
        "Cafe Hand Washing")
