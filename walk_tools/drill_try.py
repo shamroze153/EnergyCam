@@ -19,8 +19,8 @@ with sync_playwright() as p:
     pg.wait_for_function("window.__rooms && window.twinWalk && window.fireDrill", timeout=300000); time.sleep(5)
     starts = [("random", None)] * 10 + [("here", (2, [10.0, 21.0])), ("here", (-1, [5.0, 31.0])), ("here", (2, [30.0, 38.0])), ("here", (1, [14.0, 22.4])), ("here", (-1, [25.0, 37.0]))]
     for i, (kind, at) in enumerate(starts):
-        if at: pg.evaluate("([l, p]) => window.twinWalk.go(l, p, 0)", [at[0], at[1]]); time.sleep(3)
-        pg.evaluate("(k) => window.fireDrill.start(k)", kind); time.sleep(4)
+        if at: pg.evaluate("([l, p]) => window.twinWalk.go(l, p, 0)", [at[0], at[1]]); pg.wait_for_timeout(300); pg.wait_for_function("!window.twinWalk.st.busy", timeout=60000)
+        pg.evaluate("(k) => window.fireDrill.start(k)", kind); pg.wait_for_timeout(1000); pg.wait_for_function("window.twinWalk.st.on && !window.twinWalk.st.busy", timeout=60000); time.sleep(4)
         s0 = pg.evaluate("window.fireDrill.state()"); start = pg.evaluate("[window.twinWalk.st.l, ...window.twinWalk.st.p.map(v => +v.toFixed(1))]")
         stuck, last, log, t0 = 0, None, [], time.time()
         while time.time() - t0 < 120:

@@ -4301,14 +4301,27 @@ const sent = new Set(), warmed = new Set();
 // the lights alone stand for the scene (compile looks through all of it for them)
 const lit = {isScene: true, traverseVisible: f => { f(hemi); f(key); }, get environment() { return scene.environment; }, get fog() { return scene.fog; }, get background() { return null; }};
 const compile = list => R.compileAsync({traverse: f => list.forEach(f), traverseVisible: () => {}}, cam, lit);
-let linking = 0;
+let linking = 0; const more = [];
 // everything on screen made ready beside the page, before its first picture (the walk's floors, under the
 // loading card): waited for in the picture itself, the graphics card's programs stopped a cold first walk for seconds
 async function allReady(most) {
   const list = [], end = performance.now() + most, rest = ms => new Promise(r => setTimeout(r, ms)); scene.traverseVisible(o => { if ((o.isMesh || o.isSprite) && o.material) list.push(o); });
-  for (const s of warm(list, 'walk')) { if (performance.now() > end) return; await rest(s === 'wait' ? 12 : 0); }
+  for (const s of warm(list.concat(more.splice(0)), 'walk')) { if (performance.now() > end) return; await rest(s === 'wait' ? 12 : 0); }
   while (linking > 0 && performance.now() < end) await rest(12);
+  // then drawn a few dozen at a time behind the card (it covers all), so that shapes, pictures and shadows go to
+  // the graphics card in pieces; each waited for before the next
+  const gl = R.getContext(), eye = cam.clone(), news = list.filter(o => o.geometry && !sentG.has(o.geometry) && o.layers.test(cam.layers)), was = R.shadowMap.needsUpdate, W = 5, each = phone ? 10 : 24;
+  eye.layers.set(W); for (const l of [key, hemi]) l.layers.enable(W);
+  try {
+    for (let i = 0; i < news.length && performance.now() < end; i += each) {
+      const some = news.slice(i, i + each), m = some.map(o => o.layers.mask); for (const o of some) { o.layers.set(W); sentG.add(o.geometry); }
+      try { R.shadowMap.needsUpdate = true; R.render(scene, eye); } finally { some.forEach((o, j) => { o.layers.mask = m[j]; }); }
+      const f = gl.fenceSync ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null; gl.flush();
+      do await rest(4); while (f && performance.now() < end && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED); if (f) gl.deleteSync(f);
+    }
+  } finally { for (const l of [key, hemi]) l.layers.disable(W); R.shadowMap.needsUpdate = was || news.length > 0; }
 }
+const sentG = new WeakSet();
 // (a few programs asked for at a time, at rest one lot: a hundred at once kept the graphics card from any picture)
 function* warm(list, name, most) {
   let left = 0; const by = new Map(), done = () => { left--; linking--; };
@@ -5333,7 +5346,7 @@ if (!is141) {
   }
   // a tall thing between the camera and the figure (a tree's crown) fades while it is in the way
   const _ray = new THREE.Ray(), _bx = new THREE.Box3(), _hp = new THREE.Vector3(), _fp = new THREE.Vector3();
-  let tall = [], fadeT = 0;
+  let tall = [], fadeT = 0; const seen = new WeakMap();
   function unfade() { for (const t of tall) t.o.material = t.mat; tall = []; st.fading = false; }
   function findTall(l) {
     unfade(); root.updateMatrixWorld(true); const y0 = l * LEVEL;
@@ -5341,10 +5354,8 @@ if (!is141) {
       g.traverse(o => { if (!o.isMesh || !o.visible || Array.isArray(o.material) || o.material.transparent) return; _bx.setFromObject(o);
         if (_bx.max.y > y0 + 3.0 && _bx.min.y > y0 + 1.0 && _bx.max.y - _bx.min.y < 12) tall.push({o, mat: o.material, box: _bx.clone(), a: 1, want: 1}); }); }
     // their see-through look made ready now (under the loading card), not at the first crown in the way
-    if (!tall.length) return;
-    for (const t of tall) { t.fm = t.mat.clone(); t.fm.transparent = true; t.fm.depthWrite = false; t.o.material = t.fm; }
-    try { R.compile(scene, cam); } catch (e) {}
-    for (const t of tall) t.o.material = t.mat;
+    // (24 Dec: beside the page, with the rest that is new (allReady); each kept with its piece, not made again a floor change)
+    for (const t of tall) { const k = seen.get(t.o); if (k && k.of === t.mat) t.fm = k.fm; else { t.fm = t.mat.clone(); t.fm.transparent = true; t.fm.depthWrite = false; seen.set(t.o, {of: t.mat, fm: t.fm}); more.push(Object.create(t.o, {material: {value: t.fm}})); } }
   }
   function fadeCheck(now, dt) {
     if (tall.length && now > fadeT) { fadeT = now + 100;
@@ -5438,7 +5449,7 @@ if (!is141) {
     if (st.busy) return; st.busy = true; st.hold = true;      // (the last picture stays until everything new is ready)
     load.children[1].textContent = title; load.children[2].textContent = sub || 'loading…'; load.classList.add('on'); invalidate(200);
     requestAnimationFrame(() => setTimeout(async () => {
-      try { if (l != null) await floorReady(l); if (st.on) fn(); if (st.on) await allReady(12000); } catch (e) { console.warn('walk', e); }
+      try { if (l != null) await floorReady(l); if (st.on) fn(); if (st.on) await allReady(8000); } catch (e) { console.warn('walk', e); }
       st.hold = false; invalidate(900); st.busy = false; setTimeout(() => load.classList.remove('on'), 90);
     }, 30));
   }
