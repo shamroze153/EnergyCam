@@ -10,7 +10,7 @@ Urdu mein batao."
 Everything written is on GitHub main; what may not be there (names, faces, pictures) is on this laptop, below.
 
 0. 24 Dec, 22:40 "AC looks ON" alerts and the Monday report are live (CLAUDE.md, "An AC that only LOOKS on"). TO DO: ask whether the split
-   of 141-D MR01 really ran from 23 Dec, 14:00, to 24 Dec at night (flap open, light unseen); if it did and shut after, `flap_runs: true` for it. On Monday
+   of 141-D MR01 really ran from 23 Dec, 14:27, on (looked at 25 Dec 00:35: its flap still open, light unseen); if it did and shut after, `flap_runs: true` for it. On Monday
    28 Dec after 09:00: did the report reach Slack (weekly_report.log, empty_hours_sent.json)?
 
 1. [x] 08:30 The night's jobs are done; the rest of 140-H's recordings goes on tonight. Known well after it: 140-H 136

@@ -1,5 +1,16 @@
 # AC units and cameras -- both campuses
 
+## 25 Dec 2026, 00:35 -- a flap open with no light seen is told of, never counted
+
+"Shak pe bhi bhej do": `flap_watch.py` tells once of a unit whose flap was seen shut within seven days, now stands open in an
+empty room, and whose light no camera shows ("AC looks ON ... please check"). On the pages it stays unread, in rupees nothing.
+
+* `flap_runs: true` (its open flap IS the unit running; seen to shut whenever it was switched off): Prompt Cafe's two Generals,
+  one of them in two views. `no_flap_alert: true` (left out): the four marked so in ac_units.yaml.
+* First one sent: 141-D MR01, 24 Dec 23:01. By its kept pictures the flap was shut until 23 Dec, noon, open at 14:27 and open
+  since, two nights and Thursday, with the room mostly empty. A "shut" read at 07:47 on the 24th was morning glare on the
+  white case: by eye it stood open. ASK whether the unit really ran; if it did and shuts its flap when off, `flap_runs: true`.
+
 ## 21 Dec 2026, 22:40 -- every unit once more, on the day's own frames
 
 All 38 cameras' frames of 21 Dec (~3,900) replayed through the rules below,
