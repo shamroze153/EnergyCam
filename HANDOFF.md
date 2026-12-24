@@ -50,8 +50,7 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       "Well again"; readable on a phone. 61 rooms on every page; the chat compares this bill with other years.
    i. [x] 10:28 `verify_live` by day's own rules (from 10:00): 4 rooms of 126 to look at, no real fault by eye: in Room 26
       somebody does sit by the bright door (the page was right, the check blind), the others were people coming and going.
-   j. Old pictures nothing reads: frames/ac_live and frames/ac_watch (11-14 November's calibrating, 1.5 GB). C: has 9.7 GB
-      free; they may go when room is needed.
+   j. [x] 24 Dec 10:55 Old pictures nothing reads (frames/ac_live, frames/ac_watch) and the 3D trial's depth maps are gone: C: 4 -> 10 GB.
    f. ASK HIM: one more word on Slack at 18:30 about an AC told of by day and still running in its empty room (one
       message in two weeks; Room 20 ran 28 hours after its only one). Written and tested, OFF: `PEAK_REMINDER=1` in
       .env and a loop restart turn it on, only on his yes.
@@ -115,6 +114,9 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       (sixteen different people). CLAUDE.md, "The 3D, 24 Dec"; docs/twin_3d.md has how it is made. Left: 141-C/D's rooms are as
       they were; Pantry, Old Finance, Washroom, Inverter and corridors have no picture to be held against; some hairlines
       and knees; a real phone has not been tried by us.
+   x. [x] 24 Dec 11:20, his "3D mobile par chal hi nahi rahi": the 3D on a phone keeps only what is on screen (CLAUDE.md, "The 3D, 24 Dec",
+      "On a phone"): 390 MB and rising -> 200 and steady, pictures on the graphics card 171 -> 54 MB. Measured on an emulated phone;
+      HE is to try it on his own, in Chrome. The laptop's 3D is as it was.
    w. [~] 24 Dec 07:00, the games INSIDE the 3D, his ask (they are to bring people to the 3D; the company builds ventures, so one of
       them does): branch `office-games`, C:\hfm_games, an agent at work. In order: Counter Jinn (foam blaster and AC remote against jinns, no
       firearms), Zero to Unicorn (a founder's run through the real rooms: idea, team, build, pitch, money), Chai Express (a tray

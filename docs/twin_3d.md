@@ -142,6 +142,22 @@ Every place is still built piece by piece by its builder; what the graphics card
 * **Sky, sun and haze (`HOURS`, `setHour`, `airy`).** By Karachi's hour, for the views from outside and above at 140-H. `twinScene.hour(16)` sets an hour to look at, `twinScene.hour(null)` the real one.
 * **Live figures (`liveStep`).** The places that changed are set a few milliseconds at a time.
 * **Nothing is drawn while nothing changes.** Keep it so: whatever changes the picture calls `invalidate(ms)`; the sun's shadows are drawn again only after `R.shadowMap.needsUpdate = true`.
+### On a phone (24 Dec)
+
+A phone's browser shuts a page that asks for too much memory, and the page round it with it. Until this day the 3D built and joined
+every place of 140-H beside the page, whether anybody looked at it or not: 390 MB and rising within half a minute, where the 3D of
+the week before had 134. Now a phone keeps what is on screen:
+
+* `work()` makes ready the places in view and stops; the walk makes a floor ready under its loading card (`leaving`, `floorReady`).
+* `letGo()`, at every change of view: joined copies, places, their people, the palette's rows and every picture nothing else uses.
+  Programs stay, so coming back to a floor takes one to three seconds.
+* `surfNeed()` fetches the photographs of the surfaces that are about to be shown; `picture()` makes them 512 wide at most.
+* `SAFE`: a count kept on the phone, cleared after twenty seconds or when the page is left properly. 1: no sun shadows, plain figures,
+  light trees. 2: it asks first.
+* A layer that shows several floors in turn calls `twinScene.hold(true)`, and `twinScene.pictures()` to wait for the photographs.
+
+To measure: a page of 390 x 800 with a phone's user agent, `performance.memory`, and the sizes given to texStorage2D / bufferData.
+
 ## What the rooms are made of (23 Dec)
 
 The block "what the rooms are made of" in `twin_rooms.js` holds them: `surf()` makes a material that carries its size in metres, `box`, `cyl` and `plane` lay it at that size, `dressSurf()` puts the pictures in once they have loaded, and `skirt()`, `ceiling()` and `glassDoor()` add what every room here has. A new surface: one line `surf('name', flat colour, tint, roughness, files, [metres across, metres up], relief)`.

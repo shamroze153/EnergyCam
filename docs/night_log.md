@@ -2394,3 +2394,6 @@ days ago: 0.9 s.
 * 24 Dec 07:00. The 3D of 140-H new: joined drawing, sky and trees, the rooms after his photos, sixteen different people. On the
   laptop the whole building went from 67 ms a frame to 17, 2,824 draws to 298; the walk as before (17). Not measured on a real
   phone. The thirteen photo patches are from his own phone photos of 10 and 14 December, bare surfaces, each looked at full size.
+* 24 Dec 11:20. The 3D would not open on Shamroze's phone: every place of 140-H was built and joined whether looked at or not, 390 MB
+  and rising. Now a phone keeps what is on screen: 200 MB and steady over all floors and the walk, its pictures 171 -> 54 MB. All
+  tests, "Ask the building" and the walk with its stairs at a phone's width; his own phone is still to say. C: 4 -> 10 GB free.

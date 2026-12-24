@@ -16,6 +16,18 @@ const wrap = document.getElementById('wrap'), side = document.getElementById('si
 const coarse = matchMedia('(pointer: coarse)').matches;
 const phone = (coarse || /Android|iPhone|iPod|Mobile/i.test(navigator.userAgent)) && Math.min(screen.width, screen.height) < 600;
 const H = 2.9;          // wall height, m
+// 24 Dec (Shamroze: on his phone the 3D's button threw him out): a phone's browser shuts a page that asks for too
+// much memory, without a word. A phone's 3D that was shut like that opens lighter by itself the next time (SAFE 1:
+// no sun shadows, the plain figures, the light trees), and after a second time it asks first (the page round it is
+// shut with it: the dashboard could not be opened at all). Kept on the phone; a 3D that ran twenty seconds clears it.
+const SAFE = (() => { if (!phone) return 0; try {
+  const k = 'twin3d_try', n = +(localStorage.getItem(k) || 0), ok = () => { try { localStorage.setItem(k, '0'); } catch (e) {} };
+  localStorage.setItem(k, String(n + 1)); setTimeout(ok, 20000); addEventListener('pagehide', ok); document.addEventListener('visibilitychange', () => { if (document.hidden) ok(); });
+  return Math.min(2, n); } catch (e) { return 0; } })();
+if (SAFE > 1) await new Promise(go => { const l = document.getElementById('load'), b = document.createElement('button'), w = document.createElement('div'), t = document.createElement('div'), was = l.textContent;
+  l.textContent = ''; t.textContent = 'This phone closed the 3D last time.'; t.style.marginBottom = '14px'; w.style.textAlign = 'center';
+  b.type = 'button'; b.textContent = 'Open the light 3D'; b.style.cssText = 'font:600 15px system-ui,sans-serif;color:#fff;background:#2563eb;border:0;border-radius:12px;padding:12px 18px';
+  w.append(t, b); l.append(w); b.onclick = () => { l.textContent = was; go(); }; });
 
 // ------------------------------------------------------------ renderer
 let R;
@@ -24,7 +36,7 @@ let R;
 // most toy-like thing on the page; the pixel ratio stays capped at 1.25
 try { R = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'}); }
 catch (e) { document.getElementById('err').style.display = 'flex'; throw e; }
-R.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 1.75));
+R.setPixelRatio(Math.min(window.devicePixelRatio || 1, SAFE ? 1 : phone ? 1.25 : 1.75));
 R.setSize(wrap.clientWidth, wrap.clientHeight);
 R.outputColorSpace = THREE.SRGBColorSpace;
 // 23 Dec: a program's messages are not asked for: asking waits until it is made, a second or two in all
@@ -44,7 +56,7 @@ R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
 // only when a place is built or shown (autoUpdate off), not every frame, so
 // the cost is a moment at those times -- and without them nothing on a phone
 // stood on its floor
-R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+R.shadowMap.enabled = !SAFE; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
 wrap.insertBefore(R.domElement, wrap.firstChild);
 const cv = R.domElement;
 const scene = new THREE.Scene();
@@ -53,7 +65,7 @@ scene.background = new THREE.Color(0x0d1117);
 // three.js's own studio room -- the glass, chrome, glossy tiles and screens
 // pick up soft reflections and the colours read true. Made once, nothing
 // downloaded, so a phone pays for it only at the start.
-try { const pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); } catch (e) {}
+let env0 = null; try { const pm = new THREE.PMREMGenerator(R); env0 = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = env0.texture; pm.dispose(); } catch (e) {}
 const cam = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 200);
 const ctl = new OrbitControls(cam, cv);
 ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.maxPolarAngle = Math.PI * 0.47;
@@ -113,8 +125,9 @@ function airy() {        // where the sky shows, and how far the haze begins
 
 // -------------------------------------------------------------- textures
 function tex(w, h, draw, rep) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
+  // (24 Dec: a phone's no longer than 512, drawn by the same strokes)
+  const c = document.createElement('canvas'), k = phone ? Math.min(1, 512 / Math.max(w, h)) : 1; c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext('2d'); if (k < 1) g.scale(c.width / w, c.height / h); draw(g, w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
@@ -358,7 +371,7 @@ const RS = {}, RT = {files: [], got: {}};
 // their size in metres (0 = laid once on the whole piece), how strong the relief, a wall (shaded at foot and top)
 function surf(k, flat, tint, rough, tx, unit, ns, vc) {
   const m = new THREE.MeshStandardMaterial({color: flat, roughness: rough, vertexColors: !!vc});
-  m.userData = {m: unit ? 1 : 0, vc: vc ? 1 : 0, tx, tint, unit, ns: ns == null ? 1 : ns};
+  m.userData = {m: unit ? 1 : 0, vc: vc ? 1 : 0, tx, tint, unit, ns: ns == null ? 1 : ns, flat};
   for (const f of tx) if (f && !RT.files.includes(f)) RT.files.push(f); return (RS[k] = m);
 }
 const cutOf = n => ['photo_' + n + '_diff', 'photo_' + n + '_nor'];
@@ -409,6 +422,28 @@ function dressSurf(got) {
     if (X[tx[2]] && !phone) m.roughnessMap = X[tx[2]];
     u.real = true; m.needsUpdate = true; }
 }
+// 24 Dec: a phone does not take the forty pictures at its start. What is about to be shown is looked through for the
+// surfaces it is made of (a room's own tinted copies too), their pictures are fetched, and put on when they come;
+// letGo() lets them go again with the last thing made of them.
+const surfAsk = new Map();
+function surfOf(f) {
+  if (RT.got[f]) return Promise.resolve(RT.got[f]); let p = surfAsk.get(f); if (p) return p;
+  p = picture(f, f.endsWith('_diff')).then(t => { surfAsk.delete(f); if (t) { RT.got[f] = t; t.onUpdate = () => { t.onUpdate = null; if (t.image && t.image.close) t.image.close(); }; } return t; });      // (on the graphics card: not kept twice) surfAsk.set(f, p); return p;
+}
+function surfNeed(tops) {           // -> null when nothing is missing, else a promise of it put on
+  if (!phone || SAFE > 1) return null; const mats = new Set();
+  for (const g of tops) if (g) g.traverse(o => { const m = o.material; if (m && !Array.isArray(m) && m.userData.tx && !m.map && !m.userData.none) mats.add(m); });
+  if (!mats.size) return null; const files = new Set(); for (const m of mats) m.userData.tx.forEach((f, i) => { if (f && i < 2) files.add(f); });
+  return Promise.all([...files].map(surfOf)).then(() => { for (const m of mats) surfPut(m); invalidate(300); });
+}
+function surfPut(m) {
+  const u = m.userData, X = RT.got, a = X[u.tx[0]], b = X[u.tx[1]]; if (!a) { u.none = 1; return; }
+  for (const t of [a, b]) if (t) { if (u.unit) t.repeat.set(1 / u.unit[0], 1 / u.unit[1]); else t.repeat.set(-1, 1); }
+  if (m.color.getHex() === u.flat) m.color.setRGB(...u.tint); m.map = a; if (b) { m.normalMap = b; m.normalScale.set(u.ns, u.ns); } u.real = true; m.needsUpdate = true;
+}
+const shownTops = () => [...D.rooms.map(r => groups[r.name]), ...Object.values(parts)].filter(g => g.visible);
+let surfT = 0;
+function surfSoon() { if (phone && !surfT) surfT = setTimeout(() => { surfT = 0; if (!J.drawn) surfNeed(shownTops()); }, 0); }     // (one place, or the walk: its pieces are drawn themselves)
 // UVs in metres, by which way each face looks (the pieces are made round their own middle)
 function metreUV(geo, vc) {
   const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
@@ -749,7 +784,7 @@ function part(geo, color, x, y, z, rx, rz, sx, sy, sz) {
 // 24 Dec (Shamroze: "characters mujhe bohat weird lag rahe thay, characters ko achha kar dena"): sixteen
 // office people and the walker, made on the laptop from MakeHuman's body, hair, shoes and skins (all CC0) with
 // clothes cut and hung there by our own small cloth simulation (twin_scans/work/humans/p24) -- nobody in
-// particular, from no photo. static/humans/people.bin (phones) or people_hd.bin (computers), read after the first
+// particular, from no photo. static/humans/people_hd.bin, read after the first
 // frame; until it comes, or if it fails, the drawn figures below stay.
 //   - Everybody is ONE mesh in one draw (folk.mesh): each placed person's points are copied once into a pool, a
 //     float texture holds each one's 37 bones and colours, and the triangles drawn are chosen by how tall they
@@ -769,12 +804,12 @@ function slowNow() {
     requestAnimationFrame(f); });
 }
 async function loadHumans() {
-  if (phone && await slowNow()) return;
+  if (SAFE || (phone && await slowNow())) return;
   try {
-    const res = await fetch(new URL('app/static/humans/' + (phone ? 'people.bin' : 'people_hd.bin'), document.baseURI).href); if (!res.ok) return;
+    const res = await fetch(new URL('app/static/humans/people_hd.bin', document.baseURI).href); if (!res.ok) return;
     const buf = await res.arrayBuffer(), u = new Uint32Array(buf, 0, 3); if (u[0] !== 0x314C5050) return;
     const H_ = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 12, u[1]))), at = 12 + u[1];
-    const bmp = await createImageBitmap(new Blob([new Uint8Array(buf, at + u[2], H_.tex)], {type: 'image/webp'}), {premultiplyAlpha: 'none'});
+    const bmp = await createImageBitmap(new Blob([new Uint8Array(buf, at + u[2], H_.tex)], {type: 'image/webp'}), Object.assign({premultiplyAlpha: 'none'}, phone ? {resizeWidth: Math.round(H_.size[0] * 0.4), resizeHeight: Math.round(H_.size[1] * 0.4), resizeQuality: 'medium'} : {}));        // (24 Dec: 51 MB on a computer's graphics card, 8 on a phone's)
     folkReady(H_, buf, at, bmp);
   } catch (e) { console.warn('people', e); }
 }
@@ -1794,7 +1829,7 @@ const TREES_AT = {      // which stand where, in the order a place plants them
   'Garden': [['frangi0', 2.7], ['feather0', 2.3], ['frangi1', 2.4], ['flame0', 5.2], ['fan0', 1.2], ['feather0', 2.7], ['feather1', 4.0]],
   'H Smoking Area': [['flame1', 4.6]], 'H Street': [['feather1', 5.0]],
 };
-const GROVE = [], groveG = new THREE.Group(), TREE_FAR = phone ? 13 : 24, swayU = {value: 0}, seeU = {value: new THREE.Vector4()}, swayT = {at: 0, v: 0};
+const GROVE = [], groveG = new THREE.Group(), TREE_FAR = SAFE ? 0 : phone ? 13 : 24, swayU = {value: 0}, seeU = {value: new THREE.Vector4()}, swayT = {at: 0, v: 0};
 let groveKey = '', treesAsked = false; const treeShape = new Map(), treeDraw = new Map();
 groveG.matrixAutoUpdate = false; root.add(groveG);
 function tree(x, z, h, g, palm) {
@@ -4736,7 +4771,7 @@ function show(v) { if (phOn) leaveCameraView(true);
   if (walkSt && walkSt.on && v !== 'floor:' + walkSt.l) walkSt.exit(true);
   // 23 Dec: a floor or the whole building answers at once and fills in (work); a place alone is built here
   view = v; if (!(walkSt && walkSt.on)) setHour(); const jn = joined(); if (!jn) buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r) && !hidden(r); }); through(); backdrops(); showShells(); if (!jn) bakeVisible();
-  drawSet(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; poke(30); }
+  drawSet(); letGo(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; surfSoon(); poke(30); }
 function frame() {
   // from the front, through the glass (as his FM-Twin looks in)
   // 5 Dec night: "Outside" -- the annex, the garden and the building from the
@@ -4900,7 +4935,7 @@ cv.addEventListener('pointerup', e => {
 const JL = 1, J = {on: !!R.capabilities.isWebGL2, list: [], of: {}, drawn: false, walk: false, shade: false, touch: 0, slow: [], uber: new Map()};
 ray.layers.enable(JL);
 const PAL = (() => { const rows = phone ? 32 : 64, a = new Float32Array(1024 * rows * 4), t = new THREE.DataTexture(a, 1024, rows, THREE.RGBAFormat, THREE.FloatType);
-  t.needsUpdate = true; return {a, t, max: rows * 256, n: 0, of: new Map(), pic: new Set()}; })();
+  t.needsUpdate = true; return {a, t, max: rows * 256, n: 0, of: new Map(), pic: new Set(), free: []}; })();
 // a texture's size and place on its piece: [repeat x, y, offset x, y]; null where it is turned
 function uvOf(t) { if (!t) return [1, 1, 0, 0]; if (t.channel) return null; if (t.matrixAutoUpdate) t.updateMatrix();
   const e = t.matrix.elements; return Math.abs(e[1]) + Math.abs(e[3]) > 1e-6 ? null : [e[0], e[4], e[6], e[7]]; }
@@ -4913,7 +4948,7 @@ function palPut(k, m) {
 }
 function palRow(m, asset, pic) {        // (an asset's pieces have rows of their own: a tapped one turns blue)
   const k = m.uuid + '|' + (asset || '') + (pic ? '|p' : ''); let r = PAL.of.get(k);
-  if (r == null) { if (PAL.n >= PAL.max) return -1; r = PAL.n++; PAL.of.set(k, r); if (pic) PAL.pic.add(r); }
+  if (r == null) { if (PAL.free.length) r = PAL.free.pop(); else if (PAL.n >= PAL.max) return -1; else r = PAL.n++; PAL.of.set(k, r); if (pic) PAL.pic.add(r); }
   palPut(r, m); return r;
 }
 function palShader(s) {
@@ -5056,8 +5091,9 @@ function* makeLot(lot) {
     if (!baked[n]) { baked[n] = 1; groups[n].updateMatrixWorld(true); try { bakeAO(local(rooms[n]), groups[n]); } catch (e) {} if (J.drawn) layLot(lot, true); yield 'shade ' + n; }
     if (!compacted[n]) { try { compactRoom(n); } catch (e) {} if (J.drawn) layLot(lot, true); yield 'compact ' + n; }
   }
-  if (!J.shadowKit) { J.shadowKit = []; yield* warmShadows(); }
-  lot.joining = true; yield* joinLot(lot); lot.joining = false;
+  if (!J.shadowKit) { J.shadowKit = []; if (!SAFE) yield* warmShadows(); }
+  { const p = surfNeed(topsOf(lot)); if (p) { let left = true; p.then(() => { left = false; }, () => { left = false; }); for (let i = 0; left && i < 500; i++) yield 'wait'; } }      // (a phone's pictures, at most some six seconds)
+  lot.joining = true; lot.rowsN = new Set(); yield* joinLot(lot); lot.joining = false;
 }
 function* joinLot(lot) {
   const RI = root.matrixWorld.clone().invert(), rel = new THREE.Matrix4(), bins = new Map(), glow = [], herd = [], hid = [], cut = new Set(cutWalls.map(w => w.g));
@@ -5091,7 +5127,7 @@ function* joinLot(lot) {
     const A = {pos: new Float32Array(b.nv * 3), nor: new Int8Array(b.nv * 4), uv: new Float32Array(b.nv * 2), idx: new (b.nv > 65535 ? Uint32Array : Uint16Array)(b.ni), row: tab ? new Float32Array(b.nv) : null,
       col: mat.vertexColors ? new Uint16Array(b.nv * 4) : null, bb: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]};
     let vo = 0, io = 0, k = 0;
-    if (tab) { for (const it of b.list) it.row = palRow(it.o.material, it.o.userData.asset, b.kind === 'pic'); if (b.list.some(it => it.row < 0)) continue; }
+    if (tab) { for (const it of b.list) lot.rowsN.add(it.row = palRow(it.o.material, it.o.userData.asset, b.kind === 'pic')); if (b.list.some(it => it.row < 0)) continue; }
     for (const it of b.list) { it.o.userData.pal = tab ? it.row : null; fillPiece(A, it, vo, io); vo += it.o.geometry.attributes.position.count; io += it.o.geometry.index ? it.o.geometry.index.count : it.o.geometry.attributes.position.count; hid.push(it.o); if (++k % 8 === 0) yield 'join ' + lot.key; }
     const ge = new THREE.BufferGeometry();
     ge.setAttribute('position', freeUp(new THREE.BufferAttribute(A.pos, 3))); ge.setAttribute('normal', freeUp(new THREE.BufferAttribute(A.nor, 4, true))); ge.setAttribute('uv', freeUp(new THREE.BufferAttribute(A.uv, 2)));
@@ -5110,13 +5146,13 @@ function* joinLot(lot) {
   for (const g of topsOf(lot)) g.traverse(o => { if ((o.isMesh || o.isSprite) && o.userData.still && o.visible !== false && !put.has(o)) left.push(o); });
   yield* warm([...out.children, ...left], lot.key);
   // the new copy takes the old one's place in one frame
-  const old = lot.g2; lot.g2 = out; lot.herd = herd; lot.hid = hid; root.add(out); out.updateMatrixWorld(true); if (old) dropG2(old);
+  const old = lot.g2; lot.g2 = out; lot.herd = herd; lot.hid = hid; lot.rows = lot.rowsN; root.add(out); out.updateMatrixWorld(true); if (old) dropG2(old);
   const H_ = new Set(hid); for (const o of hid) o.matrixAutoUpdate = false;                 // (still: not worked out again every frame)
   for (const g of topsOf(lot)) g.traverse(o => { if (o.userData.still) o.layers.set(J.drawn && H_.has(o) ? JL : 0); });
   if (J.first && lotShown(lot)) J.first();
   lot.ready = true; lot.L = J.drawn ? JL : 0; out.visible = J.drawn && lotShown(lot); herdDirty = true;
 }
-const sent = new Set(), warmed = new Set();
+const sent = new WeakSet(), warmed = new Set();
 // the lights alone stand for the scene (compile looks through all of it for them)
 const lit = {isScene: true, traverseVisible: f => { f(hemi); f(key); }, get environment() { return scene.environment; }, get fog() { return scene.fog; }, get background() { return null; }};
 const compile = list => R.compileAsync({traverse: f => list.forEach(f), traverseVisible: () => {}}, cam, lit);
@@ -5188,6 +5224,7 @@ function work() {
   jT = 0; const t0 = performance.now();
   if ((walkSt && walkSt.on) || phOn || document.hidden) { poke(1500); return; }        // (the walk builds its own floors)
   let lot = J.drawn ? J.list.find(c => c.todo && c.part && lotShown(c)) || J.list.find(c => c.todo && lotShown(c)) : null; const need = !!lot;
+  if (!lot && phone) return;           // (24 Dec: nothing is built ahead on a phone: it filled its memory with rooms nobody looked at)
   if (!lot) { lot = J.list.find(c => c.todo) || later2; if (!lot) return; if (t0 - J.touch < 1200) { poke(700); return; } }
   if (!lot.gen) lot.gen = makeLot(lot);
   const most = need ? 11 : 5; let wait = 0;
@@ -5199,6 +5236,37 @@ function work() {
     if (s.done) { lot.todo = false; lot.gen = null; if (need) { cutaway(); if (mode !== 'live') paint(); R.shadowMap.needsUpdate = true; invalidate(400); } break; }
   } while (performance.now() - t0 < most);
   poke(wait || (need ? 0 : phone ? 60 : 30));
+}
+// ---- 24 Dec (Shamroze: "3D mobile par chal hi nahi rahi ... games mein purani cheezein phir load nahi hoti, jitni aane
+// wali hoti hai"): what a phone keeps is what is on screen. When the view changes, the joined copies, the places, their
+// people and the pictures only they used are let go, before the next are made; the programs stay, so coming back is
+// quick. Before: 390 MB on a phone and rising, a few seconds after the first picture.
+const MAPS = ['map', 'normalMap', 'roughnessMap', 'alphaMap', 'aoMap', 'emissiveMap', 'metalnessMap', 'bumpMap', 'lightMap'];
+const eachTex = (m, f) => { for (const k of MAPS) if (m[k] && m[k].isTexture) f(m[k]); };
+const matsOf = o => !o.material ? [] : Array.isArray(o.material) ? o.material : [o.material];
+let holdGo = false;                  // (a layer that shows several floors in turn holds them: twinScene.hold)
+function letGo() {
+  if (!phone || !J.on || holdGo) return; const on = J.drawn, gone = new Set();
+  for (const lot of J.list) { if (on && lotShown(lot)) continue;
+    if (lot.hid) for (const o of lot.hid) o.userData.pal = null;
+    if (lot.g2) dropG2(lot.g2); lot.g2 = lot.herd = lot.hid = lot.rows = lot.rowsN = lot.gen = null; lot.ready = lot.joining = false; lot.todo = true; }
+  for (const n of Object.keys(built)) { const g = groups[n]; if (g.visible) continue;
+    g.traverse(o => { if (o === g) return; gone.add(o); if (o.userData.folk) folkDrop(o.userData.folk); }); g.clear();
+    delete built[n]; delete baked[n]; delete compacted[n]; delete crowd[n]; delete litOf[n]; delete deskM[n]; if (gone.has(ovl[n])) delete ovl[n]; }
+  { const used = new Set(); for (const lot of J.list) for (const s of [lot.rows, lot.rowsN]) if (s) for (const r of s) used.add(r);
+    for (const [k, r] of PAL.of) if (!used.has(r)) { PAL.of.delete(k); PAL.pic.delete(r); PAL.free.push(r); } }
+  if (gone.size) {
+    const stay = a => { const keep = a.filter(x => !gone.has(x) && !gone.has(x.g) && !gone.has(x.t) && !gone.has(x.p)); if (keep.length !== a.length) { a.length = 0; a.push(...keep); } };
+    [picks, glows, cutWalls, GROVE, PLANTS, backdropList, GATE_LEAVES, PE_LEAVES].forEach(stay); plantsDressed = PLANTS.filter(m => m.userData.real).length; groveKey = '';
+  }
+  const G = new Set(), X = new Set(), M_ = new Set(); scene.traverse(o => { if (o.geometry) G.add(o.geometry); for (const m of matsOf(o)) if (!M_.has(m)) { M_.add(m); eachTex(m, t => X.add(t)); } });
+  const free = t => { if (!X.has(t)) { t.dispose(); sent.delete(t.source); } };
+  for (const o of gone) { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !G.has(o.geometry)) o.geometry.dispose(); for (const m of matsOf(o)) if (!M_.has(m)) eachTex(m, free); }
+  for (const [k, m] of J.uber) if (!M_.has(m)) { eachTex(m, free); J.uber.delete(k); }
+  // the surfaces' photographs that nothing here is made of
+  for (const m of Object.values(RS)) if (m && m.userData && m.userData.tx && m.map && !M_.has(m)) { m.map = m.normalMap = null; m.color.setHex(m.userData.flat); m.userData.real = false; m.needsUpdate = true; }
+  for (const f of Object.keys(RT.got)) { const t = RT.got[f]; if (X.has(t)) continue; t.dispose(); sent.delete(t.source); if (t.image && t.image.close) t.image.close(); delete RT.got[f]; }
+  herdDirty = true;
 }
 // ---- plants and people: many of a shape in one draw, a light copy of it beyond NEAR metres
 const herdG = new THREE.Group(), HERD = new Map(), NEAR = phone ? 9 : 14; let herdDirty = true; const herdAt = new THREE.Vector3(1e9, 0, 0), _hm = new THREE.Matrix4(), _hf = new THREE.Matrix4();
@@ -5251,7 +5319,9 @@ async function loadFar() {
   } catch (e) {}
 }
 // the graphics card forgot everything (a phone's page long in the background): the copies are made again
-cv.addEventListener('webglcontextrestored', () => { PAL.t.needsUpdate = true; for (const lot of J.list) { if (lot.g2) { dropG2(lot.g2); lot.g2 = null; } lot.ready = false; lot.gen = null; lot.todo = true; } drawSet(); poke(50); });
+cv.addEventListener('webglcontextrestored', () => { PAL.t.needsUpdate = true;
+  if (phone) { for (const m of Object.values(RS)) if (m && m.userData && m.userData.tx) { m.map = m.normalMap = null; m.userData.real = false; m.color.setHex(m.userData.flat); m.needsUpdate = true; } RT.got = {}; J.uber.clear(); setTimeout(() => { rebuildBuilt(); surfSoon(); }, 0); }
+  for (const lot of J.list) { if (lot.g2) { dropG2(lot.g2); lot.g2 = null; } lot.ready = false; lot.gen = null; lot.todo = true; } drawSet(); poke(50); });
 
 // =================================================== 3 Dec: intelligence
 // Shamroze's brief: a manager enters the building, picks a floor and at once
@@ -6162,6 +6232,8 @@ if (!is141) {
   // the loading card while a floor (or a far place) is made ready: one at a time
   // a floor's places built one step at a time, the page free between them (a walk opened before the floor behind
   // it was filled in stood in empty rooms)
+  // (24 Dec) a phone lets the floor behind go before it makes the next (the last picture stays on screen meanwhile)
+  function leaving(l) { for (const r of D.rooms) if ((r.level || 0) !== l) groups[r.name].visible = false; J.walk = true; drawSet(); letGo(); }
   async function floorReady(l) {
     const rest = () => new Promise(r => setTimeout(r, 0));
     for (const r of D.rooms) { const n = r.name; if ((r.level || 0) !== l) continue;
@@ -6173,7 +6245,7 @@ if (!is141) {
     if (st.busy) return; st.busy = true; st.hold = true;      // (the last picture stays until everything new is ready)
     load.children[1].textContent = title; load.children[2].textContent = sub || 'loading…'; load.classList.add('on'); invalidate(200);
     requestAnimationFrame(() => setTimeout(async () => {
-      try { if (l != null) await floorReady(l); if (st.on) fn(); if (st.on) await allReady(8000); } catch (e) { console.warn('walk', e); }
+      try { if (l != null) { if (phone && st.l !== l) leaving(l); await floorReady(l); } if (st.on) fn(); if (phone) await Promise.race([surfNeed(shownTops()), new Promise(r => setTimeout(r, 5000))]); if (st.on) await allReady(8000); } catch (e) { console.warn('walk', e); }
       st.hold = false; invalidate(900); st.busy = false; setTimeout(() => load.classList.remove('on'), 90);
     }, 30));
   }
@@ -6441,6 +6513,7 @@ if (!is141) {
   function peDown() { downFlight(peStair().reverse(), -1, -Math.PI / 2, floorTitle(-1)); }
   // standing: the sun's shadows catch up, and the floors above and below are built (a little at a time)
   function prebuild() {
+    if (phone) { pre = []; return; }            // (24 Dec: the next floor is made ready under its loading card)
     if (!pre) { pre = [];
       for (const l of [st.l + 1, st.l - 1]) { if (!WALK_LEVELS.includes(l)) continue;
         pre.push(['piece', 'slab:' + l], ['piece', 'walls:' + l]); if (l >= 1) pre.push(['piece', 'ghost:' + l], ['piece', 'stilts:' + l]);
@@ -6595,6 +6668,7 @@ if (!is141) {
     R.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 1.75));
     if (st.autoFs) { st.autoFs = false; if (isFs()) toggleFs(); }
     if (!noShow) show(st.l == null ? st.prev : 'floor:' + st.l); else drawBar();
+    if (phone && !noShow) setTimeout(() => { if (!st.on) { frame(); invalidate(400); } }, 350);        // (24 Dec: fitted once the screen is the page's again)
     R.shadowMap.needsUpdate = true;
   };
   st.toggle = () => st.on ? st.exit() : enter();
@@ -6707,18 +6781,22 @@ if (!is141) {
 // before the first place is built. They are waited for at most a few seconds:
 // a slow first visit opens on the drawn textures and has them cached for the
 // next. The studio light (HDRI) comes after the first frame, on desktops only.
+// 23 Dec: unpacked beside the page where the browser can (as an <img> a picture is unpacked in the
+// frame that first draws it: up to 0.2 s each on a busy laptop)
+// (24 Dec: a phone's no wider than 512, a relief 256: a quarter of the memory)
+function picture(name, srgb) {
+  const most = !phone ? 0 : srgb ? 512 : 256, fit = most && !/_512$|_(coral|wood)_/.test(name) ? {resizeWidth: most, resizeQuality: 'medium'} : {};
+  const bm = /Chrome\//.test(navigator.userAgent) && typeof createImageBitmap === 'function' ? new THREE.ImageBitmapLoader().setOptions(Object.assign({imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'}, fit)) : null;
+  return new Promise(res => { let at; try { at = new URL('app/static/tex/' + name + '.webp', document.baseURI).href; } catch (e) { res(null); return; }
+    (bm || new THREE.TextureLoader()).load(at, x => {
+      const t = bm ? new THREE.Texture(x) : x; if (bm) { t.flipY = false; t.needsUpdate = true; }
+      else if (fit.resizeWidth && x.image.width > most) { const c = document.createElement('canvas'); c.width = most; c.height = Math.round(x.image.height * most / x.image.width); c.getContext('2d').drawImage(x.image, 0, 0, c.width, c.height); x.image = c; }
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 6; res(t);
+    }, undefined, () => res(null)); });
+}
 async function useRealMaterials() {
-  let base;
-  try { base = new URL('app/static/tex/', document.baseURI).href; } catch (e) { return; }
-  const L = new THREE.TextureLoader();
-  // 23 Dec: unpacked beside the page where the browser can (as an <img> a picture is unpacked in the
-  // frame that first draws it: up to 0.2 s each on a busy laptop)
-  const bm = /Chrome\//.test(navigator.userAgent) && typeof createImageBitmap === 'function' ? new THREE.ImageBitmapLoader().setOptions({imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'}) : null;
-  const one = (name, srgb) => new Promise(res => (bm || L).load(base + name + '.webp', x => {
-    const t = bm ? new THREE.Texture(x) : x; if (bm) { t.flipY = false; t.needsUpdate = true; }
-    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 6; res(t);
-  }, undefined, () => res(null)));
+  const one = picture;
   // 13 Dec (Shamroze: "Han kro Zara kr k Dekho"): the board room's carpet, the
   // lawns and the chairs' and sofas' fabric are Poly Haven's too (CC0). Their
   // colour maps were evened to the drawn colours, so each room's tint stays.
@@ -6730,7 +6808,7 @@ async function useRealMaterials() {
   // so the real look usually comes inside the wait instead of after it
   const diff = phone ? '_diff_512' : '_diff';
   const all = Promise.all([...names.flatMap(n => [one(n + diff, true), one(n + '_nor', false)]), ...roughs.map(n => one(n + '_rough', false)),
-    ...RT.files.map(n => phone && n.endsWith('_rough') ? null : one(n, n.endsWith('_diff')))]);          // (23 Dec: what the rooms are made of, RS)
+    ...(phone ? [] : RT.files.map(n => one(n, n.endsWith('_diff'))))]);          // (23 Dec: what the rooms are made of, RS)
   const got = await Promise.race([all, new Promise(r => setTimeout(() => r(null), phone ? 3500 : 2500))]);
   // 3 Dec (Shamroze: "kabhi real lagti hai, ab achanak cartoonish"): a set
   // that came after the wait was never put on, so a slow visit -- a phone's
@@ -6796,7 +6874,7 @@ await useRealMaterials();
       if (t.image.width === 1024) scene.environment = pm.fromEquirectangular(t).texture;
       else { const s = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), new THREE.MeshBasicMaterial({map: t, side: THREE.BackSide, toneMapped: false}));
         t.mapping = THREE.UVMapping; ball.scale.x = -1; ball.rotation.y = Math.PI / 2; s.add(ball); scene.environment = pm.fromScene(s, 0, 0.1, 100).texture; ball.geometry.dispose(); ball.material.dispose(); }
-      t.dispose(); pm.dispose();
+      t.dispose(); pm.dispose(); if (env0) { env0.dispose(); env0 = null; }        // (24 Dec: the first one let go)
       invalidate(800);
     });
   } catch (e) {}
@@ -6847,7 +6925,7 @@ let t0 = performance.now();
   requestAnimationFrame(loop);
   if (document.hidden) return;
   const walking = !!(walkSt && walkSt.on);
-  if (walking !== J.walk) { J.walk = walking; drawSet(); airy(); }
+  if (walking !== J.walk) { J.walk = walking; drawSet(); letGo(); airy(); }
   if (walking) walkSt.step(now);
   if (J.shade && now - J.shade > 350) { J.shade = 0; R.shadowMap.needsUpdate = true; invalidate(60); }      // (the picture stands: the sun's shadows with it)
   if (now > dirty || (walking && walkSt.hold)) return;
@@ -6997,7 +7075,7 @@ function livePhoto() {
 applyLive();
 setInterval(() => { applyLive(); livePhoto(); }, 2000);
 // 23 Dec: "Ask the building" (ask_building.js, a layer of its own) is handed the 3D
-window.twinScene = {THREE, D, root, cam, ctl, cv, wrap, rooms, groups, MX, cx, cz, LEVEL, is141, phone, coarse, esc, ops: OPS, sev: SEVBG,
+window.twinScene = {hold: on => { holdGo = !!on; }, pictures: () => Promise.race([Promise.resolve(surfNeed(shownTops())), new Promise(r => setTimeout(r, 5000))]), THREE, D, root, cam, ctl, cv, wrap, rooms, groups, MX, cx, cz, LEVEL, is141, phone, coarse, esc, ops: OPS, sev: SEVBG,
   view: () => view, live: () => liveL, show, invalidate: ms => invalidate(ms), level: r => r.level || 0, walk: () => walkSt, photoOn: () => !!phOn, hour: h => { hourSet = h == null ? null : h; hourWas = -9; setHour(); invalidate(400); }};
 window.__rooms = {rooms: D.rooms.length, trees: () => GROVE.map(e => [e.place || '', e.kind, e.on, e.near, e.m ? [e.m.elements[12] + cx, e.m.elements[13], e.m.elements[14] + cz].map(v => +v.toFixed(2)) : 0]), picks: () => picks.length, draws: () => ({calls: R.info.render.calls, tris: R.info.render.triangles}),
   live: () => ({v: liveV, camera: D.rooms.filter(r => r.src === 'camera').map(r => [r.name, r.people, (r.pts || []).length]),

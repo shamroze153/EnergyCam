@@ -168,6 +168,11 @@ The 3D, 24 Dec (three agents' work joined; `docs/twin_3d.md` says how each part 
 * Drawn joined (`joinLot`): the still pieces of some twelve places are one drawing, so the whole of 140-H is 300 draws, not 2,800, and
   nothing is drawn while nothing changes. A piece that changes later says so (`joinAgain(place)`), one that moves has
   `userData.moves`, and whatever changes the picture calls `invalidate(ms)`.
+* On a phone (24 Dec, his "mobile par chal hi nahi rahi": the page took 390 MB, rising, and the phone shut it; 200 now, and it stays there):
+  what is on screen is all that is kept. Nothing is built ahead (`work`, `prebuild`); `letGo()`, at each change of view, lets go of the
+  joined copies, the places, their people and the pictures only they used; the surfaces' photographs come with the first thing made of
+  them (`surfNeed`), 512 wide, a relief 256, and are not kept twice. A new list that holds pieces of rooms goes into `letGo`'s `stay`.
+  A phone that shut the page opens it lighter by itself the next time (`SAFE`), and asks first after a second time.
 * Trees: `walk_tools/make_trees.py` grows them (`static/trees`, no download). People: `static/humans/people*.bin`, sixteen and the
   walker, `window.twinWalk.folk`; after changing them run `walk_tools/far_shapes.py`. None is a real person.
 * Surfaces and furniture of 140-H from his own phone photos (`static/tex/photo_*`, rule 1 above) and drawn ones
