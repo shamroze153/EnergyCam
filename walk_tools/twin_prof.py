@@ -1,7 +1,7 @@
 """The 3D measured the same way before and after a change: opening it, turning the building in every view,
 a floor changed, the live figures, nothing moving, the walk, and what the walk leaves behind.
 Needs walk_tools/preview.py running (TWIN_PORT if not 8652).
-usage: python walk_tools/twin_prof.py <tag> [phone|laptop] [load] [turn] [live] [walk] [leak]
+usage: python walk_tools/twin_prof.py <tag> [phone|laptop] [141] [load] [turn] [live] [walk] [leak]
 Writes frames/walk_test/twin_<tag>_<phone|laptop>.json (local, git-ignored).  23 Dec 2026.
 
 It hooks the browser and not the 3D (requestAnimationFrame, the WebGL calls), so any version of the page is
@@ -14,7 +14,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(HERE, "frames", "walk_test"); os.makedirs(OUT, exist_ok=True)
 URL = "http://127.0.0.1:%s/frame" % (os.environ.get("TWIN_PORT") or 8652)
-TAG = sys.argv[1]; PHONE = "phone" in sys.argv
+TAG = sys.argv[1]; PHONE = "phone" in sys.argv; C141 = "141" in sys.argv; URL += "141" if C141 else ""      # (141-C/D: no outside view and no walk)
 PART = [x for x in ("load", "turn", "live", "walk", "leak") if x in sys.argv] or ["load", "turn", "live", "walk", "leak"]
 UA = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36"
 
@@ -108,22 +108,23 @@ with sync_playwright() as p:
           after: P.long.filter(e => e[0] >= u).map(e => Math.round(e[1])).sort((a, b) => b - a).slice(0, 8), over100: P.long.filter(e => e[0] >= u && e[1] > 100).length, mem: P.mem()}; }""")
         out["load"] = o; print("load", json.dumps(o), flush=True)
     fr.evaluate(TURN, [500, 0.7]) if "turn" in PART else None
+    views = fr.evaluate("[...new Set(window.twinScene.D.rooms.map(r => r.level || 0))].map(l => 'floor:' + l)") + ["both"] if C141 else ["floor:0", "floor:-1", "floor:1", "floor:2", "both"]
     if "turn" in PART:
-        row("turn outside", fr.evaluate(TURN, [4000, 0.7])); time.sleep(1)
-        for v in ("floor:0", "floor:-1", "floor:1", "floor:2", "both"):        # (each floor opened for the first time)
+        row("turn " + ("as opened" if C141 else "outside"), fr.evaluate(TURN, [4000, 0.7])); time.sleep(1)
+        for v in views:        # (each floor opened for the first time)
             n0 = fr.evaluate("performance.now()")
             fr.evaluate("v => { setTimeout(() => window.twinScene.show(v), 0); }", v); time.sleep(7 if PHONE else 3.5)
             lg = fr.evaluate(BLOCKS, n0)
             m = fr.evaluate(TURN, [3500, 0.7]); m["show"] = lg; row("turn " + v, m); time.sleep(0.6)
         n0 = fr.evaluate("performance.now()"); fr.evaluate("setTimeout(() => window.twinScene.show('floor:0'), 0)"); time.sleep(3); out["show again"] = fr.evaluate(BLOCKS, n0); print("floor:0 shown again:", out["show again"], flush=True)
         time.sleep(4); out["idle5s"] = fr.evaluate(IDLE, 5000); print("frames drawn in 5 s with nothing moving:", out["idle5s"], flush=True)
-        fr.evaluate("window.twinScene.show('140-H Board Room')"); time.sleep(1.5); row("turn a room", fr.evaluate(TURN, [2500, 0.7]))
+        fr.evaluate("window.twinScene.show(window.twinScene.rooms['140-H Board Room'] ? '140-H Board Room' : window.twinScene.D.rooms[0].name)"); time.sleep(1.5); row("turn a room", fr.evaluate(TURN, [2500, 0.7]))
         out["mem turned"] = fr.evaluate("window.__P.mem()"); print("memory", out["mem turned"], flush=True)
     if "live" in PART:
         fr.evaluate("window.twinScene.show('floor:0')"); time.sleep(3)
         for i in (1, 2):
             fr.evaluate("window.__P.start()"); pg.evaluate(LIVE, i); time.sleep(5); row("live figures %d" % i, fr.evaluate("window.__P.stop()"))
-    if "walk" in PART:
+    if "walk" in PART and not C141:
         fr.evaluate("window.twinScene.show('floor:0')"); time.sleep(1)
         n0 = fr.evaluate("performance.now()"); fr.evaluate("setTimeout(() => window.twinWalk.st.toggle(), 0)"); time.sleep(6 if PHONE else 4)
         out["walk opens"] = fr.evaluate(BLOCKS, n0); print("walk opens, longest blocks", out["walk opens"], flush=True)
@@ -132,7 +133,7 @@ with sync_playwright() as p:
             fr.evaluate("window.__P.start()"); fr.evaluate("window.twinWalk.st.keys.KeyW = true"); time.sleep(2.5); fr.evaluate("window.twinWalk.st.keys.KeyA = true"); time.sleep(1.5)
             fr.evaluate("window.twinWalk.st.keys = {}"); m = fr.evaluate("window.__P.stop()"); m["show"] = lg; row(name, m)
         fr.evaluate("window.twinWalk.st.exit()"); time.sleep(2)
-    if "leak" in PART:
+    if "leak" in PART and not C141:
         fr.evaluate("window.twinScene.show('floor:0')"); time.sleep(2); mem = []
         for i in range(6):
             fr.evaluate("window.twinWalk.st.toggle()"); time.sleep(3); fr.evaluate("window.twinWalk.st.exit()"); time.sleep(1.5); mem.append(fr.evaluate("window.__P.mem()"))

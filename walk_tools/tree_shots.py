@@ -9,7 +9,7 @@ OUT, TAG = sys.argv[1], sys.argv[2]; PHONE = "phone" in sys.argv; HOUR = next((f
 ONLY = [a for a in sys.argv[3:] if a != "phone" and not a.startswith("hour=")]; os.makedirs(OUT, exist_ok=True)
 # name, the view, the eye and what it looks at in plan metres (x, height, z)
 VIEWS = [("under", "outside", [19.0, 1.65, 9.4], [21.8, 3.3, 14.5]), ("trunk", "outside", [20.9, 1.6, 13.3], [22.06, 1.9, 14.5]), ("lawn", "outside", [2.2, 1.7, 8.8], [20.0, 2.0, 11.0]),
-         ("street", "outside", [9.4, 1.7, -11.8], [2.5, 2.2, -6.4]), ("alley", "outside", [-1.6, 1.6, 14.4], [-2.75, 1.3, 20.0]), ("courtyard", "floor:0", [20.2, 1.7, 24.4], [23.6, 3.2, 27.6]), ("above", "outside", None, None), ("ground", "floor:0", None, None)]
+         ("street", "outside", [9.4, 1.7, -11.8], [2.5, 2.2, -6.4]), ("alley", "outside", [-1.6, 1.6, 14.4], [-2.75, 1.3, 20.0]), ("courtyard", "floor:0", [20.2, 1.7, 24.4], [23.6, 3.2, 27.6]), ("beds", "outside", [23.6, 1.6, 6.4], [27.2, 0.5, 2.0]), ("pool", "outside", [16.9, 1.6, 9.0], [20.6, 0.6, 12.2]), ("above", "outside", None, None), ("ground", "floor:0", None, None)]
 WALK = [("walk_under", 0, [19.4, 10.2], 2.6, "close"), ("walk_street", 0, [5.6, -9.6], -2.4, "close"), ("walk_court", 0, [20.9, 24.2], 2.5, "close")]
 CAM = """([eye, at]) => { const T = window.twinScene, P = p => [T.MX * (p[0] - T.cx), p[1], p[2] - T.cz]; T.ctl.minDistance = 0.1; T.ctl.maxPolarAngle = 3.1; T.cam.position.set(...P(eye)); T.ctl.target.set(...P(at)); T.ctl.update(); T.invalidate(1500); }"""
 

@@ -9,6 +9,7 @@ here is made by this file, nothing is cut from a photo):
   frangipani  by the round bay: thick grey forks, a whorl of long leaves at each end
   fan         the fan palms of the beds
   feather     the feather palms (tall ones in the street, low ones in the beds)
+  cycad, rhapis, sword, fern   the low plants of the beds and pots
   street      the dense upright trees along the street and the parking (conocarpus)
   court       the two of the inner courtyard: a bare trunk, the crown up in the void
 
@@ -293,10 +294,49 @@ def fan(seed, H, n_leaf, S0, far):
     return W, V
 
 
+# the beds' plants, low ones: they stand among the scanned Anthurium (CC0, static/plants)
+def stub(W, h=0.06): tube(W, [[0, -0.02, 0], [0, h * 0.5, 0], [0, h, 0]], [0.03, 0.03, 0.012], 5, (0.45, 0.38, 0.30))
+
+
+def cycad(seed, H, n_leaf, far):
+    q = np.random.default_rng(seed); W, V = Mesh(), Mesh(); tube(W, [[0, 0, 0], [0, 0.08, 0], [0, 0.16, 0]], [0.09, 0.10, 0.05], 8 if not far else 4, (0.62, 0.52, 0.42), palm=True); n = n_leaf if not far else n_leaf // 2
+    for i in range(n):
+        a = (i + 0.5) / n; az = i * 2.39996 + q.uniform(-0.2, 0.2); el = 1.25 - 1.05 * a + q.normal(0, 0.06); d = np.array([np.cos(az) * np.cos(el), np.sin(el), np.sin(az) * np.cos(el)]); L = H * q.uniform(0.86, 1.08)
+        card(V, "feather", np.array([0, 0.13, 0]) + d * 0.02, d, UP, L, L * 0.30, 5 if not far else 2, 0.20 + 0.28 * a, 0.40, unit(UP * 0.9 + np.array([d[0], 0.2, d[2]]) * 0.6), np.array([0.86, 0.94, 0.88]) * (1.0 - 0.25 * a) * q.uniform(0.9, 1.05), curl=0.08)
+    return W, V
+
+
+def rhapis(seed, H, canes, far):
+    q = np.random.default_rng(seed); W, V = Mesh(), Mesh()
+    for i in range(canes if not far else max(3, canes // 2)):
+        a = i * 2.39996; r = 0.05 + 0.12 * np.sqrt(i / canes); h = H * q.uniform(0.45, 0.95); p = np.array([r * np.cos(a), 0, r * np.sin(a)]); top = p * 1.8 + UP * h; tube(W, [p, (p + top) / 2, top], [0.011, 0.010, 0.008], 5 if not far else 3, (0.50, 0.56, 0.34))
+        for j in range(6 if not far else 4):
+            az = a + j * 2.1 + q.uniform(-0.3, 0.3); el = q.uniform(-0.15, 0.9); d = np.array([np.cos(az) * np.cos(el), np.sin(el), np.sin(az) * np.cos(el)]); b = top - UP * h * 0.12 * j; e = b + d * 0.12; S = H * q.uniform(0.26, 0.36); v = q.uniform(0.70, 1.0) * (0.65 + 0.35 * b[1] / H)
+            card(V, "fan", e, unit(d - UP * 0.15), UP, S, S * 0.92, 2 if not far else 1, 0.25, 0.30, unit(UP * 0.8 + d * 0.5), np.array([0.86, 0.96, 0.84]) * v)
+    return W, V
+
+
+def sword(seed, H, n_leaf, far):
+    q = np.random.default_rng(seed); W, V = Mesh(), Mesh(); stub(W); n = n_leaf if not far else n_leaf * 2 // 3
+    for i in range(n):
+        a = i * 2.39996; r = 0.13 * np.sqrt((i + 0.5) / n); d = unit(np.array([np.cos(a) * 0.34 * r / 0.13, 1, np.sin(a) * 0.34 * r / 0.13]) + q.normal(0, 0.05, 3)); L = H * q.uniform(0.62, 1.05)
+        card(V, "frangi%d" % (i % 2), np.array([r * np.cos(a), -0.03, r * np.sin(a)]), d, np.array([np.cos(a + 0.6), 0, np.sin(a + 0.6)]), L, L * 0.125, 3 if not far else 1, 0.03, 0.35, unit(np.array([np.cos(a), 0.6, np.sin(a)])), np.array([1.0, 1.0, 0.72]) * q.uniform(0.75, 1.05), curl=q.uniform(-0.05, 0.05))
+    return W, V
+
+
+def fern(seed, H, n_leaf, far):
+    q = np.random.default_rng(seed); W, V = Mesh(), Mesh(); stub(W); n = n_leaf if not far else n_leaf // 4
+    for i in range(n):
+        a = i * 2.39996; el = 1.45 - 1.5 * (i + 0.5) / n + q.normal(0, 0.1); d = np.array([np.cos(a) * np.cos(el), np.sin(el), np.sin(a) * np.cos(el)]); L = H * q.uniform(0.75, 1.05) * (1 if not far else 1.15)
+        card(V, "flame%d" % (i % 2), d * 0.03, d, UP, L, L * (0.36 if not far else 0.7), 3 if not far else 1, q.uniform(0.25, 0.60), 0.15, unit(d + UP * 0.4), np.array([1.0, 1.0, 0.80]) * (0.62 + 0.38 * max(0, np.sin(el))) * q.uniform(0.85, 1.08))
+    return W, V
+
+
 # name: (maker, seed, height, what differs on a computer, on a phone)
 KINDS = {"flame0": (flame, 11, 5.0, (8, (12, 9, 6, 4, 3)), (4, (9, 6, 4, 3, 3))), "flame1": (flame, 29, 4.4, (8, (12, 9, 6, 4, 3)), (4, (9, 6, 4, 3, 3))), "frangi0": (frangipani, 5, 2.6, (12,), (9,)), "frangi1": (frangipani, 17, 2.3, (12,), (9,)),
          "street0": (street, 3, 5.0, (56, 0.24, 0.30, 2), (30, 0.24, 0.30, 1)), "street1": (street, 23, 4.4, (56, 0.30, 0.33, 2), (30, 0.30, 0.33, 1)), "court0": (street, 43, 5.8, (52, 0.50, 0.25, 2), (30, 0.50, 0.25, 1)), "feather0": (feather, 8, 2.6, (24, 1.75), (18, 1.75)), "feather1": (feather, 31, 4.6, (28, 2.15), (20, 2.15)),
-         "fan0": (fan, 13, 1.1, (22, 0.95), (15, 0.95))}
+         "fan0": (fan, 13, 1.1, (22, 0.95), (15, 0.95)),
+         "cycad0": (cycad, 7, 0.62, (24,), (16,)), "rhapis0": (rhapis, 9, 0.95, (8,), (6,)), "sword0": (sword, 4, 0.66, (18,), (14,)), "fern0": (fern, 6, 0.44, (64,), (36,))}
 
 
 def main():

@@ -39,9 +39,9 @@ class H(http.server.BaseHTTPRequestHandler):
             if f.startswith(os.path.join(HERE, "static")) and os.path.isfile(f):
                 self.send_response(200); self.end_headers()
                 self.wfile.write(open(f, "rb").read()); return
-        if p == "/frame":              # as on the page: in a frame, the live feed on the window round it
+        if p in ("/frame", "/frame141"):              # as on the page: in a frame, the live feed on the window round it
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers()
-            self.wfile.write(b'<meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0"><iframe src="/" style="border:0;width:100vw;height:100vh"></iframe>'); return
+            self.wfile.write(b'<meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0"><iframe src="%s" style="border:0;width:100vw;height:100vh"></iframe>' % (b"/141" if p == "/frame141" else b"/")); return
         if p not in ("/", "/index.html", "/141"):      # /141: 141-C/D's rooms
             self.send_response(404); self.end_headers(); return
         try:

@@ -1053,7 +1053,7 @@ function dressPlant(m) {
 // 15 December: the flame tree over the garden's end wall, frangipani, fan palms along the west alley, feather
 // palms, the dense upright trees of the street. A tree is only a place here (its kind, size and turn); GROVE
 // draws all of a kind at once, the light copy of it past TREE_FAR metres, in the walk too (groveSync).
-const TREE_M = {flame0: 5.0, flame1: 4.4, frangi0: 2.6, frangi1: 2.3, street0: 5.0, street1: 4.4, court0: 5.8, feather0: 2.6, feather1: 4.6, fan0: 1.1};      // as tall as each was grown (a palm: its trunk)
+const TREE_M = {flame0: 5.0, flame1: 4.4, frangi0: 2.6, frangi1: 2.3, street0: 5.0, street1: 4.4, court0: 5.8, feather0: 2.6, feather1: 4.6, fan0: 1.1, cycad0: 0.62, rhapis0: 0.95, sword0: 0.66, fern0: 0.44};      // as tall as each was grown (a palm: its trunk)
 const TREES_AT = {      // which stand where, in the order a place plants them
   'Garden': [['frangi0', 2.7], ['feather0', 2.3], ['frangi1', 2.4], ['flame0', 5.2], ['fan0', 1.2], ['feather0', 2.7], ['feather1', 4.0]],
   'H Smoking Area': [['flame1', 4.6]], 'H Street': [['feather1', 5.0]],
@@ -1063,12 +1063,19 @@ let groveKey = '', treesAsked = false; const treeShape = new Map(), treeDraw = n
 groveG.matrixAutoUpdate = false; root.add(groveG);
 function tree(x, z, h, g, palm) {
   const t = new THREE.Group(), o = new THREE.Object3D(); t.position.set(x, 0, z); t.add(o); g.add(t);
-  const place = placeOf(g), row = place && (TREES_AT[place] || [])[GROVE.filter(e => e.place === place).length], seed = 97 + Math.round(x * 13 + z * 7), q = rnd(Math.abs(seed) + 1); q();
+  const place = placeOf(g), row = place && (TREES_AT[place] || [])[GROVE.filter(e => e.place === place && !e.low).length], seed = 97 + Math.round(x * 13 + z * 7), q = rnd(Math.abs(seed) + 1); q();
   const kind = typeof palm === 'string' ? palm : row ? row[0] : palm ? (h > 3.4 ? 'feather1' : 'feather0') : seed % 2 ? 'street0' : 'street1';
   const tall = row ? row[1] : palm ? h : h + 1.6;
   o.rotation.y = q() * 6.283; o.scale.setScalar(tall / TREE_M[kind] * (0.94 + q() * 0.12)); GROVE.push({t, o, kind, place, near: false});
   if (segRec) segRec.push({o: t, len: 0.32, d: null, h: Math.max(h, 2.2), sq: 1});   // walk mode goes round the trunk; the camera comes before it
   groveKey = ''; if (treesAsked === 'none') drawnTree(GROVE[GROVE.length - 1]); else askTrees(); return t;
+}
+// the outdoor beds, as in his photos: lady palms, sago, sword plants and lime ferns stand among the scanned Anthurium
+const OUTBEDS = new Set(['140-H Entrance', 'Garden']), LEAFY = new Set(['cycad0', 'sword0', 'fern0']), BEDS = ['', 'rhapis0', 'sword0', 'cycad0', '', 'rhapis0', 'fern0'];
+function bed(c, kind) {
+  const seed = c.userData.seed || 0, r = c.userData.rad; kind = kind || BEDS[seed % 7]; if (!kind || treesAsked === 'none' || !c.parent) return c;
+  const t = new THREE.Group(), o = new THREE.Object3D(); t.position.copy(c.position); t.position.y -= r * 0.75; t.add(o); c.parent.add(t); o.rotation.y = seed % 6; o.scale.setScalar(r / 0.30 * (0.86 + (seed % 5) * 0.07));
+  c.visible = false; c.userData.noReal = true; GROVE.push({t, o, kind, place: placeOf(c), low: true, clump: c, near: false}); groveKey = ''; askTrees(); return c;
 }
 // (where static/trees cannot be had, the drawn ones stand: a trunk, fronds that droop or clumps of leaves)
 function frond(len, droop) {
@@ -1080,6 +1087,7 @@ function frond(len, droop) {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, leafMat); m.castShadow = true; return m;
 }
 function drawnTree(e) {
+  if (e.clump) { e.clump.visible = true; e.clump.userData.noReal = false; realPlant(e.clump); return; }
   const palm = /^f(ea|an)/.test(e.kind), h = TREE_M[e.kind] * e.o.scale.x * (palm ? 1 : 0.6), q = rnd(97 + GROVE.indexOf(e)); if (e.drawn) return; e.drawn = true;
   cyl(0.09, 0.14, h, new THREE.MeshStandardMaterial({color: 0x6b5a45, roughness: 1}), 0, h / 2, 0, e.t);
   for (let i = 0; i < (palm ? 9 : 5); i++) { const c = palm ? frond(1.5, 0.35 + q() * 0.2) : clump(0.55 - i * 0.05, 97 + i); if (palm) { c.position.y = h; c.rotation.y = i * 0.698 + q() * 0.3; } else c.position.set((q() - 0.5) * 1.1, h + i * 0.24, (q() - 0.5) * 1.1); e.t.add(c); }
@@ -1113,7 +1121,13 @@ function leafShader(s) {
   reflectedLight.directDiffuse += directLight.color * thru * diffuseColor.rgb * vec3(1.30, 1.25, 0.45) * RECIPROCAL_PI; }
 #endif`);
 }
-function woodShader(s) { s.uniforms.uSway = swayU; s.vertexShader = SWAY + s.vertexShader.replace('#include <begin_vertex>', SWAYS); }
+function woodShader(s) {
+  s.uniforms.uSway = swayU; s.uniforms.uSee = seeU; s.vertexShader = SWAY + s.vertexShader.replace('#include <begin_vertex>', SWAYS);
+  // (a trunk just before the figure is seen through, as a wall there is)
+  s.fragmentShader = 'uniform vec4 uSee;\n' + s.fragmentShader.replace('#include <map_fragment>', `if (uSee.w > 0.5) { vec3 p = -vViewPosition; float k = dot(p, uSee.xyz) / dot(uSee.xyz, uSee.xyz), r = length(p - clamp(k, 0.0, 1.0) * uSee.xyz);
+    if (k < 0.9 && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) > 0.10 + smoothstep(0.45, 1.1, r)) discard; }
+  #include <map_fragment>`);
+}
 const leafStuff = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.80, side: THREE.DoubleSide, envMapIntensity: 0.45, alphaTest: 0.45, alphaToCoverage: true,
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor});
 const woodStuff = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.95, envMapIntensity: 0.6, normalScale: new THREE.Vector2(1.3, 1.3)});
@@ -1140,7 +1154,7 @@ function groveSync(now) {
   for (const e of GROVE) {
     let p = e.t; while (p && p !== root && p.visible) p = p.parent; e.on = p === root;
     if (e.on) { if (!e.m) { e.t.updateWorldMatrix(true, true); e.m = new THREE.Matrix4().multiplyMatrices(root.matrixWorld.clone().invert(), e.o.matrixWorld); }
-      const m = e.m.elements, d = Math.hypot(m[12] - X, m[13] + 2 - Y, m[14] - Z); e.near = d < TREE_FAR * (e.near ? 1.08 : 1); }
+      const m = e.m.elements, d = Math.hypot(m[12] - X, m[13] + 2 - Y, m[14] - Z); e.near = d < TREE_FAR * (e.low ? 0.4 : 1) * (e.near ? 1.08 : 1); }
     key += e.on ? e.near ? 'n' : 'f' : '-';
   }
   if (key === groveKey) return; groveKey = key;
@@ -1151,7 +1165,7 @@ function groveSync(now) {
     let d = treeDraw.get(k); const [kind, far] = k.split(':');
     if (!d || d[0].instanceMatrix.count < at.length) {
       if (d) d.forEach(m => { groveG.remove(m); m.dispose(); });
-      d = ['wood', 'leaf'].map(p => { const m = new THREE.InstancedMesh(treeShape.get(kind + ':' + p + ':' + far), p === 'wood' ? woodStuff : leafStuff, at.length + 2);
+      d = (LEAFY.has(kind) ? ['leaf'] : ['wood', 'leaf']).map(p => { const m = new THREE.InstancedMesh(treeShape.get(kind + ':' + p + ':' + far), p === 'wood' ? woodStuff : leafStuff, at.length + 2);
         m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true; m.userData.noAO = true; m.userData.wait = true; groveG.add(m); m.updateMatrixWorld(true);
         const go = () => { m.userData.wait = false; m.visible = m.count > 0; R.shadowMap.needsUpdate = true; invalidate(300); }; compile([m]).then(go, go); return m; });
       treeDraw.set(k, d);
@@ -1161,11 +1175,11 @@ function groveSync(now) {
   R.shadowMap.needsUpdate = true;
 }
 function bushes(x0, z0, w, d, g, n) {
-  const bed = box(w, 0.3, d, M.white, x0 + w / 2, 0.15, z0 + d / 2, g); box(w - 0.1, 0.02, d - 0.1, M.soil, x0 + w / 2, 0.31, z0 + d / 2, g);
+  const trough = box(w, 0.3, d, M.white, x0 + w / 2, 0.15, z0 + d / 2, g); box(w - 0.1, 0.02, d - 0.1, M.soil, x0 + w / 2, 0.31, z0 + d / 2, g);
   const r = rnd(71 + Math.round(x0 * 10 + z0));
   for (let i = 0; i < n; i++) { const b = clump(0.22 + r() * 0.2, 300 + i + Math.round(x0 * 10 + z0));
-    b.position.set(x0 + 0.2 + r() * (w - 0.4), 0.5 + r() * 0.2, z0 + 0.2 + r() * (d - 0.4)); g.add(b); }
-  return bed;
+    b.position.set(x0 + 0.2 + r() * (w - 0.4), 0.5 + r() * 0.2, z0 + 0.2 + r() * (d - 0.4)); g.add(b); if (OUTBEDS.has(placeOf(g))) bed(b); }
+  return trough;
 }
 function buildEntrance(r, g) {
   // Local x 0..11 is plan x 9..20, z 0..9.1 plan z -6..3.1: the street at
@@ -1251,7 +1265,7 @@ function buildEntrance(r, g) {
     cyl(0.06, 0.06, 0.6, M.dark, bx, 0.3, bz, bl); cyl(0.07, 0.07, 0.06, M.shelfLight, bx, 0.6, bz, bl); halo(bx, 0.62, bz, 0xfff2d0, 0.4, g); }
   asset(bl, r, 'LT-01'); asset(gl, r, 'LT-02');
   // a pot by the Reception's door
-  cyl(0.28, 0.22, 0.6, M.white, 9.3, 0.3, 8.6, g); const pb = clump(0.45, 931); pb.position.set(9.3, 0.95, 8.6); g.add(pb);
+  cyl(0.28, 0.22, 0.6, M.white, 9.3, 0.3, 8.6, g); const pb = clump(0.45, 931); pb.position.set(9.3, 0.95, 8.6); g.add(pb); bed(pb, 'fern0');
   // 1 Dec: the 7th stands under the umbrella (no seat there: a sitter hung in the air)
   people(r, g, [[5.0, 0.6, true], [5.9, 0.95, true], [6.8, 0.6, true], [7.7, 6.2, false], [7.4, 3.6, false], [3.4, 0.4, false], [9.6, 1.2, false], [2.4, 6.0, false], [6.0, 7.5, false]]);
 }
@@ -2665,7 +2679,7 @@ function buildGarden(r, g) {
     const wp = plane(x1 - x0 - 2 * wl, z1 - z0 - 2 * wl, water, cxp, hw - 0.12, czp, 0, g); wp.rotation.x = -Math.PI / 2; wp.castShadow = false;
     const q = rnd(983 + Math.round(x0));
     for (let i = 0; i < 9; i++) { const t = q(), onLong = q() < 0.7, x = onLong ? x0 + 0.3 + t * (x1 - x0 - 0.6) : (q() < 0.5 ? x0 : x1) + (q() < 0.5 ? 0.17 : -0.17), z = onLong ? (q() < 0.5 ? z0 : z1) + (q() < 0.5 ? 0.17 : -0.17) : z0 + 0.3 + t * (z1 - z0 - 0.6);
-      const c = clump(0.16 + q() * 0.1, 985 + i + Math.round(x0)); c.position.set(x, hw + 0.15, z); c.scale.y = 1.3; g.add(c); }
+      const c = clump(0.16 + q() * 0.1, 985 + i + Math.round(x0)); c.position.set(x, hw + 0.15, z); c.scale.y = 1.3; g.add(c); bed(c); }
     for (let i = 0; i < 14; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.05 + q() * 0.04, 8, 6), pebble); p.scale.y = 0.6; p.position.set(x0 + q() * (x1 - x0), hw + 0.02, q() < 0.5 ? z0 + 0.12 : z1 - 0.12); g.add(p); }
   }
   const palms = [[W * 0.04, 0.9], [W * 0.408, r.d - 0.8], [W * 0.554, 0.9], [W * 0.946, r.d - 0.9], [W * 0.966, 1.4]];
@@ -3665,7 +3679,7 @@ function westExit(g, X, Z, tex) {
   box(0.45, 0.02, pz1 - pz0 - 0.1, new THREE.MeshStandardMaterial({color: 0x4a3a2c, roughness: 1}), X(pl + 0.275), 0.455, Z((pz0 + pz1) / 2), g);
   const leaf = new THREE.MeshStandardMaterial({color: 0x3f7a3a, roughness: 0.8, flatShading: true}), mari = new THREE.MeshStandardMaterial({color: 0xf2b416, roughness: 0.7});
   for (let z = pz0 + 0.4, k = 0; z < pz1 - 0.2; z += 0.55, k++) {
-    const s = clump(0.24 + (k % 3) * 0.05, 700 + k); s.userData.light = 1; s.position.set(X(pl + 0.27), 0.66 + (k % 2) * 0.06, Z(z)); g.add(s);
+    const s = clump(0.24 + (k % 3) * 0.05, 700 + k); s.userData.light = 1; s.position.set(X(pl + 0.27), 0.66 + (k % 2) * 0.06, Z(z)); g.add(s); if (k % 3) bed(s);
     for (let m = 0; m < 3; m++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), mari); f.position.set(X(pl + 0.12 + m * 0.14), 0.52, Z(z + 0.22)); g.add(f); }
     if (k % 6 === 2) { const sr = segRec; segRec = null; const f = tree(X(pl + 0.27), Z(z), 0.9 + (k % 4) * 0.12, g, 'fan0'); f.position.y = 0.42; segRec = sr; }
   }
@@ -4295,11 +4309,12 @@ async function allReady(most) {
   for (const s of warm(list, 'walk')) { if (performance.now() > end) return; await rest(s === 'wait' ? 12 : 0); }
   while (linking > 0 && performance.now() < end) await rest(12);
 }
-function* warm(list, name) {
+// (a few programs asked for at a time, at rest one lot: a hundred at once kept the graphics card from any picture)
+function* warm(list, name, most) {
   let left = 0; const by = new Map(), done = () => { left--; linking--; };
   for (const o of list) { const m = o.material; if (!m || Array.isArray(m)) continue; const k = m.uuid + (o.isInstancedMesh ? 'i' : '') + (o.receiveShadow ? 's' : ''); if (!warmed.has(k)) { warmed.add(k); by.set(k, o); } }
   const all = [...by.values()];
-  for (let i = 0; i < all.length; i += 3) { left++; linking++; compile(all.slice(i, i + 3)).then(done, done); yield 'programs ' + name; }
+  for (let i = 0; i < all.length; i += 3) { left++; linking++; compile(all.slice(i, i + 3)).then(done, done); yield 'programs ' + name; for (let k = 0; left >= (most || 10) && k < 400; k++) yield 'wait'; }
   for (const o of all) for (const k of ['map', 'normalMap', 'roughnessMap', 'alphaMap']) { const x = o.material[k];
     if (x && x.image && !sent.has(x.source)) { sent.add(x.source); R.initTexture(x); yield 'picture ' + name; } }
   for (let i = 0; left && i < 400; i++) yield 'wait';
@@ -4310,10 +4325,12 @@ function* warmShadows() {
   const g = new THREE.BufferGeometry(), rt = new THREE.WebGLRenderTarget(4, 4), list = [];
   for (const o of [{side: THREE.BackSide}, {side: THREE.DoubleSide}, {side: THREE.DoubleSide, map: FLATN, alphaTest: 0.5}]) for (const many of [false, true]) {
     const m = new THREE.MeshDepthMaterial(Object.assign({depthPacking: THREE.RGBADepthPacking}, o)); list.push(many ? new THREE.InstancedMesh(g, m, 1) : new THREE.Mesh(g, m)); }
-  let left = 0; const done = () => { left--; };
+  const S = THREE.ShaderLib.background, sky = new THREE.ShaderMaterial({name: 'BackgroundMaterial', uniforms: THREE.UniformsUtils.clone(S.uniforms), vertexShader: S.vertexShader, fragmentShader: S.fragmentShader, side: THREE.FrontSide, depthTest: false, depthWrite: false, fog: false, toneMapped: false});
+  sky.map = FLATN; const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), sky);
+  let left = 1; const done = () => { left--; }; compile([back]).then(done, done); yield 'programs sky';
   for (const o of list) { left++; R.setRenderTarget(rt); const p = compile([o]); R.setRenderTarget(null); p.then(done, done); yield 'programs shadows'; }
   for (let i = 0; left && i < 400; i++) yield 'wait';
-  J.shadowKit = list; rt.dispose();       // (kept: a program is thrown away with its last material)
+  J.shadowKit = [...list, back]; rt.dispose();       // (kept: a program is thrown away with its last material)
 }
 function dropG2(g) { root.remove(g); g.traverse(m => { if (m.geometry) m.geometry.dispose(); for (const x of (m.userData.free || [])) if (x) x.dispose(); }); }
 function layLot(lot, fresh) {
@@ -4332,7 +4349,7 @@ function drawSet() {
 function joinAgain(name) { const lot = J.of[name]; if (!lot || !(lot.ready || lot.joining)) return; lot.gen = null; lot.joining = false; lot.todo = true; poke(200); }
 // ---- the worker: a step at a time, what is on screen first
 // last of all, the programs one place alone and the walk will draw with
-let later2 = {key: 'alone', gen: (function* () { for (const r of D.rooms) { const list = []; groups[r.name].traverse(o => { if ((o.isMesh || o.isSprite) && o.material) list.push(o); }); yield* warm(list, r.name); } later2 = null; })()};
+let later2 = {key: 'alone', gen: (function* () { for (const r of D.rooms) { const list = []; groups[r.name].traverse(o => { if ((o.isMesh || o.isSprite) && o.material) list.push(o); }); yield* warm(list, r.name, 1); } later2 = null; })()};
 let jT = 0;
 function poke(ms) { if (J.on && !jT) jT = setTimeout(work, ms || 0); }
 function work() {
@@ -5394,7 +5411,7 @@ if (!is141) {
   function go(l, p, yaw, turn) {
     st.climb = null; st.y = 0; st.v = [0, 0]; st.as = 0;
     st.l = l;
-    if (view !== 'floor:' + l) show('floor:' + l);
+    if (view !== 'floor:' + l) show('floor:' + l); else { buildVisible(); bakeVisible(); }
     st.segs = floorSegs(l);
     if (!p) { const s = bestSpot(l); p = s.p; yaw = s.yaw; }
     st.p = resolve(p[0], p[1]);
@@ -5408,18 +5425,26 @@ if (!is141) {
     popup(floorTitle(l), fresh ? st.near + ' · new place found · ' + found.size + ' of ' + GOAL.length : st.near || '', fresh);
   }
   // the loading card while a floor (or a far place) is made ready: one at a time
-  function later(title, fn, sub) {
-    if (st.busy) return; st.busy = true;
+  // a floor's places built one step at a time, the page free between them (a walk opened before the floor behind
+  // it was filled in stood in empty rooms)
+  async function floorReady(l) {
+    const rest = () => new Promise(r => setTimeout(r, 0));
+    for (const r of D.rooms) { const n = r.name; if ((r.level || 0) !== l) continue;
+      try { if (!built[n]) { buildRoom(r); await rest(); }
+        if (!baked[n]) { baked[n] = 1; groups[n].updateMatrixWorld(true); bakeAO(local(r), groups[n]); await rest(); }
+        if (!compacted[n]) { compactRoom(n); await rest(); } } catch (e) {} }
+  }
+  function later(title, fn, sub, l) {
+    if (st.busy) return; st.busy = true; st.hold = true;      // (the last picture stays until everything new is ready)
     load.children[1].textContent = title; load.children[2].textContent = sub || 'loading…'; load.classList.add('on'); invalidate(200);
     requestAnimationFrame(() => setTimeout(async () => {
-      st.hold = true;
-      try { fn(); if (st.on) await allReady(12000); } catch (e) { console.warn('walk', e); }
+      try { if (l != null) await floorReady(l); if (st.on) fn(); if (st.on) await allReady(12000); } catch (e) { console.warn('walk', e); }
       st.hold = false; invalidate(900); st.busy = false; setTimeout(() => load.classList.remove('on'), 90);
     }, 30));
   }
   function floor(l) {
     if (l === st.l || !WALK_LEVELS.includes(l)) return;
-    later(floorTitle(l), () => go(l, null));
+    later(floorTitle(l), () => go(l, null), null, l);
   }
   // ▲ ▼: straight up or down where you stand when that floor has floor there
   function stepFloor(dir) {
@@ -5430,14 +5455,14 @@ if (!is141) {
     // buttons are a quick way to the next floor -- the figure stands at that floor's end of the
     // stair, facing away from it, and walks only when you walk it (walking into a stair climbs it)
     if (st.climb) return;
-    if (HS && st.l === 0 && l === 1) { later(floorTitle(1), () => go(1, HS_UP_AT, Math.PI / 2)); return; }
-    if (HS && st.l === 1 && l === 0) { later(floorTitle(0), () => go(0, HS_OUT, 0)); return; }
-    if (CSR && st.l === 1 && l === 2) { later(floorTitle(2), () => go(2, CAFE_AT, -Math.PI / 2)); return; }
-    if (CSR && st.l === 2 && l === 1) { later(floorTitle(1), () => go(1, CAFE_IN, Math.PI)); return; }
-    if (l === 2 && CSR) { later(floorTitle(2), () => go(2, CAFE_AT, -Math.PI / 2)); return; }
-    if (st.l === 0 && l === -1) { later(floorTitle(-1), () => go(-1, [BXB - 0.9, BZ], -Math.PI / 2)); return; }
-    if (st.l === -1 && l === 0) { later(floorTitle(0), () => go(0, [BXT + 0.6, BSTAIR[1] - 0.4], 0)); return; }
-    later(floorTitle(l), () => go(l, keep ? st.p : null), dir > 0 ? 'going up…' : 'going down…');
+    if (HS && st.l === 0 && l === 1) { later(floorTitle(1), () => go(1, HS_UP_AT, Math.PI / 2), null, 1); return; }
+    if (HS && st.l === 1 && l === 0) { later(floorTitle(0), () => go(0, HS_OUT, 0), null, 0); return; }
+    if (CSR && st.l === 1 && l === 2) { later(floorTitle(2), () => go(2, CAFE_AT, -Math.PI / 2), null, 2); return; }
+    if (CSR && st.l === 2 && l === 1) { later(floorTitle(1), () => go(1, CAFE_IN, Math.PI), null, 1); return; }
+    if (l === 2 && CSR) { later(floorTitle(2), () => go(2, CAFE_AT, -Math.PI / 2), null, 2); return; }
+    if (st.l === 0 && l === -1) { later(floorTitle(-1), () => go(-1, [BXB - 0.9, BZ], -Math.PI / 2), null, -1); return; }
+    if (st.l === -1 && l === 0) { later(floorTitle(0), () => go(0, [BXT + 0.6, BSTAIR[1] - 0.4], 0), null, 0); return; }
+    later(floorTitle(l), () => go(l, keep ? st.p : null), dir > 0 ? 'going up…' : 'going down…', l);
   }
   function toRoom(name) {
     const r = rooms[name]; if (!r) return;
@@ -5452,7 +5477,7 @@ if (!is141) {
         go(l, s.p, s.yaw, turn == null ? 0.38 : turn); }
       else go(l, [r.x + r.w / 2, r.z + r.d / 2]);
       popup(short(name), floorTitle(l));
-    }, 'on the way…');
+    }, 'on the way…', r.level || 0);
   }
   // (a tall phone screen sees little to the sides: from a little higher)
   const overDist = () => OVER.dist / Math.sqrt(Math.max(0.6, Math.min(1, wrap.clientWidth / Math.max(1, wrap.clientHeight))));
@@ -5593,7 +5618,7 @@ if (!is141) {
   // up or down a flight: up is walked on this floor, then the floor above opens;
   // down opens the floor below at the flight's top and is walked down (back up: the floor above again)
   function upFlight(pts, l, at, yaw, title, after) {
-    climb([[st.p[0], st.p[1], st.y || 0]].concat(pts), () => later(title, () => { st.y = 0; go(l, at, yaw); if (after) after(); }, 'up the stair…'));
+    climb([[st.p[0], st.p[1], st.y || 0]].concat(pts), () => later(title, () => { st.y = 0; go(l, at, yaw); if (after) after(); }, 'up the stair…', l));
   }
   // 15 Dec (Shamroze: "Sb stairs ko apas me milado ... k Banda Uper nichey aram se asake"): a way
   // walked on the level the same way as a flight (only while you push), then the next thing --
@@ -5606,8 +5631,8 @@ if (!is141) {
     later(title, () => { go(l, [top[0], top[1]], yaw);
       // (the path runs bottom-to-top; the figure starts at its top end, going down: the bottom end
       // stands it on this floor, the top end takes it back to the floor it came from)
-      climb(pts.slice().reverse(), () => later(ftitle, () => { st.y = 0; go(from, back, byaw); }, 'up the stair…'), () => { st.y = 0; pose(0); placeCam(); if (arrive) arrive(); });
-      const c = st.climb; c.t = c.cum[c.cum.length - 1]; c.dir = -1; st.p = [top[0], top[1]]; st.y = top[2]; }, 'down the stair…');
+      climb(pts.slice().reverse(), () => later(ftitle, () => { st.y = 0; go(from, back, byaw); }, 'up the stair…', from), () => { st.y = 0; pose(0); placeCam(); if (arrive) arrive(); });
+      const c = st.climb; c.t = c.cum[c.cum.length - 1]; c.dir = -1; st.p = [top[0], top[1]]; st.y = top[2]; }, 'down the stair…', l);
   }
   // the H Stairs from the foot to the first floor (seen from the lobby's side there:
   // from behind, the Cyber Security room's back wall stood between the camera and the figure)
@@ -5822,7 +5847,7 @@ if (!is141) {
     let l = view.startsWith('floor:') ? +view.slice(6) : 0; if (!WALK_LEVELS.includes(l)) l = 0;
     st.bg = scene.background; if (l >= 0) scene.background = SKY;
     tipEl.classList.remove('gone'); clearTimeout(st.tipT); st.tipT = setTimeout(() => tipEl.classList.add('gone'), 12000);
-    st.l = null; later(floorTitle(l), () => { st.dist = st.mode === 'over' ? overDist() : c.dist; go(l, null); });
+    st.l = null; later(floorTitle(l), () => { st.dist = st.mode === 'over' ? overDist() : c.dist; go(l, null); }, null, l);
     try { cv.focus({preventScroll: true}); } catch (e) {}
   }
   st.exit = noShow => {
@@ -5834,7 +5859,7 @@ if (!is141) {
     if (cam.fov !== 42) { cam.fov = 42; cam.updateProjectionMatrix(); }
     R.setPixelRatio(Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 1.75));
     if (st.autoFs) { st.autoFs = false; if (isFs()) toggleFs(); }
-    if (!noShow) show('floor:' + st.l); else drawBar();
+    if (!noShow) show(st.l == null ? st.prev : 'floor:' + st.l); else drawBar();
     R.shadowMap.needsUpdate = true;
   };
   st.toggle = () => st.on ? st.exit() : enter();
@@ -5844,7 +5869,7 @@ if (!is141) {
   const openGate = o => { GATE_LEAVES.open = !!o; for (const L of GATE_LEAVES) { if (L.mid) L.p.visible = !o; else L.p.rotation.y = o ? L.sd * 1.45 : 0; } for (const L of PE_LEAVES) L.p.rotation.y = o ? L.a : 0; invalidate(600); };
   window.twinWalk = {st, THREE, root, D, cx, cz, cam, ctl, openGate, LEVEL, BUILDING, ANNEX, wrap, fig, gait: () => ({G, SK, amp}), beacons, walkable, floorSegs, groundY: westY, popup, floorTitle, invalidate: ms => invalidate(ms),
   npc: k => { try { return npcWalker(k); } catch (e) { return null; } },
-  person: k => HUM.u.length ? new THREE.Mesh(figure(false, k), figMatOf(false, k)) : null, go: (l, p, yaw, sub, after) => later(floorTitle(l), () => { go(l, p, yaw); if (after) after(); }, sub)};
+  person: k => HUM.u.length ? new THREE.Mesh(figure(false, k), figMatOf(false, k)) : null, go: (l, p, yaw, sub, after) => later(floorTitle(l), () => { go(l, p, yaw); if (after) after(); }, sub, l)};
   // 23 Dec: "Ask the building" (ask_building.js) draws the way to a place: the stairs people use (never the
   // fire exits), each its two ends on the plan and its treads between; the Cafe floor is reached from the first
   // floor's stair (Shamroze: "cafe stair b 1st floor se"). ready(l): a floor's places and walls there to go by.
