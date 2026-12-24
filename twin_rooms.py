@@ -1118,5 +1118,9 @@ def page(data, height=640, phone_height=420, js=None):
         out = out.replace("</body>", __import__("cut_bill").script_tag() + "</body>")
     except Exception:  # noqa: BLE001
         let_pass.note()
+    try:  # 24 Dec: "Play", the games in the 3D (office_games.py), fetched only when asked for
+        out = out.replace("</body>", __import__("office_games").script_tag() + "</body>")
+    except Exception:  # noqa: BLE001
+        let_pass.note()
     js = js.replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
     return out.replace("__JS__", js)
