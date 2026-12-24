@@ -164,7 +164,7 @@ const BUB = ['16 pe!', 'Hehe!', 'Brrr!', 'Pakro na!', 'Thandi hawa!'];
 
 // ================================================================ a level
 return {async start(level, o) {
-const L = LEVELS[level - 1], G = S.g, art_ = art(), st = W.st, robot = S.robot, film = S.film, floors = L.floors, touch = S.touch, portrait = () => W.wrap.clientHeight > W.wrap.clientWidth * 1.15;
+const L = LEVELS[level - 1], G = S.g, art_ = art(), st = W.st, film = S.film, floors = L.floors, touch = S.touch, portrait = () => W.wrap.clientHeight > W.wrap.clientWidth * 1.15;
 S.sounds(SOUNDS);
 const ui = S.ui, el = (h, c) => S.el(h, c); ui.className = 'pg-ui cj'; ui.innerHTML = CSS;
 
@@ -181,7 +181,9 @@ const home = (() => { const m = M_[floors[0]]; for (const n of L.from) { const r
 // the stairs between the level's two floors
 const way = floors.length < 2 ? null : (() => { const lo = Math.min(...floors), hi = Math.max(...floors), w = st.ways().find(q => q.lo === lo && q.hi === hi); if (!w) return null; const P = w.path.map(q => V(wx(q[0]), q[2], wz(q[1]))); if (P[0].y > P[P.length - 1].y) P.reverse();
   const a = V(wx(w.foot[0]), lo * LEVEL, wz(w.foot[1])), b = V(wx(w.top[0]), hi * LEVEL, wz(w.top[1])); const path = [a, ...P, b]; let len = 0; const at = [0]; for (let i = 1; i < path.length; i++) { len += path[i].distanceTo(path[i - 1]); at.push(len); } return {lo, hi, end: {[lo]: a, [hi]: b}, path, at, len}; })();
-for (const l of floors) { const m = M_[l], s = l === floors[0] ? home : way.end[l]; if (way) m.clear(way.end[l].x, way.end[l].z, .5); remeasure(m); m.F = flow(m, m.d, RAD + .03, s.x, s.z); m.max = 0; for (let k = 0; k < m.N; k++) if (m.F[k] < 65535 && m.F[k] > m.max) m.max = m.F[k]; }
+for (const l of floors) { const m = M_[l], s = l === floors[0] ? home : way.end[l]; if (way) m.clear(way.end[l].x, way.end[l].z, .5); remeasure(m); m.F = flow(m, m.d, RAD + .03, s.x, s.z); fence(m); m.max = 0; for (let k = 0; k < m.N; k++) if (m.F[k] < 65535 && m.F[k] > m.max) m.max = m.F[k]; }
+// a jinn floats over the desks, never to where nobody can follow
+function fence(m) { const r = 5; for (let j = 0; j < m.nz; j++) for (let i = 0; i < m.nx; i++) { const k = j * m.nx + i; if (m.f[k] < .2) continue; let ok = m.F[k] < 65535; for (let b = -r; b <= r && !ok; b++) for (let a = -r; a <= r && !ok; a++) { const u = i + a, v = j + b; ok = u >= 0 && v >= 0 && u < m.nx && v < m.nz && m.F[v * m.nx + u] < 65535; } if (!ok) m.f[k] = 0; } }
 const flows = {}, toward = (l, x, z, jinn) => { const k = l + ':' + x.toFixed(1) + ':' + z.toFixed(1) + (jinn ? 'j' : ''); return flows[k] || (flows[k] = flow(M_[l], jinn ? M_[l].f : M_[l].d, jinn ? .27 : RAD + .04, x, z)); };
 const reach = (m, X, Z) => { const k = m.at(X, Z); return k >= 0 && m.F[k] < 65535; };
 // a clear piece of solid wall in a room, w wide: its foot, and the way it faces
@@ -234,7 +236,7 @@ function dialPaint(s) { const x = s.c.getContext('2d'), w = 256, k = clamp((s.t 
 sites.forEach(dialPaint);
 for (const b of boxes) { const g = b.g = new THREE.Group(); g.position.set(b.x + b.nx * .27, b.l * LEVEL, b.z + b.nz * .27); g.rotation.y = b.ry; g.add(new THREE.Mesh(art_.almari, steel)); b.doors = [-1, 1].map(s => { const d = new THREE.Mesh(art_.door, steel); d.position.set(s * .492, 0, .262); d.scale.x = -s; g.add(d); return d; }); b.open = 0; g.userData.fl = b.l; G.add(g); b.cx = g.position.x; b.cz = g.position.z;
   const m = M_[b.l]; for (let u = -.5; u <= .5; u += .1) for (let v = -.27; v <= .27; v += .09) { const k = m.at(b.cx + u * b.nz + v * b.nx, b.cz - u * b.nx + v * b.nz); if (k >= 0) m.h[k] = Math.max(m.h[k], 1.98); } }
-if (boxes.length) for (const l of floors) { const m = M_[l]; remeasure(m); const s = l === floors[0] ? home : way.end[l]; m.F = flow(m, m.d, RAD + .03, s.x, s.z); }
+if (boxes.length) for (const l of floors) { const m = M_[l]; remeasure(m); const s = l === floors[0] ? home : way.end[l]; m.F = flow(m, m.d, RAD + .03, s.x, s.z); fence(m); }
 steel.side = THREE.DoubleSide;
 // hot chai on the floor of the way: warms at once
 const chais = []; const chaiGeo = S.keep(S.build([[new THREE.CylinderGeometry(.075, .055, .13, 26), 0xfdfbf6, {p: [0, .065, 0]}], [new THREE.CylinderGeometry(.066, .066, .006, 26), 0xa8652f, {p: [0, .127, 0]}], [new THREE.TorusGeometry(.036, .011, 10, 22), 0xfdfbf6, {p: [.083, .07, 0]}], [new THREE.CylinderGeometry(.105, .085, .012, 28), 0xe9b45a, {p: [0, .004, 0]}]]));
@@ -261,7 +263,7 @@ const bub = BUB.map(t => S.tex(256, 128, (x, w, h) => { x.fillStyle = 'rgba(255,
 // ================================================================ the player
 const P = {l: floors[0], x: home.x, z: home.z, y: floors[0] * LEVEL, vx: 0, vz: 0, yaw: 0, pitch: 0, eye: 1.58, crouch: false, bob: 0, lx: home.x, lz: home.z, ly: 0, le: 1.58, lyaw: 0, lp: 0, cold: 0, coldT: 9, foam: 12, max: 12, cd: 0, load: 0, kick: 0, spread: 0, sway: 0, swp: 0, ride: null, armed: true, safe: 0, warm: 0, step: 0, frozen: 0};
 const up = {torch: 0, foam: 0, shoes: 0}, inp = {x: 0, z: 0, run: false, fire: false, act: false, dx: 0, dy: 0};
-let round = 0, phase = 'ready', phT = 0, lives = 3, units = 0, bill = 0, rate = 0, shots = 0, hits = 0, caught = 0, saved = 0, planted = null, clock = 0, alarmT = 0, lastBeep = 0, hold = 0, total = 0, boss = null, tipN = 0, elsT = 0, billShown = -1;
+let robot = S.robot, round = 0, phase = 'ready', phT = 0, lives = 3, units = 0, bill = 0, rate = 0, shots = 0, hits = 0, caught = 0, saved = 0, planted = null, clock = 0, alarmT = 0, lastBeep = 0, hold = 0, total = 0, boss = null, tipN = 0, elsT = 0, billShown = -1;
 const mapNow = () => M_[P.l], eyeY = () => P.y + P.eye, inCone = (X, Y, Z, k) => { const e = camDir; const dx = X - P.x, dy = Y - eyeY(), dz = Z - P.z, d = Math.hypot(dx, dy, dz) || 1; return (dx * e.x + dy * e.y + dz * e.z) / d > k; };
 const camDir = V(0, 0, -1), aimDir = () => { const c = Math.cos(P.pitch); camDir.set(-Math.sin(P.yaw) * c, Math.sin(P.pitch), -Math.cos(P.yaw) * c); return camDir; };
 // the floor shown: the other one's things out of sight
@@ -307,7 +309,7 @@ function wake_(j, how) { if (j.st === 'hid') { const b = j.box; j.st = 'go'; j.g
 function jinnTick(j, dt) {
   j.t += dt; j.faceT -= dt; j.bubT -= dt; j.cool -= dt; j.hurt -= dt; if (j.blip > 0) j.blip -= dt; const m = M_[j.l], here = j.l === P.l, dx = P.x - j.x, dz = P.z - j.z, d = Math.hypot(dx, dz);
   j.px = j.x; j.pz = j.z;
-  if (j.st === 'hid') { const b = j.box; if ((j.laugh -= dt) < 0) { j.laugh = S.r(3, 6); if (here && d < 9) { chirp(j, 3); b.rattle = .5; } } if (here && d < (P.crouch ? 1.7 : 2.7) && phase === 'play' && clearLine(m, b.cx + b.nx * .45, j.y + 1.2, b.cz + b.nz * .45, P.x, eyeY(), P.z)) wake_(j); return; }
+  if (j.st === 'hid') { const b = j.box; if ((j.laugh -= dt) < 0) { j.laugh = S.r(3, 6); if (here && d < 9) { chirp(j, 3); b.rattle = .5; } } if (here && d < (P.crouch ? 1.7 : 2.7) && phase === 'play' && (d < 1.35 || clearLine(m, b.cx + b.nx * .5, j.y + 1.2, b.cz + b.nz * .5, P.x, eyeY(), P.z))) wake_(j); return; }
   if (j.st === 'caught') { caughtTick(j, dt); return; } if (j.st === 'bottle') { bottleTick(j, dt); return; }
   // sees: near enough, nothing between, and looking that way (or you ran past)
   if ((j.sight -= dt) < 0) { j.sight = .1; const fy = Math.sin(j.yaw) * dx / (d || 1) + Math.cos(j.yaw) * dz / (d || 1); j.seen = here && !P.ride && phase === 'play' && P.frozen <= 0 && P.safe <= 0 && d < (j.boss ? 15 : 11.5) && (fy > -.25 || d < (P.crouch ? 1.6 : 4) || j.see > 0) && clearLine(m, j.x, eyeOf(j), j.z, P.x, eyeY(), P.z); }
@@ -531,6 +533,6 @@ ready(); hudAll();
 return {tick, draw, key(code, down) { if (down && code === 'KeyF') { inp.act = true; } }, lift: freeLook, back() { if (!touch) noLock = noLock; }, begin() { if (!robot) S.untip(); },
   end() { if (shopEl) shopEl.remove(); for (const l of floors) M_[l].pic = null; ui.className = 'pg-ui'; },
   state: () => ({phase, round: round + 1, lives, bill: Math.round(bill), units, caught, left: alive().length, planted: planted && planted.id, hold: +hold.toFixed(2), shots, hits, cold: Math.round(P.cold), at: [+px(P.x).toFixed(2), +pz(P.z).toFixed(2), P.l], sites: sites.map(s => [s.id, s.r.name, s.l]), acs: acs.map(a => [a.r.name, a.l, a.on]), boxes: boxes.map(b => b.r.name), clock: +clock.toFixed(1), jinns: J.filter(j => j.on).map(j => [j.st, j.job, j.l, +px(j.x).toFixed(1), +pz(j.z).toFixed(1), j.hp])}),
-  dbg: {P, J, acs, sites, boxes, maps: M_, way, home, inp, set: f => f({P, J, acs, sites})}};
+  dbg: {P, J, acs, sites, boxes, maps: M_, way, home, inp, hand: v => { robot = v; }, round: n => { round = n; ready(); }, go: l => { P.l = l; P.y = l * LEVEL; floorOn(l); }, shop: n => { units = n; round = 0; shop(); }}};
 }};
 };
