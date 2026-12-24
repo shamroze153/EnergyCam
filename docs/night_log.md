@@ -2421,3 +2421,9 @@ connection to that site (ERR_CONNECTION_RESET; curl gets it whole): the office's
 * All 26 levels of the nine games won and lost by the robot on the phone's light way; the 27th, hide and seek's third, never ended: in
   a narrow place the guards were pushed back from the wall as far as they had stepped, all three for good (before today's change too).
   Mended (`go` in hide.js), and a guard who gets nowhere for four seconds takes another way: 54 runs of its three levels, all as they should.
+
+## 24 Dec, 18:55 -- the resume check
+
+* The loop passed every 11 to 13 minutes; restarted once at 18:53, so that `seats/asks` begins (what cd_nvr3 answers when it gives no picture).
+  To be read on Monday 28 December: until then the office is shut.
+* The two night boxes left open on 23 December are settled from five nights of seat notes: people passing, nothing that stays.

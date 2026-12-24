@@ -107,6 +107,8 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       passes of 11:00-13:50, with the second ask running since 10:41. WRITTEN 14:00 (`room_loop.note_ask` -> seats/asks/<day>.csv:
       what each failed ask was told, in how many seconds, whether asked again); it begins with the loop's NEXT restart. After a
       day of it: either a longer wait or fewer of its streams at a time.
+      24 Dec 18:53 THE LOOP RESTARTED for it. The fault is a working day's (nobody asks it that closely at night), and 25-27 Dec
+      are holidays: read seats/asks on Monday 28 December, evening, then choose.
    t. [x] 23 Dec 23:21 "Cut the bill" in the 3D (CLAUDE.md has it): a year's bills as coins, four levers. Page only, no restart.
    v. [x] 24 Dec 06:00, the night's tally said two NO, both the tally's own (it read the next room's line); looked at again it
       found a real one: "Against last week" on the CEO view and on Savings set seven days beside SIX (`days=14` is thirteen
@@ -187,7 +189,8 @@ To check anything: `python checks/run_tests.py <a folder> 6` (every test, a minu
    a. DONE 23 Dec 19:15: gate_count shares the graphics and still looks 5.0 and 5.1 times a second through a whole
    working day (people/gate/looks.json; under 2 is too few). DONE 23 Dec 22:45: every camera once at night: 189 cameras,
    29 boxes: 24 people, 3 things (all in the street or the parking), 2 not settled (Marketing dvr2 ch 3, 141 Reception
-   Roof cd_nvr2 ch 14); b. DONE 23 Dec 09:00: the 48 places
+   Roof cd_nvr2 ch 14: SETTLED 24 Dec 18:55 from five nights of seat notes: no box stays in one place there, and the night of
+   24 Dec, the first with `drop_alone`, had none in Marketing and one look of passers-by on the roof); b. DONE 23 Dec 09:00: the 48 places
    where the new finder kept seeing one faint box, looked at on the empty rooms' cameras: 43 are bare now (they were
    people), the pool table's leg is zoned since the night, a red fire extinguisher at 141-D Genset is zoned (from the
    loop's next start); things.json has 51, a motorbike in H Basement Parking (three of the 48) may join it; c. DONE: ACs by eye, 35 readings, none wrong (141 Room 20
