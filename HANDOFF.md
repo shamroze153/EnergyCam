@@ -126,7 +126,10 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       New since noon by his words: Signal ya Shor? is slow now, with 29 real companies and what each teaches; Seed Round in the pool
       garden; Unresolved (things break, mend, close, "Here we go again"); a true line under every end card: anybody can build one.
       The film: `walk_tools/games_film.py` + `film_scene.js`, 51 s, for the office only; made and sent to him 24 Dec 14:15, it lies in
-      frames/for_shamroze/games (Recharge_Hour.mp4, and a small one for WhatsApp). LEFT: his own word on the games, the film, his phone.
+      frames/for_shamroze/games (Recharge_Hour.mp4, and a small one for WhatsApp). HE REFUSED IT, 14:20: the fire at the start looks
+      fake, no voice, the venture side lost among the side games. The new one: a VOICE leads it, the pitch game is the story (three
+      real founders and one empty hype, the viewer says yes or no), cricket / chai / jinn four seconds at the end; the story first,
+      his yes, then the pictures. Script and voice: frames/for_shamroze/games/Nayi_kahani_awaaz.mp3. No staged scenes with people.
    v. IDEA, only on his yes: a printed box for the IR blaster (Claude's 3D Builds makes the STL).
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
