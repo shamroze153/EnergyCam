@@ -142,6 +142,52 @@ Every place is still built piece by piece by its builder; what the graphics card
 * **Sky, sun and haze (`HOURS`, `setHour`, `airy`).** By Karachi's hour, for the views from outside and above at 140-H. `twinScene.hour(16)` sets an hour to look at, `twinScene.hour(null)` the real one.
 * **Live figures (`liveStep`).** The places that changed are set a few milliseconds at a time.
 * **Nothing is drawn while nothing changes.** Keep it so: whatever changes the picture calls `invalidate(ms)`; the sun's shadows are drawn again only after `R.shadowMap.needsUpdate = true`.
+## What the rooms are made of (23 Dec)
+
+The block "what the rooms are made of" in `twin_rooms.js` holds them: `surf()` makes a material that carries its size in metres, `box`, `cyl` and `plane` lay it at that size, `dressSurf()` puts the pictures in once they have loaded, and `skirt()`, `ceiling()` and `glassDoor()` add what every room here has. A new surface: one line `surf('name', flat colour, tint, roughness, files, [metres across, metres up], relief)`.
+
+**Cut from Shamroze's own phone photographs of the building** (his word, 23 Dec: bare surfaces only). Each was set square, its light evened out and its edges made to meet; no person, no reflection, no writing, no EXIF, each looked at in full size before a push. Never from a CCTV picture.
+
+| `static/tex/` | Surface | Metres |
+|---|---|---|
+| `photo_reception_mosaic` | the indigo patchwork tiles behind the Reception's counter | the wall once |
+| `photo_reception_coral` | the coral plaster panels beside it | 0.75 x 1.22 |
+| `photo_reception_rosette` | the pressed rosette plaster | 0.66 x 0.62 |
+| `photo_reception_ash` | the counter's white ash | 0.58 x 0.70 |
+| `photo_reception_rug` | the lounge's rug | the rug once |
+| `photo_stairs_paint` | the warm white wall paint, everywhere | 0.78 x 0.78 |
+| `photo_stairs_wood` | the main stair's tread and riser | a step once |
+| `photo_ways_darktile` | the dark 0.6 m tile of the corridors | 1.8 x 1.8 |
+| `photo_ways_oak` | the oak boards beside the doors | 0.60 x 1.04 |
+| `photo_lounge_plank` | light floor boards | 2.1 x 1.2 |
+| `photo_courtyard_turf` | turf, on the floor and (darker) on walls | 0.62 x 0.76 |
+| `photo_basement_cement` | trowelled microcement | 1.65 x 1.4 |
+| `photo_basement_stone` | the basement's stone tile | 2.4 x 1.2 |
+
+`_diff` is the colour, `_nor` a gentle relief worked out from the same picture's fine detail.
+
+**Drawn by `walk_tools/real_tex.py`** (noise and lines, no photograph): `rr_porcelain` (2.4 m of 1.2 x 0.6 tiles), `rr_tile60` and `rr_greytile` (0.6 m tiles), `rr_comb` (combed plaster), `rr_carpet` (the Board Room's herringbone planks, 2 m), `rr_stonewall` (the cafe's grey stone blocks, 2.4 m), `rr_brick` (the basement's terracotta wall, 1.6 m).
+
+## The furniture (24 Dec)
+
+Each kind is one mesh with its colours in it (`CHK`, drawn with `RS.chair` or, for cloth, `RS.cloth`), made once and used again, so a room of chairs is one or two draw calls after `compactRoom`. `still3()` turns each a little, the same on every load. Heights are the top of the seat or of the table; the figures' hands and hips are fitted to them.
+
+| Function | What | Height, m |
+|---|---|---|
+| `officeChair` ('work', 'loop') | the black high-back chair; 'loop' has ring arms (basement) | seat 0.51, arms 0.67 |
+| `officeChair` ('mesh') | the Small Meeting Room's low back of see-through net (`RS.net`), ring arms | seat 0.51, arms 0.67 |
+| `officeChair` ('board') | the white and orange chair of the Board Room | seat 0.51, arms 0.67 |
+| `officeChair` ('sled', 'sledK') | the visitor's chair on a bent steel tube | seat 0.51 |
+| `shellChair` | the cafe's and Commons' shell on oak legs | seat 0.475 |
+| `armchair` | the lobby's blue armchair | seat 0.44 |
+| `chesterfield` | the Advisor's black sofa and two armchairs, buttoned in diamonds (`RS.leather`) | seat 0.47, back and arms 0.79 |
+| `tubChair` | the first floor lounge's brown chair with its olive roll | seat 0.43 |
+| `pouf`, `beanBag` | round poufs, bean bags | 0.42, soft |
+| `parkBench`, `logBench` | the courtyard's benches | 0.45, 0.43 |
+| desks, meeting and cafe tables | white, ash, oak or the red-brown marble | top 0.77 |
+| the lounge's low table | veined stone on a steel cube | top 0.45 |
+
+A seat takes one 24-inch screen, as the cameras show, and `deskThings()` puts a keyboard, a laptop, a bottle, a cup or nothing beside it. `blindWindow()` is the first floor's window with its white blind down, `filmGlass()` the offices' glass with frosted film to 1.95 m, `glassBoardAt()` a glass board on its four studs.
 
 ## Correcting a room after his voice note
 
