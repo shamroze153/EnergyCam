@@ -1132,7 +1132,9 @@ const folkKit = {ready: () => folk.on, count: () => folk.on ? folk.cast.length :
   pose: (o, kind, c) => { const e = o.userData.folk; if (!e) return; e.drive = null; folkPose(e, e.sh ? standPose(e.p, Object.assign({kind}, c)) : sitPose(e.p, Object.assign({seat: 0.47, desk: null, edge: 0.4, kind}, c))); }, look: (o, deg) => { const e = o.userData.folk; if (e) e.look = deg; },
   walk: (o, ph, a, more) => { const e = o.userData.folk; if (!e) return; e.drive = folkDrive; e.wk = Object.assign(e.wk || {}, {ph, k: a}, more); }, stride: o => o.userData.folk ? folk.stride(o.userData.folk) : 1.3,
   // (the games) hands where they are wanted: {L: {p: [x, y, z] in the person's own frame, z ahead}, R: ..}; c: {bend, kind}
-  reach: (o, at, c) => { const e = o.userData.folk; if (!e || !e.sh) return; const q = standPose(e.p, Object.assign({kind: 'idle'}, c)); if (c && c.bend) q.L.spine = mRot(fkEx, c.bend); for (const [s, g] of [['L', 1], ['R', -1]]) { const t = at[s]; if (!t) continue; q.arm(s, t.p, t.e || [g * 0.6, -0.8, -0.3], t.f || [0, 0, 1], t.b || [0, 1, 0], 0.5); q.curl(s, ...(t.c || [24, 30, 26, 32, 10])); } folkPose(e, q); }};
+  reach: (o, at, c) => { const e = o.userData.folk; if (!e || !e.sh) return; const q = standPose(e.p, Object.assign({kind: 'idle'}, c)); if (c && c.bend) q.L.spine = mRot(fkEx, c.bend); for (const [s, g] of [['L', 1], ['R', -1]]) { const t = at[s]; if (!t) continue; q.arm(s, t.p, t.e || [g * 0.6, -0.8, -0.3], t.f || [0, 0, 1], t.b || [0, 1, 0], 0.5); q.curl(s, ...(t.c || [24, 30, 26, 32, 10])); } folkPose(e, q); },
+  // where a hand really is, as last drawn (an arm ends where it ends): the wrist and the fingers' root, in the person's own frame
+  hand: (o, s) => { const e = o.userData.folk; if (!e || !e.seen) return null; const O = e.rows, P = e.p.P, at = n => { const i = folk.ix[n], r = i * 12, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; return [0, 4, 8].map(j => O[r + j] * x + O[r + j + 1] * y + O[r + j + 2] * z + O[r + j + 3]); }; return [at('ha' + s), at('ga' + s)]; }};
 function figure(sitting, k) {
   const key = (sitting ? 's' : 'u') + k;
   if (figCache[key]) return figCache[key];

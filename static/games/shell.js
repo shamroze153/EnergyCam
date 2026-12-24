@@ -159,13 +159,13 @@ function follow() { for (const f of figs) { let v = f.g.visible; for (let p = f.
 S.figure = (k, opt = {}) => {
   const g = new THREE.Group(), n = folk && folk.ready() ? folk.count() : 0;
   if (n) { const o = new THREE.Object3D(); folk.add(o, ((k % n) + n) % n, false, opt.seed == null ? k * 977 + 3 : opt.seed); crowd.add(o); const f = {g, o, kind: 'folk', stride: folk.stride(o), held: false,
-      walk(ph, a, more) { folk.walk(o, ph, a, more); }, pose(kind, c) { folk.pose(o, kind, c); f.held = false; }, look(d) { folk.look(o, d); }, reach(at, c) { if (folk.reach) folk.reach(o, at, c); f.held = true; }, drop() { folk.drop(o); o.removeFromParent(); figs = figs.filter(x => x !== f); g.removeFromParent(); }};
+      walk(ph, a, more) { folk.walk(o, ph, a, more); }, pose(kind, c) { folk.pose(o, kind, c); f.held = false; }, look(d) { folk.look(o, d); }, reach(at, c) { if (folk.reach) folk.reach(o, at, c); f.held = true; }, hand: s => folk.hand ? folk.hand(o, s) : null, drop() { folk.drop(o); o.removeFromParent(); figs = figs.filter(x => x !== f); g.removeFromParent(); }};
     f.walk(0, 0); figs.push(f); return f; }
   let o = null; { const c = [0x2f6f8f, 0x8a5a32, 0x4b7a4b, 0x6b4b8a][k % 4], q = [];
     for (const s of [-1, 1]) q.push([new THREE.CapsuleGeometry(.075, .62, 4, 10), 0x2a3244, {p: [s * .1, .42, 0]}], [new THREE.CapsuleGeometry(.055, .46, 4, 10), c, {p: [s * .27, 1.1, 0], r: [0, 0, s * .12]}], [new RoundedBoxGeometry(.13, .09, .27, 2, .04), 0xf0ece4, {p: [s * .1, .05, .05]}]);
     q.push([new THREE.CapsuleGeometry(.2, .36, 6, 18), c, {p: [0, 1.14, 0], s: [1, 1, .72]}], [new THREE.SphereGeometry(.135, 24, 18), 0xc99a74, {p: [0, 1.6, 0]}], [new THREE.SphereGeometry(.145, 24, 14, 0, 6.3, 0, 1.6), 0x2a1c14, {p: [0, 1.62, -.012]}]);
     o = new THREE.Mesh(S.build(q), S.matt()); }
-  g.add(o); const nil = () => {}; return {g, o, kind: 'plain', stride: 1.4, held: false, walk(ph, a) { o.position.y = Math.abs(Math.sin(ph)) * .035 * a; }, pose: nil, look: nil, reach: nil, drop() { drop(g); }};
+  g.add(o); const nil = () => {}; return {g, o, kind: 'plain', stride: 1.4, held: false, walk(ph, a) { o.position.y = Math.abs(Math.sin(ph)) * .035 * a; }, pose: nil, look: nil, reach: nil, hand: () => null, drop() { drop(g); }};
 };
 
 // ---------------------------------------------------------------- sound: made here, nothing fetched
@@ -315,6 +315,8 @@ function castOf(on) { for (const m of root.children) if (m.isMesh && m.geometry.
 function hideLive() { root.traverse(o => { if (!o.visible || hid.has(o) || o.parent === crowd) return; if (o.userData.person || o.isSprite) { hid.set(o, 1); o.visible = false; } }); }
 S.hideLive = hideLive;
 // a floor (or a place) as the 3D shows it, without leaving the stage
+// (a phone lets go of what is not shown; a level of several floors holds them until its end)
+const hold = S.hold = on => { if (T.hold) T.hold(on); };
 S.scene = view => { const fl = view.startsWith('floor:'), l = fl ? +view.slice(6) : (T.rooms[view] ? T.rooms[view].level || 0 : 0); st.on = fl; st.l = l; try { T.show(view); if (st.ready) st.ready(l); } finally { st.on = true; } hideLive(); };       // (on: the pieces themselves are drawn, as in the walk)
 // the building's own walls stand again (from afar those before the camera are cut away)
 S.whole = (x, z) => { const X = T.MX * (x - T.cx), Z = z - T.cz, y = st.l * T.LEVEL + 1.6; cam.position.set(X, y, Z); ctl.target.set(X, y, Z - 1); st.p = [x, z]; ctl.dispatchEvent({type: 'change'}); };
@@ -327,7 +329,7 @@ S.shadowsNow = () => { R.shadowMap.needsUpdate = true; };
 function beams(l) { const b = new THREE.Box3(), y = l * LEVEL; root.updateMatrixWorld(true); root.traverseVisible(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.parent === crowd || !o.geometry || !o.geometry.attributes.position || o.geometry.attributes.aW) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
   if (b.min.y > y + 2.15 && b.max.y < y + 3.75 && Math.max(b.max.x - b.min.x, b.max.z - b.min.z) > 1.9 && !hid.has(o)) hid.set(o, 1); }); for (const o of hid.keys()) o.visible = false; }
 // several floors for one level: each measured once, then only what differs between them is switched
-S.floors = async (list, out_, boxes, high) => { const seen = {}, m = {}, diff = []; for (const l of list.slice().reverse()) { S.scene('floor:' + l); S.whole(17, 28.5); if (high) beams(l); if (list.length > 1) { const a = seen[l] = new Map(); root.traverse(q => { if (q !== crowd && q.parent !== crowd && !(q.geometry && q.geometry.attributes && q.geometry.attributes.aW)) a.set(q, q.visible); }); }
+S.floors = async (list, out_, boxes, high) => { const seen = {}, m = {}, diff = []; hold(false); for (const l of list.slice().reverse()) { S.scene('floor:' + l); hold(true); if (T.pictures) await T.pictures(); S.whole(17, 28.5); if (high) beams(l); if (list.length > 1) { const a = seen[l] = new Map(); root.traverse(q => { if (q !== crowd && q.parent !== crowd && !(q.geometry && q.geometry.attributes && q.geometry.attributes.aW)) a.set(q, q.visible); }); }
     root.updateMatrixWorld(true); const q = m[l] = measure(l, out_, boxes && boxes[l]); q.h.set(q.h0); remeasure(q); await new Promise(r => setTimeout(r, 0)); }
   if (list.length > 1) for (const q of seen[list[0]].keys()) { const v = {}; let same = true; for (const l of list) { v[l] = !!(seen[l].get(q)); if (v[l] !== v[list[0]]) same = false; } if (!same) diff.push([q, v]); }
   return {m, l: list[0], show(l) { this.l = l; for (const [q, v] of diff) q.visible = v[l]; st.l = l; R.shadowMap.needsUpdate = true; }}; };
@@ -351,7 +353,7 @@ function giveBack() {
   scene.background = w.bg; scene.environment = w.env; scene.fog = w.fog; R.toneMappingExposure = w.ex; if (R.getPixelRatio() !== w.pr) R.setPixelRatio(w.pr);
   for (const o of hid.keys()) o.visible = true; hid = new Map();
   cam.fov = w.fov; cam.near = w.near; cam.far = w.far; cam.up.set(0, 1, 0); cam.updateProjectionMatrix();
-  T.show(w.view);
+  hold(false); T.show(w.view);
   if (w.key) { w.key.position.copy(w.k[2]); w.key.target.position.copy(w.k[3]); const b = w.k[4], q = w.key.shadow.camera; for (const k of ['left', 'right', 'top', 'bottom', 'near', 'far']) q[k] = b[k]; q.updateProjectionMatrix(); }
   ctl.minDistance = w.minD; ctl.maxDistance = w.maxD; ctl.target.copy(w.tgt); cam.position.copy(w.pos); cam.quaternion.copy(w.quat); ctl.update();
   R.shadowMap.needsUpdate = true; T.invalidate(1200);
@@ -538,7 +540,7 @@ async function play(id, level, o = {}) {
   S.seed(o.seed || Math.floor(performance.now() * 997) || 1); S.t = S.t0 = 0; S.slow = 1; still = quake = acc = 0; paused = false; ready = false; reel.length = 0; S.robot = o.robot || null;
   S.g = new THREE.Group(); scene.add(S.g); S.fx = makeFx(S.phone ? 340 : 700); S.g.add(S.fx.m); topBar(); topEl.style.display = '';
   cur = {id, level, o, done: false, game: null};
-  try { cur.game = await mod.start(level, o); if (me !== turn) return false; hideLive(); cur.game.draw(1, 0); follow(); if (S.fx) S.fx.draw();
+  try { cur.game = await mod.start(level, o); if (T.pictures) await T.pictures(); if (me !== turn) return false; hideLive(); cur.game.draw(1, 0); follow(); if (S.fx) S.fx.draw();
     if (!S.quick && R.compileAsync) await Promise.race([R.compileAsync(scene, cam).catch(() => {}), new Promise(r => setTimeout(r, 9000))]);
     if (me !== turn) return false; if (!S.quick) { S.fx.m.visible = true; R.render(scene, cam); await paint_(); R.render(scene, cam); } } catch (e) { console.warn('play', id, e); S.broke = String(e && e.stack || e); quit(); waitEl.classList.remove('on'); menu(); return false; }
   if (me !== turn) return false;
