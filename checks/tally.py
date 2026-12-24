@@ -374,6 +374,20 @@ class Tally:
         return num(m.group(k)) if m else None
 
 
+def thing_to_do(text, room):
+    """(hours or None, rupees) of one of the CEO view's things to do, or None.
+    Its own lines only: a room cooled right now says "On since 19:27" and no
+    hours, and on 23 December the next room's hours and rupees were read as
+    its own (a NO in the night, where the page was right)."""
+    at = re.search(r"^ *" + re.escape(room) + r"(?!\w)[^\n]*\n(.*?Rs [\d,]+)", text,
+                   flags=re.S | re.M)
+    if not at:
+        return None
+    h = re.search(r"Left on (\d+) h", at.group(1))
+    return (num(h.group(1)) if h else None,
+            num(re.search(r"Rs ([\d,]+)$", at.group(1)).group(1)))
+
+
 def tally(folder):
     o, t = Own(), Tally(folder)
     pd, np = o.pd, o.np
@@ -391,12 +405,11 @@ def tally(folder):
     rank = sorted(lost.items(), key=lambda kv: -kv[1][0])[:3]
     for room, (rs, h) in rank:
         short = re.sub(r"^141 ", "", room)
-        m = re.search(re.escape(short) + r".{0,40}?\n.*?Left on (\d+) h.*?"
-                      r"Rs ([\d,]+)", s, flags=re.S)
-        t.add("CEO", "%s, Rs" % short, num(m.group(2)) if m else None, rs,
-              .03, 10)
-        t.add("CEO", "%s, hours" % short, num(m.group(1)) if m else None, h,
-              .03, 1)
+        said = thing_to_do(s, short)
+        t.add("CEO", "%s, Rs" % short, said[1] if said else None, rs, .03, 10)
+        if not said or said[0] is not None:     # else: "On since 19:27"
+            t.add("CEO", "%s, hours" % short, said[0] if said else None, h,
+                  .03, 1)
     # the rooms a camera read in both weeks
     both = [r for r in o.read if o.read_hours(r, week) >= 1
             and o.read_hours(r, before) >= 1]
@@ -465,7 +478,7 @@ def tally(folder):
             cut[c], r"Rooms in use\s+(\d+) /"), {x[1] for x in now[c]})
         t.add("Front door", "%s busiest today" % c, t.find(
             cut[c], r"Busiest today\s+(\d+)"),
-            {int(head[day & (o.ns <= at.value - k * 60 * 10 ** 9)].max())
+            {int(head[day & (o.ns <= at.value - k * 60 * 10 ** 9)].max(initial=0))
              for k in range(LATE + 1)}, 0, 1)
         ten = o.tenth(c, at)
         m = re.search(r"First 10 in\s+(\d+):(\d+)", cut[c])
@@ -627,6 +640,14 @@ def main():
             p.wait()
         subprocess.call([sys.executable, os.path.abspath(__file__), folder,
                          "--render", "only"], stderr=subprocess.DEVNULL)
+    else:
+        # pages of another day beside today's rows: every figure would be a NO
+        old = [f for f in glob.glob(os.path.join(folder, "only_*.txt"))
+               if time.localtime(os.path.getmtime(f))[:3]
+               != time.localtime()[:3]]
+        if old:
+            sys.exit("--keep: those pages were drawn on another day; run it"
+                     " without --keep")
     rows = tally(folder)
     with open(os.path.join(folder, "tally.csv"), "w", newline="",
               encoding="utf-8") as f:

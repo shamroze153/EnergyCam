@@ -35,6 +35,15 @@ def main():
           (tally.num("1,234"), tally.num("\u221212"),
            t.find("Rs 2,200 spent", r"Rs ([\d,]+) spent"),
            t.find("nothing", r"Rs (\d+)")), (1234.0, -12.0, 2200.0, None))
+    page = (" Room 20 (1st floor)  141-C/D \n Switch it off, then set an off time."
+            " On since 19:27 with nobody in.\n Rs 920\n Facilities \n Prompt Cafe"
+            "  140-H \n Set an off time. Left on 7 h with nobody in, on 2 of the"
+            " last 7 days.\n Rs 550\n Facilities \n")
+    check("a thing to do is read from its own lines, never the next room's",
+          (tally.thing_to_do(page, "Room 20 (1st floor)"),
+           tally.thing_to_do(page, "Prompt Cafe"),
+           tally.thing_to_do(page, "Mosque")),
+          ((None, 920.0), (7.0, 550.0), None))
     with open(tally.__file__, encoding="utf-8") as f:
         code = f.read()
     check("it asks none of the pages' own sums",
