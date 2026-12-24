@@ -16,6 +16,8 @@ can sit at the desk and enjoy".
   so that people learn which products are out there, and that anybody can build one).
 * Seed Round: the garden by the pool. Ideas are seeds, water is short; what grows says
   why, what only flowers is pulled out, and there is a goat.
+* Unresolved: things break all over the office; run there, mend them by hand, close
+  them. Some come back.
 * Chai Express: six cups on one hand, three places, before it goes cold.
 * Chhupan Chhupai: turn into a chair, a plant or a bin while the guard's torch
   goes by; five snacks, then back to the start.
@@ -42,10 +44,10 @@ import let_pass
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    "static", "games")
 # the shell (menu, sound, score, the way in and out), then a file a game
-FILES = ("shell", "jinn", "unicorn", "pitch", "seeds", "chai", "hide", "cricket",
-         "tennis")
-LEVELS = {"jinn": 3, "unicorn": 2, "pitch": 3, "seeds": 3, "chai": 3, "hide": 3,
-          "cricket": 3, "tennis": 3}
+FILES = ("shell", "jinn", "unicorn", "pitch", "seeds", "fix", "chai", "hide",
+         "cricket", "tennis")
+LEVELS = {"jinn": 3, "unicorn": 2, "pitch": 3, "seeds": 3, "fix": 3, "chai": 3,
+          "hide": 3, "cricket": 3, "tennis": 3}
 # never played in, hidden in or run through
 OUT = ("Mosque", "Ablution Area", "Washroom", "Cafe Shoe Rack",
        "Cafe Hand Washing")

@@ -76,7 +76,7 @@ def main(out, as_text=False):
     html = html.replace("<head>", "<head><title>Campus 140: the office in 3D, and its games</title>"
                         "<meta name=\"claude:search\" content=\"A 3D model of an office building to walk through, "
                         "floor by floor, with a fire-drill game that shows the way out to the assembly point. "
-                        "Drag to look round, use the arrow keys or the stick to walk. Seven small games are played in it.\">", 1)
+                        "Drag to look round, use the arrow keys or the stick to walk. Nine small games are played in it.\">", 1)
     html = html.replace("html,body{margin:0;height:100%;background:transparent;", "html,body{margin:0;height:100%;background:#0d1117;", 1)
     html = quiet(html).replace("</body>", PLAY + "</body>")
     os.makedirs(out, exist_ok=True)
