@@ -162,10 +162,13 @@ gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-d.z));}`});
 // the game's own group, in the world's metres, facing +z; the person is set to it before each picture)
 const folk = W.folk || null, crowd = new THREE.Group(); let figs = [];
 function follow() { for (const f of figs) { let v = f.g.visible; for (let p = f.g.parent; p && v; p = p.parent) v = p.visible; f.o.visible = v; if (!v) continue; f.g.updateWorldMatrix(true, false); const e = f.g.matrixWorld.elements, s = Math.hypot(e[0], e[1], e[2]); f.o.position.set(-e[12], e[13], e[14]); f.o.rotation.set(0, Math.atan2(-e[8], e[10]), 0); f.o.scale.setScalar(s); } }
+// (the 3D is mirrored on x once, and a person with it: what a game calls the right hand, at -x of the group it moves, is the
+// left one of whoever is drawn there -- until 24 Dec, 14:00 a bat, a can and a spanner hung beside the other hand)
+const OTHER = {L: 'R', R: 'L'}, mx = p => p && [-p[0], p[1], p[2]], crossed = at => { const q = {}; for (const h of ['L', 'R']) if (at[h]) { const a = at[h], b = Object.assign({}, a); for (const n of ['p', 'e', 'f', 'b']) if (a[n]) b[n] = mx(a[n]); q[OTHER[h]] = b; } return q; };
 S.figure = (k, opt = {}) => {
   const g = new THREE.Group(), n = folk && folk.ready() ? folk.count() : 0;
   if (n) { const o = new THREE.Object3D(); folk.add(o, ((k % n) + n) % n, false, opt.seed == null ? k * 977 + 3 : opt.seed); crowd.add(o); const f = {g, o, kind: 'folk', stride: folk.stride(o), held: false,
-      walk(ph, a, more) { folk.walk(o, ph, a, more); }, pose(kind, c) { folk.pose(o, kind, c); f.held = false; }, look(d) { folk.look(o, d); }, reach(at, c) { if (folk.reach) folk.reach(o, at, c); f.held = true; }, hand: s => folk.hand ? folk.hand(o, s) : null, eyes: () => folk.eyes ? folk.eyes(o) : null, drop() { folk.drop(o); o.removeFromParent(); figs = figs.filter(x => x !== f); g.removeFromParent(); }};
+      walk(ph, a, more) { folk.walk(o, ph, a, more && more.hold ? Object.assign({}, more, {hold: [...more.hold].map(h => OTHER[h] || h).join('')}) : more); }, pose(kind, c) { folk.pose(o, kind, c); f.held = false; }, look(d) { folk.look(o, d); }, reach(at, c) { if (folk.reach) folk.reach(o, crossed(at), c); f.held = true; }, hand: s => { const h = folk.hand && folk.hand(o, OTHER[s]); return h ? h.map(mx) : null; }, eyes: () => mx(folk.eyes ? folk.eyes(o) : null), drop() { folk.drop(o); o.removeFromParent(); figs = figs.filter(x => x !== f); g.removeFromParent(); }};
     f.walk(0, 0); figs.push(f); return f; }
   let o = null; { const c = [0x2f6f8f, 0x8a5a32, 0x4b7a4b, 0x6b4b8a][k % 4], q = [];
     for (const s of [-1, 1]) q.push([new THREE.CapsuleGeometry(.075, .62, 4, 10), 0x2a3244, {p: [s * .1, .42, 0]}], [new THREE.CapsuleGeometry(.055, .46, 4, 10), c, {p: [s * .27, 1.1, 0], r: [0, 0, s * .12]}], [new RoundedBoxGeometry(.13, .09, .27, 2, .04), 0xf0ece4, {p: [s * .1, .05, .05]}]);

@@ -2399,3 +2399,5 @@ days ago: 0.9 s.
   tests, "Ask the building" and the walk with its stairs at a phone's width; his own phone is still to say. C: 4 -> 10 GB free.
 * 24 Dec 12:15. Seven games in the 3D of 140-H. A robot plays each level to win and to lose; three could not be won by anybody (the
   basement read as behind walls, a way map of the wrong floor, a garden outside the measured box) and can now.
+* 24 Dec 14:00. Two more games (Seed Round, Unresolved), the pitch game slower and with real companies, the name Recharge Hour, all on the
+  small site too. Found on the way: whatever a person held in a game hung beside the other hand (the 3D is mirrored, the hand was not).

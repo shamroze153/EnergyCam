@@ -103,6 +103,9 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       24 Dec 00:50 WRITTEN (`room_loop.may_ask_again`, tested): one more ask 3 s later, only where the recorder gave a picture with
       that login within 10 min and the camera within the hour. LEFT: restart the loop in the morning (after the night jobs), then count
       seats/unread (23 Dec: 32 looks of ch 4, 5, 7, 8).
+      24 Dec 13:50 COUNTED, and it did NOT help: ch 3, 4, 5, 7, 8 unread 8 times in the 23 passes of 08:00-10:00, 10 times in the 18
+      passes of 11:00-13:50, with the second ask running since 10:41. NEXT: write down what each ask was told and how long it
+      took (`fetch` keeps neither), for a day; then either a longer wait or fewer of its streams at a time.
    t. [x] 23 Dec 23:21 "Cut the bill" in the 3D (CLAUDE.md has it): a year's bills as coins, four levers. Page only, no restart.
    v. [x] 24 Dec 06:00, the night's tally said two NO, both the tally's own (it read the next room's line); looked at again it
       found a real one: "Against last week" on the CEO view and on Savings set seven days beside SIX (`days=14` is thirteen
@@ -117,11 +120,12 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
    x. [x] 24 Dec 11:20, his "3D mobile par chal hi nahi rahi": the 3D on a phone keeps only what is on screen (CLAUDE.md, "The 3D, 24 Dec",
       "On a phone"): 390 MB and rising -> 200 and steady, pictures on the graphics card 171 -> 54 MB. Measured on an emulated phone;
       HE is to try it on his own, in Chrome. The laptop's 3D is as it was.
-   w. [~] 24 Dec 12:15, the games INSIDE the 3D (his ask; CLAUDE.md, "The games"): seven, on main: Counter Jinn, Zero to Unicorn, Signal ya
-      Shor? (founders pitch in the Board Room; his "pitches wala"), Chai Express, Chhupan Chhupai, Corridor Cricket, Table Tennis. A robot
-      wins and loses every level at a phone's width. STILL TO DO, in order: his own look; https://campus140h.vercel.app (his small site for
-      the 3D alone; `walk_tools/export_3d.py` makes it) with the games in it; ONE video of all of them with the link, for the office.
-      Then `git worktree remove` of C:\hfm_smooth_3d, C:\hfm_real_rooms, C:\hfm_people, C:\hfm_join, C:\hfm_games, C:\hfm_old3d.
+   w. [~] 24 Dec 14:00, the games INSIDE the 3D (his ask; CLAUDE.md, "The games"): RECHARGE HOUR (his name for it), nine, on main and on
+      https://campus140h.vercel.app (`/?play` opens the games; `walk_tools/export_3d.py` makes it, the repo Campus140H, then push).
+      New since noon by his words: Signal ya Shor? is slow now, with 29 real companies and what each teaches; Seed Round in the pool
+      garden; Unresolved (things break, mend, close, "Here we go again"); a true line under every end card: anybody can build one.
+      The film: `walk_tools/games_film.py` + `film_scene.js`, 51 s, for the office only; it lies in frames/for_shamroze/games.
+      STILL TO DO: his own look at games and film; his own phone.
    v. IDEA, only on his yes: a printed box for the IR blaster (Claude's 3D Builds makes the STL).
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 

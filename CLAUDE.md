@@ -186,6 +186,12 @@ the 3D by its own guarded line in `twin_rooms.page()`; "Play a game" in the ask 
   office; stars stay in the player's browser. No weapon and no blood, nobody plays in the Mosque, the washroom or the gym (test_games.py).
 * To look: `walk_tools/preview.py`, then `python walk_tools/games_try.py <folder> [390] [game] [level]`: a robot must win AND lose every
   level. A map counts heights from its own floor (`m.y0`), and floors have maps of different sizes: three levels nobody could win came of those.
+* The menu is "Recharge Hour" (his name), nine games. Every end card has one true line of how a company began (`TRUE_ONES` in shell.js): his
+  wish that everybody here, janitor or accountant, feels they could build one. A new line only if it can be looked up.
+* `S.scene('floor:0')`, never 'outside', for a game on the lawn: the outside view builds nothing while a game runs. A person is drawn
+  mirrored to the group a game moves (the whole 3D is): `S.figure` turns it back, so R is at -x of the group; eyes() says where a hat sits.
+* The film (`walk_tools/games_film.py shoot | make`): 30 pictures a second, each four of the game's own steps over one another, cut on the beat
+  of music made there; its two own scenes are `walk_tools/film_scene.js`, never on the page. EVERY=15 / LOOK=15: small sheets to choose by.
 * `walk_tools/export_3d.py <folder>` makes the small site of the 3D and its games alone (campus140h.vercel.app, the repo Campus140H): no
   company's name, no live figure, no ask box.
 
