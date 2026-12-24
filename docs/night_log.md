@@ -2414,3 +2414,10 @@ at all; a tapped game makes only its own floor, a place at a time (longest stand
 speed); a short light, no reliefs, 30 pictures a second at most. All nine opened by a thumb's tap and won by the robot, the
 walk, the floors and the computer's page looked at. Live 16:14, opened from there and a game won. Not yet seen on a real phone. On this laptop the browser still loses its
 connection to that site (ERR_CONNECTION_RESET; curl gets it whole): the office's line or Kaspersky, not known which.
+
+## 24 Dec, 16:40 -- the resume check
+
+* The loop passes. `checks/tally.py`: 90 figures of the pages added up a second time, 90 the same.
+* All 26 levels of the nine games won and lost by the robot on the phone's light way; the 27th, hide and seek's third, never ended: in
+  a narrow place the guards were pushed back from the wall as far as they had stepped, all three for good (before today's change too).
+  Mended (`go` in hide.js), and a guard who gets nowhere for four seconds takes another way: 54 runs of its three levels, all as they should.
