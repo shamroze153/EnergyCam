@@ -2404,3 +2404,13 @@ days ago: 0.9 s.
 * 24 Dec 15:10. The games' film a second time: he refused the first (a fire that looked fake, no voice). Story and an English voice first,
   his yes, then pictures: a stage of our own with people as shapes against the light. One's own colours at 2-5%, their shine at a fifth,
   the round shade under the feet off, and nobody looks like a doll any more.
+
+## 24 Dec, 16:20 -- the shared 3D on a phone
+
+He opened campus140h.vercel.app on his phone and the whole phone stood still. Measured as a slow phone (the processor held
+to a quarter): the page built the whole building before the list of games showed, one block of 2 to 4 s after another, and a game
+drew 95 kinds of shader (now 39 to 47), each three.js's full physical one. Now: the list of games is the first thing there with no 3D
+at all; a tapped game makes only its own floor, a place at a time (longest standstill of the first game 8.7 s -> 0.7 s at that
+speed); a short light, no reliefs, 30 pictures a second at most. All nine opened by a thumb's tap and won by the robot, the
+walk, the floors and the computer's page looked at. Not yet seen on a real phone. On this laptop the browser still loses its
+connection to that site (ERR_CONNECTION_RESET; curl gets it whole): the office's line or Kaspersky, not known which.

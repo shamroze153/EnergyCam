@@ -52,7 +52,7 @@ S.sounds({
   tune: (c, o_, t, x) => { const N = [523, 587, 659, 784, 880], P_ = [0, 2, 4, 2, 3, 1, 2, -1, 0, 2, 4, 3, 1, 2, 0, -1], i = x.i, k = P_[i % 16]; if (k >= 0) S.tone(c, o_, t, N[(k + (i >> 4) % 3) % 5], .3, .045, {type: 'triangle'}); if (i % 4 === 0) S.tone(c, o_, t, [131, 175, 196, 147][(i >> 4) % 4], .5, .1, {type: 'triangle', lp: 500}); if (i % 2) S.hiss(c, o_, t, .02, .022, 7000); if (i % 32 === 21) { S.tone(c, o_, t, 2600, .09, .022, {to: 3300}); S.tone(c, o_, t + .12, 2900, .1, .022, {to: 2300}); } },
 });
 S.ui.className = 'pg-ui sd sc'; S.ui.innerHTML = CSS;
-S.hold(false); S.scene('floor:0'); S.hold(true); if (S.T.pictures) await S.T.pictures(); S.whole(15.2, 4.2);
+await S.make(0, true); S.scene('floor:0'); S.hold(true); if (S.T.pictures) await S.T.pictures(); S.whole(15.2, 4.2);
 
 // ---------------------------------------------------------------- the light: a late afternoon; the third level at dusk
 const dusk = level === 3;

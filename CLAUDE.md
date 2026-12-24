@@ -194,6 +194,10 @@ the 3D by its own guarded line in `twin_rooms.page()`; "Play a game" in the ask 
   of music made there; its two own scenes are `walk_tools/film_scene.js`, never on the page. EVERY=15 / LOOK=15: small sheets to choose by.
   The second film, told by a voice (`walk_tools/film_two.py`, `film_stage.js`): story and voice first, his yes, then pictures. People in
   it are shapes against a light, never lit from the front: that is what stopped them looking fake. PART=a:b makes a piece by itself.
+* A phone (24 Dec, evening; his stood still, the whole of it, on the shared page): `LITE` in twin_rooms.js gives it a short light instead of
+  three.js's full physical shader (two colours of sky and floor, `AIR` / `T.air`, no reliefs, a shadow in four looks), 30 pictures a second at
+  most, fewer points where it cannot keep up; a game's floor is made a place at a time (`S.make`) and nothing is drawn until all is ready
+  (`st.hold`). The small site opens on a phone as a plain list of the games, no 3D before a tap (`START` in export_3d.py, `__twinGate`).
 * `walk_tools/export_3d.py <folder>` makes the small site of the 3D and its games alone (campus140h.vercel.app, the repo Campus140H): no
   company's name, no live figure, no ask box.
 

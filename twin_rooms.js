@@ -20,11 +20,13 @@ const H = 2.9;          // wall height, m
 // much memory, without a word. A phone's 3D that was shut like that opens lighter by itself the next time (SAFE 1:
 // no sun shadows, the plain figures, the light trees), and after a second time it asks first (the page round it is
 // shut with it: the dashboard could not be opened at all). Kept on the phone; a 3D that ran twenty seconds clears it.
+// (a page that opens with its own light start, walk_tools/export_3d.py, lets the 3D begin only when it is asked for)
+if (window.__twinGate) await window.__twinGate;
 const SAFE = (() => { if (!phone) return 0; try {
   const k = 'twin3d_try', n = +(localStorage.getItem(k) || 0), ok = () => { try { localStorage.setItem(k, '0'); } catch (e) {} };
   localStorage.setItem(k, String(n + 1)); setTimeout(ok, 20000); addEventListener('pagehide', ok); document.addEventListener('visibilitychange', () => { if (document.hidden) ok(); });
   return Math.min(2, n); } catch (e) { return 0; } })();
-if (SAFE > 1) await new Promise(go => { const l = document.getElementById('load'), b = document.createElement('button'), w = document.createElement('div'), t = document.createElement('div'), was = l.textContent;
+if (SAFE > 1 && !window.__twinGate) await new Promise(go => { const l = document.getElementById('load'), b = document.createElement('button'), w = document.createElement('div'), t = document.createElement('div'), was = l.textContent;
   l.textContent = ''; t.textContent = 'This phone closed the 3D last time.'; t.style.marginBottom = '14px'; w.style.textAlign = 'center';
   b.type = 'button'; b.textContent = 'Open the light 3D'; b.style.cssText = 'font:600 15px system-ui,sans-serif;color:#fff;background:#2563eb;border:0;border-radius:12px;padding:12px 18px';
   w.append(t, b); l.append(w); b.onclick = () => { l.textContent = was; go(); }; });
@@ -34,9 +36,9 @@ let R;
 // 3 Dec (Shamroze: "cartoonish lag rahi"): phones draw smooth edges too --
 // without it every tile joint and wall top was a staircase on a phone, the
 // most toy-like thing on the page; the pixel ratio stays capped at 1.25
-try { R = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'}); }
+try { R = new THREE.WebGLRenderer({antialias: !SAFE, powerPreference: phone ? 'default' : 'high-performance'}); }
 catch (e) { document.getElementById('err').style.display = 'flex'; throw e; }
-R.setPixelRatio(Math.min(window.devicePixelRatio || 1, SAFE ? 1 : phone ? 1.25 : 1.75));
+R.setPixelRatio(Math.min(window.devicePixelRatio || 1, SAFE ? 1 : phone ? 1.15 : 1.75));
 R.setSize(wrap.clientWidth, wrap.clientHeight);
 R.outputColorSpace = THREE.SRGBColorSpace;
 // 23 Dec: a program's messages are not asked for: asking waits until it is made, a second or two in all
@@ -56,7 +58,29 @@ R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.0;
 // only when a place is built or shown (autoUpdate off), not every frame, so
 // the cost is a moment at those times -- and without them nothing on a phone
 // stood on its floor
-R.shadowMap.enabled = !SAFE; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+R.shadowMap.enabled = !SAFE; R.shadowMap.type = phone ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+// 24 Dec, evening (Shamroze opened it on his phone and the whole phone stood still): every surface was drawn by three.js's
+// full physical shader, some hundred lines of light for each point, made anew for each of 60 to 140 kinds of surface; while
+// a phone's graphics chip makes and runs those, nothing else on the phone is drawn. A phone (LITE) gets a short one in its
+// place: the sun, its shadow in four looks, the sky's and the floor's light as two colours (AIR, instead of a picture of a
+// room all round), a plain gleam. No reliefs. The surfaces' photographs and colours are the same. At most 30 pictures a second.
+const LITE = phone;
+if (LITE) {
+  const C = THREE.ShaderChunk, F = THREE.ShaderLib.physical, one = 'shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );';
+  if (!C.shadowmap_pars_fragment.includes(one)) console.warn('lite: the shadow is not as expected');
+  C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace(one, 'vec2 sq = shadowCoord.xy * shadowMapSize - 0.5, sf = fract( sq ), sd = 1.0 / shadowMapSize; sq = ( floor( sq ) + 0.5 ) * sd;\n' +
+    'shadow = mix( mix( texture2DCompare( shadowMap, sq, shadowCoord.z ), texture2DCompare( shadowMap, sq + vec2( sd.x, 0.0 ), shadowCoord.z ), sf.x ), mix( texture2DCompare( shadowMap, sq + vec2( 0.0, sd.y ), shadowCoord.z ), texture2DCompare( shadowMap, sq + sd, shadowCoord.z ), sf.x ), sf.y );');
+  C.lights_physical_fragment = 'PhysicalMaterial material;\nmaterial.diffuseColor = diffuseColor.rgb * ( 1.0 - metalnessFactor );\nmaterial.roughness = clamp( roughnessFactor, 0.06, 1.0 );\nmaterial.specularColor = mix( vec3( 0.04 ), diffuseColor.rgb, metalnessFactor );\nmaterial.specularF90 = 1.0;';
+  const at = 'in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight ) {\n';
+  C.lights_physical_pars_fragment = 'struct PhysicalMaterial { vec3 diffuseColor; float roughness; vec3 specularColor; float specularF90; };\n' +
+    'void RE_Direct_Lite( const in IncidentLight directLight, const ' + at + ' float dotNL = saturate( dot( geometryNormal, directLight.direction ) ); vec3 irradiance = dotNL * directLight.color;\n' +
+    ' reflectedLight.directDiffuse += irradiance * RECIPROCAL_PI * material.diffuseColor;\n float gl = 1.0 - material.roughness, n = exp2( 1.0 + 8.0 * gl );\n' +
+    ' reflectedLight.directSpecular += irradiance * material.specularColor * pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) ), n ) * ( n + 2.0 ) * 0.04; }\n' +
+    'void RE_IndirectDiffuse_Lite( const in vec3 irradiance, const ' + at + ' vec3 e = irradiance * RECIPROCAL_PI; reflectedLight.indirectDiffuse += e * material.diffuseColor;\n' +
+    ' float gl = 1.0 - material.roughness, f = 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ); f *= f; reflectedLight.indirectSpecular += e * ( material.specularColor + vec3( 0.5 * f * f * gl ) ); }\n' +
+    '#define RE_Direct RE_Direct_Lite\n#define RE_IndirectDiffuse RE_IndirectDiffuse_Lite\n';
+  F.fragmentShader = '#undef PHYSICAL\n#undef USE_SHEEN\n#undef USE_CLEARCOAT\n#undef USE_IRIDESCENCE\n#undef USE_ANISOTROPY\n#undef USE_TRANSMISSION\n' + F.fragmentShader;
+}
 wrap.insertBefore(R.domElement, wrap.firstChild);
 const cv = R.domElement;
 const scene = new THREE.Scene();
@@ -65,7 +89,7 @@ scene.background = new THREE.Color(0x0d1117);
 // three.js's own studio room -- the glass, chrome, glossy tiles and screens
 // pick up soft reflections and the colours read true. Made once, nothing
 // downloaded, so a phone pays for it only at the start.
-let env0 = null; try { const pm = new THREE.PMREMGenerator(R); env0 = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = env0.texture; pm.dispose(); } catch (e) {}
+let env0 = null; if (!LITE) try { const pm = new THREE.PMREMGenerator(R); env0 = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = env0.texture; pm.dispose(); } catch (e) {}
 const cam = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 200);
 const ctl = new OrbitControls(cam, cv);
 ctl.enableDamping = true; ctl.dampingFactor = 0.08; ctl.maxPolarAngle = Math.PI * 0.47;
@@ -78,6 +102,10 @@ key.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048);
 Object.assign(key.shadow.camera, {left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 40});
 key.shadow.bias = -0.0004;
 scene.add(key);
+// (a phone's light all round: what a floor and what a ceiling see of the studio's picture, art_studio, as two colours)
+const AIR0 = [[0.79, 0.88, 0.86], [0.35, 0.36, 0.31]], AIR = LITE ? new THREE.HemisphereLight(0xffffff, 0x888888, Math.PI) : null;
+const airSet = (up, low) => { if (!AIR) return; AIR.color.setRGB(...(up || AIR0[0]), THREE.LinearSRGBColorSpace); AIR.groundColor.setRGB(...(low || AIR0[1]), THREE.LinearSRGBColorSpace); };
+if (AIR) { airSet(); scene.add(AIR); }
 // 24 Dec (Shamroze: "ek dam more real"): the campus stood on a beige sheet in a black void. Now a sky by
 // Karachi's own hour, its haze over the far ground, the ground going on to the horizon, and the sun's colour
 // with the hour. A place alone and the walk keep the backdrops they had. One quad of sky, drawn last where
@@ -433,7 +461,7 @@ function surfOf(f) {
 function surfNeed(tops) {           // -> null when nothing is missing, else a promise of it put on
   if (!phone || SAFE > 1) return null; const mats = new Set();
   for (const g of tops) if (g) g.traverse(o => { const m = o.material; if (m && !Array.isArray(m) && m.userData.tx && !m.map && !m.userData.none) mats.add(m); });
-  if (!mats.size) return null; const files = new Set(); for (const m of mats) m.userData.tx.forEach((f, i) => { if (f && i < 2) files.add(f); });
+  if (!mats.size) return null; const files = new Set(); for (const m of mats) m.userData.tx.forEach((f, i) => { if (f && i < 1) files.add(f); });      // (their colours; no relief on a phone)
   return Promise.all([...files].map(surfOf)).then(() => { for (const m of mats) surfPut(m); invalidate(300); });
 }
 function surfPut(m) {
@@ -1914,9 +1942,9 @@ async function askTrees() {
   try {
     const at = f => new URL('app/static/trees/' + f, document.baseURI).href, bm = /Chrome\//.test(navigator.userAgent) && typeof createImageBitmap === 'function' ? new THREE.ImageBitmapLoader().setOptions({imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'}) : null;
     const pic = (f, srgb) => new Promise((yes, no) => (bm || new THREE.TextureLoader()).load(at(f), x => { const t = bm ? new THREE.Texture(x) : x; if (bm) t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapT = f === 'leaves.webp' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 6; t.needsUpdate = true; yes(t); }, undefined, no));
-    const [list, leaf, bark, relief] = await Promise.all([readShapes(at(phone ? 'trees.bin' : 'trees_hd.bin')), pic('leaves.webp', true), pic('bark.webp', true), pic('bark_n.webp', false)]);
+    const [list, leaf, bark, relief] = await Promise.all([readShapes(at(phone ? 'trees.bin' : 'trees_hd.bin')), pic('leaves.webp', true), pic('bark.webp', true), LITE ? null : pic('bark_n.webp', false)]);
     leafStuff.map = leaf; woodStuff.map = bark; woodStuff.normalMap = relief;
-    for (const x of [leaf, bark, relief]) { R.initTexture(x); await new Promise(r => setTimeout(r, 0)); }
+    for (const x of [leaf, bark, relief]) if (x) { R.initTexture(x); await new Promise(r => setTimeout(r, 0)); }
     for (const {name, g} of list) treeShape.set(name, g);
     groveKey = ''; invalidate(500);
   } catch (e) { console.warn('trees', e); treesAsked = 'none'; GROVE.forEach(drawnTree); R.shadowMap.needsUpdate = true; invalidate(600); }
@@ -3936,7 +3964,7 @@ const icon = k => ({AC: '&#10052;', TV: '&#128250;', LT: '&#128161;', DR: '&#128
 // which has no Outside view, on the whole campus. The 1 Dec phone rule
 // holds: the first frame is the campus's shell and its outdoor places, the
 // places inside are built after it, a little at a time (lazyBuild)
-let view = D.rooms.length > 3 && !String(D.campus || '').startsWith('141') ? 'outside' : 'both', selected = null;
+let view = window.__twinFirst ? window.__twinFirst : D.rooms.length > 3 && !String(D.campus || '').startsWith('141') ? 'outside' : 'both', selected = null;
 // "Whole building" and (5 Dec night) "Outside": every place at once
 const wide = v => v === 'both' || v === 'outside';
 // 7 Dec: the rooms with a Camera view (this laptop only; see cameraView)
@@ -4779,6 +4807,7 @@ function show(v) { if (phOn) leaveCameraView(true);
   view = v; if (!(walkSt && walkSt.on)) setHour(); const jn = joined(); if (!jn) buildVisible(); D.rooms.forEach(r => { groups[r.name].visible = inView(r) && !hidden(r); }); through(); backdrops(); showShells(); if (!jn) bakeVisible();
   drawSet(); letGo(); drawBar(); panel(); frame(); paint(); R.shadowMap.needsUpdate = true; surfSoon(); poke(30); }
 function frame() {
+  if (view === 'none') return;         // (nothing is shown: the 3D is only there for a game)
   // from the front, through the glass (as his FM-Twin looks in)
   // 5 Dec night: "Outside" -- the annex, the garden and the building from the
   // street's corner on the Entrance side, a little above head height
@@ -5001,7 +5030,7 @@ function classOf(o) {
     m.transparent, m.depthWrite, m.blending, m.transmission, m.clearcoat, m.ior, m.envMapIntensity, m.alphaTest, m.toneMapped, m.polygonOffset, m.flatShading].join()].join('|')};
 }
 // (a picture with no relief gets a level one: one program on the graphics card less to wait for)
-const FLATN = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); FLATN.needsUpdate = true;
+const FLATN = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1), FLATR = LITE ? null : FLATN; FLATN.needsUpdate = true;
 const small = x => { const im = x.image; return !!im && im.width <= 512 && im.height <= 512 && im.width * im.height > 4 && x.colorSpace === THREE.SRGBColorSpace; };
 function once(ge, w) {        // is the picture laid on it once, not repeated? (mirrored, it may run -1..0)
   const U = ge.attributes.uv; if (!U || U.count > 4000) return false; let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
@@ -5012,11 +5041,11 @@ function once(ge, w) {        // is the picture laid on it once, not repeated? (
 function uberOf(key, m, pic) {
   let u = pic ? null : J.uber.get(key); if (u) return u; const k0 = key[0];
   const common = {side: m.side, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, vertexColors: m.vertexColors, alphaTest: m.alphaTest};
-  if (k0 === 'p') u = key[2] === 'b' ? new THREE.MeshBasicMaterial(Object.assign({map: pic, toneMapped: m.toneMapped}, common)) : new THREE.MeshStandardMaterial(Object.assign({map: pic, normalMap: FLATN, envMapIntensity: m.envMapIntensity}, common));
+  if (k0 === 'p') u = key[2] === 'b' ? new THREE.MeshBasicMaterial(Object.assign({map: pic, toneMapped: m.toneMapped}, common)) : new THREE.MeshStandardMaterial(Object.assign({map: pic, normalMap: FLATR, envMapIntensity: m.envMapIntensity}, common));
   else if (k0 === 't') { u = key[2] === 'b' ? new THREE.MeshBasicMaterial(Object.assign({toneMapped: m.toneMapped}, common)) : new THREE.MeshStandardMaterial(Object.assign({envMapIntensity: m.envMapIntensity}, common));
     u.transparent = true; u.depthWrite = false; u.forceSinglePass = true; }        // (panes behind panes, in any order)
   else if (k0 === 'b') u = new THREE.MeshBasicMaterial(Object.assign({map: m.map, toneMapped: m.toneMapped}, common));
-  else u = new THREE.MeshStandardMaterial(Object.assign({map: m.map, normalMap: m.normalMap || (m.map ? FLATN : null), roughnessMap: m.roughnessMap, envMapIntensity: m.envMapIntensity}, common));
+  else u = new THREE.MeshStandardMaterial(Object.assign({map: m.map, normalMap: m.normalMap || (m.map ? FLATR : null), roughnessMap: m.roughnessMap, envMapIntensity: m.envMapIntensity}, common));
   u.onBeforeCompile = palShader; if (!pic) J.uber.set(key, u); return u;
 }
 // one piece written into its lot's arrays, in the building's own frame
@@ -5160,19 +5189,22 @@ function* joinLot(lot) {
 }
 const sent = new WeakSet(), warmed = new Set();
 // the lights alone stand for the scene (compile looks through all of it for them)
-const lit = {isScene: true, traverseVisible: f => { f(hemi); f(key); }, get environment() { return scene.environment; }, get fog() { return scene.fog; }, get background() { return null; }};
+const LAMPS = AIR ? [hemi, key, AIR] : [hemi, key]; let litBy = LAMPS;                // (a game has lamps of its own: allReady looks for them)
+const lit = {isScene: true, traverseVisible: f => litBy.forEach(f), get environment() { return scene.environment; }, get fog() { return scene.fog; }, get background() { return null; }};
 const compile = list => R.compileAsync({traverse: f => list.forEach(f), traverseVisible: () => {}}, cam, lit);
 let linking = 0; const more = [];
 // everything on screen made ready beside the page, before its first picture (the walk's floors, under the
 // loading card): waited for in the picture itself, the graphics card's programs stopped a cold first walk for seconds
-async function allReady(most) {
-  const list = [], end = performance.now() + most, rest = ms => new Promise(r => setTimeout(r, ms)); scene.traverseVisible(o => { if ((o.isMesh || o.isSprite) && o.material) list.push(o); });
+async function allReady(most) { try { await readyAll(most); } finally { litBy = LAMPS; } }
+async function readyAll(most) {
+  const list = [], lamps = [], end = performance.now() + most, rest = ms => new Promise(r => setTimeout(r, ms)); scene.traverseVisible(o => { if ((o.isMesh || o.isSprite) && o.material) list.push(o); else if (o.isLight) lamps.push(o); });
+  litBy = lamps;
   for (const s of warm(list.concat(more.splice(0)), 'walk')) { if (performance.now() > end) return; await rest(s === 'wait' ? 12 : 0); }
   while (linking > 0 && performance.now() < end) await rest(12);
   // then drawn a few dozen at a time behind the card (it covers all), so that shapes, pictures and shadows go to
   // the graphics card in pieces; each waited for before the next
   const gl = R.getContext(), eye = cam.clone(), news = list.filter(o => o.geometry && !sentG.has(o.geometry) && o.layers.test(cam.layers)), was = R.shadowMap.needsUpdate, W = 5, each = phone ? 10 : 24;
-  eye.layers.set(W); for (const l of [key, hemi]) l.layers.enable(W);
+  eye.layers.set(W); for (const l of lamps) l.layers.enable(W);
   try {
     for (let i = 0; i < news.length && performance.now() < end; i += each) {
       const some = news.slice(i, i + each), m = some.map(o => o.layers.mask); for (const o of some) { o.layers.set(W); sentG.add(o.geometry); }
@@ -5180,7 +5212,7 @@ async function allReady(most) {
       const f = gl.fenceSync ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null; gl.flush();
       do await rest(4); while (f && performance.now() < end && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED); if (f) gl.deleteSync(f);
     }
-  } finally { for (const l of [key, hemi]) l.layers.disable(W); R.shadowMap.needsUpdate = was || news.length > 0; }
+  } finally { for (const l of lamps) l.layers.disable(W); R.shadowMap.needsUpdate = was || news.length > 0; }
 }
 const sentG = new WeakSet();
 // (a few programs asked for at a time, at rest one lot: a hundred at once kept the graphics card from any picture)
@@ -6240,6 +6272,7 @@ if (!is141) {
   // it was filled in stood in empty rooms)
   // (24 Dec) a phone lets the floor behind go before it makes the next (the last picture stays on screen meanwhile)
   function leaving(l) { for (const r of D.rooms) if ((r.level || 0) !== l) groups[r.name].visible = false; J.walk = true; drawSet(); letGo(); }
+  st.make = floorReady;             // (a game's floor is made the same way, a place at a time: static/games/shell.js)
   async function floorReady(l) {
     const rest = () => new Promise(r => setTimeout(r, 0));
     for (const r of D.rooms) { const n = r.name; if ((r.level || 0) !== l) continue;
@@ -6872,8 +6905,8 @@ function rebuildBuilt() {
 }
 loadFar().then(() => PLANTS.forEach(dressPlant)); if (wide(view)) { askAnth(); askTrees(); }        // (with the textures, not after them)
 await useRealMaterials();
-// 13 Dec: a phone gets the same studio light, from a 256-px copy (~0.1 MB)
-{
+// 13 Dec: a phone gets the same studio light, from a 256-px copy (~0.1 MB); (24 Dec) as two colours now, AIR
+if (!LITE) {
   try {
     new RGBELoader().load(new URL('app/static/tex/' + (phone ? 'art_studio_256.hdr' : 'art_studio_1k.hdr'), document.baseURI).href, t => {
       const pm = new THREE.PMREMGenerator(R);
@@ -6927,9 +6960,14 @@ function points(now) {
   const want = turning ? prTurn : PR0; if (want !== prNow) { prNow = want; R.setPixelRatio(want); }
 }
 let t0 = performance.now();
+// (LITE: a phone draws 30 pictures a second at most, a 120 Hz screen's too; in the walk and the games one that cannot keep
+// up draws fewer points, a step at a time)
+let loopT = 0, loopE = 33;
 (function loop(now) {
   requestAnimationFrame(loop);
   if (document.hidden) return;
+  if (LITE) { const d = now - loopT; if (d < 27) return; loopT = now;
+    if (walkSt && walkSt.on && !walkSt.hold && d < 400) { loopE += (Math.min(d, 90) - loopE) * 0.08; const p = R.getPixelRatio(); if (loopE > 48 && p > 0.71) { R.setPixelRatio(Math.max(0.7, p - 0.15)); loopE = 33; } } }
   const walking = !!(walkSt && walkSt.on);
   if (walking !== J.walk) { J.walk = walking; drawSet(); letGo(); airy(); }
   if (walking) walkSt.step(now);
@@ -6938,7 +6976,7 @@ let t0 = performance.now();
   const k = 0.75 + 0.25 * Math.sin((now - t0) / 380);
   groveSync(now);
   if (J.drawn) { haloU.uK.value = k; herdSync(); } else glows.forEach(s => { s.material.opacity = k; });
-  if (!walking) { ctl.update(); points(now); } else if (prNow !== PR0) prNow = PR0;
+  if (!walking) { ctl.update(); points(now); } else prNow = LITE ? R.getPixelRatio() : PR0;
   R.render(scene, cam); if (walking) walkSt.frames++;
 })(performance.now());
 // (23 Dec: the halos breathe while the picture moves. They had been drawn again every 1.6 s with nothing
@@ -7081,7 +7119,7 @@ function livePhoto() {
 applyLive();
 setInterval(() => { applyLive(); livePhoto(); }, 2000);
 // 23 Dec: "Ask the building" (ask_building.js, a layer of its own) is handed the 3D
-window.twinScene = {hold: on => { holdGo = !!on; }, pictures: () => Promise.race([Promise.resolve(surfNeed(shownTops())), new Promise(r => setTimeout(r, 5000))]), THREE, D, root, cam, ctl, cv, wrap, rooms, groups, MX, cx, cz, LEVEL, is141, phone, coarse, esc, ops: OPS, sev: SEVBG,
+window.twinScene = {air: LITE ? airSet : null, allReady, hold: on => { holdGo = !!on; }, pictures: () => Promise.race([Promise.resolve(surfNeed(shownTops())), new Promise(r => setTimeout(r, 5000))]), THREE, D, root, cam, ctl, cv, wrap, rooms, groups, MX, cx, cz, LEVEL, is141, phone, coarse, esc, ops: OPS, sev: SEVBG,
   view: () => view, live: () => liveL, show, invalidate: ms => invalidate(ms), level: r => r.level || 0, walk: () => walkSt, photoOn: () => !!phOn, hour: h => { hourSet = h == null ? null : h; hourWas = -9; setHour(); invalidate(400); }, R};
 window.__rooms = {rooms: D.rooms.length, trees: () => GROVE.map(e => [e.place || '', e.kind, e.on, e.near, e.m ? [e.m.elements[12] + cx, e.m.elements[13], e.m.elements[14] + cz].map(v => +v.toFixed(2)) : 0]), picks: () => picks.length, draws: () => ({calls: R.info.render.calls, tris: R.info.render.triangles}),
   live: () => ({v: liveV, camera: D.rooms.filter(r => r.src === 'camera').map(r => [r.name, r.people, (r.pts || []).length]),

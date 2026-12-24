@@ -173,7 +173,7 @@ const ui = S.ui, el = (h, c) => S.el(h, c); ui.className = 'pg-ui cj'; ui.innerH
 
 // ---------------------------------------------------------------- the floors: what is shown on each, and how it lies
 const seenOn = {}, M_ = {}, shown = [];
-S.hold(false); for (const l of floors.slice().reverse()) { S.scene('floor:' + l); S.hold(true); if (T.pictures) await T.pictures(); S.whole(17, 28.5); if (floors.length > 1) { const a = seenOn[l] = new Map(); T.root.traverse(q => a.set(q, q.visible)); }
+for (const l of floors.slice().reverse()) { await S.make(l, l === floors[floors.length - 1]); S.scene('floor:' + l); S.hold(true); if (T.pictures) await T.pictures(); S.whole(17, 28.5); if (floors.length > 1) { const a = seenOn[l] = new Map(); T.root.traverse(q => a.set(q, q.visible)); }
   T.root.updateMatrixWorld(true); const m = M_[l] = measure(l, OUT); m.h.set(m.h0); await new Promise(r => setTimeout(r, 0)); }
 if (floors.length > 1) for (const [q, v] of seenOn[floors[0]]) { const w = seenOn[floors[1]].get(q); if (w !== undefined && w !== v) shown.push([q, {[floors[0]]: v, [floors[1]]: w}]); }
 const roomAt = (m, x, z) => { let b = null; for (const r of m.rooms) if (x >= r.x && x <= r.x + r.w && z >= r.z && z <= r.z + r.d && (!b || r.w * r.d < b.w * b.d)) b = r; return b; };

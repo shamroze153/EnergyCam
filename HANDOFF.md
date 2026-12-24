@@ -131,6 +131,8 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       people only as shapes against a light, a wet floor, no faces; the games' own clips are games_film.py's. Voice, music and each
       line's second: people/session_handoff/film_voice (local; story.wav is the film's sound as it is). The film goes to
       frames/for_shamroze/games/Recharge_Hour_story.mp4 and a small one (.._WhatsApp.mp4, 15 MB): MADE AND SENT, 15:27. HIS WORD on it is awaited; then finish it with him.
+    * [ ] x. The shared 3D on a phone (24 Dec, 16:20; his phone stood still): the list of games first, no 3D before a tap, a light way of
+      drawing for phones (`LITE`), pushed and put on campus140h.vercel.app. Waits: his word from his own phone, on Wi-Fi and on mobile data.
    v. IDEA, only on his yes: a printed box for the IR blaster (Claude's 3D Builds makes the STL).
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 

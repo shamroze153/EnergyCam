@@ -316,7 +316,7 @@ function takeStage() {
     bg: scene.background, env: scene.environment, fog: scene.fog, ex: R.toneMappingExposure, pr: R.getPixelRatio(), step: st.step, l: st.l, p: st.p, hemi, key,
     h: hemi && [hemi.color.getHex(), hemi.groundColor.getHex(), hemi.intensity], k: key && [key.color.getHex(), key.intensity, key.position.clone(), key.target.position.clone(), Object.assign({}, key.shadow.camera)]};
   ctl.enabled = false; st.on = true; st.step = frame; last = 0; root.add(crowd); castOf(false);
-  if (S.phone) R.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15)); return true;
+  if (S.phone && R.getPixelRatio() > 1.15) R.setPixelRatio(1.15); return true;
 }
 // (the sun's shadows are drawn once a level: nobody who will move may leave theirs on the floor)
 function castOf(on) { for (const m of root.children) if (m.isMesh && m.geometry.attributes && m.geometry.attributes.aW) m.castShadow = on; }
@@ -339,8 +339,11 @@ const beamM = new THREE.Matrix4();
 function beams(l) { const b = new THREE.Box3(), y = l * LEVEL; root.updateMatrixWorld(true); const lamp = o => { if (!o.count || o.userData.person || o.geometry.attributes.aW) return; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, beamM); beamM.premultiply(o.matrixWorld); if (beamM.elements[13] < y + 2.25 || beamM.elements[13] > y + 3.75) return; } if (!hid.has(o)) hid.set(o, 1); };
   root.traverseVisible(o => { if (o.isInstancedMesh && o.parent !== crowd) return lamp(o); if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.parent === crowd || !o.geometry || !o.geometry.attributes.position || o.geometry.attributes.aW) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
   if (b.min.y > y + 2.15 && b.max.y < y + 3.75 && (Math.max(b.max.x - b.min.x, b.max.z - b.min.z) > 1.9 || b.max.y - b.min.y < .14) && !hid.has(o)) hid.set(o, 1); }); for (const o of hid.keys()) o.visible = false; }
+// a floor's places made one at a time under the waiting card, before it is shown (in one go they held a phone still for
+// seconds). first: what the last level held may go as it is shown
+S.make = async (l, first) => { hold(true); if (st.make) await st.make(l); if (first) hold(false); };
 // several floors for one level: each measured once, then only what differs between them is switched
-S.floors = async (list, out_, boxes, high) => { const seen = {}, m = {}, diff = []; hold(false); for (const l of list.slice().reverse()) { S.scene('floor:' + l); hold(true); if (T.pictures) await T.pictures(); S.whole(17, 28.5); if (high) beams(l); if (list.length > 1) { const a = seen[l] = new Map(); root.traverse(q => { if (q !== crowd && q.parent !== crowd && !(q.geometry && q.geometry.attributes && q.geometry.attributes.aW)) a.set(q, q.visible); }); }
+S.floors = async (list, out_, boxes, high) => { const seen = {}, m = {}, diff = []; let first = true; for (const l of list.slice().reverse()) { await S.make(l, first); first = false; S.scene('floor:' + l); hold(true); if (T.pictures) await T.pictures(); S.whole(17, 28.5); if (high) beams(l); if (list.length > 1) { const a = seen[l] = new Map(); root.traverse(q => { if (q !== crowd && q.parent !== crowd && !(q.geometry && q.geometry.attributes && q.geometry.attributes.aW)) a.set(q, q.visible); }); }
     root.updateMatrixWorld(true); const q = m[l] = measure(l, out_, boxes && boxes[l]); q.h.set(q.h0); remeasure(q); await new Promise(r => setTimeout(r, 0)); }
   if (list.length > 1) for (const q of seen[list[0]].keys()) { const v = {}; let same = true; for (const l of list) { v[l] = !!(seen[l].get(q)); if (v[l] !== v[list[0]]) same = false; } if (!same) diff.push([q, v]); }
   return {m, l: list[0], show(l) { this.l = l; for (const [q, v] of diff) q.visible = v[l]; st.l = l; R.shadowMap.needsUpdate = true; }}; };
@@ -354,14 +357,18 @@ S.over_ = (m, x, y, z, yaw, back, up, b1, u1) => { const s = Math.sin(yaw), c = 
 // the side from which a spot is seen best, near a wanted one: tries all round
 S.side_ = (m, x, z, yaw, back, up, lows) => { let b = yaw, bd = -1e9; for (let i = 0; i < 24; i++) { const a = yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12, X = x - Math.sin(a) * back, Z = z - Math.cos(a) * back; let v = -Math.abs(Math.atan2(Math.sin(a - yaw), Math.cos(a - yaw))) * .35; for (const h of lows) for (const e of [-.4, 0, .4]) if (clearLine(m, X, up, Z, x + Math.cos(a) * e, h, z - Math.sin(a) * e)) v += 1; if (v > bd) { bd = v; b = a; } } return b; };
 // the light all round: a small painted sky as large as the 3D's own, so no material is made anew
-S.around = draw => { const w = S.phone ? 256 : 1024, c = document.createElement('canvas'); c.width = w; c.height = w / 2; draw(c.getContext('2d'), w, w / 2);
+// (a phone: two colours of it, what a floor and what a ceiling would see; T.air)
+S.around = draw => { const w = T.air ? 64 : S.phone ? 256 : 1024, c = document.createElement('canvas'); c.width = w; c.height = w / 2; const g2 = c.getContext('2d', {willReadFrequently: !!T.air}); draw(g2, w, w / 2);
+  if (T.air) { const h = w / 2, d = g2.getImageData(0, 0, w, h).data, s = [[0, 0, 0, 0], [0, 0, 0, 0]], lin = v => { v /= 255; return v < .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+    for (let y = 0; y < h; y++) { const a = (y + .5) / h * Math.PI, k = Math.abs(Math.sin(a) * Math.cos(a)), q = s[y < h / 2 ? 0 : 1]; for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; for (let j = 0; j < 3; j++) q[j] += lin(d[i + j]) * k; q[3] += k; } }
+    T.air(...s.map(q => [q[0] / q[3], q[1] / q[3], q[2] / q[3]])); return; }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.mapping = THREE.EquirectangularReflectionMapping; const pm = new THREE.PMREMGenerator(R), rt = pm.fromEquirectangular(t); t.dispose(); pm.dispose(); S.keep(rt); scene.environment = rt.texture; };
 function giveBack() {
   const w = was; if (!w) return; was = null; crowd.removeFromParent(); castOf(true);
-  st.step = w.step; st.on = false; st.moving = false; st.l = w.l; st.p = w.p; st.keys = {}; st.last = 0; ctl.enabled = w.en;
+  st.step = w.step; st.on = false; st.hold = false; st.moving = false; st.l = w.l; st.p = w.p; st.keys = {}; st.last = 0; ctl.enabled = w.en;
   if (w.hemi) { w.hemi.color.setHex(w.h[0]); w.hemi.groundColor.setHex(w.h[1]); w.hemi.intensity = w.h[2]; }
   if (w.key) { w.key.color.setHex(w.k[0]); w.key.intensity = w.k[1]; }
-  scene.background = w.bg; scene.environment = w.env; scene.fog = w.fog; R.toneMappingExposure = w.ex; if (R.getPixelRatio() !== w.pr) R.setPixelRatio(w.pr);
+  if (T.air) T.air(); scene.background = w.bg; scene.environment = w.env; scene.fog = w.fog; R.toneMappingExposure = w.ex; if (!S.phone && R.getPixelRatio() !== w.pr) R.setPixelRatio(w.pr);
   for (const o of hid.keys()) o.visible = true; hid = new Map();
   cam.fov = w.fov; cam.near = w.near; cam.far = w.far; cam.up.set(0, 1, 0); cam.updateProjectionMatrix();
   hold(false); T.show(w.view);
@@ -410,7 +417,7 @@ html.play #wrap{position:fixed!important;inset:0;width:100vw!important;height:10
 .pg h2,.pg h3{color:inherit}.pg .sf{font-family:"Source Serif 4","Source Serif Pro","Iowan Old Style",Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.012em}
 .pg button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;margin:0;touch-action:manipulation}
 .pg-ui,.pg-top,.pg-over{position:absolute;inset:0}.pg-ui{overflow:hidden}
-.pg-over{display:none;color:var(--ink);background:var(--bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scrollbar-width:none}.pg-over.on{display:block}.pg-over::-webkit-scrollbar{display:none}
+.pg-over{display:none;color:var(--ink);background:var(--bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);overflow-y:auto;overflow-x:hidden;touch-action:pan-y;scrollbar-width:none}.pg-over.on{display:block}.pg.ph .pg-over{-webkit-backdrop-filter:none;backdrop-filter:none}.pg-over::-webkit-scrollbar{display:none}
 .pg-top{pointer-events:none;z-index:5}.pg-top .r{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:flex;gap:8px}
 .pg-i{pointer-events:auto;width:42px;height:42px;border-radius:50%;background:rgba(12,17,25,.42)!important;color:#fff!important;display:grid;place-items:center}.pg-i svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .pg-over .pg-i{background:var(--soft)!important;color:var(--ink)!important}
@@ -445,7 +452,7 @@ html.play #wrap{position:fixed!important;inset:0;width:100vw!important;height:10
 .pg.cl .pg-top,.pg.cl .pg-tip,.pg.cl .noclip{display:none!important}
 @media (prefers-reduced-motion:reduce){.pg-say,.pg-w{transition:none}.pg-tip em{animation:none}}`;
 document.head.appendChild(css);
-const box = document.createElement('div'); box.className = 'pg' + (LIGHT ? ' lt' : ''); box.style.display = 'none';
+const box = document.createElement('div'); box.className = 'pg' + (LIGHT ? ' lt' : '') + (T.phone ? ' ph' : ''); box.style.display = 'none';
 const IC = {x: '<path d="M6 6l12 12M18 6L6 18"/>', pause: '<path d="M8 5v14M16 5v14"/>', snd: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>', off: '<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>'};
 const ico = (k, t, a) => '<button type="button" class="pg-i" data-a="' + a + '" aria-label="' + t + '"><svg viewBox="0 0 24 24">' + IC[k] + '</svg></button>';
 const star = (on, c) => '<svg class="st' + (on ? ' y' : '') + (c || '') + '" viewBox="0 0 24 24"><path d="M12 2.6l2.8 6 6.5.8-4.8 4.5 1.3 6.5L12 17.2l-5.8 3.2 1.3-6.5L2.7 9.4l6.5-.8z"/></svg>';
@@ -552,15 +559,17 @@ async function play(id, level, o = {}) {
   if (folk && !folk.ready() && !gaveUp) { for (let i = 0; i < 60 && !folk.ready() && me === turn; i++) await new Promise(r => setTimeout(r, 100)); gaveUp = !folk.ready(); if (me !== turn) return false; }
   try { mod = await games(id); } catch (e) { console.warn('play', e); waitEl.classList.remove('on'); menu(); return false; }
   if (me !== turn || !open_ || !takeStage()) return false;
+  st.hold = !S.quick && !S.film;                 // (the page's loop draws nothing until all is ready: a half-ready picture waited for every program at once)
   S.seed(o.seed || Math.floor(performance.now() * 997) || 1); S.t = S.t0 = 0; S.slow = 1; still = quake = acc = 0; paused = false; ready = false; reel.length = 0; S.robot = o.robot || null;
   S.g = new THREE.Group(); scene.add(S.g); S.fx = makeFx(S.phone ? 340 : 700); S.g.add(S.fx.m); topBar(); topEl.style.display = '';
   cur = {id, level, o, done: false, game: null};
-  if (was) scene.environment = was.env;           // (the last game's own sky went with it)
+  if (was) scene.environment = was.env; if (T.air) T.air();           // (the last game's own sky went with it)
   try { cur.game = await mod.start(level, o); if (T.pictures) await T.pictures(); if (me !== turn) return false; hideLive(); cur.game.draw(1, 0); follow(); if (S.fx) S.fx.draw();
-    if (!S.quick && R.compileAsync) await Promise.race([R.compileAsync(scene, cam).catch(() => {}), new Promise(r => setTimeout(r, 9000))]);
+    if (!S.quick && S.phone && T.allReady) await T.allReady(12000);           // (a few programs and shapes at a time)
+    else if (!S.quick && R.compileAsync) await Promise.race([R.compileAsync(scene, cam).catch(() => {}), new Promise(r => setTimeout(r, 9000))]);
     if (me !== turn) return false; if (!S.quick) { S.fx.m.visible = true; R.render(scene, cam); await paint_(); R.render(scene, cam); } } catch (e) { console.warn('play', id, e); S.broke = String(e && e.stack || e); quit(); waitEl.classList.remove('on'); menu(); return false; }
   if (me !== turn) return false;
-  ready = true; last = 0; waitEl.classList.add('go'); const hideWait = () => { if (me === turn) waitEl.classList.remove('on'); }; if (S.film || S.quick) hideWait(); else setTimeout(hideWait, 380);
+  st.hold = false; ready = true; last = 0; waitEl.classList.add('go'); const hideWait = () => { if (me === turn) waitEl.classList.remove('on'); }; if (S.film || S.quick) hideWait(); else setTimeout(hideWait, 380);
   if (cur.game.begin) cur.game.begin(); return true;
 }
 function pause() { if (!cur || paused || !ready || cur.done) return; paused = true; lift(); if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); if (A.c) A.c.suspend().catch(() => {}); topEl.style.display = 'none';
@@ -580,7 +589,7 @@ S.end = o => { if (!cur || cur.done) return; cur.done = true; cur.result = o; li
     el => { const all = [...el.querySelectorAll('.pg-k .s svg')], me = turn; all.forEach((x, i) => setTimeout(() => { if (me !== turn) return; if (i < s) { x.classList.add('on'); S.play('star', {n: i}); S.buzz(14); } }, 420 + i * 260)); if (o.then) o.then(el); }); };
 // the game's things given back: what hangs in its group, what it kept, its listeners, its clocks
 function quit() {
-  const c = cur; cur = null; ready = false; paused = false; if (!c) return;
+  const c = cur; cur = null; ready = false; paused = false; if (!c) return; st.hold = false;
   if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock();
   try { if (c.game && c.game.end) c.game.end(); } catch (e) { console.warn('play', e); }
   subs.forEach(f => { try { f(); } catch (e) {} }); subs = []; jobs = []; sayJ = tipJ = null; sayEl.classList.remove('on'); tipEl.classList.remove('on'); S.popsOff(); uiEl.innerHTML = ''; uiEl.className = 'pg-ui'; uiEl.removeAttribute('style');

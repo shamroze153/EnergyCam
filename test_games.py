@@ -91,6 +91,19 @@ check("the store is asked for with care", len(re.findall("localStorage", shell))
 check("the dashboard's people are never asked for",
       [n for n, t in JS.items() if re.search(r"__twinLive|\bD\.(?:people|ask|ops|hist|bill)\b", t)], [])
 
+# ---- 24 Dec, evening: a phone (his stood still at the shared page's first look)
+import sys  # noqa: E402
+sys.path.insert(0, "walk_tools")
+import export_3d  # noqa: E402
+first = export_3d.start()
+check("a phone's first page: all nine games", all("id: '%s'" % n in first for n in og.LEVELS), True)
+check("  and no 3D in it", re.findall(r"three|import |fetch\(|https?://(?!www\.w3\.org)", first), [])
+check("  nothing left open in it", re.findall(r"__(?:CSS|GAMES|ART|STAR)__", first), [])
+twin = open("twin_rooms.js", encoding="utf-8").read()
+check("the 3D waits for a tap where the page has such a start", twin.index("await window.__twinGate") < twin.index("new THREE.WebGLRenderer"), True)
+check("a phone's short light: before the first surface is made", twin.index("const LITE = phone") < twin.index("new THREE.MeshStandardMaterial"), True)
+check("a game's floor is made in steps", [n for n, t in JS.items() if re.search(r"S\.scene\('floor", t) and "S.make(" not in t], [])
+
 # ---- it is JavaScript
 node = shutil.which("node")
 if node:
