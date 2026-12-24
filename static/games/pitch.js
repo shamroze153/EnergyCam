@@ -25,12 +25,12 @@ const REAL_SLY = ['The app is ugly. 90% use it daily.', 'The roof leaks. Custome
 const NOISE = ['It is AI. And blockchain. And vibes.', '40,000 followers. No buyers.', 'My cousin is the CTO.', 'We have no competitors. None.', 'First we need a bigger office.', 'The logo took eight months.', 'Everybody is our customer.',
   'Money? We will see later.', 'My mother loves it.', 'If 1% of the world buys it\u2026', 'We are in stealth. Even from users.', 'The deck has 94 slides.', 'Our beanbags are imported.', 'It is an app for everything.'];
 const NOISE_SLY = ['Sales up 300%. From one to four.', 'A million installs. We paid for each.', 'Profitable. No product yet.', 'We won an award. We paid for it.', '5,000 on the list. Mostly bots.', 'Growing fast. So is the loss.', 'A famous man liked our post.'];
-const NEED = [['10,000 waiting. The app keeps crashing.', 'It works if he holds the wire.', 'It works. On one phone: his.', 'Eleven clicks to buy one thing.'],
+const NEED = [['10,000 waiting. The app keeps crashing.', 'It works if you hold the wire.', 'It works. On one phone.', 'Eleven clicks to buy one thing.'],
   ['A great thing. Twelve people know.', 'Loved in one street, unknown in the next.', 'Nobody can say what it does.', 'The best kept secret in Karachi.'],
-  ['Orders pour in. Boxes go out wrong.', 'Stock finished on Monday.', 'He answers 400 messages alone.', 'Good sales. The books are a mess.']];
+  ['Orders pour in. Boxes go out wrong.', 'Stock finished on Monday.', 'One person answers 400 messages.', 'Good sales. The books are a mess.']];
 const HANDS = [['Build', 'product'], ['Sell', 'customers'], ['Run', 'operations']];
 const GREW = ['Year 5: forty cities.', 'Year 5: a queue round the block.', 'Year 5: sold. Still calls daily.', 'Year 5: your phuppo uses it.', 'Year 5: they copy it abroad.'];
-const DIED = ['Year 1: he has a podcast now.', 'Year 1: they sell candles now.', 'Year 1: the logo is still lovely.', 'Year 1: the beanbags are for sale.', 'Year 1: still in stealth.'];
+const DIED = ['Year 1: it is a podcast now.', 'Year 1: they sell candles now.', 'Year 1: the logo is still lovely.', 'Year 1: the beanbags are for sale.', 'Year 1: still in stealth.'];
 const WAVE = '<svg viewBox="0 0 48 20"><path d="M2 10c4-11 8-11 11 0s7 11 11 0 7-11 11 0 7 11 11 0"/></svg>', FUZZ = '<svg viewBox="0 0 48 20"><path d="M2 11l3-6 2 10 3-13 3 15 2-9 3 5 3-10 3 14 3-12 2 8 3-9 3 13 3-10 2 6 3-8 3 7 2-4"/></svg>';
 const CSS = `<style>
 .sg .h{position:absolute;left:0;right:0;top:max(12px,env(safe-area-inset-top));text-align:center;pointer-events:none;text-shadow:0 1px 3px rgba(0,0,0,.5),0 2px 20px rgba(0,0,0,.45)}

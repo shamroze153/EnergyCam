@@ -40,10 +40,12 @@ def quiet(js):
     return re.sub(r"\b(nvr|xvr|dvr)(\d)", r"rec\2", js.replace("Shamroze", "owner"))
 
 
+# nothing here is live, so what says so (the chip, the colours' key, the side's figures) is not shown;
 # the games' button: there while the building stands as a whole, away in the walk, the drill and a game
 PLAY = """<style>
 .og-play{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;border:0;border-radius:999px;padding:14px 34px;font:600 17px Geist,Inter,system-ui,sans-serif;background:#f3d5ba;color:#2a1a0e;box-shadow:0 10px 30px rgba(0,0,0,.35);cursor:pointer}
 .og-play[hidden]{display:none}
+#live,#side,.hint .kd{display:none!important}#shell{display:block!important}#wrap{width:100%!important;height:100vh!important;height:100dvh!important;border-radius:0!important}.hint{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 62px)!important}
 </style>
 <button class="og-play" type="button" hidden>Play the games</button>
 <script>(()=>{const b=document.querySelector('.og-play'),go=()=>window.officeGames.open(),want=/[?&#]play\\b/.test(location.search+location.hash);b.onclick=go;
@@ -74,7 +76,7 @@ def main(out, as_text=False):
     html = html.replace("<head>", "<head><title>Campus 140: the office in 3D, and its games</title>"
                         "<meta name=\"claude:search\" content=\"A 3D model of an office building to walk through, "
                         "floor by floor, with a fire-drill game that shows the way out to the assembly point. "
-                        "Drag to look round, use the arrow keys or the stick to walk. Six small games are played in it.\">", 1)
+                        "Drag to look round, use the arrow keys or the stick to walk. Seven small games are played in it.\">", 1)
     html = html.replace("html,body{margin:0;height:100%;background:transparent;", "html,body{margin:0;height:100%;background:#0d1117;", 1)
     html = quiet(html).replace("</body>", PLAY + "</body>")
     os.makedirs(out, exist_ok=True)
