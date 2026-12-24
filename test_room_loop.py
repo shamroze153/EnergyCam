@@ -403,6 +403,50 @@ def check_dead_recorder(check, room):
               rl.recorder_is_down("dead"), False)
         check("and each camera is opened exactly once",
               len(grabbed), 2)
+        # 24 Dec: a recorder that answers "500" to a camera that is well is
+        # asked once more; never where the login or the camera may be at fault
+        real_wait, rl.ASK_AGAIN_AFTER = rl.ASK_AGAIN_AFTER, 0.0
+        known = (dict(rl._pictured), dict(rl._camera_well))
+        busy, asked = {"left": 0}, []
+
+        def moody(url, **k):
+            asked.append(url)
+            if busy["left"] > 0:
+                busy["left"] -= 1
+                return None, "no stream"
+            return pic, "ok"
+        steady, rl.grab = rl.grab, moody
+        recs["moody"] = {"host": "m", "user": "u", "password": "p"}
+        rl.set_gates({"moody": recs["moody"]}, 2)
+        m1 = room(name="M", recorder="moody", channels=[1])
+        look = lambda: list(rl.fetch(m1, recs, 1.0).values())[0] is not None
+        busy["left"] = 1
+        check("a camera never seen yet is not asked twice",
+              (look(), len(asked)), (False, 1))
+        check("the next pass reads it", look(), True)
+        del asked[:]
+        busy["left"] = 1
+        check("a well camera refused once is asked again, and read",
+              (look(), len(asked)), (True, 2))
+        del asked[:]
+        busy["left"] = 9
+        check("and never a third time", (look(), len(asked)), (False, 2))
+        del asked[:]
+        busy["left"] = 1
+        rl._pictured["moody"] = time.time() - 700
+        check("a recorder with no picture for ten minutes: the login may be"
+              " refused, so once only", (look(), len(asked)), (False, 1))
+        rl._pictured["moody"] = time.time()
+        check("silence for eight seconds is not an answer",
+              rl.may_ask_again(("moody", 1), 8.0), False)
+        check("an answer at once is", rl.may_ask_again(("moody", 1), 0.2), True)
+        rl._camera_well[("moody", 1)] = time.time() - 3700
+        check("a camera dark for an hour is not asked twice",
+              rl.may_ask_again(("moody", 1), 0.2), False)
+        rl.ASK_AGAIN_AFTER, rl.grab = real_wait, steady
+        for d, was in zip((rl._pictured, rl._camera_well), known):
+            d.clear()
+            d.update(was)
         # the pulse path: one camera through fetch, nothing opened
         rl._health["dead"] = {"since": 1.0, "next": 1e18, "step": 0,
                               "probed": 1.0}

@@ -97,17 +97,30 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       TO ASK HIM: is any way drawn otherwise than people walk it (the plan is a sketch from the cameras).
    r. [x] 23 Dec 22:35 Strategy 1e, YOLO26m at 480 px for the gates, on 14 recordings: tried and left. 5 more right, 4 right ones
       lost, 3 made up, and slower (docs/truth.md, "The rooms' newer finder at the gates"). The live counter is as it was.
-   s. [ ] 23 Dec 22:50, FOUND: cd_nvr3 (141-D's five Squat Wolf rooms) now and then answers "500 Internal Server Error" to a
+   s. [~] 23 Dec 22:50, FOUND: cd_nvr3 (141-D's five Squat Wolf rooms) now and then answers "500 Internal Server Error" to a
       camera, at once: 21 rooms' looks went unread since 15:00, 1-3 in three hours before that. It is the recorder, not
       `view_check`. More since the pass has no batches: its cameras are asked closer together. TO DO: fewer of its streams
       at a time, or one more ask later in the pass (never after a refused login); measure; needs a loop restart.
+      24 Dec 00:50 WRITTEN (`room_loop.may_ask_again`, tested): one more ask 3 s later, only where the recorder gave a picture with
+      that login within 10 min and the camera within the hour. LEFT: restart the loop in the morning (after the night jobs), then count
+      seats/unread (23 Dec: 32 looks of ch 4, 5, 7, 8).
    t. [x] 23 Dec 23:21 "Cut the bill" in the 3D (CLAUDE.md has it): a year's bills as coins, four levers. Page only, no restart.
-   u. [~] 23 Dec 23:20, two agents on the 3D, each in a git worktree of its own, nothing pushed by them:
-      `smooth-3d` (C:\hfm_smooth_3d: never hangs, better light) and `real-rooms` (C:\hfm_real_rooms: 140-H's rooms after his
-      photos, videos and kept CCTV pictures; its sheets in frames/for_shamroze/real_rooms, local). TO DO: look at each branch,
-      measure, merge into main (smooth-3d first), tests, pictures to him, push, then `git worktree remove` of both. If the
-      session ended meanwhile: every commit on those branches works by itself. 23:35 he allowed real surfaces cut from his own
-      phone photos (CLAUDE.md, rule 1): look at frames/for_shamroze/real_rooms/patches.png at full size before that merge.
+   v. [x] 24 Dec 06:00, the night's tally said two NO, both the tally's own (it read the next room's line); looked at again it
+      found a real one: "Against last week" on the CEO view and on Savings set seven days beside SIX (`days=14` is thirteen
+      finished days and today): "Last Rs 810" was 925. `TWO_WEEKS` now, and the tally counts the days of both weeks.
+      The Monday mail always had fourteen. The night of 23 Dec, all else: 20 steps, none failed; one camera blind (Squat
+      Wolf Room 2, unplugged), 191 as they were or too new to say.
+   u. [x] 24 Dec 07:00, the 3D new, three branches joined into main (`join-3d`): `smooth-3d` (drawn joined: a tenth of the draws; Karachi's sky
+      by the hour; real trees), `real-rooms` (140-H's rooms after his photos and videos: surfaces, furniture) and `better-people`
+      (sixteen different people). CLAUDE.md, "The 3D, 24 Dec"; docs/twin_3d.md has how it is made. Left: 141-C/D's rooms are as
+      they were; Pantry, Old Finance, Washroom, Inverter and corridors have no picture to be held against; some hairlines
+      and knees; a real phone has not been tried by us.
+   w. [~] 24 Dec 07:00, the games INSIDE the 3D, his ask (they are to bring people to the 3D; the company builds ventures, so one of
+      them does): branch `office-games`, C:\hfm_games, an agent at work. In order: Counter Jinn (foam blaster and AC remote against jinns, no
+      firearms), Zero to Unicorn (a founder's run through the real rooms: idea, team, build, pitch, money), Chai Express (a tray
+      that spills), Chhupan Chhupai (hide as a chair or a plant), corridor cricket, table tennis. Four good ones are better than six
+      thin ones. Then: merge, tests, `?campus=140-H&view=3D&ask=play`, and ONE video of all of them with the link, for the
+      office. Then `git worktree remove` of C:\hfm_smooth_3d, C:\hfm_real_rooms, C:\hfm_people, C:\hfm_join, C:\hfm_games.
    v. IDEA, only on his yes: a printed box for the IR blaster (Claude's 3D Builds makes the STL).
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 

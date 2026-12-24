@@ -3,10 +3,12 @@
 Serves twin_rooms.page() with this checkout's code and static/ and the 3D photos where
 frames/twin has them. Run it in the background, stop it when done:
     python walk_tools/preview.py
+TWIN_PORT (an environment variable) serves it on another port; the tools here read the same one.
 """
 import http.server, os, sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PORT = int(os.environ.get("TWIN_PORT") or 8652)
 os.chdir(HERE); sys.path.insert(0, HERE)
 
 
@@ -37,9 +39,9 @@ class H(http.server.BaseHTTPRequestHandler):
             if f.startswith(os.path.join(HERE, "static")) and os.path.isfile(f):
                 self.send_response(200); self.end_headers()
                 self.wfile.write(open(f, "rb").read()); return
-        if p == "/frame":              # as on the page: in a frame, the live feed on the window round it
+        if p in ("/frame", "/frame141"):              # as on the page: in a frame, the live feed on the window round it
             self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers()
-            self.wfile.write(b'<meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0"><iframe src="/" style="border:0;width:100vw;height:100vh"></iframe>'); return
+            self.wfile.write(b'<meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:0"><iframe src="%s" style="border:0;width:100vw;height:100vh"></iframe>' % (b"/141" if p == "/frame141" else b"/")); return
         if p not in ("/", "/index.html", "/141"):      # /141: 141-C/D's rooms
             self.send_response(404); self.end_headers(); return
         try:
@@ -54,4 +56,4 @@ class H(http.server.BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    http.server.ThreadingHTTPServer(("127.0.0.1", 8652), H).serve_forever()
+    http.server.ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

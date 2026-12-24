@@ -374,6 +374,20 @@ class Tally:
         return num(m.group(k)) if m else None
 
 
+def thing_to_do(text, room):
+    """(hours or None, rupees) of one of the CEO view's things to do, or None.
+    Its own lines only: a room cooled right now says "On since 19:27" and no
+    hours, and on 23 December the next room's hours and rupees were read as
+    its own (a NO in the night, where the page was right)."""
+    at = re.search(r"^ *" + re.escape(room) + r"(?!\w)[^\n]*\n(.*?Rs [\d,]+)", text,
+                   flags=re.S | re.M)
+    if not at:
+        return None
+    h = re.search(r"Left on (\d+) h", at.group(1))
+    return (num(h.group(1)) if h else None,
+            num(re.search(r"Rs ([\d,]+)$", at.group(1)).group(1)))
+
+
 def tally(folder):
     o, t = Own(), Tally(folder)
     pd, np = o.pd, o.np
@@ -391,12 +405,11 @@ def tally(folder):
     rank = sorted(lost.items(), key=lambda kv: -kv[1][0])[:3]
     for room, (rs, h) in rank:
         short = re.sub(r"^141 ", "", room)
-        m = re.search(re.escape(short) + r".{0,40}?\n.*?Left on (\d+) h.*?"
-                      r"Rs ([\d,]+)", s, flags=re.S)
-        t.add("CEO", "%s, Rs" % short, num(m.group(2)) if m else None, rs,
-              .03, 10)
-        t.add("CEO", "%s, hours" % short, num(m.group(1)) if m else None, h,
-              .03, 1)
+        said = thing_to_do(s, short)
+        t.add("CEO", "%s, Rs" % short, said[1] if said else None, rs, .03, 10)
+        if not said or said[0] is not None:     # else: "On since 19:27"
+            t.add("CEO", "%s, hours" % short, said[0] if said else None, h,
+                  .03, 1)
     # the rooms a camera read in both weeks
     both = [r for r in o.read if o.read_hours(r, week) >= 1
             and o.read_hours(r, before) >= 1]
@@ -445,7 +458,7 @@ def tally(folder):
     s, at = t.page("only", "front")
     now = {c: o.people_at(c, at) for c in CAMPUSES}
     t.add("Front door", "people in, both campuses", t.find(
-        s, r"(\d+) people in the office across"),
+        s, r"(\d+) (?:people|person) in the office across"),
         {x[0] + y[0] for x in now[CAMPUSES[0]] for y in now[CAMPUSES[1]]})
     t.add("Front door", "rooms in use, both", t.find(
         s, r"(\d+) rooms in use"),
@@ -465,7 +478,7 @@ def tally(folder):
             cut[c], r"Rooms in use\s+(\d+) /"), {x[1] for x in now[c]})
         t.add("Front door", "%s busiest today" % c, t.find(
             cut[c], r"Busiest today\s+(\d+)"),
-            {int(head[day & (o.ns <= at.value - k * 60 * 10 ** 9)].max())
+            {int(head[day & (o.ns <= at.value - k * 60 * 10 ** 9)].max(initial=0))
              for k in range(LATE + 1)}, 0, 1)
         ten = o.tenth(c, at)
         m = re.search(r"First 10 in\s+(\d+):(\d+)", cut[c])
@@ -489,12 +502,15 @@ def tally(folder):
     for c in CAMPUSES:
         here, _ = o.inside(c)
         s, at = t.page(c, "Today")
-        t.add(c + " Today", "people in", t.find(
-            s, r"(\d+) people in \d+ of"), {x[0] for x in o.people_at(c, at)})
-        t.add(c + " Today", "rooms in use", t.find(
-            s, r"\d+ people in (\d+) of"), {x[1] for x in o.people_at(c, at)})
-        t.add(c + " Today", "rooms", t.find(
-            s, r"\d+ people in \d+ of (\d+)"), {len(here) - sum(
+        none = re.search(r"[Nn]obody in any of (\d+) rooms", s)
+        t.add(c + " Today", "people in", 0 if none else t.find(
+            s, r"(\d+) (?:people|person) in \d+ of"),
+              {x[0] for x in o.people_at(c, at)})
+        t.add(c + " Today", "rooms in use", 0 if none else t.find(
+            s, r"\d+ (?:people|person) in (\d+) of"),
+              {x[1] for x in o.people_at(c, at)})
+        t.add(c + " Today", "rooms", num(none.group(1)) if none else t.find(
+            s, r"\d+ (?:people|person) in \d+ of (\d+)"), {len(here) - sum(
                 a <= w.tz_convert(Z).strftime("%H:%M") < b
                 for r, (a, b) in o.private.items() if r in here)
                 for w in (at, at - o.pd.Timedelta(minutes=LATE))})
@@ -502,6 +518,14 @@ def tally(folder):
         t.add(c + " Monitor", "people in", t.find(
             s, r"People in now\s+(\d+)"), {x[0] for x in o.people_at(c, at)})
         s, _ = t.page(c, "Savings & peak")
+        t.add(c + " Savings", "whole days of this week",
+              t.find(s, r"(\d+) whole days this week") or 0,
+              sum(o.watched[o.day == 28 - k].sum() >= 20 * 60
+                  for k in range(7, 0, -1)))
+        t.add(c + " Savings", "whole days of the week before",
+              t.find(s, r"whole days this week, (\d+) the week before"),
+              sum(o.watched[o.day == 28 - k].sum() >= 20 * 60
+                  for k in range(14, 7, -1)))
         t.add(c + " Savings", "7 days with nobody in, Rs", t.find(
             s, r"Could have been saved.*?Rs ([\d,]+)"), mine[c], .01, 5)
         rs, peak, kwh = o.ac(c, week)
@@ -627,6 +651,14 @@ def main():
             p.wait()
         subprocess.call([sys.executable, os.path.abspath(__file__), folder,
                          "--render", "only"], stderr=subprocess.DEVNULL)
+    else:
+        # pages of another day beside today's rows: every figure would be a NO
+        old = [f for f in glob.glob(os.path.join(folder, "only_*.txt"))
+               if time.localtime(os.path.getmtime(f))[:3]
+               != time.localtime()[:3]]
+        if old:
+            sys.exit("--keep: those pages were drawn on another day; run it"
+                     " without --keep")
     rows = tally(folder)
     with open(os.path.join(folder, "tally.csv"), "w", newline="",
               encoding="utf-8") as f:
@@ -634,6 +666,8 @@ def main():
                                   "same")] + rows)
 
     def show(v):
+        if isinstance(v, set):          # a figure of now that is not there
+            return "/".join(show(x) for x in sorted(v)) or "-"
         return v if isinstance(v, str) else (
             "%.2f" % v if abs(v) < 20 and v != int(v)
             else format(int(round(v)), ","))

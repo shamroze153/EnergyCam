@@ -19,3 +19,13 @@ dashboard or the loop. Output goes to `frames/walk_test/` (local, git-ignored).
 
 Measured 13 Dec 2026 after the fixes: walking without a frame over 120 ms; a floor change
 0.4-0.6 s under the loading card. Not yet measured on a real phone.
+
+Since 23 Dec 2026 (all of them read `TWIN_PORT`, when 8652 is taken):
+
+4. `python walk_tools/twin_prof.py <tag> [phone|laptop] [141] [load] [turn] [live] [walk] [leak]` -- the whole
+   3D measured the same way before and after a change: opening, turning in every view, live figures, the walk.
+   Run the old and the new one right after each other: the laptop is never idle.
+5. `python walk_tools/twin_shots.py <folder> <tag> [phone]` and `tree_shots.py <folder> <tag> [phone] [hour=16]`
+   -- the same views as pictures, to lay a change beside what was there. The folder under `frames/`.
+6. `python walk_tools/far_shapes.py` and `make_trees.py` -- make `static/far` (light copies of the people and
+   plants) and `static/trees`.

@@ -2390,3 +2390,7 @@ days ago: 0.9 s.
 * 23 Dec 23:21. "Cut the bill" in the 3D. Its sums in the browser against `cut_bill.saved`: 312 settings a campus, none differs.
   On the real page, both campuses, laptop and phone: opened by the chat's link in 18-31 s, no error. Found on the way: 140-H's
   December bill was typed without its MDI, which had hidden the peak lever and priced a unit too high; now neither happens.
+* 24 Dec 06:10. "Against last week" (CEO view, Savings) set seven days beside six: Rs 810 for 925. `TWO_WEEKS`; the tally counts the days now.
+* 24 Dec 07:00. The 3D of 140-H new: joined drawing, sky and trees, the rooms after his photos, sixteen different people. On the
+  laptop the whole building went from 67 ms a frame to 17, 2,824 draws to 298; the walk as before (17). Not measured on a real
+  phone. The thirteen photo patches are from his own phone photos of 10 and 14 December, bare surfaces, each looked at full size.

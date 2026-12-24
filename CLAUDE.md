@@ -164,6 +164,16 @@ no AC in an empty room (the week's share of the seen ACs' units), the peak under
 * Everything is said as an estimate. A bill typed without its MDI moves neither the peak nor the rate.
 * A link opens it: `?campus=140-H&view=3D&ask=bill`; the ask box has its button, "Ways to save" in the chat links to it.
 
+The 3D, 24 Dec (three agents' work joined; `docs/twin_3d.md` says how each part is made):
+* Drawn joined (`joinLot`): the still pieces of some twelve places are one drawing, so the whole of 140-H is 300 draws, not 2,800, and
+  nothing is drawn while nothing changes. A piece that changes later says so (`joinAgain(place)`), one that moves has
+  `userData.moves`, and whatever changes the picture calls `invalidate(ms)`.
+* Trees: `walk_tools/make_trees.py` grows them (`static/trees`, no download). People: `static/humans/people*.bin`, sixteen and the
+  walker, `window.twinWalk.folk`; after changing them run `walk_tools/far_shapes.py`. None is a real person.
+* Surfaces and furniture of 140-H from his own phone photos (`static/tex/photo_*`, rule 1 above) and drawn ones
+  (`walk_tools/real_tex.py`). The sheets real / before / now are in frames/for_shamroze/real_rooms (local, never in git).
+* To look: `walk_tools/preview.py` (TWIN_PORT), then `twin_shots.py`, `people_try.py`, `tree_shots.py`, `ask_try.py`, `cut_try.py`.
+
 Every camera's view (23 Dec, 17:00; `view_check.py`): 141-D Squat Wolf Room 2's camera was unplugged, its recorder went on
 answering with "HIKVISION" on black, and the room read "empty" for days; and two cameras of 141's 2nd floor had changed
 places on cd_xvr1 since the weekend of 19 December (ch 11 and 12: the corridor's people counted in Room 24).
@@ -197,6 +207,7 @@ a "NO" is a failed night job. It caught 7 on that morning's pages. Run it after 
 * Waste = a unit seen on with nobody in (`waste_rs`), everywhere. "More units than the people needed" (`over_rs`) is a
   rule of thumb and stands by itself (`energy_rooms.too_many`), never in "could have been saved".
 * "The last 7 days" = seven finished days: `week_ledgers(days=8)` is those and today. Never six and today.
+  Two weeks side by side are `days=TWO_WEEKS` (15): with 14 the week before had six days (24 Dec, Rs 810 for 925).
 * A running AC's hour is half its rating wherever it is said (`live_ac.page(duty=)`, the Monitor), as the ledger has it.
 * 140-H's bill: the days to come at the level of the last seven days (`energy_view.now_means`), not of four weeks: on the
   days already read that was out by 10-15%, the four weeks' by 27% too high (use falls with the cold).
