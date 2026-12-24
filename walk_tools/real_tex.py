@@ -102,3 +102,10 @@ near = np.maximum.reduce([joint, np.roll(joint, 1, 0) * 0.6, np.roll(joint, 1, 1
 v = 0.56 + 0.13 * (out - 0.5) + 0.09 * soft + 0.05 * fine + 0.045 * vein - 0.2 * near
 save("stonewall_diff", np.dstack([v * 1.02, v * 0.985, v * 0.93]), 66)
 normal("stonewall", out * 0.55 + 0.12 * soft + 0.1 * fine - 0.3 * near, 1.5, 62)
+
+# the basement's brick wall: terracotta all over, courses of 0.1 m, every second brick standing a little out: 1.6 m
+yy, xx = np.mgrid[0:N, 0:N]; row = yy // 32; bx = (xx + (row % 2) * 32) % N; col = bx // 32; fx, fy = bx % 32, yy % 32; stands = (col + row // 2) % 2 == 0
+joint = ((fx < 1) & ~stands) | (fy < 1); under = (fy < 5) & (np.roll(np.roll(stands, 32, 0), 0, 1)) & ~stands; soft = noise(rs, 7, 7); fine = noise(rs, 110, 110)
+v = 1 + 0.035 * soft + 0.03 * fine + 0.02 * stands - 0.10 * joint - 0.42 * under * (1 - fy / 7.0) + 0.10 * (stands & (fy < 3))
+save("brick_diff", np.dstack([0.80 * v, 0.455 * v, 0.325 * v]), 66)
+normal("brick", stands * 0.5 - 0.35 * joint + 0.05 * fine + 0.05 * soft, 1.3, 62)
