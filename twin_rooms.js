@@ -1047,74 +1047,118 @@ function dressPlant(m) {
   v.scale.setScalar(s); v.position.copy(m.position); v.position.y -= r * 0.75; v.rotation.y = (m.userData.seed || 0) % 6;
   m.parent.add(v); m.visible = false; m.userData.real = true; plantsDressed++; tagStill(v); joinAgain(placeOf(m));
 }
-// 24 Dec: a frond is a picture of leaflets on a bent strip (it was one flat green blade: the most toy-like
-// thing in the garden). The picture is drawn here, once: a stem and some ninety narrow leaflets a side.
-const FROND = tex(512, 160, (g, w, h) => {
-  const q = rnd(613), m = h / 2; g.clearRect(0, 0, w, h);
-  for (const back of [1, 0]) for (let i = 0; i < 88; i++) for (const s of [-1, 1]) {
-    const t = (i + q() * 0.8) / 88, x = 10 + t * (w - 40), L = (h * 0.5 - 3) * Math.sin(Math.PI * Math.min(1, 0.16 + t * 0.9)) ** 0.7 * (0.82 + q() * 0.18), lean = 16 + 34 * t + q() * 8, b = 2.6 - 1.1 * t;
-    const v = 0.72 + q() * 0.5 - back * 0.25; g.fillStyle = 'rgb(' + [84 * v, 118 * v, 48 * v].map(Math.round).join(',') + ')';
-    g.beginPath(); g.moveTo(x - b, m); g.quadraticCurveTo(x + lean * 0.45, m + s * L * 0.62, x + lean, m + s * L); g.quadraticCurveTo(x + lean * 0.62 + b, m + s * L * 0.55, x + b, m); g.fill(); }
-  g.strokeStyle = '#a9a865'; g.lineCap = 'round'; for (let i = 0; i < 40; i++) { g.lineWidth = 5.2 - 4 * i / 40; g.beginPath(); g.moveTo(i / 40 * (w - 26), m); g.lineTo((i + 1.2) / 40 * (w - 26), m); g.stroke(); } });
-FROND.wrapS = FROND.wrapT = THREE.ClampToEdgeWrapping;
-function frond(len, droop) {
-  // a strip that bends down to its tip, the leaflets hanging a little on either side of the stem
-  const geo = new THREE.PlaneGeometry(len, 0.72, 8, 2); geo.rotateX(-Math.PI / 2); geo.translate(len / 2, 0, 0);
-  const p = geo.attributes.position, col = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    const t = p.getX(i) / len; p.setY(i, 0.10 * Math.sin(t * Math.PI) - droop * t * t * len - Math.abs(p.getZ(i)) * (0.28 + 0.35 * t)); p.setX(i, p.getX(i) * (1 - 0.12 * droop * t));
-    const s = 0.62 + 0.38 * Math.min(1, t * 1.6); col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = s;       // (darker in the crown, where they shade each other)
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, frondMat); m.castShadow = true; return m;
-}
-const frondMat = new THREE.MeshStandardMaterial({map: FROND, alphaTest: 0.35, vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, envMapIntensity: 0.6});
+// 24 Dec (Shamroze: the trees absolutely real): the trees are grown, not drawn. Limbs that fork the way their
+// kind does, bark with relief, every leaf a small bent card with the leaf's own picture on it and the light
+// coming through it (static/trees, made by walk_tools/make_trees.py). The kinds are those of his photos of
+// 15 December: the flame tree over the garden's end wall, frangipani, fan palms along the west alley, feather
+// palms, the dense upright trees of the street. A tree is only a place here (its kind, size and turn); GROVE
+// draws all of a kind at once, the light copy of it past TREE_FAR metres, in the walk too (groveSync).
+const TREE_M = {flame0: 5.0, flame1: 4.4, frangi0: 2.6, frangi1: 2.3, street0: 5.0, street1: 4.4, court0: 5.8, feather0: 2.6, feather1: 4.6, fan0: 1.1};      // as tall as each was grown (a palm: its trunk)
+const TREES_AT = {      // which stand where, in the order a place plants them
+  'Garden': [['frangi0', 2.7], ['feather0', 2.3], ['frangi1', 2.4], ['flame0', 5.2], ['fan0', 1.2], ['feather0', 2.7], ['feather1', 4.0]],
+  'H Smoking Area': [['flame1', 4.6]], 'H Street': [['feather1', 5.0]],
+};
+const GROVE = [], groveG = new THREE.Group(), TREE_FAR = phone ? 13 : 24, swayU = {value: 0}, seeU = {value: new THREE.Vector4()}, swayT = {at: 0, v: 0};
+let groveKey = '', treesAsked = false; const treeShape = new Map(), treeDraw = new Map();
+groveG.matrixAutoUpdate = false; root.add(groveG);
 function tree(x, z, h, g, palm) {
-  const t = new THREE.Group(); t.position.set(x, 0, z); g.add(t);
-  cyl(0.09, 0.14, h, new THREE.MeshStandardMaterial({color: 0x6b5a45, roughness: 1}), 0, h / 2, 0, t);
-  const seed = 97 + Math.round(x * 13 + z * 7);
-  if (palm) {
-    const q = rnd(seed);
-    // (the young ones stand up in the middle, the old ones hang)
-    for (let i = 0; i < 16; i++) { const a = i / 15;
-      const f = frond(1.35 + q() * 0.35 - (1 - a) * 0.25, 0.22 + a * 0.42 + q() * 0.12); f.position.y = h - 0.04;
-      f.rotation.order = 'YXZ'; f.rotation.y = i * 2.39996 + q() * 0.3; f.rotation.z = 0.95 - a * 1.05 + q() * 0.18; t.add(f);
+  const t = new THREE.Group(), o = new THREE.Object3D(); t.position.set(x, 0, z); t.add(o); g.add(t);
+  const place = placeOf(g), row = place && (TREES_AT[place] || [])[GROVE.filter(e => e.place === place).length], seed = 97 + Math.round(x * 13 + z * 7), q = rnd(Math.abs(seed) + 1); q();
+  const kind = typeof palm === 'string' ? palm : row ? row[0] : palm ? (h > 3.4 ? 'feather1' : 'feather0') : seed % 2 ? 'street0' : 'street1';
+  const tall = row ? row[1] : palm ? h : h + 1.6;
+  o.rotation.y = q() * 6.283; o.scale.setScalar(tall / TREE_M[kind] * (0.94 + q() * 0.12)); GROVE.push({t, o, kind, place, near: false});
+  if (segRec) segRec.push({o: t, len: 0.32, d: null, h: Math.max(h, 2.2), sq: 1});   // walk mode goes round the trunk; the camera comes before it
+  groveKey = ''; if (treesAsked === 'none') drawnTree(GROVE[GROVE.length - 1]); else askTrees(); return t;
+}
+// (where static/trees cannot be had, the drawn ones stand: a trunk, fronds that droop or clumps of leaves)
+function frond(len, droop) {
+  const geo = new THREE.PlaneGeometry(len, 0.42, 8, 2); geo.rotateX(-Math.PI / 2); geo.translate(len / 2, 0, 0);
+  const p = geo.attributes.position, col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const f = p.getX(i) / len, g = 0.10 + 0.07 * (1 - f);
+    p.setZ(i, p.getZ(i) * (1 - f * 0.85) * (0.6 + 0.4 * Math.sin(Math.min(1, f * 3) * Math.PI / 2))); p.setY(i, -droop * f * f * len + Math.abs(p.getZ(i)) * 0.35);
+    col[i * 3] = g * 0.75; col[i * 3 + 1] = g * 1.35; col[i * 3 + 2] = g * 0.42; }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, leafMat); m.castShadow = true; return m;
+}
+function drawnTree(e) {
+  const palm = /^f(ea|an)/.test(e.kind), h = TREE_M[e.kind] * e.o.scale.x * (palm ? 1 : 0.6), q = rnd(97 + GROVE.indexOf(e)); if (e.drawn) return; e.drawn = true;
+  cyl(0.09, 0.14, h, new THREE.MeshStandardMaterial({color: 0x6b5a45, roughness: 1}), 0, h / 2, 0, e.t);
+  for (let i = 0; i < (palm ? 9 : 5); i++) { const c = palm ? frond(1.5, 0.35 + q() * 0.2) : clump(0.55 - i * 0.05, 97 + i); if (palm) { c.position.y = h; c.rotation.y = i * 0.698 + q() * 0.3; } else c.position.set((q() - 0.5) * 1.1, h + i * 0.24, (q() - 0.5) * 1.1); e.t.add(c); }
+  tagStill(e.t); if (e.place) joinAgain(e.place);
+}
+// a leaf lets the sun through: seen against it, it glows; its light is the crown's, not each card's own side.
+// Wood and leaves bend with the same slow wind, by swayU, which runs only while pictures are drawn.
+const SWAY = 'uniform float uSway;\n', SWAYS = `#include <begin_vertex>
+#ifdef USE_INSTANCING
+{ float ph = dot(instanceMatrix[3].xz, vec2(1.7, 2.3)), up = max(0.0, position.y), k = up * up * 0.0021;
+  transformed.x += k * (sin(uSway * 0.9 + ph) + 0.5 * sin(uSway * 1.9 + ph * 2.0)); transformed.z += k * 0.8 * sin(uSway * 0.7 + ph * 1.3);
+  #ifdef USE_ALPHATEST
+  transformed.y += 0.014 * sin(uSway * 2.6 + position.x * 5.0 + position.z * 4.0); transformed.x += 0.010 * sin(uSway * 3.3 + position.y * 6.0);
+  #endif
+}
+#endif`;
+function leafShader(s) {
+  s.uniforms.uSway = swayU; s.uniforms.uSee = seeU; s.vertexShader = SWAY + s.vertexShader.replace('#include <begin_vertex>', SWAYS);
+  s.fragmentShader = 'uniform vec4 uSee;\n' + s.fragmentShader
+    // (its edge as wide as a point on the screen, whatever the distance: coverage, where the picture has several samples a point)
+    .replace('#include <alphatest_fragment>', `{ vec2 tx = dFdx(vMapUv) * 1024.0, ty = dFdy(vMapUv) * 1024.0; float a = diffuseColor.a * (1.0 + 0.30 * max(0.0, 0.5 * log2(max(dot(tx, tx), dot(ty, ty)))));
+  a = clamp((a - 0.45) / max(fwidth(a), 0.001) + 0.5, 0.0, 1.0);
+  // in the walk: leaves between the camera and the figure step aside
+  if (uSee.w > 0.5) { vec3 p = -vViewPosition; float k = dot(p, uSee.xyz) / dot(uSee.xyz, uSee.xyz), r = length(p - clamp(k, 0.0, 1.0) * uSee.xyz);
+    if (k < 1.05) a *= step(fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))), 0.06 + smoothstep(0.55, 1.7, r)); }
+  diffuseColor.a = a; if (a < 0.05) discard; }`)
+    .replace('#include <normal_fragment_begin>', 'float faceDirection = gl_FrontFacing ? 1.0 : -1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+    .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
+#if NUM_DIR_LIGHTS > 0
+{ float thru = pow(saturate(dot(geometryViewDir, -directLight.direction)), 3.0) * 0.70 + 0.24 * saturate(0.45 - 0.55 * dot(geometryNormal, directLight.direction));
+  reflectedLight.directDiffuse += directLight.color * thru * diffuseColor.rgb * vec3(1.30, 1.25, 0.45) * RECIPROCAL_PI; }
+#endif`);
+}
+function woodShader(s) { s.uniforms.uSway = swayU; s.vertexShader = SWAY + s.vertexShader.replace('#include <begin_vertex>', SWAYS); }
+const leafStuff = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.80, side: THREE.DoubleSide, envMapIntensity: 0.45, alphaTest: 0.45, alphaToCoverage: true,
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor});
+const woodStuff = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.95, envMapIntensity: 0.6, normalScale: new THREE.Vector2(1.3, 1.3)});
+leafStuff.onBeforeCompile = leafShader; woodStuff.onBeforeCompile = woodShader;
+async function askTrees() {
+  if (treesAsked) return; treesAsked = true;
+  try {
+    const at = f => new URL('app/static/trees/' + f, document.baseURI).href, bm = /Chrome\//.test(navigator.userAgent) && typeof createImageBitmap === 'function' ? new THREE.ImageBitmapLoader().setOptions({imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none'}) : null;
+    const pic = (f, srgb) => new Promise((yes, no) => (bm || new THREE.TextureLoader()).load(at(f), x => { const t = bm ? new THREE.Texture(x) : x; if (bm) t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapT = f === 'leaves.webp' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = phone ? 2 : 6; t.needsUpdate = true; yes(t); }, undefined, no));
+    const [list, leaf, bark, relief] = await Promise.all([readShapes(at(phone ? 'trees.bin' : 'trees_hd.bin')), pic('leaves.webp', true), pic('bark.webp', true), pic('bark_n.webp', false)]);
+    leafStuff.map = leaf; woodStuff.map = bark; woodStuff.normalMap = relief;
+    for (const x of [leaf, bark, relief]) { R.initTexture(x); await new Promise(r => setTimeout(r, 0)); }
+    for (const {name, g} of list) treeShape.set(name, g);
+    groveKey = ''; invalidate(500);
+  } catch (e) { console.warn('trees', e); treesAsked = 'none'; GROVE.forEach(drawnTree); R.shadowMap.needsUpdate = true; invalidate(600); }
+}
+const _sv = new THREE.Vector3(), _sm = new THREE.Matrix4();
+function groveSync(now) {
+  // what is shown and which stand near: looked at in every drawn picture, laid out again only when it changes
+  const idle = now - swayT.at > 250; swayT.v = idle ? 0 : Math.min(1, swayT.v + 0.02); if (now > dirty - 350) swayT.v *= 0.86; if (!idle) swayU.value += Math.min(0.06, (now - swayT.at) / 1000) * swayT.v; swayT.at = now;
+  if (!treeShape.size) return;
+  if (walkSt && walkSt.on) { _sv.set(MX * (walkSt.p[0] - cx), walkSt.l * LEVEL + 1.1 + (walkSt.y || 0), walkSt.p[1] - cz).applyMatrix4(_sm.copy(cam.matrixWorld).invert()); seeU.value.set(_sv.x, _sv.y, _sv.z, 1); } else seeU.value.w = 0;
+  const X = MX * cam.position.x, Y = cam.position.y, Z = cam.position.z; let key = view;
+  for (const e of GROVE) {
+    let p = e.t; while (p && p !== root && p.visible) p = p.parent; e.on = p === root;
+    if (e.on) { if (!e.m) { e.t.updateWorldMatrix(true, true); e.m = new THREE.Matrix4().multiplyMatrices(root.matrixWorld.clone().invert(), e.o.matrixWorld); }
+      const m = e.m.elements, d = Math.hypot(m[12] - X, m[13] + 2 - Y, m[14] - Z); e.near = d < TREE_FAR * (e.near ? 1.08 : 1); }
+    key += e.on ? e.near ? 'n' : 'f' : '-';
+  }
+  if (key === groveKey) return; groveKey = key;
+  const by = new Map();
+  for (const e of GROVE) if (e.on) { const k = e.kind + (e.near ? ':near' : ':far'); if (!by.has(k)) by.set(k, []); by.get(k).push(e.m.elements); }
+  for (const [k, d] of treeDraw) if (!by.has(k)) d.forEach(m => { m.visible = false; });
+  for (const [k, at] of by) {
+    let d = treeDraw.get(k); const [kind, far] = k.split(':');
+    if (!d || d[0].instanceMatrix.count < at.length) {
+      if (d) d.forEach(m => { groveG.remove(m); m.dispose(); });
+      d = ['wood', 'leaf'].map(p => { const m = new THREE.InstancedMesh(treeShape.get(kind + ':' + p + ':' + far), p === 'wood' ? woodStuff : leafStuff, at.length + 2);
+        m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true; m.userData.noAO = true; m.userData.wait = true; groveG.add(m); m.updateMatrixWorld(true);
+        const go = () => { m.userData.wait = false; m.visible = m.count > 0; R.shadowMap.needsUpdate = true; invalidate(300); }; compile([m]).then(go, go); return m; });
+      treeDraw.set(k, d);
     }
-  } else { for (let i = 0; i < 4; i++) { const b = clump(0.5 - i * 0.06, seed + i); b.position.set((i % 2 - 0.5) * 0.5, h + i * 0.25, (i > 1 ? 0.3 : -0.3)); t.add(b); }
-    realTree(t, h, seed); }
-  if (segRec) segRec.push({o: t, len: 0.32, d: null, h, sq: 1});   // walk mode goes round the trunk; the camera comes before it
-  return t;
-}
-// 15 Dec (Shamroze, a friend's 3D: "aik dam real lag ra"): the leafy trees become Poly Haven's
-// scanned Pachira (CC0, static/plants/pachira, 512-px textures), one of its four, as tall as
-// the drawn tree; the drawn trunk and clumps stay until it has loaded, and if it never does.
-const REAL_TREES = []; let pachira = null, pachiraAsked = false;
-function realTree(t, h, seed) {
-  REAL_TREES.push({t, h, seed});
-  if (pachira) return dressTree(REAL_TREES[REAL_TREES.length - 1]);
-  askPachira();
-}
-function askPachira() {
-  if (pachiraAsked) return; pachiraAsked = true;
-  let url; try { url = new URL('app/static/plants/pachira/pachira.gltf', document.baseURI).href; } catch (e) { return; }
-  new GLTFLoader().load(url, gl => {
-    const parts = 'abcd'.split('').map(k => { const v = new THREE.Group();
-      for (const n of ['bark', 'leaves']) { const o = gl.scene.getObjectByName('pachira_aquatica_01_' + n + '_' + k); if (o) v.add(o.clone()); }
-      v.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material.side = THREE.DoubleSide; } });
-      const bb = new THREE.Box3().setFromObject(v), c = bb.getCenter(new THREE.Vector3());
-      v.children.forEach(o => o.position.sub(new THREE.Vector3(c.x, bb.min.y, c.z)));
-      v.userData.h = bb.max.y - bb.min.y; return v; }).filter(v => v.children.length && v.userData.h > 0.1);
-    if (!parts.length) return;
-    parts.forEach(v => v.children.forEach(o => INST.set(o.geometry, 'p:' + o.name)));
-    pachira = parts; REAL_TREES.forEach(dressTree);
-    try { R.shadowMap.needsUpdate = true; invalidate(600); } catch (e) {}
-  }, undefined, () => {});
-}
-function dressTree(e) {
-  if (!pachira || e.t.userData.real) return;
-  const v = pachira[e.seed % pachira.length].clone(), s = (e.h + 1.1) / v.userData.h;
-  v.scale.setScalar(s); v.rotation.y = e.seed % 7;
-  e.t.children.forEach(c => { c.visible = false; }); e.t.add(v); e.t.userData.real = true; tagStill(v); joinAgain(placeOf(e.t));
+    for (const m of d) { m.count = at.length; at.forEach((e, i) => m.instanceMatrix.array.set(e, i * 16)); m.instanceMatrix.needsUpdate = true; m.visible = !m.userData.wait; }
+  }
+  R.shadowMap.needsUpdate = true;
 }
 function bushes(x0, z0, w, d, g, n) {
   const bed = box(w, 0.3, d, M.white, x0 + w / 2, 0.15, z0 + d / 2, g); box(w - 0.1, 0.02, d - 0.1, M.soil, x0 + w / 2, 0.31, z0 + d / 2, g);
@@ -2265,21 +2309,8 @@ function buildCourtyard(r, g) {
   // the putting green: a lighter mat with its cup
   box(1.6, 0.012, 0.55, new THREE.MeshStandardMaterial({color: 0x6fbf4a, roughness: 0.9}), tcx, 0.046, tz0 + 1.0, g).castShadow = false;
   const cup = new THREE.Mesh(new THREE.CircleGeometry(0.05, 16), M.black); cup.rotation.x = -Math.PI / 2; cup.position.set(tcx + 0.55, 0.053, tz0 + 1.0); g.add(cup);
-  // the two trees, grey-brown bark, a little out of true, up into the void
-  const bark = tex(128, 256, (c, w, h) => { c.fillStyle = '#6b5a4a'; c.fillRect(0, 0, w, h); const q = rnd(139);
-    for (let i = 0; i < 260; i++) { const v = 70 + q() * 70; c.fillStyle = 'rgba(' + v + ',' + (v - 10) + ',' + (v - 22) + ',.55)'; c.fillRect(q() * w, q() * h, 2 + q() * 5, 12 + q() * 40); } });
-  const barkM = new THREE.MeshStandardMaterial({map: bark, roughness: 1}), TALL = LEVEL + 2.4;
-  for (const [x, z, rr, lean, seed] of [[vx0 + 1.4, vz0 + 2.0, 0.17, 0.03, 1511], [vx1 - 1.5, vz1 - 2.2, 0.15, -0.04, 1523]]) {
-    const t = cyl(rr * 0.8, rr * 1.2, TALL, barkM, x, TALL / 2, z, g, 14); t.rotation.z = lean;
-    if (segRec) segRec.push({o: t, len: rr * 2.4, d: null, h: TALL, sq: 1});
-    const q = rnd(seed);
-    for (let i = 0; i < 4; i++) { const br = new THREE.Group(); br.position.set(x, 2.4 + i * 0.9, z); br.rotation.y = i * 1.9 + q(); g.add(br);
-      const b = cyl(0.035, 0.065, 1.2, barkM, 0.42, 0.4, 0, br, 8); b.rotation.z = -0.95; }
-    // 15 Dec: the crown a group, so the scanned Pachira (realTree) takes its place when it loads
-    const crown = new THREE.Group(); crown.position.set(x, TALL - 3.2, z); g.add(crown);
-    for (let i = 0; i < 7; i++) { const c = clump(0.5 + q() * 0.35, seed + i); c.userData.noReal = true; c.position.set((q() - 0.5) * 1.9, 1.5 + q() * 1.8, (q() - 0.5) * 1.9); crown.add(c); }
-    realTree(crown, 2.6, seed);
-  }
+  // the two trees, grey-brown bark, up into the void (24 Dec: grown, see tree())
+  for (const [x, z] of [[vx0 + 1.4, vz0 + 2.0], [vx1 - 1.5, vz1 - 2.2]]) tree(x, z, LEVEL + 3.0, g, 'court0');
   // cast-iron park benches with red-brown slats, facing the grass
   const slat = new THREE.MeshStandardMaterial({color: 0x8a4a2e, roughness: 0.75}), iron = new THREE.MeshStandardMaterial({color: 0xcfd2d4, roughness: 0.35, metalness: 0.7});
   const seats = [];
@@ -3636,7 +3667,7 @@ function westExit(g, X, Z, tex) {
   for (let z = pz0 + 0.4, k = 0; z < pz1 - 0.2; z += 0.55, k++) {
     const s = clump(0.24 + (k % 3) * 0.05, 700 + k); s.userData.light = 1; s.position.set(X(pl + 0.27), 0.66 + (k % 2) * 0.06, Z(z)); g.add(s);
     for (let m = 0; m < 3; m++) { const f = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), mari); f.position.set(X(pl + 0.12 + m * 0.14), 0.52, Z(z + 0.22)); g.add(f); }
-    if (k % 6 === 2) { const sr = segRec; segRec = null; tree(X(pl + 0.27), Z(z), 2.5, g, true); segRec = sr; }
+    if (k % 6 === 2) { const sr = segRec; segRec = null; const f = tree(X(pl + 0.27), Z(z), 0.9 + (k % 4) * 0.12, g, 'fan0'); f.position.y = 0.42; segRec = sr; }
   }
   // the building's side: AC outdoor units on brackets, the basement's low windows under them
   for (let z = 16.2, k = 0; z < 33.2; z += 2.3, k++) {
@@ -3652,7 +3683,7 @@ function westExit(g, X, Z, tex) {
   const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.15, 20), new THREE.MeshStandardMaterial({color: 0xe0b23a, roughness: 0.6}));
   tank.position.set(X(yx + 0.65), -DROP + 0.6, Z(yz + 0.65)); g.add(tank);
   box(0.6, 0.5, 0.5, new THREE.MeshStandardMaterial({color: 0x9a6b3f, roughness: 0.8}), X(yx + 1.9), -DROP + 0.27, Z(yz + 0.45), g);
-  { const sr = segRec; segRec = null; const y = tree(X(yx + 0.8), Z(yz + yd - 0.8), 4.0, g, false); y.position.y = -DROP; segRec = sr; }
+  { const sr = segRec; segRec = null; const y = tree(X(yx + 0.8), Z(yz + yd - 0.8), 5.2, g, 'street1'); y.position.y = -DROP; segRec = sr; }
   // the blue steel door at the alley's end (on its hinge by the building, out onto the street in a drill)
   // (15 Dec, his photos 140-143: nothing over it -- no wall, no sign, open to the sky)
   wb(0.18, H + DROP, 0.18, X(dx0 - 0.09), (H - DROP) / 2, Z(dz));
@@ -4256,11 +4287,19 @@ const sent = new Set(), warmed = new Set();
 // the lights alone stand for the scene (compile looks through all of it for them)
 const lit = {isScene: true, traverseVisible: f => { f(hemi); f(key); }, get environment() { return scene.environment; }, get fog() { return scene.fog; }, get background() { return null; }};
 const compile = list => R.compileAsync({traverse: f => list.forEach(f), traverseVisible: () => {}}, cam, lit);
+let linking = 0;
+// everything on screen made ready beside the page, before its first picture (the walk's floors, under the
+// loading card): waited for in the picture itself, the graphics card's programs stopped a cold first walk for seconds
+async function allReady(most) {
+  const list = [], end = performance.now() + most, rest = ms => new Promise(r => setTimeout(r, ms)); scene.traverseVisible(o => { if ((o.isMesh || o.isSprite) && o.material) list.push(o); });
+  for (const s of warm(list, 'walk')) { if (performance.now() > end) return; await rest(s === 'wait' ? 12 : 0); }
+  while (linking > 0 && performance.now() < end) await rest(12);
+}
 function* warm(list, name) {
-  let left = 0; const by = new Map();
+  let left = 0; const by = new Map(), done = () => { left--; linking--; };
   for (const o of list) { const m = o.material; if (!m || Array.isArray(m)) continue; const k = m.uuid + (o.isInstancedMesh ? 'i' : '') + (o.receiveShadow ? 's' : ''); if (!warmed.has(k)) { warmed.add(k); by.set(k, o); } }
   const all = [...by.values()];
-  for (let i = 0; i < all.length; i += 3) { left++; const done = () => { left--; }; compile(all.slice(i, i + 3)).then(done, done); yield 'programs ' + name; }
+  for (let i = 0; i < all.length; i += 3) { left++; linking++; compile(all.slice(i, i + 3)).then(done, done); yield 'programs ' + name; }
   for (const o of all) for (const k of ['map', 'normalMap', 'roughnessMap', 'alphaMap']) { const x = o.material[k];
     if (x && x.image && !sent.has(x.source)) { sent.add(x.source); R.initTexture(x); yield 'picture ' + name; } }
   for (let i = 0; left && i < 400; i++) yield 'wait';
@@ -4344,17 +4383,21 @@ function herdSync() {
   };
   for (const p of HERD.values()) { draw(p, 'mn', p.geo, p.a, p.n); draw(p, 'mf', p.far || p.geo, p.b, p.f); }
 }
-async function loadFar() {
-  try {
-    const res = await fetch(new URL('app/static/far/' + (phone ? 'far.bin' : 'far_hd.bin'), document.baseURI).href); if (!res.ok) return;
+async function readShapes(url) {
+    const res = await fetch(url), out = []; if (!res.ok) throw new Error(url);
     const buf = await res.arrayBuffer(), n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); let off = 4 + n;
     const take = (T_, len, size) => { const a = new T_(buf, off, len); off += (len * size + 3) & ~3; return a; };
     for (const it of head) {
       const P = take(Int16Array, it.v * 3, 2), N = take(Int8Array, it.v * 3, 1), U = it.uv === 'u2' ? take(Uint16Array, it.v * 2, 2) : take(Float32Array, it.v * 2, 4), C = it.col ? take(Uint8Array, it.v * 3, 1) : null, I_ = take(Uint16Array, it.i, 2);
       const pos = new Float32Array(it.v * 3); for (let j = 0; j < pos.length; j++) { const a = j % 3; pos[j] = it.min[a] + (P[j] + 32768) / 65535 * (it.max[a] - it.min[a]); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3, true)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2, it.uv === 'u2'));
-      if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setIndex(new THREE.BufferAttribute(I_, 1)); FAR.set(it.name, g);
+      if (C) g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setIndex(new THREE.BufferAttribute(I_, 1)); out.push({name: it.name, g});
     }
+    return out;
+}
+async function loadFar() {
+  try {
+    for (const {name, g} of await readShapes(new URL('app/static/far/' + (phone ? 'far.bin' : 'far_hd.bin'), document.baseURI).href)) FAR.set(name, g);
     herdDirty = true; invalidate(300);
   } catch (e) {}
 }
@@ -5368,9 +5411,10 @@ if (!is141) {
   function later(title, fn, sub) {
     if (st.busy) return; st.busy = true;
     load.children[1].textContent = title; load.children[2].textContent = sub || 'loading…'; load.classList.add('on'); invalidate(200);
-    requestAnimationFrame(() => setTimeout(() => {
-      try { fn(); } catch (e) { console.warn('walk', e); }
-      st.busy = false; setTimeout(() => load.classList.remove('on'), 90);
+    requestAnimationFrame(() => setTimeout(async () => {
+      st.hold = true;
+      try { fn(); if (st.on) await allReady(12000); } catch (e) { console.warn('walk', e); }
+      st.hold = false; invalidate(900); st.busy = false; setTimeout(() => load.classList.remove('on'), 90);
     }, 30));
   }
   function floor(l) {
@@ -5970,6 +6014,7 @@ function rebuildBuilt() {
     g.traverse(o => { if (o !== g) gone.add(o); });
     g.clear(); delete built[name]; delete baked[name]; delete compacted[name];
   }
+  { const keep = GROVE.filter(e => !gone.has(e.t)); GROVE.length = 0; GROVE.push(...keep); groveKey = ''; }
   for (const arr of [picks, glows]) { const keep = arr.filter(o => !gone.has(o)); arr.length = 0; arr.push(...keep); }
   { const keep = cutWalls.filter(w => !gone.has(w.g)); cutWalls.length = 0; cutWalls.push(...keep); }
   for (const lot of J.list) { lot.ready = false; lot.gen = null; lot.todo = true; }      // (the old copies stay on screen until the new are joined)
@@ -5979,7 +6024,7 @@ function rebuildBuilt() {
   paint();
   invalidate(900);
 }
-loadFar().then(() => PLANTS.forEach(dressPlant)); if (wide(view)) { askAnth(); askPachira(); }        // (with the textures, not after them)
+loadFar().then(() => PLANTS.forEach(dressPlant)); if (wide(view)) { askAnth(); askTrees(); }        // (with the textures, not after them)
 await useRealMaterials();
 // 13 Dec: a phone gets the same studio light, from a 256-px copy (~0.1 MB)
 {
@@ -6043,8 +6088,9 @@ let t0 = performance.now();
   if (walking !== J.walk) { J.walk = walking; drawSet(); airy(); }
   if (walking) walkSt.step(now);
   if (J.shade && now - J.shade > 350) { J.shade = 0; R.shadowMap.needsUpdate = true; invalidate(60); }      // (the picture stands: the sun's shadows with it)
-  if (now > dirty) return;
+  if (now > dirty || (walking && walkSt.hold)) return;
   const k = 0.75 + 0.25 * Math.sin((now - t0) / 380);
+  groveSync(now);
   if (J.drawn) { haloU.uK.value = k; herdSync(); } else glows.forEach(s => { s.material.opacity = k; });
   if (!walking) { ctl.update(); points(now); } else if (prNow !== PR0) prNow = PR0;
   R.render(scene, cam); if (walking) walkSt.frames++;
@@ -6084,6 +6130,20 @@ function liveIntel(r) {
   f.people = mine.length ? mine.reduce((s, q) => s + (q.people || 0), 0) : null;
   f.watched_now = mine.length;
 }
+// 24 Dec: the figures of the places that changed are set a few milliseconds at a time, what is on screen
+// first: a morning's worth of changes at once had stopped a phone for a second or two
+const liveQ = new Map(); let liveT = 0;
+function liveLater(name, what) { liveQ.set(name, (liveQ.get(name) || 0) | what); if (!liveT) liveT = setTimeout(liveStep, 0); }
+function liveStep() {
+  liveT = 0; const t0 = performance.now(), seen = n => { const g = groups[n], l = J.of[n]; return g && g.visible && !(l && !l.ready); };
+  do {
+    let n = null; for (const k of liveQ.keys()) if (seen(k)) { n = k; break; } if (n == null) n = liveQ.keys().next().value;
+    const what = liveQ.get(n); liveQ.delete(n); if (!built[n]) continue;
+    if (what & 1) placePeople(n); if (what & 2) acGlow(n);
+  } while (liveQ.size && performance.now() - t0 < 7);
+  if (liveQ.size) liveT = setTimeout(liveStep, 12); else R.shadowMap.needsUpdate = true;
+  invalidate(liveQ.size ? 120 : 900);
+}
 function applyLive() {
   const L = liveData();
   // a page left over from an earlier visit to the tab is older than this 3D
@@ -6101,17 +6161,16 @@ function applyLive() {
     if (lc) Object.assign(lc, {people: r.people, status: r.status, ac: r.ac, pts: r.pts, src: r.src, age: r.age});
     if (was[0] !== r.people || was[1] !== r.status) { any = true; liveIntel(r); }
     if (!built[r.name]) continue;
-    if (was[0] !== r.people || was[3] !== key) { placePeople(r.name); moved = true; }
-    if (was[2] !== r.ac) { acGlow(r.name); moved = true; any = true; }
+    if (was[0] !== r.people || was[3] !== key) { liveLater(r.name, 1); moved = true; }
+    if (was[2] !== r.ac) { liveLater(r.name, 2); moved = true; any = true; }
   }
   liveChip(); if (!(walkSt && walkSt.on) && setHour()) moved = true;
-  if (moved) { R.shadowMap.needsUpdate = true; invalidate(900); }
+  if (moved) invalidate(300);
   // the panel's numbers, where it only shows them (never under a hand
   // typing in the What-if, never in Replay's own day)
-  if ((any || moved) && ['live', 'floor', 'seats', 'health', 'brief'].includes(mode)) {
+  if (any || moved) setTimeout(() => { if (!['live', 'floor', 'seats', 'health', 'brief'].includes(mode)) return;
     const top = side.scrollTop; panel(); side.scrollTop = top;
-    if (mode === 'seats') paint();
-  }
+    if (mode === 'seats') paint(); }, 0);
 }
 // ------------------------------------- 7 Dec: Camera view (this laptop only)
 // Shamroze: "asal 3d view ae asal araha ho 3d pe". A room with a 3D photo
@@ -6178,7 +6237,7 @@ setInterval(() => { applyLive(); livePhoto(); }, 2000);
 // 23 Dec: "Ask the building" (ask_building.js, a layer of its own) is handed the 3D
 window.twinScene = {THREE, D, root, cam, ctl, cv, wrap, rooms, groups, MX, cx, cz, LEVEL, is141, phone, coarse, esc, ops: OPS, sev: SEVBG,
   view: () => view, live: () => liveL, show, invalidate: ms => invalidate(ms), level: r => r.level || 0, walk: () => walkSt, photoOn: () => !!phOn, hour: h => { hourSet = h == null ? null : h; hourWas = -9; setHour(); invalidate(400); }};
-window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, draws: () => ({calls: R.info.render.calls, tris: R.info.render.triangles}),
+window.__rooms = {rooms: D.rooms.length, trees: () => GROVE.map(e => [e.place || '', e.kind, e.on, e.near, e.m ? [e.m.elements[12] + cx, e.m.elements[13], e.m.elements[14] + cz].map(v => +v.toFixed(2)) : 0]), picks: () => picks.length, draws: () => ({calls: R.info.render.calls, tris: R.info.render.triangles}),
   live: () => ({v: liveV, camera: D.rooms.filter(r => r.src === 'camera').map(r => [r.name, r.people, (r.pts || []).length]),
     people: D.rooms.reduce((s, r) => s + (r.people || 0), 0)}), view: () => view, parts: () => Object.keys(parts).filter(k => parts[k].visible), real: () => !!M.floor.userData.real, rebuild: rebuildBuilt, show: v => show(v),
   // where the shown places' floor corners fall in the frame (-1..1 each way)

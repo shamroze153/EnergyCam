@@ -138,6 +138,6 @@ def plants(want):
 
 
 if __name__ == "__main__":
-    P = plants({"anthurium": {"": 900}, "pachira": {"bark": 420, "leaves": 1700}})
+    P = plants({"anthurium": {"": 900}})      # (24 Dec: the trees have their own: make_trees.py)
     pack(people("figures.bin", 750) + P, os.path.join(STATIC, "far", "far.bin"))
     pack(people("figures_hd.bin", 900) + P, os.path.join(STATIC, "far", "far_hd.bin"))
