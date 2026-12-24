@@ -35,6 +35,8 @@ decision. Nothing was installed and no 3D code was changed for it.
 
 The phone row is the laptop emulating a phone's screen, not a phone: real phones have weaker GPUs,
 and 730 draw calls is the number most likely to hurt there. Not measured on a real phone.
+(24 Dec 2026: the still pieces are joined now, 145 to 330 draws a frame in every view from outside or above;
+`docs/twin_3d.md`, "How it is drawn".)
 
 ## Decisions
 

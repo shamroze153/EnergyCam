@@ -131,6 +131,18 @@ Shamroze found the first walk boring and jerky. He wanted to see the floor from 
 * **Phone.** Walk opens on the whole screen, and the side panel is hidden while walking. Pinch zooms, and the stick pushed far runs.
 * **Check.** `window.__rooms.walk()` now also gives the camera mode, distance, places found and beacons. `walkCam('over'|'close')` switches the camera. `walkAdapt(false)` keeps the pixel ratio fixed, for pictures.
 
+## How it is drawn (23-24 Dec)
+
+Every place is still built piece by piece by its builder; what the graphics card gets is something else. All of it is in `twin_rooms.js`, by these names:
+
+* **Joined (`J`, `makeLot`, `joinLot`).** In Outside view, Whole building and the floors, the still pieces of some 12 places (a phone: 7) are joined by what they can be drawn with, and the pieces themselves wait on layer 1 for the finger. A builder needs to do nothing for it; a piece that changes later must say so (`joinAgain(place)`), and what moves carries `userData.moves`. The walk, one room alone and the camera view draw the pieces themselves.
+* **A step at a time (`work`, `poke`).** Building, shading, joining, sending pictures and making the programs are small steps with the page free between them; what is on screen comes first. `window.__rooms.join()` says what is left and which steps were slow.
+* **Many of a shape (`herdSync`, `INST`, `FAR`).** People and scanned plants are one draw a shape; past 14 m (a phone: 9) their light copies are drawn (`static/far`, made by `walk_tools/far_shapes.py`: run it again when `static/humans` changes).
+* **Trees (`tree`, `bed`, `GROVE`, `groveSync`).** `static/trees`, made by `walk_tools/make_trees.py`; which kind stands where is `TREES_AT` and `BEDS`. To change a tree, change its line in `KINDS` there and run it (a minute, no download). They are in the walk too, where the leaves between the camera and the figure step aside. They sway only while pictures are drawn.
+* **Sky, sun and haze (`HOURS`, `setHour`, `airy`).** By Karachi's hour, for the views from outside and above at 140-H. `twinScene.hour(16)` sets an hour to look at, `twinScene.hour(null)` the real one.
+* **Live figures (`liveStep`).** The places that changed are set a few milliseconds at a time.
+* **Nothing is drawn while nothing changes.** Keep it so: whatever changes the picture calls `invalidate(ms)`; the sun's shadows are drawn again only after `R.shadowMap.needsUpdate = true`.
+
 ## Correcting a room after his voice note
 
 1. Find the room in `ROOMS` and change `x`, `z`, `w`, `d` (and `opens` if it faces another way). If it is a plan room, change the same numbers in `twin_plan.yaml`.
