@@ -221,11 +221,12 @@ def make(out, mp4):
     W, H = 1080, 1920; pics = {n: sorted(os.path.join(out, n, x) for x in os.listdir(os.path.join(out, n))) for n, _, _, _ in SHOW}
     m = np.array([cv2.imread(x, cv2.IMREAD_REDUCED_GRAYSCALE_8).mean() for x in pics["tennis"]]); at = int(np.argmax(m < m[:15].mean() * .6)); dark = 34 + at / FPS; print("the light goes at %.2f" % dark)
     if not os.path.exists(os.path.join(out, "words", "w0_0.png")) or "words" in sys.argv: words(out)
-    snd = music(out, dark); say = []
+    part = [int(x) for x in os.environ.get("PART", "0:%d" % (LEN * FPS)).split(":")]                  # (PART=1155:1170: those pictures alone, to put into a film already made)
+    snd = music(out, dark) if part[1] - part[0] == LEN * FPS else os.path.join(out, "film.wav"); say = []
     for i, (a, b, k, sm, ls) in enumerate(SAY):
         for j in ([-1] if sm else []) + list(range(max(1, len(ls)))):
             p = cv2.imread(os.path.join(out, "words", "w%d_%s.png" % (i, "s" if j < 0 else j)), cv2.IMREAD_UNCHANGED).astype(np.float32); y, dy = Y["small" if j < 0 else k]
-            say.append((dark if a == "dark" else a, dark if b == "dark" else b, k, max(0, j) + (1 if sm and j >= 0 else 0), y + dy * max(0, j), p[:, :, :3], p[:, :, 3:] / 255, a == "dark" and j < 0))
+            say.append((dark if a == "dark" else a, dark if b == "dark" else b, k, max(0, j) + (1 if sm and j >= 0 else 0), y + dy * max(0, j) - (330 if ls == ["Close."] else 0), p[:, :, :3], p[:, :, 3:] / 255, a == "dark" and j < 0))
     # the look of it: a little contrast, warm in the light and cool in the dark, corners darker, and light that spills over
     x = np.arange(256) / 255.0; c = x + .10 * np.sin((x - .5) * 2 * np.pi) * -1 * -(x * (1 - x) * 4) * .5; lut = np.stack([np.clip(c * k + o * (1 - x) ** 3, 0, 1) for k, o in ((.965, .018), (1.0, .004), (1.025, 0))], 1).astype(np.float32); lut = (lut * 255).round().astype(np.uint8).reshape(1, 256, 3)
     yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); vg = 1 - .30 * np.clip(((xx / W - .5) ** 2 * 2.4 + (yy / H - .5) ** 2 * 1.9), 0, 1); topd = 1 - .70 * np.clip(1 - yy / 760, 0, 1) ** 1.15; vig = {}
@@ -238,7 +239,7 @@ def make(out, mp4):
     look = os.environ.get("LOOK"); keep = []; ease = lambda q: 1 - (1 - min(1, max(0, q))) ** 3; back = lambda q: 1 + 2.2 * (min(1, max(0, q)) - 1) ** 3 + 1.2 * (min(1, max(0, q)) - 1) ** 2
     def sharp(im, z): a = cv2.getRotationMatrix2D((W / 2, H * .46), 0, z); return cv2.warpAffine(im, a, (W, H), flags=cv2.INTER_LINEAR)
     for f in range(LEN * FPS):
-        if look and f % int(look): continue
+        if look and f % int(look) or not part[0] <= f < part[1]: continue
         t = f / FPS; k = [i for i, x in enumerate(SHOW) if x[1] <= t + 1e-6][-1]; n, t0, d, fr = SHOW[k]; j = f - int(round(t0 * FPS)); left = int(round((t0 + d) * FPS)) - f; P = pics[n]; im = cv2.imread(P[min(len(P) - 1, j + fr)])
         if im.shape[:2] != (H, W): im = cv2.resize(im, (W, H), interpolation=cv2.INTER_LINEAR)
         if n == "pitch": im = np.vstack([cv2.GaussianBlur(np.repeat(im[:1], 300, 0), (0, 0), 30), im[:H - 300]])          # (room for the words over its own screen)

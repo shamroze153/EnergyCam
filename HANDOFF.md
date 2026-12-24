@@ -104,8 +104,9 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       that login within 10 min and the camera within the hour. LEFT: restart the loop in the morning (after the night jobs), then count
       seats/unread (23 Dec: 32 looks of ch 4, 5, 7, 8).
       24 Dec 13:50 COUNTED, and it did NOT help: ch 3, 4, 5, 7, 8 unread 8 times in the 23 passes of 08:00-10:00, 10 times in the 18
-      passes of 11:00-13:50, with the second ask running since 10:41. NEXT: write down what each ask was told and how long it
-      took (`fetch` keeps neither), for a day; then either a longer wait or fewer of its streams at a time.
+      passes of 11:00-13:50, with the second ask running since 10:41. WRITTEN 14:00 (`room_loop.note_ask` -> seats/asks/<day>.csv:
+      what each failed ask was told, in how many seconds, whether asked again); it begins with the loop's NEXT restart. After a
+      day of it: either a longer wait or fewer of its streams at a time.
    t. [x] 23 Dec 23:21 "Cut the bill" in the 3D (CLAUDE.md has it): a year's bills as coins, four levers. Page only, no restart.
    v. [x] 24 Dec 06:00, the night's tally said two NO, both the tally's own (it read the next room's line); looked at again it
       found a real one: "Against last week" on the CEO view and on Savings set seven days beside SIX (`days=14` is thirteen
@@ -124,8 +125,8 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
       https://campus140h.vercel.app (`/?play` opens the games; `walk_tools/export_3d.py` makes it, the repo Campus140H, then push).
       New since noon by his words: Signal ya Shor? is slow now, with 29 real companies and what each teaches; Seed Round in the pool
       garden; Unresolved (things break, mend, close, "Here we go again"); a true line under every end card: anybody can build one.
-      The film: `walk_tools/games_film.py` + `film_scene.js`, 51 s, for the office only; it lies in frames/for_shamroze/games.
-      STILL TO DO: his own look at games and film; his own phone.
+      The film: `walk_tools/games_film.py` + `film_scene.js`, 51 s, for the office only; made and sent to him 24 Dec 14:15, it lies in
+      frames/for_shamroze/games (Recharge_Hour.mp4, and a small one for WhatsApp). LEFT: his own word on the games, the film, his phone.
    v. IDEA, only on his yes: a printed box for the IR blaster (Claude's 3D Builds makes the STL).
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 
