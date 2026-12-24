@@ -7,8 +7,14 @@ can sit at the desk and enjoy".
 * Counter Jinn: jinns of cold air have got in at night, they run the ACs and set
   a room's thermostat to 16; a foam blaster crossed with an AC remote, rounds,
   a small shop, three levels.
-* Gully Cricket in the garden, Table Tennis on the terrace, and Apna Office:
-  "if somebody wants some changes in the office", a room to arrange.
+* Zero to Unicorn: a founder's three minutes, from an idea in the cafe through
+  hiring, building and pitching to a valuation; a free run, and one of the day
+  (the same for everybody on a date, so that results can be compared).
+* Chai Express: six cups on one hand, three places, before it goes cold.
+* Chhupan Chhupai: turn into a chair, a plant or a bin while the guard's torch
+  goes by; five snacks, then back to the start.
+* Corridor Cricket: tape ball in a corridor, in the garden and on the terrace.
+* Table Tennis on the terrace, the last level with the lights gone.
 
 A layer of its own, as the fire drill is. script_tag() is added by one guarded
 line in twin_rooms.page() and is a loader of a few hundred bytes: the games are
@@ -30,8 +36,9 @@ import let_pass
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    "static", "games")
 # the shell (menu, sound, score, the way in and out), then a file a game
-FILES = ("shell", "jinn")
-LEVELS = {"jinn": 3}
+FILES = ("shell", "jinn", "unicorn", "chai", "hide", "cricket", "tennis")
+LEVELS = {"jinn": 3, "unicorn": 2, "chai": 3, "hide": 3, "cricket": 3,
+          "tennis": 3}
 # never played in, hidden in or run through
 OUT = ("Mosque", "Ablution Area", "Washroom", "Cafe Shoe Rack",
        "Cafe Hand Washing")

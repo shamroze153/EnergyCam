@@ -1107,7 +1107,7 @@ function folkDrive(e, dt, now) {
   const live = {neck: 1, head: 1, chest: 1, lids: 1, eyeL: 1, eyeR: 1, jaw: 1}, turn = (w.look || 0) * k;
   if (k > 0.002) for (let b = 0; b < NB; b++) { const nm = F.names[b]; if (nm === 'lids' || nm === 'eyeL' || nm === 'eyeR' || nm === 'jaw') continue;
     fkQa.fromArray(C.q, (i0 * NB + b) * 4); fkQb.fromArray(C.q, (i1 * NB + b) * 4); fkQa.slerp(fkQb, f); if (far > 1) { fkQc.fromArray(C.st, b * 4); fkQc.slerp(fkQa, far); fkQa.copy(fkQc); }
-    if (ARMS.test(nm)) { fkQc.fromArray(C.st, b * 4).invert(); fkQa.multiply(fkQc); fkQb.identity().slerp(fkQa, k).multiply(q.Q[b]); } else fkQb.copy(q.Q[b]).slerp(fkQa, k);     // (the arms: the capture's swing, laid on how this one holds theirs)
+    if (ARMS.test(nm)) { fkQc.fromArray(C.st, b * 4).invert(); fkQa.multiply(fkQc); fkQb.identity().slerp(fkQa, w.hold && w.hold.includes(nm.slice(-1)) ? 0 : k).multiply(q.Q[b]); } else fkQb.copy(q.Q[b]).slerp(fkQa, k);     // (the arms: the capture's swing, laid on how this one holds theirs)
     let m = qM(fkQb); if (nm === 'neck' || nm === 'head') m = mMul(mRot(fkEy, (e.yaw * 0.6 + turn) * (nm === 'head' ? 0.62 : 0.38)), m); if (nm === 'spine' && w.lean) m = mMul(mRot(fkEx, w.lean * 57.3), m); e.L[nm] = m; }
   else for (const nm of F.names) if (!live[nm] && nm !== 'clavL' && nm !== 'clavR') e.L[nm] = q.L[nm] || null;
   const sw = (C.sway[i0] * (1 - f) + C.sway[i1] * f) * (1 - (w.run || 0)), r0 = q.r; q.r = [r0[0] * (1 - k) + sw * w.k, 0, r0[2] * (1 - k)]; folkFK(e); q.r = r0;
@@ -1130,7 +1130,9 @@ function folkFall() {
 const folkKit = {ready: () => folk.on, count: () => folk.on ? folk.cast.length : 0, wake: folkWake,
   add: (o, k, sitting, seed) => { if (!folk.on) return null; folkAdd(o, k, !!sitting, seed == null ? k * 977 + 3 : seed, {loose: true, front: true}); return o; }, drop: o => { if (o.userData.folk) folkDrop(o.userData.folk); },
   pose: (o, kind, c) => { const e = o.userData.folk; if (!e) return; e.drive = null; folkPose(e, e.sh ? standPose(e.p, Object.assign({kind}, c)) : sitPose(e.p, Object.assign({seat: 0.47, desk: null, edge: 0.4, kind}, c))); }, look: (o, deg) => { const e = o.userData.folk; if (e) e.look = deg; },
-  walk: (o, ph, a, more) => { const e = o.userData.folk; if (!e) return; e.drive = folkDrive; e.wk = Object.assign(e.wk || {}, {ph, k: a}, more); }, stride: o => o.userData.folk ? folk.stride(o.userData.folk) : 1.3};
+  walk: (o, ph, a, more) => { const e = o.userData.folk; if (!e) return; e.drive = folkDrive; e.wk = Object.assign(e.wk || {}, {ph, k: a}, more); }, stride: o => o.userData.folk ? folk.stride(o.userData.folk) : 1.3,
+  // (the games) hands where they are wanted: {L: {p: [x, y, z] in the person's own frame, z ahead}, R: ..}; c: {bend, kind}
+  reach: (o, at, c) => { const e = o.userData.folk; if (!e || !e.sh) return; const q = standPose(e.p, Object.assign({kind: 'idle'}, c)); if (c && c.bend) q.L.spine = mRot(fkEx, c.bend); for (const [s, g] of [['L', 1], ['R', -1]]) { const t = at[s]; if (!t) continue; q.arm(s, t.p, t.e || [g * 0.6, -0.8, -0.3], t.f || [0, 0, 1], t.b || [0, 1, 0], 0.5); q.curl(s, ...(t.c || [24, 30, 26, 32, 10])); } folkPose(e, q); }};
 function figure(sitting, k) {
   const key = (sitting ? 's' : 'u') + k;
   if (figCache[key]) return figCache[key];
