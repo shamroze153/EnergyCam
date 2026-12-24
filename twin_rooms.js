@@ -310,7 +310,7 @@ surf('paint', 0xe2dfd9, [1.02, 1.0, 0.97], 0.86, cutOf('stairs_paint'), [0.78, 0
 surf('cement', 0xb9b3a9, [0.98, 0.97, 0.96], 0.88, cutOf('basement_cement'), [1.65, 1.4], 1.2, 1);
 surf('comb', 0xc6cac8, [1, 1, 1], 0.7, ['rr_comb_diff', 'rr_comb_nor'], [1.6, 1.6], 0.8, 1);
 surf('porcelain', 0xdcdad5, [0.82, 0.815, 0.81], 0.62, ['rr_porcelain_diff', 'rr_porcelain_nor', 'rr_porcelain_rough'], [2.4, 2.4], 0.5);
-surf('cafetile', 0x9a9085, [0.48, 0.445, 0.405], 0.8, ['rr_porcelain_diff', 'rr_porcelain_nor', 'rr_porcelain_rough'], [2.4, 2.4], 0.5);
+surf('cafetile', 0x857b70, [0.27, 0.246, 0.222], 0.8, ['rr_porcelain_diff', 'rr_porcelain_nor', 'rr_porcelain_rough'], [2.4, 2.4], 0.5);
 surf('darktile', 0x39322e, [0.8, 0.78, 0.76], 0.5, cutOf('ways_darktile'), [1.8, 1.8], 1);
 surf('greytile', 0x8a8782, [1.02, 1, 0.98], 0.95, ['rr_greytile_diff', 'rr_tile60_nor', 'rr_tile60_rough'], [2.4, 2.4], 0.4);
 surf('lightplank', 0xa98f78, [1.1, 1.08, 1.04], 0.55, cutOf('lounge_plank'), [2.1, 1.2], 1);
@@ -323,7 +323,7 @@ surf('felt', 0x1f4a26, [0.55, 0.62, 0.8], 1, ['photo_courtyard_turf_diff'], [0.6
 surf('ash', 0xe9e4d8, [0.9, 0.87, 0.82], 0.5, cutOf('reception_ash'), [0.576, 0.7], 1);
 surf('oakT', 0xc9a77c, [0.8, 0.62, 0.42], 0.5, cutOf('reception_ash'), [0.576, 0.7], 1);                 // the cafe's and the shelves' light oak
 surf('carpet', 0x403b38, [1.0, 1.0, 1.02], 1, ['rr_carpet_diff'], [2, 2]);                                 // the Board Room's herringbone carpet planks
-surf('stonewall', 0x8f8b84, [1.05, 1.03, 1.0], 0.95, ['rr_stonewall_diff', 'rr_stonewall_nor'], [2.4, 2.4], 1.8);   // the cafe's wall of grey stone blocks
+surf('stonewall', 0xa39b92, [2.1, 1.94, 1.8], 0.95, ['rr_stonewall_diff', 'rr_stonewall_nor'], [2.4, 2.4], 1.8);   // the cafe's wall of grey stone blocks
 surf('brick', 0xcb7453, [0.94, 0.92, 0.92], 0.85, ['rr_brick_diff', 'rr_brick_nor'], [1.6, 1.6], 1.4);       // the basement's terracotta wall
 surf('coral', 0xc2503c, [1.12, 1.1, 1.05], 0.6, cutOf('reception_coral'), [0.75, 1.22], 1);
 surf('rosette', 0xb9b1a2, [1.4, 1.36, 1.27], 0.9, cutOf('reception_rosette'), [0.66, 0.62], 2.6);
@@ -340,6 +340,10 @@ RS.steel = plainS(0xc3c6c9, 0.28, {metalness: 0.85});
 RS.film = plainS(0xc4d2cb, 0.4, {side: THREE.DoubleSide});                     // the frosted film on the meeting rooms' glass
 RS.screen = plainS(0x1a1d24, 0.14); RS.velvet = plainS(0x25506f, 0.95); RS.cream = plainS(0xcac3b5, 0.9); RS.black = plainS(0x17181a, 0.5);
 RS.joint = plainS(0xa9a49c, 0.9);                                              // the thin lines between wall panels
+// the open terrace's tiles, in his cafe video: pale grey, 1.2 x 0.3 m, laid staggered, thin dark joints between
+RS.terrace = plainS(0xd2d2d2, 0.7, {map: tex(512, 512, (c, w, h) => { const q = rnd(951); c.fillStyle = '#5a5855'; c.fillRect(0, 0, w, h);
+  for (let j = 0; j < 8; j++) for (let i = -1; i < 2; i++) { const v = 188 + q() * 14, x = i * 256 + (j % 3) * 85, y = j * 64; c.fillStyle = 'rgb(' + [v, v - 2, v - 5].map(Math.round) + ')'; for (const s of [0, w]) c.fillRect(x + 1 + s, y + 1, 254, 62);
+    for (let k = 0; k < 22; k++) { c.fillStyle = q() < 0.5 ? 'rgba(120,116,110,.07)' : 'rgba(255,255,255,.08)'; c.fillRect(x + q() * 200, y + 2 + q() * 56, 20 + q() * 50, 1 + q() * 3); } } }, [1 / 2.4, 1 / 2.4])}); RS.terrace.userData.m = 1;
 function dressSurf(got) {
   RT.files.forEach((n, i) => { if (got && got[i]) RT.got[n] = got[i]; }); const X = RT.got;
   for (const k of Object.keys(RS)) { const m = RS[k], u = m.userData, tx = u.tx; if (!tx || !X[tx[0]]) continue;
@@ -377,7 +381,7 @@ const FLOORS_OF = {'140-H Reception': 'porcelain', '140-H Board Room': 'carpet',
   'Meeting Pod': 'lightplank', 'Old Finance Room': 'greytile', 'Cyber Security Room': 'turfD', 'Courtyard': 'darktile', 'Room 17': 'greytile', 'Room 18': 'greytile', 'Data Centre Operations': 'greytile',
   'DR Rooms Lobby': 'darktile', 'First Floor Corridor': 'darktile', 'First Floor Lobby': 'darktile', 'H First Floor Lobby': 'lightplank', 'H First Floor Sitting Area': 'turf',
   'Basement': 'stone', 'DL Department': 'stone', 'Basement Meeting Room': 'stoneD', 'Prompt Cafe': 'cafetile', 'Pantry': 'cafetile', 'Mosque': 'porcelain', 'Ablution Area': 'porcelain',
-  'Cafe Shoe Rack': 'porcelain', 'Prompt Cafe Gate': 'porcelain', 'Cafe Hand Washing': 'porcelain'};
+  'Cafe Shoe Rack': 'porcelain', 'Prompt Cafe Gate': 'porcelain', 'Cafe Hand Washing': 'porcelain', 'Gaming Area': 'terrace'};
 const floorOfRoom = r => is141 ? null : RS[FLOORS_OF[r.name]] || null;
 const SKIRT = {porcelain: 'skW', cafetile: 'skW', darktile: 'skD', greytile: 'skG', lightplank: 'skD', turf: 'skD', turfD: 'skD', carpet: 'skD', stone: null, stoneD: null};
 function skirt(a, b, g) { if (!roomNow || b - a < 0.05) return; const k = SKIRT[FLOORS_OF[roomNow.name]]; if (!k || is141) return;
@@ -2169,7 +2173,7 @@ function buildCafe(r, g) {
   box(0.06, 0.5, D - 1.7, RS.skW, W - 0.74, 0.25, D / 2 + 0.75, g); box(0.62, 0.03, D - 1.7, M.soil, W - 0.4, 0.45, D / 2 + 0.75, g); halo(W - 0.5, 2.6, D * 0.55, 0xeaf2ff, 2.6, g);
   for (let i = 0; i < 11; i++) { const k = ['cane', 'fern', 'palm', 'cane'][i % 4]; green(k, W - 0.34 - (i * 0.29 % 0.2), 0.46, 2.0 + i * 0.55, k === 'cane' ? 1.25 + (i % 3) * 0.2 : k === 'palm' ? 1.25 : 1.1, i, g); }
   // the tables: [x, z, length, across the room, colours of the two sides, chairs a side]
-  const am = 0xe3862b, co = 0xc94f38, na = 0x2a4180, seats = [];
+  const am = 0xda752a, co = 0xc2472f, na = 0x27376a, seats = [];
   for (const [x, z, L, cr, A, B, n] of [[4.5, 2.35, 3.3, 1, [am, co, am], [co, am, co], 3], [2.2, 5.75, 3.3, 1, [co, am, co, am], [na], 4], [5.0, 5.75, 3.3, 1, [am, co, co, am], [na], 4], [9.2, 5.85, 3.3, 1, [na], [na, co, na], 3], [12.6, 5.6, 3.3, 1, [am, co, co], [na, am, co], 3]]) {
     cafeTable(x, z, L, 0.82, g, Math.PI / 2); tissues(x + 0.05, 0.771, z + 0.3, 0.4, g); const st = Math.min(0.98, (L - 0.2) / n);
     for (const s of [-1, 1]) for (let j = 0; j < n; j++) { const zz = z + (j - (n - 1) / 2) * st, cs = s < 0 ? A : B; shellChair(x + s * 0.63, zz, -s * Math.PI / 2, cs[j % cs.length], g); if ((j + (s > 0)) % 3 === 0 && seats.length < 11) seats.push([x + s * 0.63, zz, true]); } }
@@ -3602,7 +3606,7 @@ const SM = {};
     '2': std({map: T2((c, w, h) => { const q = rnd(1615), t = w / 4; c.fillStyle = '#b9b1a1'; c.fillRect(0, 0, w, h);
       for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = 214 + q() * 14; c.fillStyle = 'rgb(' + v + ',' + (v - 6) + ',' + (v - 18) + ')'; c.fillRect(x * t + 1.5, y * t + 1.5, t - 3, t - 3); } }, 2.4), roughness: 0.75}),
   };
-  if (!is141) Object.assign(SM.fin, {'-1': RS.stone, '0': RS.darktile, '1': RS.darktile});                  // (23 Dec: the ways' own floors, from his photos)
+  if (!is141) Object.assign(SM.fin, {'-1': RS.stone, '0': RS.darktile, '1': RS.darktile, '2': RS.terrace});                  // (23 Dec: the ways' own floors, from his photos)
   SM.terrazzo = std({map: T2((c, w, h) => { c.fillStyle = '#d9d6cf'; c.fillRect(0, 0, w, h); const q = rnd(1625);
     for (let i = 0; i < 2600; i++) { const v = 150 + q() * 90; c.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 10) + ')'; c.fillRect(q() * w, q() * h, 2, 2); } }, 2), roughness: 0.7});
 }
