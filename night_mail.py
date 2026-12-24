@@ -163,13 +163,13 @@ def facts(room, now, room_cfg, assumptions, where=""):
     since = getattr(room, "empty_since", None)
     empty_min = room.empty_minutes(now) if since else None
     import alerts
-    on = room.ac_on_since if since and alerts.started_later(room) else None
+    on = alerts.began(room) if since and alerts.started_later(room) else None
     end = until_morning(now)
     rate = rate_at(now, assumptions)
     duty = float((assumptions or {}).get("ac_duty", 1) or 1)
     return {"room": room.name, "where": where, "kw": kw, "units_on": n,
             "units": total or None, "since": since, "empty_min": empty_min,
-            "on_since": on,
+            "on_since": on, "maybe": alerts.looks_on(room),
             "rs_hour": kw * duty * rate, "rate": rate,
             "peak": is_peak(now, assumptions),
             "save": cost(kw, now, end, assumptions), "until": end,
@@ -191,6 +191,11 @@ def lines_for(f, now, assumptions=None):
     empty = ("empty since %s (%s)" % (f["since"].strftime("%H:%M"),
                                       _span(f["empty_min"]))
              if f["since"] else "empty")
+    if f.get("maybe"):
+        return ["%s%s" % (f["room"], (" - " + f["where"]) if f["where"]
+                          else ""),
+                "Room %s. Its AC looks ON: the flap is open, its light is in "
+                "no camera. Please look." % empty]
     if f["peak"]:
         rate = "peak rate Rs %g a unit, %s-%s" % (
             f["rate"], a.get("peak_start", "18:30"), a.get("peak_end", "22:30"))
@@ -212,7 +217,8 @@ def picture_lines(f, now):
     """The picture's own words, three short lines (20 Dec, Shamroze: "bs
     picture or location bhjdo na simple sa like picture mehi Sb ho"): where,
     since when and how many run, the money."""
-    running = ("%d of %d AC running" % (f["units_on"], f["units"])
+    running = ("AC looks ON, please check" if f.get("maybe") else
+               "%d of %d AC running" % (f["units_on"], f["units"])
                if f["units"] else "%d AC running" % f["units_on"])
     empty = ("Empty since %s (%s)" % (f["since"].strftime("%H:%M"),
                                       _span(f["empty_min"]))

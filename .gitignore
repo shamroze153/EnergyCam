@@ -86,6 +86,9 @@ alerts_log.csv
 # each alert as it went out, and what the alerter remembers over a restart
 alerts_said.csv
 alerts_state.json
+empty_hours_sent.json
+flap_state.json
+flap_state.json.tmp
 alerts_state.json.tmp
 # Where people were seen in each picture (room_loop.note_seats): numbers,
 # but numbers about people at their desks -- this machine only.

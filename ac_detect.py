@@ -668,6 +668,34 @@ def _read_block(frame, config, each=None):
     return lit, astray, None
 
 
+def open_flaps(frames, room, units=None, recorder=None):
+    """{label: True open / False shut / None not read} of a room's units that
+    are read by a flap whose light no camera shows: what flap_watch.py needs.
+    A unit with a `light:` box, one read by its display, one whose open flap
+    is proof (`flap_runs`) and one marked `no_flap_alert` are left out."""
+    units = load_units() if units is None else units
+    out = {}
+    for key, block in blocks(units.get(room) or {}, recorder):
+        frame = frames.get(key)
+        if frame is None:
+            continue
+        each = []
+        _read_block(frame, block, each)
+        for _, how, value, unit in each:
+            if (read_by(unit) != "flap" or unit.get("light")
+                    or unit.get("flap_runs") or unit.get("no_flap_alert")):
+                continue
+            if how == "lit" and value is None:
+                # open with no light read, or a face washed out: the box says
+                height, width = frame.shape[:2]
+                value = any(
+                    _read_unit_raw(frame, spot, width, height) == ("lit", True)
+                    for spot in [unit] + list(unit.get("or_at") or [])) or None
+            out["%s ch%s %s" % (key[0], key[1], unit.get("label"))] = (
+                value if how == "lit" else None)
+    return out
+
+
 def _verdict(lit, astray, unseen):
     """The room's (state, why, running) from the units read, the ones left
     unread as astray, and the ones no camera reads at all. A None in lit

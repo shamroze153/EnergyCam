@@ -132,7 +132,8 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
 `test_closing_time.py`, `test_let_pass.py`, `test_settle.py`, `test_db_line.py`,
 `test_kept_rows.py`, `test_tally.py`, `test_waste_view.py`, `test_view_check.py`, `test_day_rows.py`,
-`test_ask_building.py`, `test_cut_bill.py`, `test_games.py`.
+`test_ask_building.py`, `test_cut_bill.py`, `test_games.py`, `test_flap_watch.py`,
+`test_empty_hours.py`.
 
 Ask the building (23 Dec, night; two ideas he sent, "dono compile ... execute": a building you talk to, and the way to a
 room as a line on its plan). `ask_building.py` + `ask_building.js`, a layer over the 3D as the fire drill is: it reaches
@@ -522,6 +523,19 @@ dekha kro, led + flap open dekha kro please"): `ac_detect.with_light`.
   empty room is read by its flap (22 Dec, `ledger_data.old_flaps`): 141-C/D's week of waste
   was Rs 4,293 by the old rows and 525 by this. The database is as it was.
 * The flap-only units read unknown when open until each gets a `light:`.
+
+An AC that only LOOKS on (24 Dec, Shamroze: "ye alert miss kaise kar diya ... shak pe bhi bhej do"): Prompt Cafe's General
+ran a whole night in an empty cafe, its flap open in every picture, its light in none, and nobody was told.
+* `flap_watch.py`: a flap seen SHUT within 7 days and then open (two looks running), its light in no camera, room empty past its
+  limit = an alert of its own words ("AC looks ON (flap open) ... please check"), once an episode, the same Alerter. One open
+  since before anybody looked is never told of (his "masjid ka AC off hota, flap khule reh jaye"). `flap_state.json`, local.
+  Never "on" on a page, never in rupees: the rows stay unread.
+* In ac_units.yaml, a unit's `flap_runs: true` = its open flap IS the unit running (only one seen, in days of kept frames, to shut its
+  flap whenever it is switched off: Prompt Cafe's two Generals); `no_flap_alert: true` = leave it out (141 Room 21, whose
+  camera misses who sits there).
+* An alert of a room with units in no camera now closes when all it reads off is off (`alerts.seen_off`).
+* `empty_hours.py`: each Monday from 09:00 the loop has it told on Slack: seven whole days, floor by floor, how long each room's AC ran
+  with nobody in; `~` = looked on. `python empty_hours.py` prints it, sends nothing.
 
 Gate count (21 Dec, Shamroze: "count does not match ... entrance pe line
 draw karo, gate se bahar out hai, gate ke andar in hai", "na pehchano, in

@@ -638,6 +638,9 @@ rooms:
     frame_size: [720, 576]
     units:
       - label: The split at the top right, cut by the frame's edge, the dark slot under its flap
+        # 24 Dec: the desk under it is seen from behind by no finder, so this
+        # room reads empty with somebody in: no "looks on" alert (flap_watch).
+        no_flap_alert: true
         # 21 Dec: flap-only, no light in view; its flap stood open 24 h on
         # both weekend days (19-20 Dec) with the room empty -- an open flap
         # is no proof it runs (Shamroze: lights and flap both). Shut = off.

@@ -72,6 +72,9 @@ from ac_detect import load_units, read_room, read_units  # noqa: F401
 from ac_detect import blocks as camera_blocks, read_cameras  # noqa: E402
 from ac_detect import all_units  # noqa: E402
 import alerts
+import empty_hours
+import flap_watch
+from ac_detect import open_flaps  # noqa: E402
 from alerts import Alerter, compose, configured, deliver, why_not_configured
 import night_mail
 from alerts import compose_closed, log_closed, log_said
@@ -177,6 +180,7 @@ PKT = timezone(timedelta(hours=5))
 ANAMORPHIC = {(960, 1080): (1920, 1080), (960, 1088): (1920, 1088)}
 
 STATE_FILE = "room_state.json"
+FLAPS = flap_watch.FlapWatch(flap_watch.STATE)
 SAID_FILE = "alerts_state.json"         # what has been said (alerts.Alerter)
 SNAPSHOT_DIR = "snapshots"
 CLOSED = None                # closed_view.Keeper, while the loop runs
@@ -748,6 +752,9 @@ class Room:
         self.ac_state = None            # on / off / None when unmeasured
         self.ac_on_since = None         # first seen running, till seen off
         self.ac_detail = "not calibrated"
+        # a flap seen to open and standing open, its light in no camera
+        # (flap_watch.py): since when, and whether all such flaps are shut
+        self.flap_since, self.flaps_shut = None, False
         self.ac_units_on = None         # units seen running; None = not read
         self.recorded = None            # what the database last heard
         # At night, each camera's last picture (small, grey) and the boxes
@@ -885,9 +892,10 @@ class Room:
     def cooled_minutes(self, now):
         """Minutes the room has been empty with its unit seen running."""
         empty = self.empty_minutes(now)
-        if self.ac_state != "on" or self.ac_on_since is None:
+        began = self.ac_on_since if self.ac_state == "on" else self.flap_since
+        if began is None:
             return empty
-        return min(empty, max(0.0, (now - self.ac_on_since).total_seconds()
+        return min(empty, max(0.0, (now - began).total_seconds()
                               / 60.0))
 
     def due_for_check(self, now, hours=None):
@@ -906,7 +914,8 @@ class Room:
         # 22 Dec: sooner where the room's own weeks say nobody comes back now
         wait = come_back.sooner(
             wait_before_reporting(self.empty_after, now, hours), self.name,
-            self.empty_since, self.ac_state == "on")
+            self.empty_since,
+            self.ac_state == "on" or self.flap_since is not None)
         return wait is not None and self.cooled_minutes(now) >= wait
 
 
@@ -2476,6 +2485,16 @@ def sweep(rooms, recorders, model, imgsz, iou, timeout, ac_units=None,
                     let_pass.note()
                     pass                # a picture less, never a pass
             keep_ac_frames(room, frames, ac_units)
+            try:
+                room.flap_since, room.flaps_shut = FLAPS.step(
+                    room.name, open_flaps(frames, room.name, ac_units or {},
+                                          room.recorder), datetime.now(PKT))
+                FLAPS.spent(room.name, datetime.now(PKT), bool(
+                    answered and not people and ac != "on"
+                    and room.flap_since is not None))
+            except Exception:                           # noqa: BLE001
+                let_pass.note()
+                room.flap_since, room.flaps_shut = None, False
             if on_frame is not None and keep is not None:
                 on_frame(room, keep)
             now = datetime.now(PKT)
@@ -3248,6 +3267,7 @@ def main():
             report(rooms, now, cycle, elapsed, hours)
             log_cycle(rooms, now, cycle, elapsed)
             save_state(rooms, args.state, now)
+            FLAPS.keep()
             save_still_state(rooms, now=now)
             if ir_step:
                 try:
@@ -3389,6 +3409,11 @@ def main():
                     weekly_mail(now)
                 except Exception as e:                      # noqa: BLE001
                     print(">> weekly report: %s" % safe_error(e))
+                if args.alerts:
+                    try:
+                        empty_hours.start_if_due(now)
+                    except Exception:                       # noqa: BLE001
+                        let_pass.note()
                 # Progress's numbers for the hosted page (23 Nov), every ten
                 # minutes; never a name or a picture. Guarded like the mail:
                 # a failure here is reported, never a stopped loop.

@@ -78,16 +78,28 @@ def spell_wait(minutes):
     return "%dh" % hours if not rest else "%dh %dm" % (hours, rest)
 
 
+def looks_on(room):
+    """Its flap was seen to open and stands open, its light in no camera
+    (24 Dec, flap_watch.py): probably running, for somebody to look at."""
+    return room.ac_state != "on" and \
+        getattr(room, "flap_since", None) is not None
+
+
+def began(room):
+    return room.flap_since if looks_on(room) else \
+        getattr(room, "ac_on_since", None)
+
+
 def started_later(room):
     """The unit was seen to start well after the room fell empty."""
-    on, empty = getattr(room, "ac_on_since", None), room.empty_since
+    on, empty = began(room), room.empty_since
     return bool(on and empty and (on - empty).total_seconds() > 300)
 
 
 def episode_of(room):
     """What one mention covers: the room empty since then, or its unit seen
     to start since then."""
-    return room.ac_on_since if started_later(room) else room.empty_since
+    return began(room) if started_later(room) else room.empty_since
 
 
 def line_for(room, now):
@@ -104,6 +116,10 @@ def line_for(room, now):
     if room.ac_state == "on":
         return ("%s — empty %s, and its unit is ON. Switch it off."
                 % (room.name, waited))
+    if looks_on(room):
+        return ("%s — empty %s, and its AC looks ON: the flap has been open"
+                " since %s. Its light is in no camera, so please look."
+                % (room.name, waited, room.flap_since.strftime("%H:%M")))
     if room.ac == "visible":
         return ("%s — empty %s. Its unit has not been calibrated, so nobody"
                 " can say whether it is running: please look." % (room.name,
@@ -131,6 +147,9 @@ def room_brief(room, now):
         return ":red_circle: *%s*%sAC ON, nobody in%s%s%s" % (
             room.name, DOT, DOT, when, DOT + come_back.WORDS
             if come_back.done(room.name, room.empty_since) else "")
+    if looks_on(room):
+        return (":large_orange_circle: *%s*%sAC looks ON (flap open), nobody"
+                " in%s%s%splease check" % (room.name, DOT, DOT, when, DOT))
     return ":large_yellow_circle: *%s*%sempty %s%scheck the AC by hand" % (
         room.name, DOT, when, DOT)
 
@@ -145,6 +164,17 @@ def brief_closed(done):
         name, DOT, "AC off" if how == "switched off" else how, DOT,
         spell_wait(minutes) + " after the alert")
         for name, minutes, how in done)
+
+
+def seen_off(room):
+    """Every unit of the room a camera reads is off, though the room has
+    others in no camera: its own state is never "off" then (Prompt Cafe,
+    whose alerts could only end by people coming back)."""
+    if room.ac_state is not None or looks_on(room):
+        return False
+    return bool(getattr(room, "flaps_shut", False)) or (
+        room.ac_units_on == 0
+        and "not read this time" not in str(room.ac_detail or ""))
 
 
 class Alerter:
@@ -229,7 +259,7 @@ class Alerter:
                 getattr(self, k).pop(room.name, None)
 
     def worth_saying(self, room, now, hours=None):
-        if self.seen_only and room.ac_state != "on":
+        if self.seen_only and room.ac_state != "on" and not looks_on(room):
             return False
         if not room.due_for_check(now, hours):
             return False
@@ -249,7 +279,8 @@ class Alerter:
         to must", 17 Dec). Once an evening; it would have been one message in
         those two weeks."""
         last = self.last_said.get(room.name)
-        if self.evening is None or last is None or room.ac_state != "on":
+        if self.evening is None or last is None or not (
+                room.ac_state == "on" or looks_on(room)):
             return False
         begins = now.replace(hour=self.evening.hour, second=0, microsecond=0,
                              minute=self.evening.minute)
@@ -288,7 +319,7 @@ class Alerter:
         for room in ready:
             self.episode[room.name] = episode_of(room)
             self.last_said[room.name] = now
-            if room.ac_state == "on":
+            if room.ac_state == "on" or looks_on(room):
                 # from the first word on: how long until somebody acted
                 self.open.setdefault(room.name, now)
         self.last_sent = now
@@ -303,7 +334,7 @@ class Alerter:
         for name, at in list(self.open.items()):
             r = by_name.get(name)
             how = None
-            if r is not None and r.ac_state == "off":
+            if r is not None and (r.ac_state == "off" or seen_off(r)):
                 how = "switched off"
             elif r is not None and r.status == "occupied":
                 how = "people came back"
