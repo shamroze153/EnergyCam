@@ -117,12 +117,11 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
    x. [x] 24 Dec 11:20, his "3D mobile par chal hi nahi rahi": the 3D on a phone keeps only what is on screen (CLAUDE.md, "The 3D, 24 Dec",
       "On a phone"): 390 MB and rising -> 200 and steady, pictures on the graphics card 171 -> 54 MB. Measured on an emulated phone;
       HE is to try it on his own, in Chrome. The laptop's 3D is as it was.
-   w. [~] 24 Dec 07:00, the games INSIDE the 3D, his ask (they are to bring people to the 3D; the company builds ventures, so one of
-      them does): branch `office-games`, C:\hfm_games, an agent at work. In order: Counter Jinn (foam blaster and AC remote against jinns, no
-      firearms), Zero to Unicorn (a founder's run through the real rooms: idea, team, build, pitch, money), Chai Express (a tray
-      that spills), Chhupan Chhupai (hide as a chair or a plant), corridor cricket, table tennis. Four good ones are better than six
-      thin ones. Then: merge, tests, `?campus=140-H&view=3D&ask=play`, and ONE video of all of them with the link, for the
-      office. Then `git worktree remove` of C:\hfm_smooth_3d, C:\hfm_real_rooms, C:\hfm_people, C:\hfm_join, C:\hfm_games.
+   w. [~] 24 Dec 12:15, the games INSIDE the 3D (his ask; CLAUDE.md, "The games"): seven, on main: Counter Jinn, Zero to Unicorn, Signal ya
+      Shor? (founders pitch in the Board Room; his "pitches wala"), Chai Express, Chhupan Chhupai, Corridor Cricket, Table Tennis. A robot
+      wins and loses every level at a phone's width. STILL TO DO, in order: his own look; https://campus140h.vercel.app (his small site for
+      the 3D alone; `walk_tools/export_3d.py` makes it) with the games in it; ONE video of all of them with the link, for the office.
+      Then `git worktree remove` of C:\hfm_smooth_3d, C:\hfm_real_rooms, C:\hfm_people, C:\hfm_join, C:\hfm_games, C:\hfm_old3d.
    v. IDEA, only on his yes: a printed box for the IR blaster (Claude's 3D Builds makes the STL).
 7. [ ] Then the open items of "22 DEC STRATEGY" below.
 

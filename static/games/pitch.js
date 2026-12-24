@@ -29,7 +29,7 @@ const NEED = [['10,000 waiting. The app keeps crashing.', 'It works if he holds 
   ['A great thing. Twelve people know.', 'Loved in one street, unknown in the next.', 'Nobody can say what it does.', 'The best kept secret in Karachi.'],
   ['Orders pour in. Boxes go out wrong.', 'Stock finished on Monday.', 'He answers 400 messages alone.', 'Good sales. The books are a mess.']];
 const HANDS = [['Build', 'product'], ['Sell', 'customers'], ['Run', 'operations']];
-const GREW = ['Year 5: forty cities.', 'Year 5: a queue round the block.', 'Year 5: sold. He still calls.', 'Year 5: your phuppo uses it.', 'Year 5: they copy it abroad.'];
+const GREW = ['Year 5: forty cities.', 'Year 5: a queue round the block.', 'Year 5: sold. Still calls daily.', 'Year 5: your phuppo uses it.', 'Year 5: they copy it abroad.'];
 const DIED = ['Year 1: he has a podcast now.', 'Year 1: they sell candles now.', 'Year 1: the logo is still lovely.', 'Year 1: the beanbags are for sale.', 'Year 1: still in stealth.'];
 const WAVE = '<svg viewBox="0 0 48 20"><path d="M2 10c4-11 8-11 11 0s7 11 11 0 7-11 11 0 7 11 11 0"/></svg>', FUZZ = '<svg viewBox="0 0 48 20"><path d="M2 11l3-6 2 10 3-13 3 15 2-9 3 5 3-10 3 14 3-12 2 8 3-9 3 13 3-10 2 6 3-8 3 7 2-4"/></svg>';
 const CSS = `<style>
@@ -50,6 +50,7 @@ const CSS = `<style>
 .sg .b .x{background:rgba(14,19,28,.88);color:#fff}.sg .b .y{background:#f3d5ba;color:#241607}.sg .b.tm button{background:#f3d5ba;color:#241607}
 .sg .z{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;border-radius:24px;background:rgba(14,19,28,.94);opacity:0;pointer-events:none;padding:0 16px}.sg .z.on{opacity:1;transition:opacity .12s}
 .sg .z b{font-size:40px;font-weight:400;line-height:1.05}.sg .z b.g{color:#8fe0b1}.sg .z b.r{color:#ff9f86}.sg .z span{font-size:17px;margin-top:7px;color:#d5deea}.sg .z i{font-style:normal;font-size:29px;font-weight:300;margin-top:8px;font-variant-numeric:tabular-nums}
+@media (max-width:759px) and (min-height:561px){.sg .h{left:calc(max(16px,env(safe-area-inset-left)) + 50px);right:auto;text-align:left}.sg .h b{font-size:40px}.sg .h i{margin-left:0;width:150px}}
 @media (min-width:760px),(max-height:560px){.sg .c,.sg .b{left:max(28px,env(safe-area-inset-left));right:auto;margin-left:0;width:390px}.sg .b{transform:none}.sg .h{left:max(28px,env(safe-area-inset-left));right:auto;text-align:left}.sg .h i{margin-left:0}.sg .t{left:50%;transform:translateX(-50%);font-size:38px}}
 @media (max-height:560px){.sg .h b{font-size:36px}.sg .h i{margin-top:3px;height:4px}.sg .c{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 70px);padding:11px 16px 8px}.sg .c h3{font-size:21px}.sg .c p{margin:1px 0 4px;font-size:14px}.sg .c ol{min-height:108px}.sg .c li{height:27px;font-size:15.5px}.sg .b{bottom:max(10px,env(safe-area-inset-bottom))}.sg .b button{height:60px}}
 </style>`;

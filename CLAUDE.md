@@ -132,7 +132,7 @@ Tests: `python test_room_loop.py`, `test_overview.py`, `test_energy.py`,
 `test_gate_groups.py`, `test_ir_control.py`, `test_ceo_view.py`, `test_come_back.py`,
 `test_closing_time.py`, `test_let_pass.py`, `test_settle.py`, `test_db_line.py`,
 `test_kept_rows.py`, `test_tally.py`, `test_waste_view.py`, `test_view_check.py`, `test_day_rows.py`,
-`test_ask_building.py`, `test_cut_bill.py`.
+`test_ask_building.py`, `test_cut_bill.py`, `test_games.py`.
 
 Ask the building (23 Dec, night; two ideas he sent, "dono compile ... execute": a building you talk to, and the way to a
 room as a line on its plan). `ask_building.py` + `ask_building.js`, a layer over the 3D as the fire drill is: it reaches
@@ -178,6 +178,16 @@ The 3D, 24 Dec (three agents' work joined; `docs/twin_3d.md` says how each part 
 * Surfaces and furniture of 140-H from his own phone photos (`static/tex/photo_*`, rule 1 above) and drawn ones
   (`walk_tools/real_tex.py`). The sheets real / before / now are in frames/for_shamroze/real_rooms (local, never in git).
 * To look: `walk_tools/preview.py` (TWIN_PORT), then `twin_shots.py`, `people_try.py`, `tree_shots.py`, `ask_try.py`, `cut_try.py`.
+
+The games (24 Dec, Shamroze: games inside the 3D, so that people come to it): `office_games.py` + `static/games/*.js`, one more layer over
+the 3D by its own guarded line in `twin_rooms.page()`; "Play a game" in the ask box, or `?campus=140-H&view=3D&ask=play`.
+* `shell.js` is the menu, stars, sound (made in the browser), the floors' maps (`S.map`) and the way in and out; a game is one file with
+  `start(level)`, and gives back all it made. Nothing of a game is fetched before somebody taps it. No name, no live figure, nobody of the
+  office; stars stay in the player's browser. No weapon and no blood, nobody plays in the Mosque, the washroom or the gym (test_games.py).
+* To look: `walk_tools/preview.py`, then `python walk_tools/games_try.py <folder> [390] [game] [level]`: a robot must win AND lose every
+  level. A map counts heights from its own floor (`m.y0`), and floors have maps of different sizes: three levels nobody could win came of those.
+* `walk_tools/export_3d.py <folder>` makes the small site of the 3D and its games alone (campus140h.vercel.app, the repo Campus140H): no
+  company's name, no live figure, no ask box.
 
 Every camera's view (23 Dec, 17:00; `view_check.py`): 141-D Squat Wolf Room 2's camera was unplugged, its recorder went on
 answering with "HIKVISION" on black, and the room read "empty" for days; and two cameras of 141's 2nd floor had changed

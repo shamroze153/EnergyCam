@@ -2397,3 +2397,5 @@ days ago: 0.9 s.
 * 24 Dec 11:20. The 3D would not open on Shamroze's phone: every place of 140-H was built and joined whether looked at or not, 390 MB
   and rising. Now a phone keeps what is on screen: 200 MB and steady over all floors and the walk, its pictures 171 -> 54 MB. All
   tests, "Ask the building" and the walk with its stairs at a phone's width; his own phone is still to say. C: 4 -> 10 GB free.
+* 24 Dec 12:15. Seven games in the 3D of 140-H. A robot plays each level to win and to lose; three could not be won by anybody (the
+  basement read as behind walls, a way map of the wrong floor, a garden outside the measured box) and can now.
