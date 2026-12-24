@@ -18,7 +18,7 @@ const CALLS = {'Marketing': 'Long Hall', 'Creative Room': 'Corner Room', 'Main L
 const LEVELS = [
   {floors: [0], from: ['Main Lobby', 'H Ground Floor Lobby'], sites: [['Marketing', 'HR Room'], ['Creative Room', 'AutoOS']], jinns: [3, 4, 5], hp: [1, 1, 1], speed: 1.55, run: 3, throwV: 6, react: .75, shots: 1, cold: 20, rate: 9.5, hide: 0, dark: 0},
   {floors: [0, 1], from: ['H Ground Floor Lobby', 'Main Lobby'], sites: [['Creative Room', 'AutoOS'], ['Room 17', 'Room 18']], jinns: [4, 5, 6], hp: [1, 1, 2], speed: 1.9, run: 3.6, throwV: 7.2, react: .55, shots: 2, cold: 20, rate: 9, hide: 2, dark: .25},
-  {floors: [0, -1], from: ['H Ground Floor Lobby', 'Main Lobby'], sites: [['Marketing', 'HR Room'], ['DL Department', 'Basement']], jinns: [4, 5, 3], hp: [1, 2, 1], speed: 2.1, run: 3.9, throwV: 8, react: .5, shots: 2, cold: 22, rate: 8.6, hide: 2, dark: 1, boss: true},
+  {floors: [0, -1], from: ['H Ground Floor Lobby', 'Main Lobby'], sites: [['Marketing', 'HR Room'], ['DL Department', 'Basement']], jinns: [4, 5, 3], hp: [1, 2, 1], speed: 2.1, run: 3.7, throwV: 7.2, react: .6, shots: 2, cold: 18, rate: 8.6, hide: 2, dark: 1, boss: true},
 ];
 const FULL = 1000, HOLD = 5, RAD = .25;
 const SHOP = [['torch', 'Badi torch', 'Wider light', 8, '<path d="M4 9h7l7-4v14l-7-4H4z"/><path d="M21 9v6"/>'], ['foam', 'Chauri foam', 'Bigger blast', 10, '<circle cx="12" cy="12" r="4"/><circle cx="5" cy="7" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>'],
@@ -29,7 +29,10 @@ const {THREE, T, W, R, cam, clamp, mix, RoundedBoxGeometry} = S, D = T.D, V = (x
 const {MX, cx, cz, LEVEL} = T, {wx, wz, px, pz} = S;
 const near = (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d * (k == null ? 1 : k); };
 
-const {C, measure, remeasure, lerpAt, pushOut, clearLine, flow, steer} = S.map;
+const {C, measure, remeasure, lerpAt, pushOut, flow, steer} = S.map;
+// (a floor's map counts heights from its own floor, a jinn's and a player's are the building's: without this nothing was ever in sight
+// in the basement, and everything was through the walls of the first floor)
+const clearLine = (m, x0, y0, z0, x1, y1, z1, glass) => S.map.clearLine(m, x0, y0 - m.y0, z0, x1, y1 - m.y0, z1, glass);
 
 // ================================================================ what it looks like
 const COLD = {a: 0xeafcff, b: 0x4fb8e8, rim: 0xbdf6ff, glow: 0x59d8ff}, MINT = {a: 0xf0fff6, b: 0x3fc9a4, rim: 0xc8ffe6, glow: 0x5cf2c0}, PLUM = {a: 0xf8f0ff, b: 0x8f6ff0, rim: 0xe2d2ff, glow: 0xa88bff}, KING = {a: 0xd9efff, b: 0x2f4fd0, rim: 0x9fd8ff, glow: 0x4f8bff};
@@ -451,7 +454,7 @@ function bot(dt) { inp.x = inp.z = 0; inp.run = inp.act = false; btn = false; if
   if (shielded && t && t.boss) t = null;
   const go = planted && !boss, dial = planted && P.l === planted.l && Math.hypot(P.x - planted.sx, P.z - planted.sz) < .9; let g = null;
   if (planted && !boss && (!t || dial || bill > 640)) g = {l: planted.l, x: planted.sx, z: planted.sz}; else if (boss && (boss.st === 'bottle' || boss.st === 'caught') && planted) g = {l: planted.l, x: planted.sx, z: planted.sz};
-  if (dial && (!t || bd > 4 || bill > 700 || boss)) { inp.act = true; turn(Math.atan2(P.x - planted.x, P.z - planted.z), .02 + (planted.y - ey) * .8, dt, K, MAXR); const L_ = Math.hypot(planted.sx - P.x, planted.sz - P.z); if (L_ > .35) { move_(planted.sx - P.x, planted.sz - P.z, .5); } return; }
+  if (dial && (boss ? boss.st === 'caught' || boss.st === 'bottle' : !t || bd > 4 || bill > 700)) { inp.act = true; turn(Math.atan2(P.x - planted.x, P.z - planted.z), .02 + (planted.y - ey) * .8, dt, K, MAXR); const L_ = Math.hypot(planted.sx - P.x, planted.sz - P.z); if (L_ > .35) { move_(planted.sx - P.x, planted.sz - P.z, .5); } return; }
   if (ac && (!t || shielded)) { const dx = ac.x - P.x, dz = ac.z - P.z, d = Math.hypot(dx, dz), e = Math.atan2(-dx, -dz), p = Math.atan2(ac.y - ey, d); turn(e, p, dt, K, MAXR); if (Math.abs(near(P.yaw, e)) < .06 && Math.abs(p - P.pitch) < .05) btn = true; if (!g && !shielded) return; }
   else if (t) { const ld = bd / 31, X = t.x + t.vx * ld - P.x, Z = t.z + t.vz * ld - P.z, e = Math.atan2(-X, -Z), p = Math.atan2(eyeOf(t) - (t.boss ? .2 : .12) + t.h - ey, bd); turn(e, p, dt, K, MAXR); if (Math.abs(near(P.yaw, e)) < .035 + .2 / bd && Math.abs(p - P.pitch) < .03 + .16 / bd) btn = true;
     if ((B.sT -= dt) < 0) { B.sT = .5 + S.rnd() * .7; B.s = -B.s; } inp.x = B.s * .8; inp.z = bd > 6.5 ? .8 : bd < 3.4 ? -.7 : 0; if (!g) return; }

@@ -44,7 +44,7 @@ S.sounds({
 });
 
 S.ui.className = 'pg-ui ck sc'; S.ui.innerHTML = CSS;
-const F = await S.floors([L_.l], OUT), m = F.m[L_.l];
+const F = await S.floors([L_.l], OUT, {0: [-1, -4.6, 35.5, 47]}), m = F.m[L_.l];       // (the garden is outside the building's own walls)
 const night = L_.light === 'night', gold = L_.light === 'gold';
 S.around((x, w, h) => { const q = night ? ['#0d1536', '#3d3a78', '#f0935f', '#3a2f55', '#15142c'] : gold ? ['#5c93cf', '#cfdfe6', '#ffe3b0', '#a98f62', '#5f6a45'] : ['#8fb4d8', '#dfe7ea', '#fff2dc', '#cdbb9e', '#8c7c68'], g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, q[0]); g.addColorStop(.42, q[1]); g.addColorStop(.5, q[2]); g.addColorStop(.55, q[3]); g.addColorStop(1, q[4]); x.fillStyle = g; x.fillRect(0, 0, w, h); const s = x.createRadialGradient(w * .7, h * .33, 0, w * .7, h * .33, h * .22); s.addColorStop(0, night ? 'rgba(255,214,170,1)' : '#fffdf4'); s.addColorStop(.3, night ? 'rgba(255,170,120,.5)' : 'rgba(255,236,196,.8)'); s.addColorStop(1, 'rgba(255,220,170,0)'); x.fillStyle = s; x.fillRect(0, 0, w, h); });
 S.light(night ? {hemi: [0xb0a8ee, 0x5a4660, .75], key: [0xffc79a, 1.35], ex: 1.12, bg: new THREE.Color(0x2a2a5c), fog: new THREE.Fog(0x4a3f72, 24, 70)} : gold ? {hemi: [0xeaf1ff, 0x9c9468, .62], key: [0xffdca6, 2.55], ex: 1.04, bg: new THREE.Color(0xbfd8ec), fog: new THREE.Fog(0xe6dfc8, 34, 90)} : {hemi: [0xf3f5ff, 0xc3a88a, .95], key: [0xffe6c4, 1.5], ex: 1.05, bg: new THREE.Color(0xdfe9f0), fog: new THREE.Fog(0xeee4d6, 26, 60)});
