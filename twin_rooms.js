@@ -515,8 +515,8 @@ function sitPose(p, c) {           // c: seat (its height), desk (the desk's hei
   q.r = [0, top - hip[1], back - hip[2]]; const sp = c.kind === 'back' ? -7 : c.kind === 'type' ? 2 : 0;
   q.L.spine = mRot(fkEx, sp); q.L.chest = mRot(fkEx, c.kind === 'back' ? -3 : 3); q.L.neck = mRot(fkEx, c.kind === 'back' ? 8 : 4);
   const kn = Math.sqrt(Math.max(0.02, th * th - (top - sh * 0.99 - an) ** 2)), v = c.v || 0;
-  [['L', 1], ['R', -1]].forEach(([s, g], i) => { const fw = i === (v & 1) ? 0.035 + 0.05 * ((v >> 1) % 3) : -0.02 * ((v >> 2) % 2); q.leg(s, [g * (0.115 + 0.02 * ((v >> 1) % 3)), an, kn + back + 0.02 + fw], [g * 0.10, 1, 0.7], [g * (0.12 + 0.05 * ((v >> 2) % 3)), 0, 1]); });
-  const lap = (s, g) => { const k = q.at('shi' + s), h = q.at('thi' + s); q.arm(s, [h[0] * 0.62 + k[0] * 0.38 + g * 0.012, (h[1] * 0.62 + k[1] * 0.38) + 0.098, h[2] * 0.62 + k[2] * 0.38], [g * 0.7, -0.25, -0.8], [g * -0.22, -0.10, 1], [g * 0.18, 1, 0.12], 0.5); q.curl(s, 16, 22, 20, 26, 6); };
+  [['L', 1], ['R', -1]].forEach(([s, g], i) => { const fw = top - an > sh * 1.05 ? 0 : i === (v & 1) ? 0.035 + 0.05 * ((v >> 1) % 3) : -0.02 * ((v >> 2) % 2); q.leg(s, [g * (0.115 + 0.02 * ((v >> 1) % 3)), an, kn + back + 0.02 + fw], [g * 0.10, 1, 0.7], [g * (0.12 + 0.05 * ((v >> 2) % 3)), 0, 1]); });
+  const lap = (s, g) => { const k = q.at('shi' + s), h = q.at('thi' + s); q.arm(s, [h[0] * 0.62 + k[0] * 0.38 + g * 0.012, (h[1] * 0.62 + k[1] * 0.38) + 0.116, h[2] * 0.62 + k[2] * 0.38], [g * 0.7, -0.25, -0.8], [g * -0.22, -0.10, 1], [g * 0.18, 1, 0.12], 0.5); q.curl(s, 16, 22, 20, 26, 6); };
   const sho = q.at('upL'), reach = fkDist3(q.j('upL'), q.j('loL')) + fkDist3(q.j('loL'), q.j('haL'));
   const onDesk = (s, g, x, z, y) => { const zz = Math.min(sho[2] + reach * 0.86, z); q.arm(s, [g * x, c.desk + (y == null ? 0.046 : y), zz], [g * 0.5, -0.6, -0.72], [g * -0.20, -0.07, 1], [g * 0.13, 1, 0.02], 0.5); q.curl(s, 20, 24, 18, 26, 5); };
   if (c.desk != null) { const z = Math.max(sho[2] + 0.30, c.edge + 0.075), k = c.kind;
@@ -5974,7 +5974,7 @@ if (!is141) {
   const openGate = o => { GATE_LEAVES.open = !!o; for (const L of GATE_LEAVES) { if (L.mid) L.p.visible = !o; else L.p.rotation.y = o ? L.sd * 1.45 : 0; } for (const L of PE_LEAVES) L.p.rotation.y = o ? L.a : 0; invalidate(600); };
   window.twinWalk = {st, THREE, root, D, cx, cz, cam, ctl, openGate, LEVEL, BUILDING, ANNEX, wrap, fig, gait: () => ({G, SK, amp}), beacons, walkable, floorSegs, groundY: westY, popup, floorTitle, invalidate: ms => invalidate(ms),
   npc: k => { try { return npcWalker(k); } catch (e) { return null; } },
-  person: k => { if (!folk.on) return null; const o = new THREE.Object3D(); folkAdd(o, k, false, k * 977 + 3, {loose: true}); return o; }, people: folkCheck, folk: folkKit, go: (l, p, yaw, sub, after) => later(floorTitle(l), () => { go(l, p, yaw); if (after) after(); }, sub)};
+  person: k => { if (!folk.on) return null; const o = new THREE.Object3D(), able = folk.cast.filter(i => /tucked|polo|sweater/.test(folk.who[i].top)); o.scale.setScalar(1.585 / folk.who[able[k % able.length]].P[folk.ix.eyeL * 3 + 1]); folkAdd(o, folk.cast.indexOf(able[k % able.length]), false, k * 977 + 3, {loose: true, front: true}); return o; }, people: folkCheck, folk: folkKit, go: (l, p, yaw, sub, after) => later(floorTitle(l), () => { go(l, p, yaw); if (after) after(); }, sub)};
   // 23 Dec: "Ask the building" (ask_building.js) draws the way to a place: the stairs people use (never the
   // fire exits), each its two ends on the plan and its treads between; the Cafe floor is reached from the first
   // floor's stair (Shamroze: "cafe stair b 1st floor se"). ready(l): a floor's places and walls there to go by.
