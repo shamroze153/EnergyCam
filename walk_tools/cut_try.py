@@ -10,7 +10,7 @@ import campus_bills, cut_bill, karachi_heat as kh
 OUT = sys.argv[1] if len(sys.argv) > 1 and os.path.isdir(sys.argv[1]) else None
 PHONE, C = "390" in sys.argv, "141" if "141" in sys.argv else "140"
 W, H = (390, 980) if PHONE else (1211, 640)     # as the page has it: 640 high, on a phone 400 for the 3D
-PORT = os.environ.get("PREVIEW_PORT", "8652")
+PORT = int(os.environ.get("TWIN_PORT") or 8652)
 D = cut_bill.data("141-C/D" if C == "141" else "140-H", campus_bills.load(), kh.load(), kh.load_sun(), {"2026-11": 6380.0}, {"share": 0.07, "span": "16–22 Dec"})
 FULL = round(D["kwp"] * len(D["of"]))
 
