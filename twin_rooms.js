@@ -5693,7 +5693,7 @@ applyLive();
 setInterval(() => { applyLive(); livePhoto(); }, 2000);
 // 23 Dec: "Ask the building" (ask_building.js, a layer of its own) is handed the 3D
 window.twinScene = {THREE, D, root, cam, ctl, cv, wrap, rooms, groups, MX, cx, cz, LEVEL, is141, phone, coarse, esc, ops: OPS, sev: SEVBG,
-  view: () => view, live: () => liveL, show, invalidate: ms => invalidate(ms), level: r => r.level || 0, walk: () => walkSt, photoOn: () => !!phOn};
+  view: () => view, live: () => liveL, show, invalidate: ms => invalidate(ms), level: r => r.level || 0, walk: () => walkSt, photoOn: () => !!phOn, R};
 window.__rooms = {rooms: D.rooms.length, picks: () => picks.length, draws: () => ({calls: R.info.render.calls, tris: R.info.render.triangles}),
   live: () => ({v: liveV, camera: D.rooms.filter(r => r.src === 'camera').map(r => [r.name, r.people, (r.pts || []).length]),
     people: D.rooms.reduce((s, r) => s + (r.people || 0), 0)}), view: () => view, parts: () => Object.keys(parts).filter(k => parts[k].visible), real: () => !!M.floor.userData.real, rebuild: rebuildBuilt, show: v => show(v),

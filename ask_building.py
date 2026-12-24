@@ -33,7 +33,7 @@ JS = os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 # (key, its button)
 CHIPS = [("now", "What needs me now?"), ("bill", "Cut the bill"),
-         ("people", "Where is everybody?"),
+         ("play", "Play a game"), ("people", "Where is everybody?"),
          ("free", "Free meeting room"), ("waste", "Most AC waste"),
          ("night", "Night round")]
 
@@ -57,6 +57,8 @@ WORDS = {
              "bachat", "save", "saving", "savings", "solar", "solar panel",
              "agar", "what if", "26", "26 degree", "electricity", "paise bachao",
              "cut the bill", "lakh", "crore"],
+    "play": ["play", "game", "games", "play a game", "khel", "khelo",
+             "khelna", "khelte", "cricket", "table tennis", "tennis", "jinn"],
     "night": ["night", "raat", "round", "guard", "chowkidar", "raat round",
               "night round", "guard round", "walk round"],
 }

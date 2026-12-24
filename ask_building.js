@@ -234,7 +234,7 @@ html.asks .hint #how{display:none}html.asks .hint .kd{margin:0;gap:2px 10px;flex
 @media (prefers-reduced-motion:reduce){.askn{transition:none}}`;
 document.head.appendChild(css);
 const box = document.createElement('div'); box.className = 'askb';
-box.innerHTML = '<div class="askc" role="group" aria-label="Questions">' + KNOW.chips.filter(c => c[0] !== 'night' || W).filter(c => c[0] !== 'bill' || D.bill).map(c => '<button type="button" data-k="' + c[0] + '">' + esc(c[1]) + '</button>').join('') +
+box.innerHTML = '<div class="askc" role="group" aria-label="Questions">' + KNOW.chips.filter(c => c[0] !== 'night' || W).filter(c => c[0] !== 'bill' || D.bill).filter(c => c[0] !== 'play' || (W && window.officeGames)).map(c => '<button type="button" data-k="' + c[0] + '">' + esc(c[1]) + '</button>').join('') +
   '</div><form class="aski"><input type="text" enterkeyhint="search" autocomplete="off" maxlength="80" aria-label="Ask the building" placeholder="' + (small() ? 'Ask, or a room: cafe, ' + (W ? 'masjid…' : 'gym…') : 'Ask the building, or type a room: cafe, ' + (W ? 'masjid, creative…' : 'finance, gym…')) +
   '"><button type="submit" aria-label="Ask">&#8593;</button></form>';
 const card = document.createElement('div'); card.className = 'askk'; card.setAttribute('role', 'status');
@@ -296,6 +296,7 @@ function draw(again) {
 function room(n) { chip(null); cur = {n}; draw(); return n; }
 function run(k) {
   if (k === 'bill') return bill(0);
+  if (k === 'play') { chip(null); if (W && window.officeGames) window.officeGames.open(); return k; }        // office_games.py: the games, a layer of their own
   chip(k);
   if (k === 'night') return round(0);
   const a = answer(k);
