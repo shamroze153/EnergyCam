@@ -683,6 +683,8 @@ def _rs(v):
 
 
 def _h(v):
+    if v >= 48:         # a sum of many rooms' hours: "2d" had stood for 61.6
+        return "%dh" % round(v)
     return ov.ago(int(round(v * 60))) if v >= 1 / 60.0 else "0m"
 
 

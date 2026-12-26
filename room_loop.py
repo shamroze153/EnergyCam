@@ -751,6 +751,7 @@ class Room:
         self.detail = "not sampled yet"
         self.ac_state = None            # on / off / None when unmeasured
         self.ac_on_since = None         # first seen running, till seen off
+        self.off_once = None            # running, then one look said off: when
         self.ac_detail = "not calibrated"
         # a flap seen to open and standing open, its light in no camera
         # (flap_watch.py): since when, and whether all such flaps are shut
@@ -803,6 +804,19 @@ class Room:
         answer. Getting that backwards is what produces an alert saying a room
         is empty while somebody sits in the part of it nobody could see.
         """
+        # 26 Dec, 10:51: one smeared picture of 141 Room 20 (its unit running
+        # since Wednesday) read "off". Its alert was closed as "switched off"
+        # and the next one said "on since 10:57". An off after running is
+        # believed at the second look; until then the unit is unread. (Half
+        # an hour with no second look, and the first one stands.)
+        first, self.off_once = self.off_once, None if ac_state else \
+            self.off_once
+        if ac_state == "off" and self.ac_on_since and first is None:
+            self.off_once, ac_state = now, None
+            ac_detail = "off for one look, not read this time"
+        elif ac_state == "on" and first is not None and \
+                now - first > timedelta(minutes=30):
+            self.ac_on_since = None
         self.ac_state, self.ac_detail = ac_state, ac_detail
         self.clock_ac(now)
         total = len(self.cameras)

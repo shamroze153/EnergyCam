@@ -116,6 +116,19 @@ def main():
           names(e.consider([r20], day(21, 30))), [])
     check("  the time to act counts from the first word",
           e.open["Room 20"], day(14, 10))
+    # 26 Dec: one smeared picture read "off" with the unit running on: its
+    # alert was closed and the next one said "on since" that minute.
+    began = r20.ac_on_since
+    r20.observe(0, 1, day(21, 40), "off", "1 unit(s) read")
+    r20.ac_units_on = 0
+    check("  one look that says off is not believed: nothing told, unread",
+          (e.closed([r20], day(21, 40)), r20.ac_state), ([], None))
+    r20.observe(0, 1, day(21, 45), "on", "1 unit(s) read")
+    r20.ac_units_on = 1
+    check("  running at the next: the same run, the same clock",
+          (r20.ac_on_since, names(e.consider([r20], day(21, 45)))),
+          (began, []))
+    r20.observe(0, 1, day(21, 55), ac_state="off")
     r20.observe(0, 1, day(22), ac_state="off")
     check("  and its end is told as before",
           [(n, round(m), how) for n, m, how in e.closed([r20], day(22))],
@@ -208,6 +221,7 @@ def main():
           (names(a.consider([lit, out, back], at(60))), len(a.waiting)),
           ([], 3))
     lit.observe(0, 1, at(72), None, "no unit read")
+    out.observe(0, 1, at(66), "off", "1 unit(s) read")
     out.observe(0, 1, at(72), "off", "1 unit(s) read")
     back.observe(2, 1, at(72), "on", "1 unit(s) read")
     check("by the time they would go: off or people back is dropped, unread "
@@ -353,6 +367,7 @@ def main():
           names(a.consider([seen, unread], at(60))), ["Seen"])
     check("  and the room stays open until the camera sees it off",
           a.closed([seen], at(70)), [])
+    seen.observe(0, 1, at(73), "off", "1 unit(s) read")
     seen.observe(0, 1, at(78), "off", "1 unit(s) read")
     done = a.closed([seen], at(78))
     check("  the camera sees it off: done, 18 min after the mail",

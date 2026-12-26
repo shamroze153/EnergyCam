@@ -300,6 +300,8 @@ def main():
         (at(17), "empty", 0, None, None)])
     r = er.room_day(long_gap, room("HR"), START, END, ALIVE, 0, RATES,
                     WINDOW, None)
+    check("many rooms' hours stay hours: 61.6 is 62h, not 2d",
+          [er._h(x) for x in (61.6, 47.9, 0.5)], ["62h", "47h", "30m"])
     check("a gap of two hours or more is taken as switched off",
           round(r["on_h"], 2), 5.0)
     check("so none of it is waste", round(r["waste_kwh"], 2), 0.0)

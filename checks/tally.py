@@ -313,7 +313,12 @@ class Own:
 
     def read_hours(self, room, when):
         c = self.cols.get(room)
-        return 0.0 if c is None else (when & c["seen"]).sum() / 60.0
+        if c is None:
+            return 0.0
+        m = when & c["seen"]
+        if room in self.flaps:      # "on" by its flap alone was no reading
+            m = m & (self.rule | ~(c["empty"] & c["on"]))
+        return m.sum() / 60.0
 
     def head(self, camp):
         """People inside, minute by minute."""
@@ -411,8 +416,8 @@ def tally(folder):
             t.add("CEO", "%s, hours" % short, said[0] if said else None, h,
                   .03, 1)
     # the rooms a camera read in both weeks
-    both = [r for r in o.read if o.read_hours(r, week) >= 1
-            and o.read_hours(r, before) >= 1]
+    both = [r for r in o.read if o.read_hours(r, week) >= 7
+            and o.read_hours(r, before) >= 7]
     a = sum(v[0] for r, v in lost.items() if r in both)
     b = sum(v[0] for r, v in was.items() if r in both)
     t.add("CEO", "this week, rooms read in both, Rs", t.find(
@@ -481,10 +486,12 @@ def tally(folder):
             {int(head[day & (o.ns <= at.value - k * 60 * 10 ** 9)].max(initial=0))
              for k in range(LATE + 1)}, 0, 1)
         ten = o.tenth(c, at)
-        m = re.search(r"First 10 in\s+(\d+):(\d+)", cut[c])
+        m = re.search(r"First 10 in\s+(\d+):(\d+)(?:\s+(\w+))?", cut[c])
         if m and ten:
             t.add("Front door", "%s first 10 in, minutes of the day" % c,
-                  int(m.group(1)) * 60 + int(m.group(2)), ten, 0, 5)
+                  (int(m.group(1)) % 12 + 12 * (m.group(3) in (
+                      "afternoon", "evening", "night"))) * 60
+                  + int(m.group(2)), ten, 0, 5)
         until = [(at.tz_convert(Z) - pd.Timedelta(minutes=k)).strftime(
             "%H:%M:%S") for k in range(LATE + 1)]
         g = [o.gate(c, u) for u in until]

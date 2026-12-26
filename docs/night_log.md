@@ -2439,3 +2439,6 @@ connection to that site (ERR_CONNECTION_RESET; curl gets it whole): the office's
   curtain, people in the box), MR01 given a doubt between.
 * `empty_hours.py`: Shamroze's weekly report on Slack, Mondays 09:00, first on 28 December. The minutes of 22-24 Dec in it were put in
   by hand from the kept frames.
+
+* 26 Dec 13:00: the tally's three NO looked into (two its own, one the page's: many rooms' hours said in days). One smeared
+  picture had closed a running AC's alert: an off is believed at the second look now. 141 Room 20 cooled empty since Wednesday.

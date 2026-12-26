@@ -707,6 +707,7 @@ def dry_run():
     for k in range(11, 144, 11):
         r.observe(0, 1, at(20, 50 + k), "on")
         out.append(s([r], at(20, 50 + k)))
+    r.observe(0, 1, at(23, 19), "off")      # believed at the second look
     r.observe(0, 1, at(23, 24), "off")
     r.ac_units_on = 0
     out.append(s([r], at(23, 24)))
@@ -762,7 +763,7 @@ def whole_day():
           [(x["time"][11:16], x["event"], x["command"], x["ran_min"],
             x["off_min"]) for x in p.rows()],
           [("15:01", "sent", "26", "", ""), ("20:09", "sent", "off", "", ""),
-           ("20:20", "seen off", "off", "0", ""),
+           ("20:31", "seen off", "off", "0", ""),
            ("07:31", "on again", "off", "", "671"),
            ("10:27", "people back", "off", "", "")])
     row = p.rows()[1]
