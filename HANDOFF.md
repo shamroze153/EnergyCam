@@ -17,7 +17,8 @@ Everything written is on GitHub main; what may not be there (names, faces, pictu
    before 21 Dec 13:31 taken as read), one the page's ("2d in empty rooms" for 61.6 h, now 62h). FOUND beside them: one smeared picture
    (141 Room 20, 10:51) read "off", its alert was closed as "switched off" and the next said "since 10:57": an off after running
    is believed at the second look now (`Room.observe`, `off_once`). 141 Room 20's split runs since Wed 23 Dec, 18:16, nobody in
-   (looked at by eye), told of on Slack four times: nobody has switched it off. TELL HIM; item 6f (one more word at 18:30) is his yes.
+   (looked at by eye), told of on Slack four times: nobody has switched it off. TOLD HIM 12:50, and asked him 6f
+   (one more word at 18:30): waits for his yes. The loop restarted 12:47, first pass good; the tally again at 12:53: 87 of 87.
 
 1. [x] 08:30 The night's jobs are done; the rest of 140-H's recordings goes on tonight. Known well after it: 140-H 136
    of 152 people with their hours (30 the whole day), 141-C/D 101 of 226. Desk names: 83 proven, 27 backed, 9 held.

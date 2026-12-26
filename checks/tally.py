@@ -407,7 +407,10 @@ def tally(folder):
     for c in CAMPUSES:
         t.add("CEO", "7 days, %s, Rs" % c, t.find(
             s, r"%s Rs ([\d,]+)" % re.escape(c)), mine[c], .01, 10)
-    rank = sorted(lost.items(), key=lambda kv: -kv[1][0])[:3]
+    # cameras that do not answer take one of the three places
+    places = 3 - bool(re.search(r"\n\s*Cameras\s+14[01][^\n]*\s+Bring them "
+                           "back", s))
+    rank = sorted(lost.items(), key=lambda kv: -kv[1][0])[:places]
     for room, (rs, h) in rank:
         short = re.sub(r"^141 ", "", room)
         said = thing_to_do(s, short)
